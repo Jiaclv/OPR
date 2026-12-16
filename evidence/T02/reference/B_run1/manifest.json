@@ -1,0 +1,162 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "B",
+  "cases": [
+    {
+      "case": "S01_list_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S01_list_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S01_list_p2member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S05_list_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "839971a6e79f908243b9bdac237ff31d3d63fca7f5c319835d60efa3f66bc214"
+    },
+    {
+      "case": "S03_list_outsider",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "S04_list_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "S03_list_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "S02_detail_admin_1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "baffebd85c97bcf8d275db4e4917d5428ddb3abd8ca873bb0c5ab67dbdc6b146"
+    },
+    {
+      "case": "S02_detail_admin_2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7f7ba17aea0b303530435a5c93471c56d700bda5d831d12b89c8a511b4f00534"
+    },
+    {
+      "case": "S02_detail_admin_3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3b1429fb5ba64be146aa168c8fa9a4897c58750b781fe93506dd4684aadb9b90"
+    },
+    {
+      "case": "S02_detail_admin_4",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6129ea1578eaa352ceef7944d2cfa06f8d29937e064bf9a86b01c5056a98ec92"
+    },
+    {
+      "case": "S02_detail_admin_6",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aa2bf6e602e5af7d14f4b226d4dfbb2f1ce8d75662f2bc72da4d15ac24c6c8c4"
+    },
+    {
+      "case": "S02_detail_member_1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "baffebd85c97bcf8d275db4e4917d5428ddb3abd8ca873bb0c5ab67dbdc6b146"
+    },
+    {
+      "case": "S02_detail_p2member_3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3b1429fb5ba64be146aa168c8fa9a4897c58750b781fe93506dd4684aadb9b90"
+    },
+    {
+      "case": "S05_detail_share_1",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S03_detail_outsider_1",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "S04_detail_anonymous_1",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "S02_detail_missing_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S02_detail_invalid_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S02_detail_zero_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S02_detail_negative_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S07_missing_admin_de",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S07_missing_admin_zh",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S07_missing_admin_fr",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S03_missing_permission_de",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "S04_anonymous_accept_hal",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/6",
+  "role": "admin",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":6,\"name\":\"A-06 No position\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#ADB5BD\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/6\",\"title\":\"A-06 No position\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 6,
+    "name": "A-06 No position",
+    "category": "to_do",
+    "isClosed": false,
+    "color": "#ADB5BD",
+    "isDefault": false,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 0,
+    "position": null,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/6",
+        "title": "A-06 No position"
+      }
+    }
+  },
+  "canonical_body_sha256": "b4a666578537a8624b33e1e159fd38d00dcff44f55956c9bb6a4a670c6cb47ed",
+  "case": "S02_detail_admin_6"
+}

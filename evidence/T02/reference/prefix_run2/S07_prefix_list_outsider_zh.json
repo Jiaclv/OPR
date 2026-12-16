@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses",
+  "role": "ref_lang_zh_outsider",
+  "extra_headers": {},
+  "status": 403,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MissingPermission\",\"message\":\"您无权访问此资源。\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MissingPermission",
+    "message": "您无权访问此资源。"
+  },
+  "canonical_body_sha256": "b6b9f39cb1a98a41b0315944bc4157aca72096dbfe48f00dcff2aca77576ccd3",
+  "case": "S07_prefix_list_outsider_zh"
+}

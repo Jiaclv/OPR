@@ -1,0 +1,126 @@
+{
+  "generated_on": "2026-12-16",
+  "baseline": {
+    "product_version": "v18.0.2",
+    "release_date": "2026-12-09T08:27:08Z",
+    "upstream_git_tag": "v18.0.2",
+    "upstream_git_commit": "c3bd360590c3dc5d07e7f460ee2d374d270abf37",
+    "source_of_truth": "Docker image openproject/openproject:18-slim@sha256:b7c033ec... + op-frontend git tag v18.0.2"
+  },
+  "images": {
+    "openproject_18_slim": "sha256:b7c033ec2140c86cb069713729d0f3e8dc4ad343cedde0441621f315a2b2b8d6",
+    "openproject_proxy_production": "sha256:2ad10b523c2776d51930c2f2244233bca30d631764ee87d93a69cef8a1cfc8b3",
+    "opref_proxy_built": "sha256:5d6b076a8ab91bc158098495b59f9deebb260d10df416a1b6143a814cf915b62",
+    "openproject_postgres_18": "sha256:89401cfe9b4f012aa50e4435c1d78e7e70aab0fe3d9bcd8ed4a32c0efb3883b1",
+    "openproject_hocuspocus_18_0_2": "sha256:408d869d65de726100331fdac9307f31e4fed8016dd1d79539d04acce563b644",
+    "memcached": "sha256:bb8bea16b4cd536df6d0953ee213ab00efcc9a054b3119992a7f57ba13aa91ff",
+    "rust_builder_1_90": "sha256:64232e656c058f4468e8d024e990acff04f0fd5a5c0a88a574dc37773d7325c9"
+  },
+  "source_snapshot": {
+    "full_extracted_image_source": {
+      "path": "D:\\OpenProject\\reference\\src",
+      "files": 14111
+    },
+    "op_src_partial": {
+      "path": "D:\\OpenProject\\op-src",
+      "files": 6324
+    },
+    "op_frontend": {
+      "path": "D:\\OpenProject\\op-frontend",
+      "commit": "c3bd360590c3dc5d07e7f460ee2d374d270abf37",
+      "sparse_checkout": true
+    },
+    "modules_dirs": 34,
+    "core_api_v3_dirs": 54,
+    "core_api_rb_files": 128,
+    "module_api_rb_files": 78
+  },
+  "isolated_environments": {
+    "reference_project": "opref",
+    "reference_ports": [
+      "127.0.0.1:18081",
+      "127.0.0.1:15432"
+    ],
+    "reference_resolved_config_sanitized": "evidence/T01/reference-compose.resolved.sanitized.yml",
+    "rust_compose_project": "oprust",
+    "rust_ports": [
+      "127.0.0.1:18082"
+    ],
+    "fixture_databases": [
+      "oprs_fixture_a",
+      "oprs_fixture_b"
+    ],
+    "read_only_role": "rust_reader (default_transaction_read_only=on)"
+  },
+  "test_fixtures": {
+    "reference_recordings": {
+      "A_run1": {
+        "path": "evidence/T02/reference/A_run1/manifest.json",
+        "cases": 26,
+        "sha256": "3ef25f65df40ea09673a15021a8c11333475b96bd6b5a85dd83392048478688c"
+      },
+      "A_run2": {
+        "path": "evidence/T02/reference/A_run2/manifest.json",
+        "cases": 26,
+        "sha256": "3ef25f65df40ea09673a15021a8c11333475b96bd6b5a85dd83392048478688c"
+      },
+      "B_run1": {
+        "path": "evidence/T02/reference/B_run1/manifest.json",
+        "cases": 26,
+        "sha256": "e693822699203e04c681b50079a25e1b150683ea71c60e227a5931601d5dbbbf"
+      },
+      "B_run2": {
+        "path": "evidence/T02/reference/B_run2/manifest.json",
+        "cases": 26,
+        "sha256": "e693822699203e04c681b50079a25e1b150683ea71c60e227a5931601d5dbbbf"
+      },
+      "prefix_run1": {
+        "path": "evidence/T02/reference/prefix_run1/manifest.json",
+        "cases": 7,
+        "sha256": "e7d08c96fe58e1dfafea3df2bc8947e564ea9c0e96b6a91abf08b3377741f73b"
+      },
+      "prefix_run2": {
+        "path": "evidence/T02/reference/prefix_run2/manifest.json",
+        "cases": 7,
+        "sha256": "e7d08c96fe58e1dfafea3df2bc8947e564ea9c0e96b6a91abf08b3377741f73b"
+      }
+    },
+    "reference_dumps": {
+      "ref_a.dump": {
+        "path": ".data/fixtures/ref_a.dump",
+        "bytes": 1043823,
+        "sha256": "7d79c14eef8d01c28051644f47e4482485615e4bef507be49ffa522d70465fd9"
+      },
+      "ref_b.dump": {
+        "path": ".data/fixtures/ref_b.dump",
+        "bytes": 1043844,
+        "sha256": "18aacf87b7de158b50ea77a7e75c32deedb1351327d8dfabe6a713a63e32571a"
+      }
+    },
+    "restored_dataset_a": {
+      "tables": 261,
+      "statuses": 14,
+      "users": 8,
+      "members": 5,
+      "member_roles": 5,
+      "work_packages": 39,
+      "statuses_checksum_md5": "759ce04adbec40b9064ae3124c898dc8"
+    }
+  },
+  "rust_workspace": {
+    "path": "D:\\电力\\天网赛博坦\\openproject-rs",
+    "builder": "oprs-builder:1.90 (rust:1.90-slim-bookworm, rustfmt + clippy + wasm32-unknown-unknown)",
+    "members": [
+      "domain",
+      "application",
+      "store",
+      "web",
+      "jobs",
+      "cli",
+      "collab",
+      "ui",
+      "compat-tests"
+    ],
+    "lockfile": "Cargo.lock (committed; all cargo commands run with --locked)"
+  }
+}

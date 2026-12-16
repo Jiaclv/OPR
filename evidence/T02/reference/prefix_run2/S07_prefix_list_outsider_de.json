@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses",
+  "role": "ref_lang_de_outsider",
+  "extra_headers": {},
+  "status": 403,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MissingPermission\",\"message\":\"Sie sind nicht berechtigt auf diese Ressource zuzugreifen.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MissingPermission",
+    "message": "Sie sind nicht berechtigt auf diese Ressource zuzugreifen."
+  },
+  "canonical_body_sha256": "daf45253de5b90ec4abaa5d29ed71ce04eacbe91c5980b9cab7aff7038f77fc2",
+  "case": "S07_prefix_list_outsider_de"
+}

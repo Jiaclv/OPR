@@ -1,0 +1,97 @@
+name: opref
+
+x-op-restart: &restart "no"
+x-op-app: &app
+  image: ${OPENPROJECT_IMAGE}
+  restart: "no"
+  environment:
+    OPENPROJECT_HTTPS: "false"
+    OPENPROJECT_HOST__NAME: "${OPREF_APP_HOST}"
+    OPENPROJECT_ADDITIONAL__HOST__NAMES: "[web, localhost, 127.0.0.1]"
+    OPENPROJECT_HSTS: "false"
+    OPENPROJECT_RAILS__CACHE__STORE: "memcache"
+    OPENPROJECT_CACHE__MEMCACHE__SERVER: "cache:11211"
+    OPENPROJECT_RAILS__RELATIVE__URL__ROOT: "${OPREF_RELATIVE_URL_ROOT:-}"
+    DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD}@db/openproject?pool=10&encoding=unicode&reconnect=true"
+    RAILS_MIN_THREADS: 5
+    RAILS_MAX_THREADS: 5
+    IMAP_ENABLED: "false"
+    SECRET_KEY_BASE: "${SECRET_KEY_BASE}"
+    OPENPROJECT_EMAIL__DELIVERY__METHOD: "sendmail"
+    OPENPROJECT_SELF__REGISTRATION: "0"
+  volumes:
+    - "opdata:/var/openproject/assets"
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  pgdata:
+  opdata:
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE}
+    restart: "no"
+    stop_grace_period: "5s"
+    volumes:
+      - "pgdata:/var/lib/postgresql"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: openproject
+    ports:
+      - "127.0.0.1:15432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d openproject"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  cache:
+    image: ${CACHED_IMAGE}
+    restart: "no"
+    networks: [backend]
+
+  seeder:
+    <<: *app
+    command: "./docker/prod/seeder"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  web:
+    <<: *app
+    command: "./docker/prod/web"
+    hostname: "web"
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+      seeder:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health_checks/default"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 180s
+    networks: [frontend, backend]
+
+  proxy:
+    build:
+      context: ./proxy
+      args:
+        APP_HOST: web
+        TAG: 18-slim
+    image: opref-proxy:18.0.2
+    restart: "no"
+    ports:
+      - "127.0.0.1:${PORT}:80"
+    depends_on:
+      web:
+        condition: service_started
+    networks: [frontend]

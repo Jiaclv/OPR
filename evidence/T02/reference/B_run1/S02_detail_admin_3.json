@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/3",
+  "role": "admin",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":3,\"name\":\"B-03 Closed now colored\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#FF3300\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":100,\"position\":1,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/3\",\"title\":\"B-03 Closed now colored\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 3,
+    "name": "B-03 Closed now colored",
+    "category": "closed",
+    "isClosed": true,
+    "color": "#FF3300",
+    "isDefault": false,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 100,
+    "position": 1,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/3",
+        "title": "B-03 Closed now colored"
+      }
+    }
+  },
+  "canonical_body_sha256": "3b1429fb5ba64be146aa168c8fa9a4897c58750b781fe93506dd4684aadb9b90",
+  "case": "S02_detail_admin_3"
+}

@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/4",
+  "role": "admin",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":4,\"name\":\"A-04 Readonly db flag\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#F8F8F8\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":20,\"position\":4,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/4\",\"title\":\"A-04 Readonly db flag\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 4,
+    "name": "A-04 Readonly db flag",
+    "category": "to_do",
+    "isClosed": false,
+    "color": "#F8F8F8",
+    "isDefault": false,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 20,
+    "position": 4,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/4",
+        "title": "A-04 Readonly db flag"
+      }
+    }
+  },
+  "canonical_body_sha256": "6129ea1578eaa352ceef7944d2cfa06f8d29937e064bf9a86b01c5056a98ec92",
+  "case": "S02_detail_admin_4"
+}

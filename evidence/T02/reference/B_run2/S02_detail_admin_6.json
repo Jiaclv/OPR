@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/6",
+  "role": "admin",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":6,\"name\":\"B-06 Position zero no color\",\"category\":\"to_do\",\"isClosed\":false,\"color\":null,\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":0,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/6\",\"title\":\"B-06 Position zero no color\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 6,
+    "name": "B-06 Position zero no color",
+    "category": "to_do",
+    "isClosed": false,
+    "color": null,
+    "isDefault": false,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 0,
+    "position": 0,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/6",
+        "title": "B-06 Position zero no color"
+      }
+    }
+  },
+  "canonical_body_sha256": "aa2bf6e602e5af7d14f4b226d4dfbb2f1ce8d75662f2bc72da4d15ac24c6c8c4",
+  "case": "S02_detail_admin_6"
+}

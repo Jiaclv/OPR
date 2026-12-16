@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses/999999",
+  "role": "ref_lang_de",
+  "extra_headers": {},
+  "status": 404,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:NotFound\",\"message\":\"Die angeforderte Ressource konnte nicht gefunden werden.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:NotFound",
+    "message": "Die angeforderte Ressource konnte nicht gefunden werden."
+  },
+  "canonical_body_sha256": "ea47c38f1b4f2ddc4a00ae127c754ee6b8914e4e5bc1bb256a21a38699a858e6",
+  "case": "S07_prefix_detail_missing_de"
+}

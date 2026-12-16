@@ -1,0 +1,10 @@
+## command: cargo test --locked -p compat-tests --test statuses s01_collection_for_admin_member_and_second_project_member -- --exact
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/statuses.rs (target/debug/deps/statuses-eeeca19c4eb20a77)
+
+running 1 test
+test s01_collection_for_admin_member_and_second_project_member ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.10s
+
+exit_code=0

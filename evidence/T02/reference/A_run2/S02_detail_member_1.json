@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/1",
+  "role": "ref_member",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":1,\"name\":\"A-01 To do default\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#1098AD\",\"isDefault\":true,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":5,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"A-01 To do default\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 1,
+    "name": "A-01 To do default",
+    "category": "to_do",
+    "isClosed": false,
+    "color": "#1098AD",
+    "isDefault": true,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 0,
+    "position": 5,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/1",
+        "title": "A-01 To do default"
+      }
+    }
+  },
+  "canonical_body_sha256": "8a34c9b1d357b4ee5aad76492117897b6e1c2973c520615772b4c92385619ecc",
+  "case": "S02_detail_member_1"
+}

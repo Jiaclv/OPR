@@ -1,0 +1,21 @@
+:80 {
+	route {
+		encode zstd gzip
+		header {
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "SAMEORIGIN"
+		}
+		handle /assets/* {
+			root * /srv
+			file_server
+		}
+		handle {
+			reverse_proxy ${APP_HOST}:8080 {
+				header_up Host {host}
+				header_up X-Real-IP {remote_host}
+				header_up X-Forwarded-For {remote_host}
+				header_up X-Forwarded-Proto {scheme}
+			}
+		}
+	}
+}

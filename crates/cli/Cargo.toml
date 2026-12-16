@@ -1,0 +1,9 @@
+[package]
+name = "oprs-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "oprs"
+path = "src/main.rs"

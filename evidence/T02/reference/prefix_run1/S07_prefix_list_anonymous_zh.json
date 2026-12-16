@@ -1,0 +1,27 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses",
+  "role": "anonymous",
+  "extra_headers": {
+    "Accept-Language": "zh-CN"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "www-authenticate": "Bearer realm=\"OpenProject API\", resource_metadata=\"http://localhost:18081/opref/.well-known/oauth-protected-resource\", scope=\"api_v3\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:Unauthenticated\",\"message\":\"你需要被授权访问该资源。\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:Unauthenticated",
+    "message": "你需要被授权访问该资源。"
+  },
+  "canonical_body_sha256": "7dc31cd881ee0429dd0c2ea74cf49c297334418f92946202fe25b1f324d9c55e",
+  "case": "S07_prefix_list_anonymous_zh"
+}

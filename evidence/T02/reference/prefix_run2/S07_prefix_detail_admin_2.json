@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses/2",
+  "role": "admin",
+  "extra_headers": {},
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":2,\"name\":\"B-02 In progress moved\",\"category\":\"in_progress\",\"isClosed\":false,\"color\":\"#F7983A\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":40,\"position\":5,\"_links\":{\"self\":{\"href\":\"/opref/api/v3/statuses/2\",\"title\":\"B-02 In progress moved\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 2,
+    "name": "B-02 In progress moved",
+    "category": "in_progress",
+    "isClosed": false,
+    "color": "#F7983A",
+    "isDefault": false,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 40,
+    "position": 5,
+    "_links": {
+      "self": {
+        "href": "/opref/api/v3/statuses/2",
+        "title": "B-02 In progress moved"
+      }
+    }
+  },
+  "canonical_body_sha256": "75cdcba261ab56b40d45f7ad7bf98a2a4f7ffbe0e49cd5e481c894605f4383aa",
+  "case": "S07_prefix_detail_admin_2"
+}

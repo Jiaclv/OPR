@@ -1,0 +1,166 @@
+name: opref
+services:
+  cache:
+    restart: 'no'
+    image: memcached:latest
+    networks:
+      backend: null
+  db:
+    restart: 'no'
+    environment:
+      POSTGRES_DB: openproject
+      POSTGRES_PASSWORD: <redacted>
+    image: openproject/postgres:18@sha256:89401cfe9b4f012aa50e4435c1d78e7e70aab0fe3d9bcd8ed4a32c0efb3883b1
+    networks:
+      backend: null
+    stop_grace_period: 5s
+    volumes:
+      - type: volume
+        source: pgdata
+        target: /var/lib/postgresql
+        volume: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres -d openproject
+      timeout: 3s
+      interval: 5s
+      retries: 20
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 5432
+        published: "15432"
+        protocol: tcp
+  proxy:
+    restart: 'no'
+    image: opref-proxy:18.0.2
+    networks:
+      frontend: null
+    build:
+      context: D:\电力\天网赛博坦\openproject-rs\deploy\reference\proxy
+      dockerfile: Dockerfile
+      args:
+        APP_HOST: web
+        TAG: 18-slim
+    depends_on:
+      web:
+        condition: service_started
+        required: true
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 80
+        published: "18081"
+        protocol: tcp
+  seeder:
+    restart: 'no'
+    command:
+      - ./docker/prod/seeder
+    environment:
+      DATABASE_URL: <redacted>
+      IMAP_ENABLED: "false"
+      OPENPROJECT_ADDITIONAL__HOST__NAMES: '[web, localhost, 127.0.0.1]'
+      OPENPROJECT_CACHE__MEMCACHE__SERVER: cache:11211
+      OPENPROJECT_EMAIL__DELIVERY__METHOD: sendmail
+      OPENPROJECT_HOST__NAME: localhost:18081
+      OPENPROJECT_HSTS: "false"
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_RAILS__CACHE__STORE: memcache
+      OPENPROJECT_RAILS__RELATIVE__URL__ROOT: ""
+      OPENPROJECT_SELF__REGISTRATION: "0"
+      RAILS_MAX_THREADS: "5"
+      RAILS_MIN_THREADS: "5"
+      SECRET_KEY_BASE: <redacted>
+    image: openproject/openproject:18-slim@sha256:b7c033ec2140c86cb069713729d0f3e8dc4ad343cedde0441621f315a2b2b8d6
+    networks:
+      backend: null
+    volumes:
+      - type: volume
+        source: opdata
+        target: /var/openproject/assets
+        volume: {}
+    depends_on:
+      db:
+        condition: service_healthy
+        required: true
+  web:
+    restart: 'no'
+    command:
+      - ./docker/prod/web
+    environment:
+      DATABASE_URL: <redacted>
+      IMAP_ENABLED: "false"
+      OPENPROJECT_ADDITIONAL__HOST__NAMES: '[web, localhost, 127.0.0.1]'
+      OPENPROJECT_CACHE__MEMCACHE__SERVER: cache:11211
+      OPENPROJECT_EMAIL__DELIVERY__METHOD: sendmail
+      OPENPROJECT_HOST__NAME: localhost:18081
+      OPENPROJECT_HSTS: "false"
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_RAILS__CACHE__STORE: memcache
+      OPENPROJECT_RAILS__RELATIVE__URL__ROOT: ""
+      OPENPROJECT_SELF__REGISTRATION: "0"
+      RAILS_MAX_THREADS: "5"
+      RAILS_MIN_THREADS: "5"
+      SECRET_KEY_BASE: <redacted>
+    hostname: web
+    image: openproject/openproject:18-slim@sha256:b7c033ec2140c86cb069713729d0f3e8dc4ad343cedde0441621f315a2b2b8d6
+    networks:
+      backend: null
+      frontend: null
+    volumes:
+      - type: volume
+        source: opdata
+        target: /var/openproject/assets
+        volume: {}
+    depends_on:
+      cache:
+        condition: service_started
+        required: true
+      db:
+        condition: service_healthy
+        required: true
+      seeder:
+        condition: service_completed_successfully
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://localhost:8080/health_checks/default
+      timeout: 3s
+      interval: 10s
+      retries: 3
+      start_period: 3m0s
+networks:
+  backend:
+    name: opref_backend
+  frontend:
+    name: opref_frontend
+volumes:
+  opdata:
+    name: opref_opdata
+  pgdata:
+    name: opref_pgdata
+x-op-app:
+  environment:
+    DATABASE_URL: <redacted>
+    IMAP_ENABLED: "false"
+    OPENPROJECT_ADDITIONAL__HOST__NAMES: '[web, localhost, 127.0.0.1]'
+    OPENPROJECT_CACHE__MEMCACHE__SERVER: cache:11211
+    OPENPROJECT_EMAIL__DELIVERY__METHOD: sendmail
+    OPENPROJECT_HOST__NAME: localhost:18081
+    OPENPROJECT_HSTS: "false"
+    OPENPROJECT_HTTPS: "false"
+    OPENPROJECT_RAILS__CACHE__STORE: memcache
+    OPENPROJECT_RAILS__RELATIVE__URL__ROOT: ""
+    OPENPROJECT_SELF__REGISTRATION: "0"
+    RAILS_MAX_THREADS: 5
+    RAILS_MIN_THREADS: 5
+    SECRET_KEY_BASE: <redacted>
+  image: openproject/openproject:18-slim@sha256:b7c033ec2140c86cb069713729d0f3e8dc4ad343cedde0441621f315a2b2b8d6
+  restart: 'no'
+  volumes:
+    - opdata:/var/openproject/assets
+x-op-restart: 'no'

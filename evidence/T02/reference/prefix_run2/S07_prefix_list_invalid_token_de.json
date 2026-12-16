@@ -1,0 +1,27 @@
+{
+  "method": "GET",
+  "path": "/opref/api/v3/statuses",
+  "role": "anonymous",
+  "extra_headers": {
+    "Accept-Language": "de",
+    "Authorization": "Basic YXBpa2V5Om9wYXBpLWludmFsaWQ="
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "www-authenticate": "Basic realm=\"OpenProject API\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:Unauthenticated\",\"message\":\"你没有提供正确的凭据。\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:Unauthenticated",
+    "message": "你没有提供正确的凭据。"
+  },
+  "canonical_body_sha256": "7b23b3e5f7d72ab7ddbc7dc66a56e99b18a89ca9a09bc9049ebc5d4e9bf357d6",
+  "case": "S07_prefix_list_invalid_token_de"
+}

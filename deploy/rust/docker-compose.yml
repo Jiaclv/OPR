@@ -1,0 +1,46 @@
+name: oprust
+
+networks:
+  backend:
+
+volumes:
+  pgdata:
+
+services:
+  db:
+    image: openproject/postgres:18@sha256:89401cfe9b4f012aa50e4435c1d78e7e70aab0fe3d9bcd8ed4a32c0efb3883b1
+    restart: "no"
+    environment:
+      POSTGRES_PASSWORD: ${OPRUST_POSTGRES_PASSWORD:?set in deploy/rust/.env}
+      POSTGRES_DB: openproject
+    volumes:
+      - "pgdata:/var/lib/postgresql"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d openproject"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [backend]
+
+  web:
+    build:
+      context: ../..
+      dockerfile: deploy/rust/Dockerfile
+    image: oprust-web:dev
+    restart: "no"
+    environment:
+      DATABASE_URL: "postgres://postgres:${OPRUST_POSTGRES_PASSWORD:?set in deploy/rust/.env}@db/openproject?sslmode=disable"
+      BIND: "0.0.0.0:8080"
+      OPENPROJECT_HOST__NAME: "${OPRUST_HOST_NAME:-localhost:18082}"
+      OPENPROJECT_HTTPS: "false"
+      OPENPROJECT_RAILS__RELATIVE__URL__ROOT: "${OPRUST_RELATIVE_URL_ROOT:-}"
+      OPENPROJECT_DEFAULT__LANGUAGE: "en"
+      OPRS_LOGIN_REQUIRED: "${OPRUST_LOGIN_REQUIRED:-true}"
+      OPRS_ENABLE_TEST_IDENTITY: "false"
+      OPRS_ENTITLEMENT_READONLY_WORK_PACKAGES: "false"
+    ports:
+      - "127.0.0.1:${OPRUST_PORT:-18082}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
