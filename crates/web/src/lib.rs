@@ -1,15 +1,18 @@
 //! HTTP surface compatible with OpenProject API v3 (HAL+JSON).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{Path, State};
+use axum::extract::{Form, Path, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
 use base64::Engine;
-use oprs_application::{AuthService, SessionAuthOutcome, StatusService, TokenAuthOutcome};
+use oprs_application::{
+    extract_cookie, AuthService, LoginOutcome, SessionAuthOutcome, StatusService, TokenAuthOutcome,
+};
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::Serialize;
@@ -19,6 +22,7 @@ pub const SUCCESS_CACHE_CONTROL: &str = "max-age=0, private, must-revalidate";
 pub const ERROR_CACHE_CONTROL: &str = "no-cache";
 const VARY_VALUE: &str = "Accept-Encoding, Origin";
 const SERVICE_DESC_LINK: &str = "</api/v3/openapi.json>; rel=\"service-desc\"";
+const SESSION_CSRF_COOKIE: &str = "_open_project_session_csrf";
 const BASELINE_CSP: &str = "default-src 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com; base-uri 'self'; font-src 'self' https://*.chargebee.com data:; form-action 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com; frame-src https://releases.openproject.com/v1/check.svg https://*.chargebee.com 'self'; frame-ancestors 'self'; img-src 'self' * data: blob:; manifest-src 'self'; worker-src 'self'; script-src 'self' https://*.chargebee.com js.chargebee.com; script-src-attr 'none'; style-src 'self' https://*.chargebee.com 'unsafe-inline'; object-src https://releases.openproject.com/v1/check.svg; connect-src 'self' https://*.chargebee.com https://start.openproject.com; media-src 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com";
 
 #[derive(Debug, Clone)]
@@ -573,13 +577,202 @@ async fn fallback(State(state): State<AppState>, headers: HeaderMap) -> Response
     }
 }
 
+fn html_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn random_token() -> String {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(rand::random::<[u8; 32]>())
+}
+
+fn cookie_from_headers(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|header| extract_cookie(header, name))
+}
+
+fn html_response(status: StatusCode, body: String, set_cookies: &[String]) -> Response {
+    let mut builder = Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+        .header(header::CACHE_CONTROL, "no-store")
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .header("content-security-policy", BASELINE_CSP);
+    for cookie in set_cookies {
+        builder = builder.header(header::SET_COOKIE, cookie);
+    }
+    builder
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+fn login_page_html(url_root: &str, csrf: &str, error: Option<&str>) -> String {
+    let action = format!("{url_root}/login");
+    let error_html = error
+        .map(|message| format!("<p class=\"error\">{}</p>", html_escape(message)))
+        .unwrap_or_default();
+    format!(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Sign in | OpenProject</title></head><body><main><h1>OpenProject</h1>{error_html}<form action=\"{}\" method=\"post\" accept-charset=\"UTF-8\"><input type=\"hidden\" name=\"authenticity_token\" value=\"{}\"><p><label for=\"username\">Username</label><input id=\"username\" name=\"username\" autocomplete=\"username\" required autofocus></p><p><label for=\"password\">Password</label><input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"current-password\" required></p><button type=\"submit\" name=\"login\" value=\"Sign in\">Sign in</button></form></main></body></html>",
+        html_escape(&action),
+        html_escape(csrf)
+    )
+}
+
+fn home_page_html(url_root: &str, user: &UserRecord) -> String {
+    let username = user.login.clone().unwrap_or_default();
+    let logout = format!("{url_root}/logout");
+    format!(
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>OpenProject</title></head><body><main><h1>OpenProject</h1><p class=\"user\">Signed in as {}</p><p><a href=\"{}/\">Home</a> <a href=\"{}\">Sign out</a></p></main></body></html>",
+        html_escape(&username),
+        html_escape(url_root),
+        html_escape(&logout)
+    )
+}
+
+fn login_error_page(state: &AppState, message: &str) -> Response {
+    let csrf = random_token();
+    let html = login_page_html(&state.config.url_root, &csrf, Some(message));
+    let cookie = format!("{SESSION_CSRF_COOKIE}={csrf}; Path=/; SameSite=Lax");
+    html_response(StatusCode::UNPROCESSABLE_ENTITY, html, &[cookie])
+}
+
+fn redirect_to(location: &str, set_cookies: &[String]) -> Response {
+    let mut builder = Response::builder()
+        .status(StatusCode::FOUND)
+        .header(header::LOCATION, location)
+        .header(header::CACHE_CONTROL, "no-store");
+    for cookie in set_cookies {
+        builder = builder.header(header::SET_COOKIE, cookie);
+    }
+    builder
+        .body(Body::from(""))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+async fn login_get(State(state): State<AppState>) -> Response {
+    let csrf = random_token();
+    let html = login_page_html(&state.config.url_root, &csrf, None);
+    let cookie = format!("{SESSION_CSRF_COOKIE}={csrf}; Path=/; SameSite=Lax");
+    html_response(StatusCode::OK, html, &[cookie])
+}
+
+async fn login_post(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Form(form): Form<HashMap<String, String>>,
+) -> Response {
+    let csrf_cookie = cookie_from_headers(&headers, SESSION_CSRF_COOKIE);
+    let token = form
+        .get("authenticity_token")
+        .map(String::as_str)
+        .unwrap_or("");
+    let csrf_valid =
+        matches!(csrf_cookie.as_deref(), Some(value) if !value.is_empty() && value == token);
+    if !csrf_valid {
+        return login_error_page(&state, "Invalid authenticity token.");
+    }
+    let username = form
+        .get("username")
+        .map(String::as_str)
+        .unwrap_or("")
+        .trim();
+    let password = form.get("password").map(String::as_str).unwrap_or("");
+    match state.auth.login(username, password).await {
+        Ok(LoginOutcome::Success { cookie_value, .. }) => {
+            let location = if state.config.url_root.is_empty() {
+                "/".to_string()
+            } else {
+                format!("{}/", state.config.url_root)
+            };
+            let cookie =
+                format!("_open_project_session={cookie_value}; Path=/; HttpOnly; SameSite=Lax");
+            redirect_to(&location, &[cookie])
+        }
+        Ok(LoginOutcome::InvalidCredentials) => {
+            login_error_page(&state, "Invalid user name or password.")
+        }
+        Ok(LoginOutcome::PasswordChangeRequired) => {
+            login_error_page(&state, "A new password is required.")
+        }
+        Ok(LoginOutcome::InactiveAccount) => {
+            login_error_page(&state, "Your account is not active.")
+        }
+        Err(_) => html_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "<!DOCTYPE html><html><body><h1>Internal error</h1></body></html>".to_string(),
+            &[],
+        ),
+    }
+}
+
+async fn logout_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let cookie_header = headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok());
+    if state.auth.logout_from_header(cookie_header).await.is_err() {
+        return html_response(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "<!DOCTYPE html><html><body><h1>Internal error</h1></body></html>".to_string(),
+            &[],
+        );
+    }
+    let location = format!("{}/login", state.config.url_root);
+    let cookies = [
+        "_open_project_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax".to_string(),
+        format!("{SESSION_CSRF_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax"),
+    ];
+    redirect_to(&location, &cookies)
+}
+
+async fn home_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    match resolve_auth(&headers, &state).await {
+        ResolvedAuth::User(user) => html_response(
+            StatusCode::OK,
+            home_page_html(&state.config.url_root, &user),
+            &[],
+        ),
+        ResolvedAuth::Missing | ResolvedAuth::SessionExpired | ResolvedAuth::SessionNotFound => {
+            let location = format!("{}/login", state.config.url_root);
+            redirect_to(&location, &[])
+        }
+        ResolvedAuth::Invalid(_) => {
+            error_response(&state.config, &ApiError::invalid_credentials(), "en", None)
+        }
+        ResolvedAuth::Error => error_response(&state.config, &ApiError::internal(), "en", None),
+    }
+}
+
 pub fn build_router(state: AppState) -> Router {
     let api_root = state.config.url_root.clone();
     let collection_path = format!("{api_root}/api/v3/statuses");
     let detail_path = format!("{api_root}/api/v3/statuses/{{id}}");
+    let login_path = format!("{api_root}/login");
+    let logout_path = format!("{api_root}/logout");
+    let home_path = if api_root.is_empty() {
+        "/".to_string()
+    } else {
+        format!("{api_root}/")
+    };
     Router::new()
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
+        .route(&login_path, get(login_get).post(login_post))
+        .route(&logout_path, get(logout_get).post(logout_get))
+        .route(&home_path, get(home_get))
         .fallback(fallback)
         .with_state(state)
 }

@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 axum.workspace = true
 base64.workspace = true
+rand.workspace = true
 oprs-application = { path = "../application" }
 oprs-domain = { path = "../domain" }
 oprs-store = { path = "../store" }

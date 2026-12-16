@@ -1,6 +1,6 @@
 # T03 身份与授权（首批：真实 API Token 认证与撤权）
 
-状态：**进行中**。本批完成 API v3 真实 API Token 身份链，并完成 **Rails/OpenProject 旧会话 Cookie 读取认证、TTL 过期、撤销与锁定/删除用户处理**，重跑 S04 的 API 客户端与浏览器旧会话部分；Rust 自己发起登录/登出（密码校验、CSRF、写会话与 Cookie）、用户组、分享接口、OAuth、外部登录、二次验证与页面基本布局尚未开始，T03 不能标记完成。
+状态：**进行中**。已完成 API v3 真实 API Token 身份链、Rails 旧会话 Cookie 读取认证/过期/撤销/锁定删除处理，以及 **Rust 发起的表单登录/登出（bcrypt 密码校验、CSRF、写 Rails 可读 Marshal 会话与 Cookie）**；2FA 阶段、强制改密页面、完整页面布局、用户组、分享管理接口、OAuth/外部登录尚未完成，T03 不能标记完成。
 
 ## 1. 已实现（Rust）
 
@@ -35,7 +35,7 @@
 
 - 命令：`tools/verify_t03.sh`（容器内 fmt --check、clippy -D warnings、测试发现、`cargo test --workspace --locked`），日志 `evidence/T03/cargo-verification.txt`：
   - statuses 发现 8 项，auth 发现 4 项，无跳过；
-  - workspace：auth 4 passed、statuses 8 passed、application 4 passed、web 3 passed，共 **19 passed / 0 failed / 0 ignored**。
+  - workspace（第二批后）：auth 4 passed、statuses 8 passed、application 4 passed、web 3 passed，共 19 passed。第三批后最新统计见第 6 节与 `cargo-verification.txt`：**24 passed / 0 failed / 0 ignored**（auth 6、login 2、statuses 8、application 5、web 3）。
 - auth 测试（`crates/compat-tests/tests/auth.rs`，关闭测试身份头，真实访问只读夹具库，逐字节比对响应体与响应头）：
   - 真实 Basic/Bearer 认证与大小写 scheme；
   - 分享/无权限用户的真实令牌授权范围；
@@ -77,9 +77,35 @@
 - `tools/verify_t03.sh`：auth 测试发现 6 项；workspace 共 **21 passed / 0 failed / 0 ignored**（auth 6、statuses 8、application 4、web 3）。
 - 断参照实测：`live-session-pre.json` 11/11、`live-session-post.json` 3/3，失败 0。
 
-## 6. T03 未完成（后续）
+## 6. Rust 发起的登录/登出（第三批）
 
-- Rust 发起登录/登出：`user_passwords` bcrypt 密码校验、CSRF、写 Rails 可读 Marshal 会话与 Cookie、登录失败/强制改密。
-- 旧会话中 `user_id` 列为空的 Marshal 回退解析与双向会话互读（D03）。
-- 用户组、成员/分享管理接口、OAuth/OIDC/SAML/LDAP 外部登录、二次验证、页面基本布局。
+### 已实现
+
+- 路由：`GET /login`（最小 HTML 表单 + 隐藏 `authenticity_token` + CSRF Cookie）、`POST /login`、`GET/POST /logout`、`GET /`（最小已登录首页）；均带 `OPENPROJECT_RAILS__RELATIVE__URL__ROOT` 前缀。
+- 密码校验：`oprs-store::find_password_user` 按 `lower(login)` 查 `users JOIN user_passwords`（排除 deleted），`oprs-application::AuthService::login` 使用 bcrypt 校验 `hashed_password`；`force_password_change=true` 返回 422 “A new password is required.”（与参照端 admin 实测一致）；错误凭据返回 422 “Invalid user name or password.”；非活跃账号返回 422。
+- CSRF：使用独立随机令牌（URL-safe base64，Cookie `_open_project_session_csrf` 与表单字段双提交校验）；缺失或不匹配返回 422 “Invalid authenticity token.”。注意：这是 Rust 登录页的 CSRF 机制，不解析 Rails 加密的 `_open_project_session_csrf`。
+- 会话写入：生成 16 字节随机十六进制 Cookie（32 hex），`session_id = "2::" + SHA256(cookie)`，用 `Marshal` 编码 `{"user_id" => Integer, "updated_at" => Time.utc(...)}`（含 Ruby Time 位域编码），Base64 存入 `sessions.data`，同时写入 `user_id` 与 `updated_at`；单元测试逐字节匹配 Ruby `Marshal.dump` 样本（修复过 Fixnum 缺少 `i` 标记导致 Rails `dump format error(0xa)` 的问题）。
+- 登出：按会话 Cookie 计算 `session_id` 删除 `sessions` 行，返回 302 到 `/login` 并清除 `_open_project_session` 与 CSRF Cookie。
+- 可写测试库：`oprs_fixture_login` 由 `oprs_fixture_session_pre` 模板复制，写入角色 `rust_app` 仅对 `sessions` 有 INSERT/UPDATE/DELETE 权限（其余表只读）。
+
+### 验证与跨端互读
+
+- `crates/compat-tests/tests/login.rs`（2 个测试，启用真实认证路径，连接 `oprs_fixture_login`）：
+  - GET /login 取得 CSRF 与 Cookie → POST 登录 `ref_member` → 302 Location `/` + 32 hex 会话 Cookie → Rust API 用该会话返回 200 且响应体与录制 `S04_valid_member_bearer` 逐字节一致 → 首页 200 显示用户名 → GET /logout 302 并清 Cookie → 旧 Cookie 访问 API 变为 401（响应体与 `S04_session_unknown_cookie_list` 一致）；
+  - 错误密码、缺失/错误 CSRF、admin 强制改密均 422 并返回对应文案，不产生会话 Cookie。
+- 跨端实测：`tools/reference/cross_session_check.py` 通过真实 HTTP 在 `oprs-login-live` 上登录生成会话，将该 `sessions` 行复制进参照库后，**原版 Rails v18.0.2 用同一 Cookie 请求 `/api/v3/statuses` 返回 200，响应体与 Rust 返回逐字节一致**；结果见 `evidence/T03/rails-reads-rust-session.json`。参照库中临时会话行已删除，Rust 会话已登出清除。
+- 最新验证：`tools/verify_t03.sh`（增加 login 测试发现）：fmt/clippy 通过；workspace **24 passed / 0 failed / 0 ignored**（auth 6、login 2、statuses 8、application 5、web 3）。
+
+### 与原版仍有差异（未完成）
+
+- 原版 `POST /login` 成功后 302 到 `/two_factor_authentication/request` 再进入应用；Rust 直接 302 到 `/`，**two_factor_authentication 阶段未移植**。
+- 登录页/首页是功能性最小 HTML，不是原版 ERB 布局与样式（属 T07/T10）；错误文案/字段交互未逐字节对照。
+- Rails CSRF 加密令牌格式未兼容；强制改密页面与密码修改流程未移植。
+- 锁定用户密码登录文案、已注册未激活等其他账号状态未逐一对照；2FA 设备管理、恢复码未实现。
+
+## 7. T03 未完成（后续）
+
+- two_factor_authentication 阶段/设备管理/恢复码；强制改密页面与密码修改/找回流程；Rails 加密 CSRF 令牌兼容。
+- 旧会话中 `user_id` 列为空的 Marshal 回退解析；Rails 可读会话数据中补充 `platform/browser` 等不影响认证的字段（当前最小键已能被 Rails 接受）。
+- 用户组、成员/分享管理接口、OAuth/OIDC/SAML/LDAP 外部登录、完整页面基本布局（T07/T10）。
 - 旧令牌哈希命中后的写回升级与真实令牌生命周期管理接口（属 T04/T08）。

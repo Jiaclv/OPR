@@ -2,7 +2,8 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, RepoError, SessionRecord, StatusRepository, TokenLookup,
+    AuthRepository, AuthSettings, PasswordUser, RepoError, SessionRecord, StatusRepository,
+    TokenLookup,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -143,6 +144,60 @@ impl AuthRepository for PgStatusRepository {
                 }))
             }
         }
+    }
+
+    async fn find_password_user(&self, login: &str) -> Result<Option<PasswordUser>, RepoError> {
+        let sql = "SELECT u.id, u.login, u.\"type\" AS user_type, u.admin, u.status, u.language, \
+                u.force_password_change, p.hashed_password \
+            FROM users u JOIN user_passwords p ON p.user_id = u.id \
+            WHERE lower(u.login) = lower($1) AND u.\"type\" = 'User' AND u.status <> 5 \
+            ORDER BY p.id DESC LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(login)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => {
+                let password_hash: String = row.try_get("hashed_password").map_err(repo_error)?;
+                let force_password_change: Option<bool> =
+                    row.try_get("force_password_change").map_err(repo_error)?;
+                Ok(Some(PasswordUser {
+                    user: user_from_row(&row)?,
+                    password_hash,
+                    force_password_change: force_password_change.unwrap_or(false),
+                }))
+            }
+        }
+    }
+
+    async fn create_session(
+        &self,
+        session_id: &str,
+        user_id: i64,
+        data: &str,
+    ) -> Result<(), RepoError> {
+        sqlx::query(
+            "INSERT INTO sessions (session_id, data, user_id, updated_at) \
+             VALUES ($1, $2, $3, (now() at time zone 'utc'))",
+        )
+        .bind(session_id)
+        .bind(data)
+        .bind(user_id)
+        .execute(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(())
+    }
+
+    async fn delete_session(&self, session_id: &str) -> Result<(), RepoError> {
+        sqlx::query("DELETE FROM sessions WHERE session_id = $1")
+            .bind(session_id)
+            .execute(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(())
     }
 
     async fn find_token_user(

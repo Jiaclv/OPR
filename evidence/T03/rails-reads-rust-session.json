@@ -1,0 +1,10 @@
+{
+  "rust_login_status": 302,
+  "rust_login_location": "/",
+  "rust_api_status": 200,
+  "rails_api_status_with_rust_session": 200,
+  "body_matches": true,
+  "session_cookie_len": 32,
+  "rust_session_id_prefix": "2::a785432",
+  "rust_session_data_length": 96
+}

@@ -3,6 +3,7 @@
 use std::fmt;
 
 use async_trait::async_trait;
+use base64::Engine;
 use hmac::{Hmac, Mac};
 use oprs_domain::{ApiError, Entitlements, StatusRecord, StatusView, UserRecord};
 use sha2::{Digest, Sha256};
@@ -67,6 +68,24 @@ pub enum SessionAuthOutcome {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PasswordUser {
+    pub user: UserRecord,
+    pub password_hash: String,
+    pub force_password_change: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LoginOutcome {
+    Success {
+        cookie_value: String,
+        user: UserRecord,
+    },
+    InvalidCredentials,
+    PasswordChangeRequired,
+    InactiveAccount,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TokenLookup {
     /// No unexpired API token matched the presented value.
     NotFound,
@@ -91,11 +110,68 @@ pub trait AuthRepository: Send + Sync {
         legacy_hash: Option<&str>,
     ) -> Result<TokenLookup, RepoError>;
     async fn find_session(&self, session_id: &str) -> Result<Option<SessionRecord>, RepoError>;
+    async fn find_password_user(&self, login: &str) -> Result<Option<PasswordUser>, RepoError>;
+    async fn create_session(
+        &self,
+        session_id: &str,
+        user_id: i64,
+        data: &str,
+    ) -> Result<(), RepoError>;
+    async fn delete_session(&self, session_id: &str) -> Result<(), RepoError>;
 }
 
 type HmacSha256 = Hmac<Sha256>;
 
-fn extract_cookie(header: &str, name: &str) -> Option<String> {
+fn marshal_fixnum(value: i64) -> Vec<u8> {
+    if value == 0 {
+        return vec![0];
+    }
+    if value > 0 && value < 123 {
+        return vec![(value + 5) as u8];
+    }
+    if value < 0 && value > -124 {
+        return vec![(value - 5) as i8 as u8];
+    }
+    let negative = value < 0;
+    let mut n = value.unsigned_abs();
+    let mut bytes = Vec::new();
+    while n > 0 {
+        bytes.push((n & 0xff) as u8);
+        n >>= 8;
+    }
+    let mut out = Vec::with_capacity(bytes.len() + 1);
+    let len = bytes.len() as u8;
+    out.push(if negative {
+        256u16.wrapping_sub(len as u16) as u8
+    } else {
+        len
+    });
+    out.extend_from_slice(&bytes);
+    out
+}
+
+/// Convert Unix epoch seconds into UTC (year, month, day, hour, minute, second).
+fn utc_components(epoch_secs: i64) -> (i64, u32, u32, u32, u32, u32) {
+    let days = epoch_secs.div_euclid(86_400);
+    let secs = epoch_secs.rem_euclid(86_400);
+    let hour = (secs / 3600) as u32;
+    let minute = ((secs % 3600) / 60) as u32;
+    let second = (secs % 60) as u32;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    let year = if month <= 2 { y + 1 } else { y };
+    (year, month, day, hour, minute, second)
+}
+
+/// Extract a named cookie value from an HTTP Cookie header.
+pub fn extract_cookie(header: &str, name: &str) -> Option<String> {
     for part in header.split(';') {
         let part = part.trim();
         let Some((key, value)) = part.split_once('=') else {
@@ -197,6 +273,114 @@ impl<R: AuthRepository> AuthService<R> {
             }
             _ => Ok(SessionAuthOutcome::UnknownUser),
         }
+    }
+
+    pub fn session_private_id(cookie_value: &str) -> String {
+        let mut hasher = Sha256::new();
+        hasher.update(cookie_value.as_bytes());
+        format!("2::{}", hex::encode(hasher.finalize()))
+    }
+
+    /// Encode a minimal Rails/OpenProject Marshal session hash:
+    /// {"user_id" => Integer, "updated_at" => Time.utc(...)}
+    pub fn marshal_session_bytes(user_id: i64, epoch_secs: i64) -> Vec<u8> {
+        let (year, month, day, hour, minute, second) = utc_components(epoch_secs);
+        let word1: u32 =
+            0xC000_0000 | (((year - 1900) as u32) << 14) | ((month - 1) << 10) | (day << 5) | hour;
+        let word2: u32 = (minute << 26) | (second << 20);
+        let mut out = Vec::new();
+        out.extend_from_slice(&[0x04, 0x08, 0x7b, 0x07]);
+        out.extend_from_slice(&[0x49, 0x22, 0x0c]);
+        out.extend_from_slice(b"user_id");
+        out.extend_from_slice(&[0x06, 0x3a, 0x06, 0x45, 0x54, 0x69]);
+        out.extend_from_slice(&marshal_fixnum(user_id));
+        out.extend_from_slice(&[0x49, 0x22, 0x0f]);
+        out.extend_from_slice(b"updated_at");
+        out.extend_from_slice(&[0x06, 0x3b, 0x00, 0x54]);
+        out.extend_from_slice(&[0x49, 0x75, 0x3a, 0x09]);
+        out.extend_from_slice(b"Time");
+        out.push(0x0d);
+        out.extend_from_slice(&word1.to_le_bytes());
+        out.extend_from_slice(&word2.to_le_bytes());
+        out.extend_from_slice(&[0x06, 0x3a, 0x09]);
+        out.extend_from_slice(b"zone");
+        out.extend_from_slice(&[0x49, 0x22, 0x08]);
+        out.extend_from_slice(b"UTC");
+        out.extend_from_slice(&[0x06, 0x3b, 0x00, 0x46]);
+        out
+    }
+
+    pub fn marshal_session_data(user_id: i64, epoch_secs: i64) -> String {
+        base64::engine::general_purpose::STANDARD
+            .encode(Self::marshal_session_bytes(user_id, epoch_secs))
+    }
+
+    pub async fn login(&self, login: &str, password: &str) -> Result<LoginOutcome, ApiError> {
+        let Some(record) = self
+            .repo
+            .find_password_user(login)
+            .await
+            .map_err(|_| ApiError::internal())?
+        else {
+            return Ok(LoginOutcome::InvalidCredentials);
+        };
+        let valid = bcrypt::verify(password, &record.password_hash).unwrap_or(false);
+        if !valid {
+            return Ok(LoginOutcome::InvalidCredentials);
+        }
+        if record.force_password_change {
+            return Ok(LoginOutcome::PasswordChangeRequired);
+        }
+        if !record.user.is_active() || record.user.is_deleted() {
+            return Ok(LoginOutcome::InactiveAccount);
+        }
+        let random: [u8; 16] = rand::random();
+        let cookie_value = hex::encode(random);
+        let session_id = Self::session_private_id(&cookie_value);
+        let now_epoch = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_secs() as i64)
+            .unwrap_or(0);
+        let data = Self::marshal_session_data(record.user.id, now_epoch);
+        self.repo
+            .create_session(&session_id, record.user.id, &data)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(LoginOutcome::Success {
+            cookie_value,
+            user: record.user,
+        })
+    }
+
+    pub async fn logout(&self, cookie_value: &str) -> Result<(), ApiError> {
+        if cookie_value.is_empty() {
+            return Ok(());
+        }
+        let session_id = Self::session_private_id(cookie_value);
+        self.repo
+            .delete_session(&session_id)
+            .await
+            .map_err(|_| ApiError::internal())
+    }
+
+    pub async fn logout_from_header(&self, cookie_header: Option<&str>) -> Result<(), ApiError> {
+        let Some(cookie_header) = cookie_header else {
+            return Ok(());
+        };
+        let settings = self
+            .repo
+            .auth_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let cookie_name = if settings.session_cookie_name.is_empty() {
+            "_open_project_session"
+        } else {
+            settings.session_cookie_name.as_str()
+        };
+        if let Some(cookie_value) = extract_cookie(cookie_header, cookie_name) {
+            self.logout(&cookie_value).await?;
+        }
+        Ok(())
     }
 
     pub async fn authenticate_api_token(
@@ -432,6 +616,33 @@ mod tests {
         ) -> Result<Option<SessionRecord>, RepoError> {
             Ok(None)
         }
+        async fn find_password_user(
+            &self,
+            _login: &str,
+        ) -> Result<Option<PasswordUser>, RepoError> {
+            Ok(None)
+        }
+        async fn create_session(
+            &self,
+            _session_id: &str,
+            _user_id: i64,
+            _data: &str,
+        ) -> Result<(), RepoError> {
+            Ok(())
+        }
+        async fn delete_session(&self, _session_id: &str) -> Result<(), RepoError> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn marshal_session_bytes_match_ruby_sample() {
+        let bytes = AuthService::<FakeAuthRepo>::marshal_session_bytes(5, 2_113_028_750);
+        assert_eq!(
+            hex::encode(bytes),
+            "04087b0749220c757365725f6964063a064554690a49220f757064617465645f6174063b005449753a0954696d650d082e22c000002067063a097a6f6e65492208555443063b0046"
+        );
+        assert_eq!(utc_components(2_113_028_750), (2036, 12, 16, 8, 25, 50));
     }
 
     #[tokio::test]
