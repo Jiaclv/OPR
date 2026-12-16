@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_statuses/off_track",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"ProjectStatus\",\"id\":\"off_track\",\"name\":\"Off track\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_statuses/off_track\",\"title\":\"Off track\"}}}",
+  "body_json": {
+    "_type": "ProjectStatus",
+    "id": "off_track",
+    "name": "Off track",
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_statuses/off_track",
+        "title": "Off track"
+      }
+    }
+  },
+  "canonical_body_sha256": "a281c5bcbd84dedc6bde81c275e74d2f49dd7f63d80244e7d92dc1eb9f4e8373",
+  "case": "project_status_member_off_track"
+}

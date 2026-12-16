@@ -2,8 +2,9 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, PriorityView, ProjectRecord,
-    RepoError, SessionRecord, StatusRepository, TokenLookup, TypeView, UserProfile,
+    AuthRepository, AuthSettings, ConfigurationSettingsRecord, InstanceSettings,
+    NotificationSettingRecord, PasswordUser, PriorityView, ProjectRecord, RepoError, SessionRecord,
+    StatusRepository, TokenLookup, TypeView, UserPreferencesRecord, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -729,5 +730,132 @@ impl StatusRepository for PgStatusRepository {
         rows.into_iter()
             .map(|row| row.try_get::<String, _>("permission").map_err(repo_error))
             .collect()
+    }
+
+    async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {
+        let rows = sqlx::query(
+            "SELECT name, value FROM settings WHERE name IN ('attachment_max_size', 'apiv3_max_page_size', 'per_page_options', 'date_format', 'duration_format', 'time_format', 'user_default_timezone', 'start_of_week', 'hours_per_day', 'days_per_month', 'allowed_link_protocols')",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut map = std::collections::HashMap::new();
+        for row in rows {
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+            if let Some(value) = value {
+                map.insert(name, unquote_setting(&value));
+            }
+        }
+        let nonempty = |name: &str| -> Option<String> {
+            map.get(name)
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+        };
+        let parse_i64 = |name: &str, default: i64| -> i64 {
+            map.get(name)
+                .and_then(|value| value.trim().parse::<i64>().ok())
+                .unwrap_or(default)
+        };
+        let attachment_kb = parse_i64("attachment_max_size", 5120);
+        let per_page_options: Vec<i64> = map
+            .get("per_page_options")
+            .map(|value| {
+                value
+                    .split(',')
+                    .filter_map(|part| part.trim().parse::<i64>().ok())
+                    .collect()
+            })
+            .filter(|items: &Vec<i64>| !items.is_empty())
+            .unwrap_or_else(|| vec![20, 100]);
+        let allowed_link_protocols: Vec<String> = map
+            .get("allowed_link_protocols")
+            .and_then(|value| serde_json::from_str::<Vec<String>>(value.trim()).ok())
+            .filter(|items| !items.is_empty())
+            .unwrap_or_else(|| {
+                vec![
+                    "http".to_string(),
+                    "https".to_string(),
+                    "mailto".to_string(),
+                ]
+            });
+        Ok(ConfigurationSettingsRecord {
+            maximum_attachment_file_size: attachment_kb * 1024,
+            maximum_api_v3_page_size: parse_i64("apiv3_max_page_size", 1000),
+            per_page_options,
+            date_format: nonempty("date_format"),
+            duration_format: Some(
+                nonempty("duration_format").unwrap_or_else(|| "hours_only".to_string()),
+            ),
+            time_format: nonempty("time_format"),
+            user_default_timezone: nonempty("user_default_timezone"),
+            start_of_week: nonempty("start_of_week").and_then(|value| value.parse::<i64>().ok()),
+            hours_per_day: parse_i64("hours_per_day", 8),
+            days_per_month: parse_i64("days_per_month", 20),
+            allowed_link_protocols,
+        })
+    }
+
+    async fn user_preferences_record(
+        &self,
+        user_id: i64,
+    ) -> Result<UserPreferencesRecord, RepoError> {
+        let settings_row = sqlx::query(
+            "SELECT COALESCE(settings, '{}'::jsonb) AS settings FROM user_preferences WHERE user_id = $1 LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let settings: serde_json::Value = match settings_row {
+            Some(row) => row.try_get("settings").map_err(repo_error)?,
+            None => serde_json::json!({}),
+        };
+        let rows = sqlx::query(
+            "SELECT project_id, watched, assignee, responsible, mentioned, shared, work_package_created, work_package_commented, work_package_processed, work_package_prioritized, work_package_scheduled, start_date, due_date, overdue, news_added, news_commented, document_added, forum_messages, wiki_page_added, wiki_page_updated, membership_added, membership_updated FROM notification_settings WHERE user_id = $1 ORDER BY id ASC",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut notifications = Vec::new();
+        for row in rows {
+            notifications.push(NotificationSettingRecord {
+                watched: row.try_get("watched").map_err(repo_error)?,
+                assignee: row.try_get("assignee").map_err(repo_error)?,
+                responsible: row.try_get("responsible").map_err(repo_error)?,
+                mentioned: row.try_get("mentioned").map_err(repo_error)?,
+                shared: row.try_get("shared").map_err(repo_error)?,
+                work_package_created: row.try_get("work_package_created").map_err(repo_error)?,
+                work_package_commented: row
+                    .try_get("work_package_commented")
+                    .map_err(repo_error)?,
+                work_package_processed: row
+                    .try_get("work_package_processed")
+                    .map_err(repo_error)?,
+                work_package_prioritized: row
+                    .try_get("work_package_prioritized")
+                    .map_err(repo_error)?,
+                work_package_scheduled: row
+                    .try_get("work_package_scheduled")
+                    .map_err(repo_error)?,
+                start_date: row.try_get("start_date").map_err(repo_error)?,
+                due_date: row.try_get("due_date").map_err(repo_error)?,
+                overdue: row.try_get("overdue").map_err(repo_error)?,
+                news_added: row.try_get("news_added").map_err(repo_error)?,
+                news_commented: row.try_get("news_commented").map_err(repo_error)?,
+                document_added: row.try_get("document_added").map_err(repo_error)?,
+                forum_messages: row.try_get("forum_messages").map_err(repo_error)?,
+                wiki_page_added: row.try_get("wiki_page_added").map_err(repo_error)?,
+                wiki_page_updated: row.try_get("wiki_page_updated").map_err(repo_error)?,
+                membership_added: row.try_get("membership_added").map_err(repo_error)?,
+                membership_updated: row.try_get("membership_updated").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+            });
+        }
+        Ok(UserPreferencesRecord {
+            settings,
+            notifications,
+        })
     }
 }

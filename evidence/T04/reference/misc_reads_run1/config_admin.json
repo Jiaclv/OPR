@@ -1,0 +1,137 @@
+{
+  "method": "GET",
+  "path": "/api/v3/configuration",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Configuration\",\"maximumAttachmentFileSize\":5242880,\"maximumAPIV3PageSize\":1000,\"perPageOptions\":[20,100],\"dateFormat\":null,\"durationFormat\":\"hours_only\",\"timeFormat\":null,\"userDefaultTimezone\":null,\"startOfWeek\":null,\"hoursPerDay\":8,\"daysPerMonth\":20,\"hostName\":\"localhost:18081\",\"activeFeatureFlags\":[\"builtInOAuthApplications\",\"sprintReports\",\"aiTextActions\",\"projectSettingsEstimationUnit\",\"llmConnection\"],\"availableFeatures\":[],\"triallingFeatures\":[],\"allowedLinkProtocols\":[\"http\",\"https\",\"mailto\"],\"wikisAvailable\":true,\"_embedded\":{\"userPreferences\":{\"_type\":\"UserPreferences\",\"timeZone\":\"Etc/UTC\",\"dateFormat\":null,\"timeFormat\":null,\"disableKeyboardShortcuts\":false,\"requireDoubleClickForInlineEdit\":false,\"warnOnLeavingUnsaved\":true,\"commentSortDescending\":false,\"autoHidePopups\":true,\"dailyReminders\":{\"enabled\":true,\"times\":[\"08:00\"]},\"immediateReminders\":{\"mentioned\":true,\"personalReminder\":true},\"pauseReminders\":{\"enabled\":false},\"workdays\":[1,2,3,4,5],\"notifications\":[{\"watched\":true,\"assignee\":true,\"responsible\":true,\"mentioned\":true,\"shared\":true,\"workPackageCreated\":false,\"workPackageCommented\":false,\"workPackageProcessed\":false,\"workPackagePrioritized\":false,\"workPackageScheduled\":false,\"startDate\":\"P1D\",\"dueDate\":\"P1D\",\"overdue\":null,\"newsAdded\":false,\"newsCommented\":false,\"documentAdded\":false,\"forumMessages\":false,\"wikiPageAdded\":false,\"wikiPageUpdated\":false,\"membershipAdded\":false,\"membershipUpdated\":false,\"_links\":{\"project\":{\"href\":null}}}],\"_links\":{\"self\":{\"href\":\"/api/v3/users/4/preferences\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4/preferences\",\"method\":\"patch\"}}}},\"_links\":{\"self\":{\"href\":\"/api/v3/configuration\"},\"userPreferences\":{\"href\":\"/api/v3/users/4/preferences\"}}}",
+  "body_json": {
+    "_type": "Configuration",
+    "maximumAttachmentFileSize": 5242880,
+    "maximumAPIV3PageSize": 1000,
+    "perPageOptions": [
+      20,
+      100
+    ],
+    "dateFormat": null,
+    "durationFormat": "hours_only",
+    "timeFormat": null,
+    "userDefaultTimezone": null,
+    "startOfWeek": null,
+    "hoursPerDay": 8,
+    "daysPerMonth": 20,
+    "hostName": "localhost:18081",
+    "activeFeatureFlags": [
+      "builtInOAuthApplications",
+      "sprintReports",
+      "aiTextActions",
+      "projectSettingsEstimationUnit",
+      "llmConnection"
+    ],
+    "availableFeatures": [],
+    "triallingFeatures": [],
+    "allowedLinkProtocols": [
+      "http",
+      "https",
+      "mailto"
+    ],
+    "wikisAvailable": true,
+    "_embedded": {
+      "userPreferences": {
+        "_type": "UserPreferences",
+        "timeZone": "Etc/UTC",
+        "dateFormat": null,
+        "timeFormat": null,
+        "disableKeyboardShortcuts": false,
+        "requireDoubleClickForInlineEdit": false,
+        "warnOnLeavingUnsaved": true,
+        "commentSortDescending": false,
+        "autoHidePopups": true,
+        "dailyReminders": {
+          "enabled": true,
+          "times": [
+            "08:00"
+          ]
+        },
+        "immediateReminders": {
+          "mentioned": true,
+          "personalReminder": true
+        },
+        "pauseReminders": {
+          "enabled": false
+        },
+        "workdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "notifications": [
+          {
+            "watched": true,
+            "assignee": true,
+            "responsible": true,
+            "mentioned": true,
+            "shared": true,
+            "workPackageCreated": false,
+            "workPackageCommented": false,
+            "workPackageProcessed": false,
+            "workPackagePrioritized": false,
+            "workPackageScheduled": false,
+            "startDate": "P1D",
+            "dueDate": "P1D",
+            "overdue": null,
+            "newsAdded": false,
+            "newsCommented": false,
+            "documentAdded": false,
+            "forumMessages": false,
+            "wikiPageAdded": false,
+            "wikiPageUpdated": false,
+            "membershipAdded": false,
+            "membershipUpdated": false,
+            "_links": {
+              "project": {
+                "href": null
+              }
+            }
+          }
+        ],
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4/preferences"
+          },
+          "user": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4/preferences",
+            "method": "patch"
+          }
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/configuration"
+      },
+      "userPreferences": {
+        "href": "/api/v3/users/4/preferences"
+      }
+    }
+  },
+  "canonical_body_sha256": "0dd7d5d4f7173c95a46e0334cce0e43a440e9fb64e33791f54f9d24580dbf96f",
+  "case": "config_admin"
+}

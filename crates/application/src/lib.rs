@@ -137,6 +137,148 @@ pub struct ProjectDetailView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigurationSettingsRecord {
+    pub maximum_attachment_file_size: i64,
+    pub maximum_api_v3_page_size: i64,
+    pub per_page_options: Vec<i64>,
+    pub date_format: Option<String>,
+    pub duration_format: Option<String>,
+    pub time_format: Option<String>,
+    pub user_default_timezone: Option<String>,
+    pub start_of_week: Option<i64>,
+    pub hours_per_day: i64,
+    pub days_per_month: i64,
+    pub allowed_link_protocols: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotificationSettingRecord {
+    pub watched: bool,
+    pub assignee: bool,
+    pub responsible: bool,
+    pub mentioned: bool,
+    pub shared: bool,
+    pub work_package_created: bool,
+    pub work_package_commented: bool,
+    pub work_package_processed: bool,
+    pub work_package_prioritized: bool,
+    pub work_package_scheduled: bool,
+    pub start_date: Option<i32>,
+    pub due_date: Option<i32>,
+    pub overdue: Option<i32>,
+    pub news_added: bool,
+    pub news_commented: bool,
+    pub document_added: bool,
+    pub forum_messages: bool,
+    pub wiki_page_added: bool,
+    pub wiki_page_updated: bool,
+    pub membership_added: bool,
+    pub membership_updated: bool,
+    pub project_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserPreferencesRecord {
+    pub settings: serde_json::Value,
+    pub notifications: Vec<NotificationSettingRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DailyRemindersView {
+    pub enabled: bool,
+    pub times: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImmediateRemindersView {
+    pub mentioned: bool,
+    pub personal_reminder: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PauseRemindersView {
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotificationSettingView {
+    pub watched: bool,
+    pub assignee: bool,
+    pub responsible: bool,
+    pub mentioned: bool,
+    pub shared: bool,
+    pub work_package_created: bool,
+    pub work_package_commented: bool,
+    pub work_package_processed: bool,
+    pub work_package_prioritized: bool,
+    pub work_package_scheduled: bool,
+    pub start_date: Option<String>,
+    pub due_date: Option<String>,
+    pub overdue: Option<String>,
+    pub news_added: bool,
+    pub news_commented: bool,
+    pub document_added: bool,
+    pub forum_messages: bool,
+    pub wiki_page_added: bool,
+    pub wiki_page_updated: bool,
+    pub membership_added: bool,
+    pub membership_updated: bool,
+    pub project_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserPreferencesView {
+    pub user_id: i64,
+    pub user_name: String,
+    pub time_zone: String,
+    pub date_format: Option<String>,
+    pub time_format: Option<String>,
+    pub disable_keyboard_shortcuts: bool,
+    pub require_double_click_for_inline_edit: bool,
+    pub warn_on_leaving_unsaved: bool,
+    pub comment_sort_descending: bool,
+    pub auto_hide_popups: bool,
+    pub daily_reminders: DailyRemindersView,
+    pub immediate_reminders: ImmediateRemindersView,
+    pub pause_reminders: PauseRemindersView,
+    pub workdays: Vec<i64>,
+    pub notifications: Vec<NotificationSettingView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfigurationView {
+    pub maximum_attachment_file_size: i64,
+    pub maximum_api_v3_page_size: i64,
+    pub per_page_options: Vec<i64>,
+    pub date_format: Option<String>,
+    pub duration_format: Option<String>,
+    pub time_format: Option<String>,
+    pub user_default_timezone: Option<String>,
+    pub start_of_week: Option<i64>,
+    pub hours_per_day: i64,
+    pub days_per_month: i64,
+    pub host_name: String,
+    pub active_feature_flags: Vec<String>,
+    pub available_features: Vec<String>,
+    pub trialling_features: Vec<String>,
+    pub allowed_link_protocols: Vec<String>,
+    pub wikis_available: bool,
+    pub user_preferences: UserPreferencesView,
+}
+
+pub fn project_status_by_code(code: &str) -> Option<(&'static str, &'static str)> {
+    match code {
+        "on_track" => Some(("on_track", "On track")),
+        "at_risk" => Some(("at_risk", "At risk")),
+        "off_track" => Some(("off_track", "Off track")),
+        "not_started" => Some(("not_started", "Not started")),
+        "finished" => Some(("finished", "Finished")),
+        "discontinued" => Some(("discontinued", "Discontinued")),
+        _ => None,
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserView {
     pub id: i64,
     pub name: String,
@@ -198,6 +340,11 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         project_id: i64,
     ) -> Result<Vec<String>, RepoError>;
+    async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError>;
+    async fn user_preferences_record(
+        &self,
+        user_id: i64,
+    ) -> Result<UserPreferencesRecord, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -947,6 +1094,194 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/configuration. Mirrors ConfigurationAPI + ConfigurationRepresenter + UserPreferenceRepresenter.
+    pub async fn configuration_view(
+        &self,
+        user: &UserRecord,
+        host_name: &str,
+    ) -> Result<ConfigurationView, ApiError> {
+        let settings = self
+            .repo
+            .configuration_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let instance_settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let record = self
+            .repo
+            .user_preferences_record(user.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let user_name = if user.is_anonymous() {
+            "Anonymous".to_string()
+        } else {
+            match self
+                .repo
+                .user_profile(user.id)
+                .await
+                .map_err(|_| ApiError::internal())?
+            {
+                Some(profile) => Self::format_user_name(&profile, &instance_settings.user_format),
+                None => user.login.clone().unwrap_or_default(),
+            }
+        };
+        let obj = &record.settings;
+        let get_bool = |key: &str, default: bool| {
+            obj.get(key)
+                .and_then(|value| value.as_bool())
+                .unwrap_or(default)
+        };
+        let time_zone = obj
+            .get("time_zone")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                settings
+                    .user_default_timezone
+                    .clone()
+                    .filter(|value| !value.is_empty())
+            })
+            .unwrap_or_else(|| "Etc/UTC".to_string());
+        let daily_reminders = match obj.get("daily_reminders") {
+            Some(value) if value.is_object() => DailyRemindersView {
+                enabled: value
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+                times: value
+                    .get("times")
+                    .and_then(|v| v.as_array())
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|item| item.as_str())
+                            .map(|time| {
+                                if time.len() >= 5 && time.as_bytes()[2] == b':' {
+                                    time[..5].to_string()
+                                } else {
+                                    time.to_string()
+                                }
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            },
+            _ => DailyRemindersView {
+                enabled: true,
+                times: vec!["08:00".to_string()],
+            },
+        };
+        let immediate_reminders = match obj.get("immediate_reminders") {
+            Some(value) if value.is_object() => ImmediateRemindersView {
+                mentioned: value
+                    .get("mentioned")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+                personal_reminder: value
+                    .get("personal_reminder")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+            },
+            _ => ImmediateRemindersView {
+                mentioned: true,
+                personal_reminder: true,
+            },
+        };
+        let pause_reminders = match obj.get("pause_reminders") {
+            Some(value) if value.is_object() => PauseRemindersView {
+                enabled: value
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+            },
+            _ => PauseRemindersView { enabled: false },
+        };
+        let workdays: Vec<i64> = obj
+            .get("workdays")
+            .and_then(|value| value.as_array())
+            .map(|items| items.iter().filter_map(|item| item.as_i64()).collect())
+            .filter(|items: &Vec<i64>| !items.is_empty())
+            .unwrap_or_else(|| vec![1, 2, 3, 4, 5]);
+        let notifications: Vec<NotificationSettingView> = record
+            .notifications
+            .into_iter()
+            .map(|item| NotificationSettingView {
+                watched: item.watched,
+                assignee: item.assignee,
+                responsible: item.responsible,
+                mentioned: item.mentioned,
+                shared: item.shared,
+                work_package_created: item.work_package_created,
+                work_package_commented: item.work_package_commented,
+                work_package_processed: item.work_package_processed,
+                work_package_prioritized: item.work_package_prioritized,
+                work_package_scheduled: item.work_package_scheduled,
+                start_date: item.start_date.map(|days| format!("P{days}D")),
+                due_date: item.due_date.map(|days| format!("P{days}D")),
+                overdue: item.overdue.map(|days| format!("P{days}D")),
+                news_added: item.news_added,
+                news_commented: item.news_commented,
+                document_added: item.document_added,
+                forum_messages: item.forum_messages,
+                wiki_page_added: item.wiki_page_added,
+                wiki_page_updated: item.wiki_page_updated,
+                membership_added: item.membership_added,
+                membership_updated: item.membership_updated,
+                project_id: item.project_id,
+            })
+            .collect();
+        let user_preferences = UserPreferencesView {
+            user_id: user.id,
+            user_name,
+            time_zone,
+            date_format: None,
+            time_format: None,
+            disable_keyboard_shortcuts: get_bool("disable_keyboard_shortcuts", false),
+            require_double_click_for_inline_edit: get_bool(
+                "require_double_click_for_inline_edit",
+                false,
+            ),
+            warn_on_leaving_unsaved: get_bool("warn_on_leaving_unsaved", true),
+            comment_sort_descending: obj.get("comments_sorting").and_then(|value| value.as_str())
+                == Some("desc"),
+            auto_hide_popups: get_bool("auto_hide_popups", true),
+            daily_reminders,
+            immediate_reminders,
+            pause_reminders,
+            workdays,
+            notifications,
+        };
+        Ok(ConfigurationView {
+            maximum_attachment_file_size: settings.maximum_attachment_file_size,
+            maximum_api_v3_page_size: settings.maximum_api_v3_page_size,
+            per_page_options: settings.per_page_options,
+            date_format: settings.date_format,
+            duration_format: settings.duration_format,
+            time_format: settings.time_format,
+            user_default_timezone: settings.user_default_timezone,
+            start_of_week: settings.start_of_week,
+            hours_per_day: settings.hours_per_day,
+            days_per_month: settings.days_per_month,
+            host_name: host_name.to_string(),
+            active_feature_flags: vec![
+                "builtInOAuthApplications".to_string(),
+                "sprintReports".to_string(),
+                "aiTextActions".to_string(),
+                "projectSettingsEstimationUnit".to_string(),
+                "llmConnection".to_string(),
+            ],
+            available_features: Vec::new(),
+            trialling_features: Vec::new(),
+            allowed_link_protocols: settings.allowed_link_protocols,
+            wikis_available: true,
+            user_preferences,
+        })
+    }
+
     /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
     pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
         self.user_detail_view(user, user.id).await
@@ -1088,6 +1423,30 @@ mod tests {
             _project_id: i64,
         ) -> Result<Vec<String>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {
+            Ok(ConfigurationSettingsRecord {
+                maximum_attachment_file_size: 5242880,
+                maximum_api_v3_page_size: 1000,
+                per_page_options: vec![20, 100],
+                date_format: None,
+                duration_format: Some("hours_only".into()),
+                time_format: None,
+                user_default_timezone: None,
+                start_of_week: None,
+                hours_per_day: 8,
+                days_per_month: 20,
+                allowed_link_protocols: vec!["http".into(), "https".into(), "mailto".into()],
+            })
+        }
+        async fn user_preferences_record(
+            &self,
+            _user_id: i64,
+        ) -> Result<UserPreferencesRecord, RepoError> {
+            Ok(UserPreferencesRecord {
+                settings: serde_json::json!({}),
+                notifications: Vec::new(),
+            })
         }
     }
 

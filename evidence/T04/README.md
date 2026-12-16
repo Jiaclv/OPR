@@ -77,15 +77,31 @@
 - 脚本 `tools/reference/record_project_detail.py`；录制 `evidence/T04/reference/project_detail_run1/2` 共 16 用例，两次一致：成员/管理员/分享用户/无权限用户查看 P1、管理员查看含描述与 on_track 状态的 Demo 项目、identifier 访问、成员查看 P2/Demo/缺失/非法、匿名、无效凭据、成员会话、过期会话。
 - 兼容测试 `crates/compat-tests/tests/project_detail.rs`（1 个测试覆盖 16 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2e. 项目状态标识与配置读取（第五批）
+
+### 已实现
+
+- `GET /api/v3/project_statuses/{id}`：6 个状态标识（on_track/at_risk/off_track/not_started/finished/discontinued）输出 `ProjectStatus` HAL 与 self 链接；未知标识 404；任意已登录用户可读（无权限 outsider 也 200）；匿名/无效凭据 401、过期会话 401 plain。
+- `GET /api/v3/configuration`：
+  - 允许未认证访问（复刻 `allowed_unauthenticated_route?`）：无凭据时以数据库 AnonymousUser（id 2，姓名 Anonymous）生成嵌入偏好并返回 200；无效 Bearer 仍 401、过期会话 401 plain。
+  - 顶层字段与顺序：`_type,maximumAttachmentFileSize,maximumAPIV3PageSize,perPageOptions,dateFormat,durationFormat,timeFormat,userDefaultTimezone,startOfWeek,hoursPerDay,daysPerMonth,hostName,activeFeatureFlags,availableFeatures,triallingFeatures,allowedLinkProtocols,wikisAvailable,_embedded.userPreferences,_links`；`hostName` 取服务配置的 OPENPROJECT_HOST__NAME；配置项从 settings 读取并套用原版默认（attachment_max_size KB→bytes、分页选项、时长格式、天数、协议列表；DB 中 allowed_link_protocols 为空时回落默认 http/https/mailto）。
+  - 嵌入 `UserPreferences`：默认值（Etc/UTC、布尔项、每日提醒 08:00、即时提醒、暂停提醒、工作日 1–5）并从 `user_preferences.settings` JSONB 读取常见覆盖键，`notification_settings` 行映射为 `notifications`（管理员全局行输出 1 条，成员等为空数组）；链接 self/user/updateImmediately。
+  - 限制：`activeFeatureFlags` 当前固定为基线列表（未按环境变量动态推导）；日期/时间格式个人覆盖、个人设置中 pause_reminders 额外键、通知设置项目外键非空时的 project 链接形态未单独验证；availableFeatures/triallingFeatures 无企业令牌固定为空（授权边界）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_misc_reads.py`；录制 `evidence/T04/reference/misc_reads_run1/2` 共 20 用例，两次一致：6 个状态码 + bogus + outsider + 匿名/无效/会话/过期会话；配置 admin/member/share/outsider/匿名/无效凭据/成员会话/过期会话。
+- 兼容测试 `crates/compat-tests/tests/misc_reads.rs`（2 个测试覆盖 20 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项、project_detail 1 项，无跳过；`cargo test --workspace --locked` 共 **30 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、statuses 8、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项、project_detail 1 项、misc_reads 2 项，无跳过；`cargo test --workspace --locked` 共 **32 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、statuses 8、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - `GET /api/v3/users`（管理员列表/筛选/分页）。
 - 项目读取：`/api/v3/projects`（列表过滤/分页/jumpTo/可见范围）、复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
-- 查询/视图/筛选/排序列/分组、角色/配置/项目状态、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色读取、用户偏好独立端点、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

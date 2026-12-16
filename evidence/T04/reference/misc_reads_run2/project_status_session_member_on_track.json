@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_statuses/on_track",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"ProjectStatus\",\"id\":\"on_track\",\"name\":\"On track\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_statuses/on_track\",\"title\":\"On track\"}}}",
+  "body_json": {
+    "_type": "ProjectStatus",
+    "id": "on_track",
+    "name": "On track",
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_statuses/on_track",
+        "title": "On track"
+      }
+    }
+  },
+  "canonical_body_sha256": "52969a2468dc28d3bbc001784899b431cf3a013e1caa5e27234da778dd65ea5c",
+  "case": "project_status_session_member_on_track"
+}

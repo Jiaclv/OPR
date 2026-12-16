@@ -8,4 +8,5 @@ license.workspace = true
 async-trait.workspace = true
 oprs-application = { path = "../application" }
 oprs-domain = { path = "../domain" }
+serde_json.workspace = true
 sqlx.workspace = true

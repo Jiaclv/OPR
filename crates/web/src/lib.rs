@@ -600,6 +600,294 @@ fn project_hal(view: ProjectDetailView, api_root: &str) -> ProjectHal {
     }
 }
 
+#[derive(Debug, Serialize)]
+struct DailyRemindersHal {
+    enabled: bool,
+    times: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ImmediateRemindersHal {
+    mentioned: bool,
+    #[serde(rename = "personalReminder")]
+    personal_reminder: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct PauseRemindersHal {
+    enabled: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct NotificationLinks {
+    project: NullableLink,
+}
+
+#[derive(Debug, Serialize)]
+struct NotificationSettingHal {
+    watched: bool,
+    assignee: bool,
+    responsible: bool,
+    mentioned: bool,
+    shared: bool,
+    #[serde(rename = "workPackageCreated")]
+    work_package_created: bool,
+    #[serde(rename = "workPackageCommented")]
+    work_package_commented: bool,
+    #[serde(rename = "workPackageProcessed")]
+    work_package_processed: bool,
+    #[serde(rename = "workPackagePrioritized")]
+    work_package_prioritized: bool,
+    #[serde(rename = "workPackageScheduled")]
+    work_package_scheduled: bool,
+    #[serde(rename = "startDate")]
+    start_date: Option<String>,
+    #[serde(rename = "dueDate")]
+    due_date: Option<String>,
+    overdue: Option<String>,
+    #[serde(rename = "newsAdded")]
+    news_added: bool,
+    #[serde(rename = "newsCommented")]
+    news_commented: bool,
+    #[serde(rename = "documentAdded")]
+    document_added: bool,
+    #[serde(rename = "forumMessages")]
+    forum_messages: bool,
+    #[serde(rename = "wikiPageAdded")]
+    wiki_page_added: bool,
+    #[serde(rename = "wikiPageUpdated")]
+    wiki_page_updated: bool,
+    #[serde(rename = "membershipAdded")]
+    membership_added: bool,
+    #[serde(rename = "membershipUpdated")]
+    membership_updated: bool,
+    #[serde(rename = "_links")]
+    links: NotificationLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct UserPreferencesLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    user: HalLink,
+    #[serde(rename = "updateImmediately")]
+    update_immediately: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct UserPreferencesHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "timeZone")]
+    time_zone: String,
+    #[serde(rename = "dateFormat")]
+    date_format: Option<String>,
+    #[serde(rename = "timeFormat")]
+    time_format: Option<String>,
+    #[serde(rename = "disableKeyboardShortcuts")]
+    disable_keyboard_shortcuts: bool,
+    #[serde(rename = "requireDoubleClickForInlineEdit")]
+    require_double_click_for_inline_edit: bool,
+    #[serde(rename = "warnOnLeavingUnsaved")]
+    warn_on_leaving_unsaved: bool,
+    #[serde(rename = "commentSortDescending")]
+    comment_sort_descending: bool,
+    #[serde(rename = "autoHidePopups")]
+    auto_hide_popups: bool,
+    #[serde(rename = "dailyReminders")]
+    daily_reminders: DailyRemindersHal,
+    #[serde(rename = "immediateReminders")]
+    immediate_reminders: ImmediateRemindersHal,
+    #[serde(rename = "pauseReminders")]
+    pause_reminders: PauseRemindersHal,
+    workdays: Vec<i64>,
+    notifications: Vec<NotificationSettingHal>,
+    #[serde(rename = "_links")]
+    links: UserPreferencesLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedConfiguration {
+    #[serde(rename = "userPreferences")]
+    user_preferences: UserPreferencesHal,
+}
+
+#[derive(Debug, Serialize)]
+struct ConfigurationLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "userPreferences")]
+    user_preferences: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ConfigurationHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "maximumAttachmentFileSize")]
+    maximum_attachment_file_size: i64,
+    #[serde(rename = "maximumAPIV3PageSize")]
+    maximum_api_v3_page_size: i64,
+    #[serde(rename = "perPageOptions")]
+    per_page_options: Vec<i64>,
+    #[serde(rename = "dateFormat")]
+    date_format: Option<String>,
+    #[serde(rename = "durationFormat")]
+    duration_format: Option<String>,
+    #[serde(rename = "timeFormat")]
+    time_format: Option<String>,
+    #[serde(rename = "userDefaultTimezone")]
+    user_default_timezone: Option<String>,
+    #[serde(rename = "startOfWeek")]
+    start_of_week: Option<i64>,
+    #[serde(rename = "hoursPerDay")]
+    hours_per_day: i64,
+    #[serde(rename = "daysPerMonth")]
+    days_per_month: i64,
+    #[serde(rename = "hostName")]
+    host_name: String,
+    #[serde(rename = "activeFeatureFlags")]
+    active_feature_flags: Vec<String>,
+    #[serde(rename = "availableFeatures")]
+    available_features: Vec<String>,
+    #[serde(rename = "triallingFeatures")]
+    trialling_features: Vec<String>,
+    #[serde(rename = "allowedLinkProtocols")]
+    allowed_link_protocols: Vec<String>,
+    #[serde(rename = "wikisAvailable")]
+    wikis_available: bool,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedConfiguration,
+    #[serde(rename = "_links")]
+    links: ConfigurationLinks,
+}
+
+fn project_status_hal(code: &str, name: &str, api_root: &str) -> ProjectStatusHal {
+    let href = format!("{api_root}/project_statuses/{code}");
+    ProjectStatusHal {
+        type_: "ProjectStatus",
+        id: code.to_string(),
+        name: name.to_string(),
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(name.to_string()),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+fn configuration_hal(
+    view: oprs_application::ConfigurationView,
+    api_root: &str,
+) -> ConfigurationHal {
+    let prefs_user_id = view.user_preferences.user_id;
+    let preferences_href = format!("{api_root}/users/{prefs_user_id}/preferences");
+    let notifications: Vec<NotificationSettingHal> = view
+        .user_preferences
+        .notifications
+        .into_iter()
+        .map(|item| NotificationSettingHal {
+            watched: item.watched,
+            assignee: item.assignee,
+            responsible: item.responsible,
+            mentioned: item.mentioned,
+            shared: item.shared,
+            work_package_created: item.work_package_created,
+            work_package_commented: item.work_package_commented,
+            work_package_processed: item.work_package_processed,
+            work_package_prioritized: item.work_package_prioritized,
+            work_package_scheduled: item.work_package_scheduled,
+            start_date: item.start_date,
+            due_date: item.due_date,
+            overdue: item.overdue,
+            news_added: item.news_added,
+            news_commented: item.news_commented,
+            document_added: item.document_added,
+            forum_messages: item.forum_messages,
+            wiki_page_added: item.wiki_page_added,
+            wiki_page_updated: item.wiki_page_updated,
+            membership_added: item.membership_added,
+            membership_updated: item.membership_updated,
+            links: NotificationLinks {
+                project: NullableLink {
+                    href: item
+                        .project_id
+                        .map(|id| format!("{api_root}/projects/{id}")),
+                    title: None,
+                },
+            },
+        })
+        .collect();
+    let user_preferences = UserPreferencesHal {
+        type_: "UserPreferences",
+        time_zone: view.user_preferences.time_zone,
+        date_format: view.user_preferences.date_format,
+        time_format: view.user_preferences.time_format,
+        disable_keyboard_shortcuts: view.user_preferences.disable_keyboard_shortcuts,
+        require_double_click_for_inline_edit: view
+            .user_preferences
+            .require_double_click_for_inline_edit,
+        warn_on_leaving_unsaved: view.user_preferences.warn_on_leaving_unsaved,
+        comment_sort_descending: view.user_preferences.comment_sort_descending,
+        auto_hide_popups: view.user_preferences.auto_hide_popups,
+        daily_reminders: DailyRemindersHal {
+            enabled: view.user_preferences.daily_reminders.enabled,
+            times: view.user_preferences.daily_reminders.times,
+        },
+        immediate_reminders: ImmediateRemindersHal {
+            mentioned: view.user_preferences.immediate_reminders.mentioned,
+            personal_reminder: view.user_preferences.immediate_reminders.personal_reminder,
+        },
+        pause_reminders: PauseRemindersHal {
+            enabled: view.user_preferences.pause_reminders.enabled,
+        },
+        workdays: view.user_preferences.workdays,
+        notifications,
+        links: UserPreferencesLinks {
+            self_link: HalLink::new(preferences_href.clone()),
+            user: HalLink {
+                href: format!("{api_root}/users/{}", view.user_preferences.user_id),
+                title: Some(view.user_preferences.user_name),
+                rel_type: None,
+                method: None,
+            },
+            update_immediately: HalLink {
+                href: preferences_href,
+                title: None,
+                rel_type: None,
+                method: Some("patch".to_string()),
+            },
+        },
+    };
+    ConfigurationHal {
+        type_: "Configuration",
+        maximum_attachment_file_size: view.maximum_attachment_file_size,
+        maximum_api_v3_page_size: view.maximum_api_v3_page_size,
+        per_page_options: view.per_page_options,
+        date_format: view.date_format,
+        duration_format: view.duration_format,
+        time_format: view.time_format,
+        user_default_timezone: view.user_default_timezone,
+        start_of_week: view.start_of_week,
+        hours_per_day: view.hours_per_day,
+        days_per_month: view.days_per_month,
+        host_name: view.host_name,
+        active_feature_flags: view.active_feature_flags,
+        available_features: view.available_features,
+        trialling_features: view.trialling_features,
+        allowed_link_protocols: view.allowed_link_protocols,
+        wikis_available: view.wikis_available,
+        embedded: EmbeddedConfiguration { user_preferences },
+        links: ConfigurationLinks {
+            self_link: HalLink::new(format!("{api_root}/configuration")),
+            user_preferences: HalLink::new(format!("{api_root}/users/{prefs_user_id}/preferences")),
+        },
+    }
+}
+
 fn root_hal(view: RootView, api_root: &str) -> RootHal {
     let link = |path: &str| HalLink::new(format!("{api_root}{path}"));
     let user = view.user.map(|(id, name)| HalLink {
@@ -1400,6 +1688,68 @@ async fn require_authenticated_user(
     }
 }
 
+async fn project_status_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match oprs_application::project_status_by_code(&id) {
+        Some((code, name)) => {
+            let payload = project_status_hal(code, name, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        None => error_response(&state.config, &ApiError::not_found(), &locale, None),
+    }
+}
+
+async fn config_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match resolve_auth(&headers, &state).await {
+        ResolvedAuth::User(user) => user,
+        ResolvedAuth::Missing => match state.service.anonymous_user().await {
+            Ok(Some(user)) => user,
+            _ => {
+                let locale = resolve_locale(None, &headers, &state.config);
+                return error_response(&state.config, &ApiError::unauthenticated(), &locale, None);
+            }
+        },
+        ResolvedAuth::Invalid(scheme) => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            );
+        }
+        ResolvedAuth::SessionExpired => return session_expired_response(&state.config),
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::not_found(), &locale, None);
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .configuration_view(&user, &state.config.host_name)
+        .await
+    {
+        Ok(view) => {
+            let payload = configuration_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn project_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -1564,6 +1914,8 @@ pub fn build_router(state: AppState) -> Router {
     let priorities_path = format!("{api_root_path}/priorities");
     let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
     let project_detail_path = format!("{api_root_path}/projects/{{id}}");
+    let configuration_path = format!("{api_root_path}/configuration");
+    let project_status_path = format!("{api_root_path}/project_statuses/{{id}}");
     let login_path = format!("{url_root}/login");
     let logout_path = format!("{url_root}/logout");
     let home_path = if url_root.is_empty() {
@@ -1582,6 +1934,8 @@ pub fn build_router(state: AppState) -> Router {
         .route(&priorities_path, get(priorities_list_get))
         .route(&priority_detail_path, get(priority_detail_get))
         .route(&project_detail_path, get(project_detail_get))
+        .route(&configuration_path, get(config_get))
+        .route(&project_status_path, get(project_status_get))
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))
