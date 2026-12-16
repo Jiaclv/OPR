@@ -1,0 +1,213 @@
+## cargo fmt --check
+## cargo clippy
+    Checking md-5 v0.10.6
+    Checking oprs-domain v0.1.0 (/work/crates/domain)
+    Checking compat-tests v0.1.0 (/work/crates/compat-tests)
+    Checking oprs-ui v0.1.0 (/work/crates/ui)
+    Checking oprs-jobs v0.1.0 (/work/crates/jobs)
+    Checking oprs-collab v0.1.0 (/work/crates/collab)
+    Checking oprs-cli v0.1.0 (/work/crates/cli)
+    Checking sqlx-postgres v0.8.6
+    Checking oprs-application v0.1.0 (/work/crates/application)
+    Checking sqlx v0.8.6
+    Checking oprs-store v0.1.0 (/work/crates/store)
+    Checking oprs-web v0.1.0 (/work/crates/web)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.57s
+## statuses test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.41s
+     Running tests/statuses.rs (target/debug/deps/statuses-9c7c649b3d0ed733)
+s01_collection_for_admin_member_and_second_project_member: test
+s02_detail_existing_missing_and_invalid_ids: test
+s03_admin_member_outsider_and_invalid_token: test
+s04_anonymous_and_missing_credentials_request_handling: test
+s05_share_only_user_sees_empty_collection_and_404_detail: test
+s06_readonly_color_default_closed_and_null_fields: test
+s07_localized_error_messages_and_self_links: test
+s08_dataset_a_and_b_match_reference_and_change_with_input: test
+
+8 tests, 0 benchmarks
+## auth test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s
+     Running tests/auth.rs (target/debug/deps/auth-081d7ada3994317c)
+t03_s04_invalid_credentials_malformed_locked_expired_deleted: test
+t03_s04_rails_session_cookie_authentication: test
+t03_s04_rails_session_expiry_revocation_and_unknown_cookie: test
+t03_s04_real_api_token_basic_and_bearer_authentication: test
+t03_s04_real_token_share_and_outsider_authorization: test
+t03_s04_token_revocation_and_membership_removal: test
+
+6 tests, 0 benchmarks
+## login test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running tests/login.rs (target/debug/deps/login-b0da400d72ecb297)
+t03_login_form_creates_rails_compatible_session_and_logout_revokes_it: test
+t03_login_rejects_bad_credentials_csrf_and_forced_password_change: test
+
+2 tests, 0 benchmarks
+## root_me test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/root_me.rs (target/debug/deps/root_me-79f4282dfd23d71d)
+t04_root_links_per_role_and_session: test
+t04_users_me_representation_per_role_and_auth_scheme: test
+
+2 tests, 0 benchmarks
+## cargo test workspace
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.32s
+     Running unittests src/lib.rs (target/debug/deps/compat_tests-53d5e38a32e71c8f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/auth.rs (target/debug/deps/auth-081d7ada3994317c)
+
+running 6 tests
+test t03_s04_real_token_share_and_outsider_authorization ... ok
+test t03_s04_real_api_token_basic_and_bearer_authentication ... ok
+test t03_s04_invalid_credentials_malformed_locked_expired_deleted ... ok
+test t03_s04_rails_session_cookie_authentication ... ok
+test t03_s04_rails_session_expiry_revocation_and_unknown_cookie ... ok
+test t03_s04_token_revocation_and_membership_removal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/login.rs (target/debug/deps/login-b0da400d72ecb297)
+
+running 2 tests
+test t03_login_form_creates_rails_compatible_session_and_logout_revokes_it ... ok
+test t03_login_rejects_bad_credentials_csrf_and_forced_password_change ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+     Running tests/root_me.rs (target/debug/deps/root_me-79f4282dfd23d71d)
+
+running 2 tests
+test t04_root_links_per_role_and_session ... ok
+test t04_users_me_representation_per_role_and_auth_scheme ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/statuses.rs (target/debug/deps/statuses-9c7c649b3d0ed733)
+
+running 8 tests
+test s04_anonymous_and_missing_credentials_request_handling ... ok
+test s01_collection_for_admin_member_and_second_project_member ... ok
+test s05_share_only_user_sees_empty_collection_and_404_detail ... ok
+test s06_readonly_color_default_closed_and_null_fields ... ok
+test s03_admin_member_outsider_and_invalid_token ... ok
+test s02_detail_existing_missing_and_invalid_ids ... ok
+test s07_localized_error_messages_and_self_links ... ok
+test s08_dataset_a_and_b_match_reference_and_change_with_input ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_application-17cefb544bea30b3)
+
+running 5 tests
+test tests::marshal_session_bytes_match_ruby_sample ... ok
+test tests::api_token_hash_functions_match_reference_algorithms ... ok
+test tests::readonly_flag_requires_entitlement ... ok
+test tests::missing_work_package_permission_is_rejected ... ok
+test tests::share_only_scope_returns_empty_list_and_not_found_detail ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running unittests src/main.rs (target/debug/deps/oprs-d5e371650153117d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_collab-fb53cebcf300c38d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_domain-6b7b07b2d73af747)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_jobs-c7cc8af7723945e5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_store-ddcefd6b951d861f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_ui-f0598d9bf5f8a6f6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_web-0c3d904c046950cf)
+
+running 3 tests
+test tests::builds_prefixed_api_root_and_base_url ... ok
+test tests::normalizes_relative_url_root ... ok
+test tests::resolves_locale_from_user_then_header_then_default ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/oprs_web-8f31d0751de4df0a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests compat_tests
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_application
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_collab
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_jobs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_web
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

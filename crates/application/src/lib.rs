@@ -5,6 +5,7 @@ use std::fmt;
 use async_trait::async_trait;
 use base64::Engine;
 use hmac::{Hmac, Mac};
+use md5::Md5;
 use oprs_domain::{ApiError, Entitlements, StatusRecord, StatusView, UserRecord};
 use sha2::{Digest, Sha256};
 
@@ -29,6 +30,58 @@ impl fmt::Display for RepoError {
 
 impl std::error::Error for RepoError {}
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct InstanceSettings {
+    pub app_title: String,
+    pub user_format: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserProfile {
+    pub id: i64,
+    pub login: Option<String>,
+    pub admin: bool,
+    pub status: i32,
+    pub language: Option<String>,
+    pub firstname: String,
+    pub lastname: String,
+    pub mail: String,
+    pub identity_url: Option<String>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RootView {
+    pub instance_name: String,
+    pub core_version: Option<String>,
+    pub memberships: bool,
+    pub user: Option<(i64, String)>,
+    pub user_id: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserView {
+    pub id: i64,
+    pub name: String,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub login: Option<String>,
+    pub admin: Option<bool>,
+    pub first_name: Option<String>,
+    pub last_name: Option<String>,
+    pub email: Option<String>,
+    pub avatar: Option<String>,
+    pub status: String,
+    pub identity_url: Option<String>,
+    pub language: Option<String>,
+    pub memberships: bool,
+    pub show_user: bool,
+    pub viewer_is_admin: bool,
+    pub lockable: bool,
+    pub activatable: bool,
+}
+
 #[async_trait]
 pub trait StatusRepository: Send + Sync {
     async fn anonymous_user(&self) -> Result<Option<UserRecord>, RepoError>;
@@ -40,6 +93,12 @@ pub trait StatusRepository: Send + Sync {
     async fn user_has_view_work_package(&self, user: &UserRecord) -> Result<bool, RepoError>;
     async fn list_statuses(&self) -> Result<Vec<StatusRecord>, RepoError>;
     async fn find_status(&self, id: i64) -> Result<Option<StatusRecord>, RepoError>;
+    async fn instance_settings(&self) -> Result<InstanceSettings, RepoError>;
+    async fn user_profile(&self, id: i64) -> Result<Option<UserProfile>, RepoError>;
+    async fn user_can_view_members_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -489,6 +548,129 @@ impl<R: StatusRepository> StatusService<R> {
     }
 
     /// GET /api/v3/statuses/:id. Mirrors Status.visible.find(params[:id]).
+    fn format_user_name(profile: &UserProfile, user_format: &str) -> String {
+        let first = profile.firstname.trim();
+        let last = profile.lastname.trim();
+        match user_format.trim() {
+            "lastname_firstname" => format!("{last} {first}"),
+            "lastname_n_firstname" => format!("{last}{first}"),
+            "lastname_comma_firstname" => format!("{last}, {first}"),
+            "firstname" => first.to_string(),
+            "username" => profile.login.clone().unwrap_or_default(),
+            _ => format!("{first} {last}"),
+        }
+    }
+
+    fn status_name(status: i32) -> &'static str {
+        match status {
+            1 => "active",
+            2 => "registered",
+            3 => "locked",
+            4 => "invited",
+            5 => "deleted",
+            _ => "active",
+        }
+    }
+
+    /// GET /api/v3. Mirrors RootRepresenter.
+    pub async fn root_view(&self, user: &UserRecord) -> Result<RootView, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let instance_name = if settings.app_title.trim().is_empty() {
+            "OpenProject".to_string()
+        } else {
+            settings.app_title.clone()
+        };
+        let memberships = self
+            .repo
+            .user_can_view_members_in_any_project(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let user_link = if user.logged_in() {
+            let name = match self
+                .repo
+                .user_profile(user.id)
+                .await
+                .map_err(|_| ApiError::internal())?
+            {
+                Some(profile) => Self::format_user_name(&profile, &settings.user_format),
+                None => user.login.clone().unwrap_or_default(),
+            };
+            Some((user.id, name))
+        } else {
+            None
+        };
+        let core_version = if user.active_admin() {
+            Some("18.0.2".to_string())
+        } else {
+            None
+        };
+        Ok(RootView {
+            instance_name,
+            core_version,
+            memberships,
+            user: user_link,
+            user_id: user.id,
+        })
+    }
+
+    /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
+    pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let profile = self
+            .repo
+            .user_profile(user.id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let name = Self::format_user_name(&profile, &settings.user_format);
+        let memberships = self
+            .repo
+            .user_can_view_members_in_any_project(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let avatar = if profile.mail.trim().is_empty() {
+            None
+        } else {
+            let hash = hex::encode(Md5::digest(profile.mail.trim().to_lowercase().as_bytes()));
+            Some(format!(
+                "http://gravatar.com/avatar/{hash}?default=404&secure=false"
+            ))
+        };
+        let show_user = profile.status != 3 && profile.status != 5;
+        Ok(UserView {
+            id: profile.id,
+            name,
+            created_at: profile.created_at,
+            updated_at: profile.updated_at,
+            login: profile.login,
+            admin: if user.active_admin() {
+                Some(profile.admin)
+            } else {
+                None
+            },
+            first_name: Some(profile.firstname),
+            last_name: Some(profile.lastname),
+            email: Some(profile.mail),
+            avatar,
+            status: Self::status_name(profile.status).to_string(),
+            identity_url: profile.identity_url,
+            language: profile.language,
+            memberships,
+            show_user,
+            viewer_is_admin: user.active_admin(),
+            lockable: profile.status == 1,
+            activatable: profile.status == 3,
+        })
+    }
+
     pub async fn get_status(&self, user: &UserRecord, id: i64) -> Result<StatusView, ApiError> {
         let can_access = self
             .repo
@@ -550,6 +732,21 @@ mod tests {
         }
         async fn find_status(&self, id: i64) -> Result<Option<StatusRecord>, RepoError> {
             Ok(self.rows.iter().find(|r| r.id == id).cloned())
+        }
+        async fn instance_settings(&self) -> Result<InstanceSettings, RepoError> {
+            Ok(InstanceSettings {
+                app_title: "OpenProject".into(),
+                user_format: "firstname_lastname".into(),
+            })
+        }
+        async fn user_profile(&self, _id: i64) -> Result<Option<UserProfile>, RepoError> {
+            Ok(None)
+        }
+        async fn user_can_view_members_in_any_project(
+            &self,
+            _user: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
     }
 

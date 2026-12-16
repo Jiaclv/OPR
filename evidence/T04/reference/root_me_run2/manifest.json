@@ -1,0 +1,114 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "root_me",
+  "cases": [
+    {
+      "case": "root_admin_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "84f3bc572478a782082fdf13fa69189255c754058c72b92d3326f5076c1ecc9a"
+    },
+    {
+      "case": "root_member_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4d2715ff736eb931b5d294646b0b29f76eda42d79fb978de782dc4e6dfbcd494"
+    },
+    {
+      "case": "root_share_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c0a26d3fbaf3aef1c0d46f8307848afa07e672be9371ccb776ed44fce8e6f2f9"
+    },
+    {
+      "case": "root_outsider_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "29b7c28f0902edbed46b3ba3339a965f14d2bd0286fbc4a9cdfe22bfc3853f11"
+    },
+    {
+      "case": "root_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "root_invalid_bearer",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "root_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4d2715ff736eb931b5d294646b0b29f76eda42d79fb978de782dc4e6dfbcd494"
+    },
+    {
+      "case": "root_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "users_me_admin_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "751ebb2158bcda4d6643ca11dd0850563f62e0b6c75d2b510d33a346b9fc5e46"
+    },
+    {
+      "case": "users_me_admin_basic",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "751ebb2158bcda4d6643ca11dd0850563f62e0b6c75d2b510d33a346b9fc5e46"
+    },
+    {
+      "case": "users_me_member_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "127c1752a288c181adda6772e10424ad2e487b395164f0e6080d6fff354f9464"
+    },
+    {
+      "case": "users_me_share_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "366cae1bbaca7b2759a28a75dc42ff070ec019e68843ca1ba86c0d10957a4734"
+    },
+    {
+      "case": "users_me_outsider_bearer",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dbc90cdf9223cf916eb2e4bcbe828c63c3a4d59979c52f200b5a821b804f37e4"
+    },
+    {
+      "case": "users_me_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "users_me_invalid_bearer",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "users_me_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "127c1752a288c181adda6772e10424ad2e487b395164f0e6080d6fff354f9464"
+    },
+    {
+      "case": "users_me_session_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "366cae1bbaca7b2759a28a75dc42ff070ec019e68843ca1ba86c0d10957a4734"
+    },
+    {
+      "case": "users_me_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

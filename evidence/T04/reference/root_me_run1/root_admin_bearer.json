@@ -1,0 +1,62 @@
+{
+  "method": "GET",
+  "path": "/api/v3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Root\",\"instanceName\":\"OpenProject\",\"coreVersion\":\"18.0.2\",\"_links\":{\"self\":{\"href\":\"/api/v3\"},\"configuration\":{\"href\":\"/api/v3/configuration\"},\"memberships\":{\"href\":\"/api/v3/memberships\"},\"priorities\":{\"href\":\"/api/v3/priorities\"},\"relations\":{\"href\":\"/api/v3/relations\"},\"statuses\":{\"href\":\"/api/v3/statuses\"},\"time_entries\":{\"href\":\"/api/v3/time_entries\"},\"types\":{\"href\":\"/api/v3/types\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"userPreferences\":{\"href\":\"/api/v3/users/4/preferences\"},\"workPackages\":{\"href\":\"/api/v3/work_packages\"}}}",
+  "body_json": {
+    "_type": "Root",
+    "instanceName": "OpenProject",
+    "coreVersion": "18.0.2",
+    "_links": {
+      "self": {
+        "href": "/api/v3"
+      },
+      "configuration": {
+        "href": "/api/v3/configuration"
+      },
+      "memberships": {
+        "href": "/api/v3/memberships"
+      },
+      "priorities": {
+        "href": "/api/v3/priorities"
+      },
+      "relations": {
+        "href": "/api/v3/relations"
+      },
+      "statuses": {
+        "href": "/api/v3/statuses"
+      },
+      "time_entries": {
+        "href": "/api/v3/time_entries"
+      },
+      "types": {
+        "href": "/api/v3/types"
+      },
+      "user": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "userPreferences": {
+        "href": "/api/v3/users/4/preferences"
+      },
+      "workPackages": {
+        "href": "/api/v3/work_packages"
+      }
+    }
+  },
+  "canonical_body_sha256": "84f3bc572478a782082fdf13fa69189255c754058c72b92d3326f5076c1ecc9a",
+  "case": "root_admin_bearer"
+}

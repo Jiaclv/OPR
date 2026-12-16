@@ -11,7 +11,8 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, LoginOutcome, SessionAuthOutcome, StatusService, TokenAuthOutcome,
+    extract_cookie, AuthService, LoginOutcome, RootView, SessionAuthOutcome, StatusService,
+    TokenAuthOutcome, UserView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -92,6 +93,21 @@ struct HalLink {
     href: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     title: Option<String>,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    rel_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    method: Option<String>,
+}
+
+impl HalLink {
+    fn new(href: impl Into<String>) -> Self {
+        Self {
+            href: href.into(),
+            title: None,
+            rel_type: None,
+            method: None,
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -142,6 +158,8 @@ impl StatusHal {
                 self_link: HalLink {
                     href,
                     title: Some(view.name),
+                    rel_type: None,
+                    method: None,
                 },
             },
         }
@@ -169,6 +187,179 @@ struct StatusCollectionHal {
     embedded: EmbeddedStatuses,
     #[serde(rename = "_links")]
     links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct RootLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    configuration: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    memberships: Option<HalLink>,
+    priorities: HalLink,
+    relations: HalLink,
+    statuses: HalLink,
+    time_entries: HalLink,
+    types: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user: Option<HalLink>,
+    #[serde(rename = "userPreferences")]
+    user_preferences: HalLink,
+    #[serde(rename = "workPackages")]
+    work_packages: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct RootHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "instanceName")]
+    instance_name: String,
+    #[serde(rename = "coreVersion", skip_serializing_if = "Option::is_none")]
+    core_version: Option<String>,
+    #[serde(rename = "_links")]
+    links: RootLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct UserLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    memberships: Option<HalLink>,
+    #[serde(rename = "showUser", skip_serializing_if = "Option::is_none")]
+    show_user: Option<HalLink>,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lock: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unlock: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct UserHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "createdAt", skip_serializing_if = "Option::is_none")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt", skip_serializing_if = "Option::is_none")]
+    updated_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    login: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    admin: Option<bool>,
+    #[serde(rename = "firstName", skip_serializing_if = "Option::is_none")]
+    first_name: Option<String>,
+    #[serde(rename = "lastName", skip_serializing_if = "Option::is_none")]
+    last_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    email: Option<String>,
+    avatar: Option<String>,
+    status: String,
+    #[serde(rename = "identityUrl")]
+    identity_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
+    #[serde(rename = "_links")]
+    links: UserLinks,
+}
+
+fn root_hal(view: RootView, api_root: &str) -> RootHal {
+    let link = |path: &str| HalLink::new(format!("{api_root}{path}"));
+    let user = view.user.map(|(id, name)| HalLink {
+        href: format!("{api_root}/users/{id}"),
+        title: Some(name),
+        rel_type: None,
+        method: None,
+    });
+    RootHal {
+        type_: "Root",
+        instance_name: view.instance_name,
+        core_version: view.core_version,
+        links: RootLinks {
+            self_link: HalLink::new(api_root.to_string()),
+            configuration: link("/configuration"),
+            memberships: view.memberships.then(|| link("/memberships")),
+            priorities: link("/priorities"),
+            relations: link("/relations"),
+            statuses: link("/statuses"),
+            time_entries: link("/time_entries"),
+            types: link("/types"),
+            user,
+            user_preferences: link(&format!("/users/{}/preferences", view.user_id)),
+            work_packages: link("/work_packages"),
+        },
+    }
+}
+
+fn user_hal(view: UserView, api_root: &str) -> UserHal {
+    let user_href = format!("{api_root}/users/{}", view.id);
+    let login = view.login.clone().unwrap_or_default();
+    let memberships = view.memberships.then(|| HalLink {
+        href: format!(
+            "{api_root}/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22{}%22%5D%7D%7D%5D",
+            view.id
+        ),
+        title: Some("Memberships".to_string()),
+        rel_type: None,
+        method: None,
+    });
+    let show_user = view.show_user.then(|| HalLink {
+        href: format!("/users/{}", view.id),
+        title: None,
+        rel_type: Some("text/html".to_string()),
+        method: None,
+    });
+    let update_immediately = view.viewer_is_admin.then(|| HalLink {
+        href: user_href.clone(),
+        title: Some(format!("Update {login}")),
+        rel_type: None,
+        method: Some("patch".to_string()),
+    });
+    let lock = (view.viewer_is_admin && view.lockable).then(|| HalLink {
+        href: format!("{user_href}/lock"),
+        title: Some(format!("Set lock on {login}")),
+        rel_type: None,
+        method: Some("post".to_string()),
+    });
+    let unlock = (view.viewer_is_admin && view.activatable).then(|| HalLink {
+        href: format!("{user_href}/lock"),
+        title: Some(format!("Remove lock on {login}")),
+        rel_type: None,
+        method: Some("delete".to_string()),
+    });
+    UserHal {
+        type_: "User",
+        id: view.id,
+        name: view.name.clone(),
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        login: view.login,
+        admin: view.admin,
+        first_name: view.first_name,
+        last_name: view.last_name,
+        email: view.email,
+        avatar: view.avatar,
+        status: view.status,
+        identity_url: view.identity_url,
+        language: view.language,
+        links: UserLinks {
+            self_link: HalLink {
+                href: user_href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+            memberships,
+            show_user,
+            update_immediately,
+            lock,
+            unlock,
+        },
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -496,6 +687,8 @@ async fn list_statuses(State(state): State<AppState>, headers: HeaderMap) -> Res
                     self_link: HalLink {
                         href: format!("{api_root}/statuses"),
                         title: None,
+                        rel_type: None,
+                        method: None,
                     },
                 },
             };
@@ -756,20 +949,96 @@ async fn home_get(State(state): State<AppState>, headers: HeaderMap) -> Response
     }
 }
 
+async fn api_root_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match resolve_auth(&headers, &state).await {
+        ResolvedAuth::User(user) => user,
+        ResolvedAuth::Missing => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::unauthenticated(), &locale, None);
+        }
+        ResolvedAuth::Invalid(scheme) => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            );
+        }
+        ResolvedAuth::SessionExpired => return session_expired_response(&state.config),
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::not_found(), &locale, None);
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.root_view(&user).await {
+        Ok(view) => {
+            let payload = root_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn users_me_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match resolve_auth(&headers, &state).await {
+        ResolvedAuth::User(user) => user,
+        ResolvedAuth::Missing => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::unauthenticated(), &locale, None);
+        }
+        ResolvedAuth::Invalid(scheme) => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            );
+        }
+        ResolvedAuth::SessionExpired => return session_expired_response(&state.config),
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::not_found(), &locale, None);
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.me_view(&user).await {
+        Ok(view) => {
+            let payload = user_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 pub fn build_router(state: AppState) -> Router {
-    let api_root = state.config.url_root.clone();
-    let collection_path = format!("{api_root}/api/v3/statuses");
-    let detail_path = format!("{api_root}/api/v3/statuses/{{id}}");
-    let login_path = format!("{api_root}/login");
-    let logout_path = format!("{api_root}/logout");
-    let home_path = if api_root.is_empty() {
+    let url_root = state.config.url_root.clone();
+    let api_root_path = format!("{url_root}/api/v3");
+    let collection_path = format!("{api_root_path}/statuses");
+    let detail_path = format!("{api_root_path}/statuses/{{id}}");
+    let users_me_path = format!("{api_root_path}/users/me");
+    let login_path = format!("{url_root}/login");
+    let logout_path = format!("{url_root}/logout");
+    let home_path = if url_root.is_empty() {
         "/".to_string()
     } else {
-        format!("{api_root}/")
+        format!("{url_root}/")
     };
     Router::new()
+        .route(&api_root_path, get(api_root_get))
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
+        .route(&users_me_path, get(users_me_get))
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))

@@ -1,0 +1,61 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/me",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "User",
+    "id": 4,
+    "name": "OpenProject Admin",
+    "createdAt": "2026-12-16T07:14:28.159Z",
+    "updatedAt": "2026-12-16T07:18:04.035Z",
+    "login": "admin",
+    "admin": true,
+    "firstName": "OpenProject",
+    "lastName": "Admin",
+    "email": "admin@example.net",
+    "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+    "status": "active",
+    "identityUrl": null,
+    "language": "en",
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "memberships": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+        "title": "Memberships"
+      },
+      "showUser": {
+        "href": "/users/4",
+        "type": "text/html"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/users/4",
+        "title": "Update admin",
+        "method": "patch"
+      },
+      "lock": {
+        "href": "/api/v3/users/4/lock",
+        "title": "Set lock on admin",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "751ebb2158bcda4d6643ca11dd0850563f62e0b6c75d2b510d33a346b9fc5e46",
+  "case": "users_me_admin_bearer"
+}

@@ -774,6 +774,7 @@ dependencies = [
  "bcrypt",
  "hex",
  "hmac",
+ "md-5",
  "oprs-domain",
  "rand",
  "sha2",

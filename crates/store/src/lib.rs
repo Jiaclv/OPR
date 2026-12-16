@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, PasswordUser, RepoError, SessionRecord, StatusRepository,
-    TokenLookup,
+    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, RepoError, SessionRecord,
+    StatusRepository, TokenLookup, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -416,5 +416,96 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(status_from_row).transpose()
+    }
+
+    async fn instance_settings(&self) -> Result<InstanceSettings, RepoError> {
+        let rows = sqlx::query(
+            "SELECT name, value FROM settings WHERE name IN ('app_title', 'user_format')",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut map = std::collections::HashMap::new();
+        for row in rows {
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+            if let Some(value) = value {
+                map.insert(name, unquote_setting(&value));
+            }
+        }
+        let app_title = map
+            .get("app_title")
+            .filter(|value| !value.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| "OpenProject".to_string());
+        let user_format = map
+            .get("user_format")
+            .filter(|value| !value.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| "firstname_lastname".to_string());
+        Ok(InstanceSettings {
+            app_title,
+            user_format,
+        })
+    }
+
+    async fn user_profile(&self, id: i64) -> Result<Option<UserProfile>, RepoError> {
+        let sql = "SELECT id, login, admin, status, language, firstname, lastname, mail, identity_url, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users WHERE id = $1 AND \"type\" = 'User' AND status <> 5 LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(UserProfile {
+                id: row.try_get("id").map_err(repo_error)?,
+                login: row.try_get("login").map_err(repo_error)?,
+                admin: row.try_get("admin").map_err(repo_error)?,
+                status: row.try_get("status").map_err(repo_error)?,
+                language: row.try_get("language").map_err(repo_error)?,
+                firstname: row.try_get("firstname").map_err(repo_error)?,
+                lastname: row.try_get("lastname").map_err(repo_error)?,
+                mail: row.try_get("mail").map_err(repo_error)?,
+                identity_url: row.try_get("identity_url").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn user_can_view_members_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects WHERE active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        if user.is_anonymous() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_members', 'manage_members') WHERE p.active = true AND p.public = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission IN ('view_members', 'manage_members') WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_members', 'manage_members') WHERE r.builtin = 1))))",
+        )
+        .bind(user.id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
     }
 }

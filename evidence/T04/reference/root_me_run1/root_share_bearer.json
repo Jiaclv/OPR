@@ -1,0 +1,58 @@
+{
+  "method": "GET",
+  "path": "/api/v3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Root\",\"instanceName\":\"OpenProject\",\"_links\":{\"self\":{\"href\":\"/api/v3\"},\"configuration\":{\"href\":\"/api/v3/configuration\"},\"priorities\":{\"href\":\"/api/v3/priorities\"},\"relations\":{\"href\":\"/api/v3/relations\"},\"statuses\":{\"href\":\"/api/v3/statuses\"},\"time_entries\":{\"href\":\"/api/v3/time_entries\"},\"types\":{\"href\":\"/api/v3/types\"},\"user\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"userPreferences\":{\"href\":\"/api/v3/users/6/preferences\"},\"workPackages\":{\"href\":\"/api/v3/work_packages\"}}}",
+  "body_json": {
+    "_type": "Root",
+    "instanceName": "OpenProject",
+    "_links": {
+      "self": {
+        "href": "/api/v3"
+      },
+      "configuration": {
+        "href": "/api/v3/configuration"
+      },
+      "priorities": {
+        "href": "/api/v3/priorities"
+      },
+      "relations": {
+        "href": "/api/v3/relations"
+      },
+      "statuses": {
+        "href": "/api/v3/statuses"
+      },
+      "time_entries": {
+        "href": "/api/v3/time_entries"
+      },
+      "types": {
+        "href": "/api/v3/types"
+      },
+      "user": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "userPreferences": {
+        "href": "/api/v3/users/6/preferences"
+      },
+      "workPackages": {
+        "href": "/api/v3/work_packages"
+      }
+    }
+  },
+  "canonical_body_sha256": "c0a26d3fbaf3aef1c0d46f8307848afa07e672be9371ccb776ed44fce8e6f2f9",
+  "case": "root_share_bearer"
+}
