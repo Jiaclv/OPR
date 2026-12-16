@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/5",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"User\",\"id\":5,\"name\":\"Ref Member\",\"createdAt\":\"2026-12-16T07:18:04.415Z\",\"updatedAt\":\"2026-12-16T08:32:44.293Z\",\"login\":\"ref_member\",\"firstName\":\"Ref\",\"lastName\":\"Member\",\"email\":\"ref_member@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/d21b7b6fef2d05b76827357266b9604d?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/5\",\"title\":\"Ref Member\"},\"showUser\":{\"href\":\"/users/5\",\"type\":\"text/html\"}}}",
+  "body_json": {
+    "_type": "User",
+    "id": 5,
+    "name": "Ref Member",
+    "createdAt": "2026-12-16T07:18:04.415Z",
+    "updatedAt": "2026-12-16T08:32:44.293Z",
+    "login": "ref_member",
+    "firstName": "Ref",
+    "lastName": "Member",
+    "email": "ref_member@ref.invalid",
+    "avatar": "http://gravatar.com/avatar/d21b7b6fef2d05b76827357266b9604d?default=404&secure=false",
+    "status": "active",
+    "identityUrl": null,
+    "language": "en",
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/5",
+        "title": "Ref Member"
+      },
+      "showUser": {
+        "href": "/users/5",
+        "type": "text/html"
+      }
+    }
+  },
+  "canonical_body_sha256": "127c1752a288c181adda6772e10424ad2e487b395164f0e6080d6fff354f9464",
+  "case": "member_5_self"
+}

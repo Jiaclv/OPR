@@ -95,8 +95,8 @@ pub struct UserView {
     pub last_name: Option<String>,
     pub email: Option<String>,
     pub avatar: Option<String>,
-    pub status: String,
-    pub identity_url: Option<String>,
+    pub status: Option<String>,
+    pub identity_url: Option<Option<String>>,
     pub language: Option<String>,
     pub memberships: bool,
     pub show_user: bool,
@@ -118,6 +118,11 @@ pub trait StatusRepository: Send + Sync {
     async fn find_status(&self, id: i64) -> Result<Option<StatusRecord>, RepoError>;
     async fn instance_settings(&self) -> Result<InstanceSettings, RepoError>;
     async fn user_profile(&self, id: i64) -> Result<Option<UserProfile>, RepoError>;
+    async fn visible_user_profile(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<UserProfile>, RepoError>;
     async fn user_can_view_members_in_any_project(
         &self,
         user: &UserRecord,
@@ -712,23 +717,21 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)
     }
 
-    /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
-    pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
-        let settings = self
-            .repo
-            .instance_settings()
-            .await
-            .map_err(|_| ApiError::internal())?;
-        let profile = self
-            .repo
-            .user_profile(user.id)
-            .await
-            .map_err(|_| ApiError::internal())?
-            .ok_or_else(ApiError::not_found)?;
-        let name = Self::format_user_name(&profile, &settings.user_format);
+    async fn build_user_view(
+        &self,
+        viewer: &UserRecord,
+        profile: UserProfile,
+        user_format: &str,
+    ) -> Result<UserView, ApiError> {
+        let viewer_is_admin = viewer.active_admin();
+        let is_self = viewer.id == profile.id;
+        let can_manage = viewer_is_admin || is_self;
+        let can_see_dates = viewer_is_admin || is_self;
+        let can_view_email = viewer_is_admin || is_self;
+        let name = Self::format_user_name(&profile, user_format);
         let memberships = self
             .repo
-            .user_can_view_members_in_any_project(user)
+            .user_can_view_members_in_any_project(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let avatar = if profile.mail.trim().is_empty() {
@@ -743,27 +746,61 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(UserView {
             id: profile.id,
             name,
-            created_at: profile.created_at,
-            updated_at: profile.updated_at,
-            login: profile.login,
-            admin: if user.active_admin() {
+            created_at: if can_see_dates {
+                profile.created_at
+            } else {
+                None
+            },
+            updated_at: if can_see_dates {
+                profile.updated_at
+            } else {
+                None
+            },
+            login: if can_manage { profile.login } else { None },
+            admin: if viewer_is_admin {
                 Some(profile.admin)
             } else {
                 None
             },
-            first_name: Some(profile.firstname),
-            last_name: Some(profile.lastname),
-            email: Some(profile.mail),
+            first_name: can_manage.then(|| profile.firstname.clone()),
+            last_name: can_manage.then(|| profile.lastname.clone()),
+            email: can_view_email.then(|| profile.mail.clone()),
             avatar,
-            status: Self::status_name(profile.status).to_string(),
-            identity_url: profile.identity_url,
-            language: profile.language,
+            status: can_manage.then(|| Self::status_name(profile.status).to_string()),
+            identity_url: can_manage.then_some(profile.identity_url),
+            language: can_manage.then_some(profile.language).flatten(),
             memberships,
             show_user,
-            viewer_is_admin: user.active_admin(),
+            viewer_is_admin,
             lockable: profile.status == 1,
             activatable: profile.status == 3,
         })
+    }
+
+    /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
+    pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
+        self.user_detail_view(user, user.id).await
+    }
+
+    /// GET /api/v3/users/:id. Mirrors User.visible.find_by_unique!(id) + UserRepresenter.
+    pub async fn user_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<UserView, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let profile = self
+            .repo
+            .visible_user_profile(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        self.build_user_view(viewer, profile, &settings.user_format)
+            .await
     }
 
     pub async fn get_status(&self, user: &UserRecord, id: i64) -> Result<StatusView, ApiError> {
@@ -835,6 +872,13 @@ mod tests {
             })
         }
         async fn user_profile(&self, _id: i64) -> Result<Option<UserProfile>, RepoError> {
+            Ok(None)
+        }
+        async fn visible_user_profile(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<UserProfile>, RepoError> {
             Ok(None)
         }
         async fn user_can_view_members_in_any_project(

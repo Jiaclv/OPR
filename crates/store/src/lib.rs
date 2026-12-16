@@ -499,6 +499,37 @@ impl StatusRepository for PgStatusRepository {
         }
     }
 
+    async fn visible_user_profile(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<UserProfile>, RepoError> {
+        let sql = "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.id = $2 AND u.\"type\" = 'User' AND u.status <> 5 AND ($3::boolean OR u.id = $1 OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id)) LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(viewer.id)
+            .bind(id)
+            .bind(viewer.active_admin())
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(UserProfile {
+                id: row.try_get("id").map_err(repo_error)?,
+                login: row.try_get("login").map_err(repo_error)?,
+                admin: row.try_get("admin").map_err(repo_error)?,
+                status: row.try_get("status").map_err(repo_error)?,
+                language: row.try_get("language").map_err(repo_error)?,
+                firstname: row.try_get("firstname").map_err(repo_error)?,
+                lastname: row.try_get("lastname").map_err(repo_error)?,
+                mail: row.try_get("mail").map_err(repo_error)?,
+                identity_url: row.try_get("identity_url").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            })),
+        }
+    }
+
     async fn user_can_view_members_in_any_project(
         &self,
         user: &UserRecord,

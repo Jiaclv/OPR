@@ -258,9 +258,10 @@ struct UserHal {
     #[serde(skip_serializing_if = "Option::is_none")]
     email: Option<String>,
     avatar: Option<String>,
-    status: String,
-    #[serde(rename = "identityUrl")]
-    identity_url: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<String>,
+    #[serde(rename = "identityUrl", skip_serializing_if = "Option::is_none")]
+    identity_url: Option<Option<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     language: Option<String>,
     #[serde(rename = "_links")]
@@ -1183,6 +1184,37 @@ async fn require_authenticated_user(
     }
 }
 
+async fn users_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id == "me" {
+        return match state.service.me_view(&user).await {
+            Ok(view) => {
+                let payload = user_hal(view, &state.config.api_v3_root());
+                json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            }
+            Err(error) => error_response(&state.config, &error, &locale, None),
+        };
+    }
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.user_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = user_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn types_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
@@ -1291,6 +1323,7 @@ pub fn build_router(state: AppState) -> Router {
     let collection_path = format!("{api_root_path}/statuses");
     let detail_path = format!("{api_root_path}/statuses/{{id}}");
     let users_me_path = format!("{api_root_path}/users/me");
+    let users_detail_path = format!("{api_root_path}/users/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -1307,6 +1340,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
         .route(&users_me_path, get(users_me_get))
+        .route(&users_detail_path, get(users_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/6",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"User\",\"id\":6,\"name\":\"Ref Share\",\"createdAt\":\"2026-12-16T07:18:04.672Z\",\"updatedAt\":\"2026-12-16T07:18:04.672Z\",\"login\":\"ref_share\",\"firstName\":\"Ref\",\"lastName\":\"Share\",\"email\":\"ref_share@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"showUser\":{\"href\":\"/users/6\",\"type\":\"text/html\"}}}",
+  "body_json": {
+    "_type": "User",
+    "id": 6,
+    "name": "Ref Share",
+    "createdAt": "2026-12-16T07:18:04.672Z",
+    "updatedAt": "2026-12-16T07:18:04.672Z",
+    "login": "ref_share",
+    "firstName": "Ref",
+    "lastName": "Share",
+    "email": "ref_share@ref.invalid",
+    "avatar": "http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false",
+    "status": "active",
+    "identityUrl": null,
+    "language": "en",
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "showUser": {
+        "href": "/users/6",
+        "type": "text/html"
+      }
+    }
+  },
+  "canonical_body_sha256": "366cae1bbaca7b2759a28a75dc42ff070ec019e68843ca1ba86c0d10957a4734",
+  "case": "share_6_self"
+}

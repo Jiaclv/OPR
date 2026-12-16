@@ -16,6 +16,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test root_me -- --list
   echo "## types_priorities test discovery"
   cargo test --locked -p compat-tests --test types_priorities -- --list
+  echo "## user_detail test discovery"
+  cargo test --locked -p compat-tests --test user_detail -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

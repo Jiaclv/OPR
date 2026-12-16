@@ -4,10 +4,10 @@
     Checking oprs-store v0.1.0 (/work/crates/store)
     Checking oprs-web v0.1.0 (/work/crates/web)
     Checking compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.92s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.51s
 ## statuses test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.14s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.05s
      Running tests/statuses.rs (target/debug/deps/statuses-9c7c649b3d0ed733)
 s01_collection_for_admin_member_and_second_project_member: test
 s02_detail_existing_missing_and_invalid_ids: test
@@ -21,7 +21,7 @@ s08_dataset_a_and_b_match_reference_and_change_with_input: test
 8 tests, 0 benchmarks
 ## auth test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.92s
      Running tests/auth.rs (target/debug/deps/auth-081d7ada3994317c)
 t03_s04_invalid_credentials_malformed_locked_expired_deleted: test
 t03_s04_rails_session_cookie_authentication: test
@@ -33,7 +33,7 @@ t03_s04_token_revocation_and_membership_removal: test
 6 tests, 0 benchmarks
 ## login test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
      Running tests/login.rs (target/debug/deps/login-b0da400d72ecb297)
 t03_login_form_creates_rails_compatible_session_and_logout_revokes_it: test
 t03_login_rejects_bad_credentials_csrf_and_forced_password_change: test
@@ -41,25 +41,32 @@ t03_login_rejects_bad_credentials_csrf_and_forced_password_change: test
 2 tests, 0 benchmarks
 ## root_me test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.50s
      Running tests/root_me.rs (target/debug/deps/root_me-79f4282dfd23d71d)
 t04_root_links_per_role_and_session: test
 t04_users_me_representation_per_role_and_auth_scheme: test
 
 2 tests, 0 benchmarks
 ## types_priorities test discovery
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s
+   Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.40s
      Running tests/types_priorities.rs (target/debug/deps/types_priorities-1d375ed923d98c68)
 t04_priorities_list_and_detail_permissions_and_errors: test
 t04_types_list_and_detail_permissions_and_errors: test
 
 2 tests, 0 benchmarks
+## user_detail test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.44s
+     Running tests/user_detail.rs (target/debug/deps/user_detail-a5d6c7a38dcc3863)
+t04_user_detail_visibility_scope_and_conditional_fields: test
+
+1 test, 0 benchmarks
 ## cargo test workspace
    Compiling oprs-store v0.1.0 (/work/crates/store)
    Compiling oprs-application v0.1.0 (/work/crates/application)
    Compiling oprs-web v0.1.0 (/work/crates/web)
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.94s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.20s
      Running unittests src/lib.rs (target/debug/deps/compat_tests-53d5e38a32e71c8f)
 
 running 0 tests
@@ -71,12 +78,12 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 6 tests
 test t03_s04_real_token_share_and_outsider_authorization ... ok
 test t03_s04_invalid_credentials_malformed_locked_expired_deleted ... ok
-test t03_s04_rails_session_cookie_authentication ... ok
 test t03_s04_real_api_token_basic_and_bearer_authentication ... ok
+test t03_s04_rails_session_cookie_authentication ... ok
 test t03_s04_rails_session_expiry_revocation_and_unknown_cookie ... ok
 test t03_s04_token_revocation_and_membership_removal ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
 
      Running tests/login.rs (target/debug/deps/login-b0da400d72ecb297)
 
@@ -84,7 +91,7 @@ running 2 tests
 test t03_login_form_creates_rails_compatible_session_and_logout_revokes_it ... ok
 test t03_login_rejects_bad_credentials_csrf_and_forced_password_change ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.81s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.83s
 
      Running tests/root_me.rs (target/debug/deps/root_me-79f4282dfd23d71d)
 
@@ -92,21 +99,21 @@ running 2 tests
 test t04_root_links_per_role_and_session ... ok
 test t04_users_me_representation_per_role_and_auth_scheme ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
 
      Running tests/statuses.rs (target/debug/deps/statuses-9c7c649b3d0ed733)
 
 running 8 tests
 test s04_anonymous_and_missing_credentials_request_handling ... ok
-test s03_admin_member_outsider_and_invalid_token ... ok
 test s06_readonly_color_default_closed_and_null_fields ... ok
 test s01_collection_for_admin_member_and_second_project_member ... ok
 test s05_share_only_user_sees_empty_collection_and_404_detail ... ok
+test s03_admin_member_outsider_and_invalid_token ... ok
 test s02_detail_existing_missing_and_invalid_ids ... ok
 test s07_localized_error_messages_and_self_links ... ok
 test s08_dataset_a_and_b_match_reference_and_change_with_input ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
 
      Running tests/types_priorities.rs (target/debug/deps/types_priorities-1d375ed923d98c68)
 
@@ -114,16 +121,23 @@ running 2 tests
 test t04_types_list_and_detail_permissions_and_errors ... ok
 test t04_priorities_list_and_detail_permissions_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/user_detail.rs (target/debug/deps/user_detail-a5d6c7a38dcc3863)
+
+running 1 test
+test t04_user_detail_visibility_scope_and_conditional_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
 
      Running unittests src/lib.rs (target/debug/deps/oprs_application-17cefb544bea30b3)
 
 running 5 tests
 test tests::api_token_hash_functions_match_reference_algorithms ... ok
 test tests::marshal_session_bytes_match_ruby_sample ... ok
-test tests::share_only_scope_returns_empty_list_and_not_found_detail ... ok
 test tests::missing_work_package_permission_is_rejected ... ok
 test tests::readonly_flag_requires_entitlement ... ok
+test tests::share_only_scope_returns_empty_list_and_not_found_detail ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
@@ -170,7 +184,7 @@ test tests::builds_prefixed_api_root_and_base_url ... ok
 test tests::normalizes_relative_url_root ... ok
 test tests::resolves_locale_from_user_then_header_then_default ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
      Running unittests src/main.rs (target/debug/deps/oprs_web-8f31d0751de4df0a)
 

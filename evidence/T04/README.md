@@ -1,6 +1,6 @@
 # T04 读取与查询（首批：API 根与当前用户）
 
-状态：**进行中**。已实现 `GET /api/v3`（RootRepresenter）、`GET /api/v3/users/me`（UserRepresenter）、`GET/POST-less /api/v3/types`、`/api/v3/types/{id}`、`/api/v3/priorities`、`/api/v3/priorities/{id}`；其余读取入口（项目、工作包、查询/视图、角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
+状态：**进行中**。已实现 `GET /api/v3`（RootRepresenter）、`GET /api/v3/users/me`、`GET /api/v3/users/{id}`（UserRepresenter）、`GET /api/v3/types`、`/api/v3/types/{id}`、`/api/v3/priorities`、`/api/v3/priorities/{id}`；其余读取入口（项目、工作包、查询/视图、角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
 
 ## 1. 已实现
 
@@ -43,14 +43,32 @@
 - 脚本 `tools/reference/record_types_priorities.py`；录制 `evidence/T04/reference/types_priorities_run1/2` 共 26 用例，两次一致（Types 列表/详情/缺失/非法 ID/分享与无权限/匿名/无效凭据/会话/过期会话；Priorities 列表/详情/缺失/非法 ID/分享 200/无权限 403/匿名/会话/过期会话）。
 - 兼容测试 `crates/compat-tests/tests/types_priorities.rs`（2 个测试覆盖 26 用例，连接 `oprs_fixture_t04` 只读库，逐字节比对响应体与核心响应头）：通过。
 
+## 2c. 用户详情读取（第三批）
+
+### 已实现
+
+- `GET /api/v3/users/{id}`（`/users/me` 仍由静态路由优先处理）：
+  - 可见范围复刻 `User.visible.find_by_unique!`：管理员可见所有未删除 User（含锁定/已注册）；非管理员可见自己、同一可见项目（活跃且公开，或当前用户在该项目有任意成员记录含工作包分享）的其他成员、以及同组用户（group_users）；其余 404 NotFound（含被删除用户、无项目成员关系的锁定用户、缺失/非法 ID）；匿名/无效凭据 401，过期会话 401 plain。
+  - 字段过滤复刻 `UserRepresenter` 的 `cache_if`：
+    - 非管理员查看他人：仅 `_type,id,name,avatar,_links.self,showUser`；
+    - 查看自己：输出登录名、姓名、邮箱、状态、identityUrl、language、时间戳等，但不含 `admin` 字段、无管理员操作链接；
+    - 管理员查看他人：输出全部字段（含 `admin:false/true`、邮箱、状态、时间戳、identityUrl:null）、`memberships` 链接、`updateImmediately`；活跃目标有 `lock`、锁定目标无 `showUser` 且有 `unlock`。
+  - `UserView` 的 status/identityUrl 改为可省略类型（identityUrl 允许“省略”与“显式 null”区分）。
+- 存储层新增 `visible_user_profile(viewer, id)`：整合可见性谓词与档案查询；应用层 `user_detail_view` 与 `me_view` 共用 `build_user_view` 字段过滤逻辑。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_user_detail.py`；录制 `evidence/T04/reference/user_detail_run1/2` 共 25 用例，两次一致：管理员查看普通/分享/锁定/已删除/缺失/非法/自己；成员查看自己/分享用户/锁定/已删除/缺失/非法/管理员/p2member；分享用户查看成员/自己/锁定；无权限用户查看他人/自己/锁定；匿名、无效凭据、成员会话、过期会话。
+- 兼容测试 `crates/compat-tests/tests/user_detail.rs`（1 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；`cargo test --workspace --locked` 共 **28 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、statuses 8、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项，无跳过；`cargo test --workspace --locked` 共 **29 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、statuses 8、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
-- `GET /api/v3/users/{id}`（可见性规则与缓存）、`GET /api/v3/users`（管理员列表/筛选/分页）。
+- `GET /api/v3/users`（管理员列表/筛选/分页）。
 - 项目读取：`/api/v3/projects`（过滤/分页/jumpTo/可见范围）、`/api/v3/projects/{id}`（描述 Markdown 渲染、祖先、状态、收藏等动态链接）。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
 - 查询/视图/筛选/排序列/分组、角色/配置/项目状态、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。

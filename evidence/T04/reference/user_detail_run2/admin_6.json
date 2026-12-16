@@ -1,0 +1,61 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/6",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"User\",\"id\":6,\"name\":\"Ref Share\",\"createdAt\":\"2026-12-16T07:18:04.672Z\",\"updatedAt\":\"2026-12-16T07:18:04.672Z\",\"login\":\"ref_share\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Share\",\"email\":\"ref_share@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/6\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/6\",\"title\":\"Update ref_share\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/6/lock\",\"title\":\"Set lock on ref_share\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "User",
+    "id": 6,
+    "name": "Ref Share",
+    "createdAt": "2026-12-16T07:18:04.672Z",
+    "updatedAt": "2026-12-16T07:18:04.672Z",
+    "login": "ref_share",
+    "admin": false,
+    "firstName": "Ref",
+    "lastName": "Share",
+    "email": "ref_share@ref.invalid",
+    "avatar": "http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false",
+    "status": "active",
+    "identityUrl": null,
+    "language": "en",
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "memberships": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%5D%7D%7D%5D",
+        "title": "Memberships"
+      },
+      "showUser": {
+        "href": "/users/6",
+        "type": "text/html"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/users/6",
+        "title": "Update ref_share",
+        "method": "patch"
+      },
+      "lock": {
+        "href": "/api/v3/users/6/lock",
+        "title": "Set lock on ref_share",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "f69b7771616c34c47af84af38cf216de19285863e29344454d117436ea119fd7",
+  "case": "admin_6"
+}
