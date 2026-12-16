@@ -1,6 +1,6 @@
 # T04 读取与查询（首批：API 根与当前用户）
 
-状态：**进行中**。已实现 `GET /api/v3`（RootRepresenter）、`GET /api/v3/users/me`、`GET /api/v3/users/{id}`（UserRepresenter）、`GET /api/v3/types`、`/api/v3/types/{id}`、`/api/v3/priorities`、`/api/v3/priorities/{id}`；其余读取入口（项目、工作包、查询/视图、角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
+状态：**进行中**。已实现 `GET /api/v3`（RootRepresenter）、`GET /api/v3/users/me`、`GET /api/v3/users/{id}`（UserRepresenter）、`GET /api/v3/projects/{id}`（ProjectRepresenter，支持 id 与 identifier）、`GET /api/v3/types`、`/api/v3/types/{id}`、`/api/v3/priorities`、`/api/v3/priorities/{id}`；其余读取入口（项目、工作包、查询/视图、角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
 
 ## 1. 已实现
 
@@ -61,15 +61,31 @@
 - 脚本 `tools/reference/record_user_detail.py`；录制 `evidence/T04/reference/user_detail_run1/2` 共 25 用例，两次一致：管理员查看普通/分享/锁定/已删除/缺失/非法/自己；成员查看自己/分享用户/锁定/已删除/缺失/非法/管理员/p2member；分享用户查看成员/自己/锁定；无权限用户查看他人/自己/锁定；匿名、无效凭据、成员会话、过期会话。
 - 兼容测试 `crates/compat-tests/tests/user_detail.rs`（1 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2d. 项目详情读取（第四批）
+
+### 已实现
+
+- `GET /api/v3/projects/{id}`（同时接受数字 ID 与 identifier，不区分大小写）：
+  - 可见范围复刻 `ProjectsAPI`：管理员可读任意项目；已登录非管理员仅可见活跃且（公开或自己有任何成员记录，含工作包分享实体成员）的项目；其余 404；匿名/无效凭据 401、过期会话 401 plain。
+  - 字段顺序：`favorited,[_embedded],[_type,id,identifier,name,active,public,\`description\`,createdAt,updatedAt,\`statusExplanation\`,]_links`；`description/statusExplanation` 仅在 `view_project` 权限存在时输出（DB NULL 按原版输出 `raw:"",html:""`）；`status` 嵌入对象与链接仅在 `view_project` 时出现，`status_code` 映射 on_track/at_risk/off_track/not_started/finished/discontinued 并输出 `_type:"ProjectStatus"` 嵌入与 `href`/title；`status_code` 为空时状态链接为 `{"href":null}`。
+  - 链接顺序与权限：`self`、`createWorkPackage/createWorkPackageImmediately`（`add_work_packages`）、`workPackages`（`view_work_packages`）、`storages`（`view_file_links`，当前为空数组）、`categories`、`versions`（`view_work_packages||manage_versions`）、`memberships`（`view_members`）、`types`（`view_work_packages||manage_types`）、`update/updateImmediately`（`edit_project`）、`delete`（仅管理员）、`favor/disfavor`（按登录状态与 favorited，且字段顺序为 `{"method","href"}`）、`schema`、`status`（`view_project`）、`ancestors`、`projectStorages`（filters 查询串）、`parent`。
+  - 项目权限由存储层 `project_permissions` 按角色权限、项目启用模块（work_package_tracking）、公共项目内置角色规则与管理员授权计算；`favorited` 读取 `favorites` 表。
+  - 限制：`description/statusExplanation` 的 Markdown→HTML 目前只实现纯文本段落（转义并包裹 `<p class="op-uc-p">`；空字符串/单段落与录制一致），复杂 Markdown 与 `render` 管线尚未移植；`ancestors`/`parent` 目前仅验证无父项目场景（固定输出 [] / {"href":null}），有父子层级项目待补。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_detail.py`；录制 `evidence/T04/reference/project_detail_run1/2` 共 16 用例，两次一致：成员/管理员/分享用户/无权限用户查看 P1、管理员查看含描述与 on_track 状态的 Demo 项目、identifier 访问、成员查看 P2/Demo/缺失/非法、匿名、无效凭据、成员会话、过期会话。
+- 兼容测试 `crates/compat-tests/tests/project_detail.rs`（1 个测试覆盖 16 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项，无跳过；`cargo test --workspace --locked` 共 **29 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、statuses 8、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项、project_detail 1 项，无跳过；`cargo test --workspace --locked` 共 **30 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、statuses 8、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - `GET /api/v3/users`（管理员列表/筛选/分页）。
-- 项目读取：`/api/v3/projects`（过滤/分页/jumpTo/可见范围）、`/api/v3/projects/{id}`（描述 Markdown 渲染、祖先、状态、收藏等动态链接）。
+- 项目读取：`/api/v3/projects`（列表过滤/分页/jumpTo/可见范围）、复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
 - 查询/视图/筛选/排序列/分组、角色/配置/项目状态、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

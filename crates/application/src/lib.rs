@@ -84,6 +84,59 @@ pub struct PriorityView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FormattedText {
+    pub raw: String,
+    pub html: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectStatusView {
+    pub code: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectRecord {
+    pub id: i64,
+    pub identifier: Option<String>,
+    pub name: Option<String>,
+    pub active: bool,
+    pub public: bool,
+    pub description: Option<String>,
+    pub status_explanation: Option<String>,
+    pub status_code: Option<i32>,
+    pub parent_id: Option<i64>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub favorited: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectDetailView {
+    pub favorited: bool,
+    pub id: i64,
+    pub identifier: Option<String>,
+    pub name: Option<String>,
+    pub active: bool,
+    pub public: bool,
+    pub description: Option<FormattedText>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub status_explanation: Option<FormattedText>,
+    pub status: Option<ProjectStatusView>,
+    pub can_view_project: bool,
+    pub can_add_work_packages: bool,
+    pub can_view_work_packages: bool,
+    pub can_view_file_links: bool,
+    pub can_manage_versions: bool,
+    pub can_view_members: bool,
+    pub can_manage_types: bool,
+    pub can_edit_project: bool,
+    pub is_admin: bool,
+    pub is_logged_in: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserView {
     pub id: i64,
     pub name: String,
@@ -135,6 +188,16 @@ pub trait StatusRepository: Send + Sync {
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
     async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError>;
+    async fn visible_project_detail_record(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<Option<ProjectRecord>, RepoError>;
+    async fn project_permissions(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+    ) -> Result<Vec<String>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -777,6 +840,113 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    fn format_plain_markdown(raw: &str) -> FormattedText {
+        let trimmed = raw.trim();
+        let html = if trimmed.is_empty() {
+            String::new()
+        } else {
+            trimmed
+                .split("\n\n")
+                .filter(|part| !part.trim().is_empty())
+                .map(|part| {
+                    let escaped = part
+                        .trim()
+                        .replace('&', "&amp;")
+                        .replace('<', "&lt;")
+                        .replace('>', "&gt;");
+                    format!("<p class=\"op-uc-p\">{escaped}</p>")
+                })
+                .collect::<Vec<_>>()
+                .join("")
+        };
+        FormattedText {
+            raw: raw.to_string(),
+            html,
+        }
+    }
+
+    fn project_status_name(code: i32) -> Option<&'static str> {
+        match code {
+            0 => Some("On track"),
+            1 => Some("At risk"),
+            2 => Some("Off track"),
+            3 => Some("Not started"),
+            4 => Some("Finished"),
+            5 => Some("Discontinued"),
+            _ => None,
+        }
+    }
+
+    /// GET /api/v3/projects/:id. Mirrors ProjectsAPI route_param show + ProjectRepresenter.
+    pub async fn project_detail_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<ProjectDetailView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let is_admin = viewer.active_admin();
+        let has = |name: &str| is_admin || permissions.iter().any(|p| p == name);
+        let can_view_project = has("view_project");
+        let description = can_view_project.then(|| {
+            Self::format_plain_markdown(record.description.as_deref().unwrap_or_default())
+        });
+        let status_explanation = can_view_project.then(|| {
+            Self::format_plain_markdown(record.status_explanation.as_deref().unwrap_or_default())
+        });
+        let status = if can_view_project {
+            record.status_code.and_then(|code| {
+                Self::project_status_name(code).map(|name| ProjectStatusView {
+                    code: match code {
+                        0 => "on_track",
+                        1 => "at_risk",
+                        2 => "off_track",
+                        3 => "not_started",
+                        4 => "finished",
+                        5 => "discontinued",
+                        _ => "",
+                    }
+                    .to_string(),
+                    name: name.to_string(),
+                })
+            })
+        } else {
+            None
+        };
+        Ok(ProjectDetailView {
+            favorited: record.favorited,
+            id: record.id,
+            identifier: record.identifier,
+            name: record.name,
+            active: record.active,
+            public: record.public,
+            description,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            status_explanation,
+            status,
+            can_view_project,
+            can_add_work_packages: has("add_work_packages"),
+            can_view_work_packages: has("view_work_packages"),
+            can_view_file_links: has("view_file_links"),
+            can_manage_versions: has("manage_versions"),
+            can_view_members: has("view_members"),
+            can_manage_types: has("manage_types"),
+            can_edit_project: has("edit_project"),
+            is_admin,
+            is_logged_in: viewer.logged_in(),
+        })
+    }
+
     /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
     pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
         self.user_detail_view(user, user.id).await
@@ -904,6 +1074,20 @@ mod tests {
         }
         async fn find_priority(&self, _id: i64) -> Result<Option<PriorityView>, RepoError> {
             Ok(None)
+        }
+        async fn visible_project_detail_record(
+            &self,
+            _viewer: &UserRecord,
+            _key: &str,
+        ) -> Result<Option<ProjectRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn project_permissions(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: i64,
+        ) -> Result<Vec<String>, RepoError> {
+            Ok(Vec::new())
         }
     }
 

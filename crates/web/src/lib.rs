@@ -11,8 +11,8 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, LoginOutcome, PriorityView, RootView, SessionAuthOutcome,
-    StatusService, TokenAuthOutcome, TypeView, UserView,
+    extract_cookie, AuthService, LoginOutcome, PriorityView, ProjectDetailView, RootView,
+    SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -381,6 +381,222 @@ fn priority_hal(view: PriorityView, api_root: &str) -> PriorityHal {
                 method: None,
             },
         },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct FormattedTextHal {
+    format: &'static str,
+    raw: String,
+    html: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectStatusHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    name: String,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedProjectStatus {
+    status: ProjectStatusHal,
+}
+
+#[derive(Debug, Serialize)]
+struct MethodFirstLink {
+    method: String,
+    href: String,
+}
+
+#[derive(Debug, Serialize)]
+struct NullableLink {
+    href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "createWorkPackage", skip_serializing_if = "Option::is_none")]
+    create_work_package: Option<HalLink>,
+    #[serde(
+        rename = "createWorkPackageImmediately",
+        skip_serializing_if = "Option::is_none"
+    )]
+    create_work_package_immediately: Option<HalLink>,
+    #[serde(rename = "workPackages", skip_serializing_if = "Option::is_none")]
+    work_packages: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    storages: Option<Vec<HalLink>>,
+    categories: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    versions: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    memberships: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    types: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<HalLink>,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    favor: Option<MethodFirstLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    disfavor: Option<MethodFirstLink>,
+    schema: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    status: Option<NullableLink>,
+    ancestors: Vec<HalLink>,
+    #[serde(rename = "projectStorages")]
+    project_storages: HalLink,
+    parent: NullableLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectHal {
+    favorited: bool,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedProjectStatus>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    identifier: Option<String>,
+    name: Option<String>,
+    active: bool,
+    public: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    description: Option<FormattedTextHal>,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "statusExplanation", skip_serializing_if = "Option::is_none")]
+    status_explanation: Option<FormattedTextHal>,
+    #[serde(rename = "_links")]
+    links: ProjectLinks,
+}
+
+fn project_hal(view: ProjectDetailView, api_root: &str) -> ProjectHal {
+    let id = view.id;
+    let project_href = format!("{api_root}/projects/{id}");
+    let workspaces = format!("{api_root}/workspaces/{id}");
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let embedded = view.status.as_ref().map(|status| EmbeddedProjectStatus {
+        status: ProjectStatusHal {
+            type_: "ProjectStatus",
+            id: status.code.clone(),
+            name: status.name.clone(),
+            links: StatusLinks {
+                self_link: HalLink {
+                    href: format!("{api_root}/project_statuses/{}", status.code),
+                    title: Some(status.name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        },
+    });
+    let description = view.description.as_ref().map(|text| FormattedTextHal {
+        format: "markdown",
+        raw: text.raw.clone(),
+        html: text.html.clone(),
+    });
+    let status_explanation = view
+        .status_explanation
+        .as_ref()
+        .map(|text| FormattedTextHal {
+            format: "markdown",
+            raw: text.raw.clone(),
+            html: text.html.clone(),
+        });
+    let links = ProjectLinks {
+        self_link: HalLink {
+            href: project_href.clone(),
+            title: view.name.clone(),
+            rel_type: None,
+            method: None,
+        },
+        create_work_package: view.can_add_work_packages.then(|| {
+            method_link(format!("{workspaces}/work_packages/form"), "post")
+        }),
+        create_work_package_immediately: view.can_add_work_packages.then(|| {
+            method_link(format!("{workspaces}/work_packages"), "post")
+        }),
+        work_packages: view
+            .can_view_work_packages
+            .then(|| HalLink::new(format!("{workspaces}/work_packages"))),
+        storages: view.can_view_file_links.then(Vec::new),
+        categories: HalLink::new(format!("{workspaces}/categories")),
+        versions: (view.can_view_work_packages || view.can_manage_versions)
+            .then(|| HalLink::new(format!("{workspaces}/versions"))),
+        memberships: view.can_view_members.then(|| {
+            HalLink::new(format!(
+                "{api_root}/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22{id}%22%5D%7D%7D%5D"
+            ))
+        }),
+        types: (view.can_view_work_packages || view.can_manage_types)
+            .then(|| HalLink::new(format!("{workspaces}/types"))),
+        update: view
+            .can_edit_project
+            .then(|| method_link(format!("{project_href}/form"), "post")),
+        update_immediately: view
+            .can_edit_project
+            .then(|| method_link(project_href.clone(), "patch")),
+        delete: view
+            .is_admin
+            .then(|| method_link(project_href.clone(), "delete")),
+        favor: (view.is_logged_in && !view.favorited).then(|| MethodFirstLink {
+            method: "post".to_string(),
+            href: format!("{workspaces}/favorite"),
+        }),
+        disfavor: (view.is_logged_in && view.favorited).then(|| MethodFirstLink {
+            method: "delete".to_string(),
+            href: format!("{workspaces}/favorite"),
+        }),
+        schema: HalLink::new(format!("{api_root}/workspaces/schema")),
+        status: view.can_view_project.then(|| NullableLink {
+            href: view
+                .status
+                .as_ref()
+                .map(|status| format!("{api_root}/project_statuses/{}", status.code)),
+            title: view.status.as_ref().map(|status| status.name.clone()),
+        }),
+        ancestors: Vec::new(),
+        project_storages: HalLink::new(format!(
+            "{api_root}/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22{id}%22%5D%7D%7D%5D"
+        )),
+        parent: NullableLink {
+            href: None,
+            title: None,
+        },
+    };
+    ProjectHal {
+        favorited: view.favorited,
+        embedded,
+        type_: "Project",
+        id,
+        identifier: view.identifier,
+        name: view.name,
+        active: view.active,
+        public: view.public,
+        description,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        status_explanation,
+        links,
     }
 }
 
@@ -1184,6 +1400,25 @@ async fn require_authenticated_user(
     }
 }
 
+async fn project_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_detail_view(&user, &id).await {
+        Ok(view) => {
+            let payload = project_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn users_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -1328,6 +1563,7 @@ pub fn build_router(state: AppState) -> Router {
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
     let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
+    let project_detail_path = format!("{api_root_path}/projects/{{id}}");
     let login_path = format!("{url_root}/login");
     let logout_path = format!("{url_root}/logout");
     let home_path = if url_root.is_empty() {
@@ -1345,6 +1581,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))
         .route(&priority_detail_path, get(priority_detail_get))
+        .route(&project_detail_path, get(project_detail_get))
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))

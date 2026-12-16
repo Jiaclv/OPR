@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, PriorityView, RepoError,
-    SessionRecord, StatusRepository, TokenLookup, TypeView, UserProfile,
+    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, PriorityView, ProjectRecord,
+    RepoError, SessionRecord, StatusRepository, TokenLookup, TypeView, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -636,5 +636,98 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(priority_from_row).transpose()
+    }
+
+    async fn visible_project_detail_record(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<Option<ProjectRecord>, RepoError> {
+        let sql = "SELECT p.id, p.identifier, p.name, p.active, p.public, p.description, p.status_explanation, p.status_code, p.parent_id, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = $1 AND f.favorited_type = 'Project' AND f.favorited_id = p.id) AS favorited FROM projects p WHERE (p.id::text = $2 OR lower(p.identifier) = lower($2)) AND ($3::boolean OR ($4::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT $4::boolean AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = $1 AND m.project_id = p.id)))) LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(viewer.id)
+            .bind(key)
+            .bind(viewer.active_admin())
+            .bind(viewer.is_anonymous())
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(ProjectRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                identifier: row.try_get("identifier").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                active: row.try_get("active").map_err(repo_error)?,
+                public: row.try_get("public").map_err(repo_error)?,
+                description: row.try_get("description").map_err(repo_error)?,
+                status_explanation: row.try_get("status_explanation").map_err(repo_error)?,
+                status_code: row.try_get("status_code").map_err(repo_error)?,
+                parent_id: row.try_get("parent_id").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+                favorited: row.try_get("favorited").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn project_permissions(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+    ) -> Result<Vec<String>, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(Vec::new());
+        }
+        let meta = sqlx::query(
+            "SELECT active, public, EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AS has_wp_module FROM projects p WHERE p.id = $1 LIMIT 1",
+        )
+        .bind(project_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let Some(meta) = meta else {
+            return Ok(Vec::new());
+        };
+        let active: bool = meta.try_get("active").map_err(repo_error)?;
+        let public: bool = meta.try_get("public").map_err(repo_error)?;
+        let has_wp_module: bool = meta.try_get("has_wp_module").map_err(repo_error)?;
+        if !active {
+            return Ok(Vec::new());
+        }
+        let all_permissions = [
+            "view_project",
+            "view_work_packages",
+            "add_work_packages",
+            "view_file_links",
+            "manage_versions",
+            "view_members",
+            "manage_types",
+            "edit_project",
+        ];
+        if viewer.active_admin() {
+            return Ok(all_permissions
+                .iter()
+                .filter(|permission| {
+                    !matches!(**permission, "view_work_packages" | "add_work_packages")
+                        || has_wp_module
+                })
+                .map(|permission| permission.to_string())
+                .collect());
+        }
+        let builtin = if viewer.is_anonymous() { 2 } else { 1 };
+        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_types', 'edit_project') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
+        let rows = sqlx::query(sql)
+            .bind(viewer.id)
+            .bind(project_id)
+            .bind(public)
+            .bind(builtin)
+            .bind(has_wp_module)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.into_iter()
+            .map(|row| row.try_get::<String, _>("permission").map_err(repo_error))
+            .collect()
     }
 }

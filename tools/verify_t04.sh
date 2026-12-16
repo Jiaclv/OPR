@@ -18,6 +18,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test types_priorities -- --list
   echo "## user_detail test discovery"
   cargo test --locked -p compat-tests --test user_detail -- --list
+  echo "## project_detail test discovery"
+  cargo test --locked -p compat-tests --test project_detail -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

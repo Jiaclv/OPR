@@ -1,0 +1,78 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects/3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"favorited\":false,\"_type\":\"Project\",\"id\":3,\"identifier\":\"ref-p1\",\"name\":\"Reference P1\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"createdAt\":\"2026-12-16T07:18:46.043Z\",\"updatedAt\":\"2026-12-16T07:18:46.066Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/3/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/3/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/3/versions\"},\"types\":{\"href\":\"/api/v3/workspaces/3/types\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/3/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":null},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}}",
+  "body_json": {
+    "favorited": false,
+    "_type": "Project",
+    "id": 3,
+    "identifier": "ref-p1",
+    "name": "Reference P1",
+    "active": true,
+    "public": false,
+    "description": {
+      "format": "markdown",
+      "raw": "",
+      "html": ""
+    },
+    "createdAt": "2026-12-16T07:18:46.043Z",
+    "updatedAt": "2026-12-16T07:18:46.066Z",
+    "statusExplanation": {
+      "format": "markdown",
+      "raw": "",
+      "html": ""
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects/3",
+        "title": "Reference P1"
+      },
+      "workPackages": {
+        "href": "/api/v3/workspaces/3/work_packages"
+      },
+      "storages": [],
+      "categories": {
+        "href": "/api/v3/workspaces/3/categories"
+      },
+      "versions": {
+        "href": "/api/v3/workspaces/3/versions"
+      },
+      "types": {
+        "href": "/api/v3/workspaces/3/types"
+      },
+      "favor": {
+        "method": "post",
+        "href": "/api/v3/workspaces/3/favorite"
+      },
+      "schema": {
+        "href": "/api/v3/workspaces/schema"
+      },
+      "status": {
+        "href": null
+      },
+      "ancestors": [],
+      "projectStorages": {
+        "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D"
+      },
+      "parent": {
+        "href": null
+      }
+    }
+  },
+  "canonical_body_sha256": "55bbe44ea83dc5926faeb9660346435f6e64d0d58a6b8a234599be77c9e6d822",
+  "case": "session_member_p3"
+}
