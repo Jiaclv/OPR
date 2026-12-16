@@ -1,0 +1,95 @@
+{
+  "method": "GET",
+  "path": "/api/v3/priorities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":4,\"_embedded\":{\"elements\":[{\"_type\":\"Priority\",\"id\":7,\"name\":\"Low\",\"position\":1,\"color\":\"#C5F6FA\",\"isDefault\":false,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/7\",\"title\":\"Low\"}}},{\"_type\":\"Priority\",\"id\":8,\"name\":\"Normal\",\"position\":2,\"color\":\"#74C0FC\",\"isDefault\":true,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"}}},{\"_type\":\"Priority\",\"id\":9,\"name\":\"High\",\"position\":3,\"color\":\"#F59F00\",\"isDefault\":false,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/9\",\"title\":\"High\"}}},{\"_type\":\"Priority\",\"id\":10,\"name\":\"Immediate\",\"position\":4,\"color\":\"#CC5DE8\",\"isDefault\":false,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/10\",\"title\":\"Immediate\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/priorities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 4,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Priority",
+          "id": 7,
+          "name": "Low",
+          "position": 1,
+          "color": "#C5F6FA",
+          "isDefault": false,
+          "isActive": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/priorities/7",
+              "title": "Low"
+            }
+          }
+        },
+        {
+          "_type": "Priority",
+          "id": 8,
+          "name": "Normal",
+          "position": 2,
+          "color": "#74C0FC",
+          "isDefault": true,
+          "isActive": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/priorities/8",
+              "title": "Normal"
+            }
+          }
+        },
+        {
+          "_type": "Priority",
+          "id": 9,
+          "name": "High",
+          "position": 3,
+          "color": "#F59F00",
+          "isDefault": false,
+          "isActive": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/priorities/9",
+              "title": "High"
+            }
+          }
+        },
+        {
+          "_type": "Priority",
+          "id": 10,
+          "name": "Immediate",
+          "position": 4,
+          "color": "#CC5DE8",
+          "isDefault": false,
+          "isActive": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/priorities/10",
+              "title": "Immediate"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/priorities"
+      }
+    }
+  },
+  "canonical_body_sha256": "f1d39913e88ee48e4a3b6566318ac101cc77a709bc8b25cc3355f3e36afb22af",
+  "case": "priorities_list_admin_bearer"
+}

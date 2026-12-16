@@ -61,6 +61,29 @@ pub struct RootView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TypeView {
+    pub id: i64,
+    pub name: String,
+    pub description: Option<String>,
+    pub color: Option<String>,
+    pub position: Option<i32>,
+    pub is_default: bool,
+    pub is_milestone: bool,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PriorityView {
+    pub id: i64,
+    pub name: String,
+    pub position: Option<i32>,
+    pub color: Option<String>,
+    pub is_default: bool,
+    pub is_active: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserView {
     pub id: i64,
     pub name: String,
@@ -99,6 +122,14 @@ pub trait StatusRepository: Send + Sync {
         &self,
         user: &UserRecord,
     ) -> Result<bool, RepoError>;
+    async fn user_has_types_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError>;
+    async fn list_types(&self) -> Result<Vec<TypeView>, RepoError>;
+    async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
+    async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
+    async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -617,6 +648,70 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/types. Authorization mirrors TypesAPI after_validation.
+    pub async fn list_types(&self, user: &UserRecord) -> Result<Vec<TypeView>, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_types_permission_in_any_project(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .list_types()
+            .await
+            .map_err(|_| ApiError::internal())
+    }
+
+    pub async fn get_type(&self, user: &UserRecord, id: i64) -> Result<TypeView, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_types_permission_in_any_project(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .find_type(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
+    /// GET /api/v3/priorities. Authorization mirrors authorize_in_any_work_package(:view_work_packages).
+    pub async fn list_priorities(&self, user: &UserRecord) -> Result<Vec<PriorityView>, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_view_work_package(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .list_priorities()
+            .await
+            .map_err(|_| ApiError::internal())
+    }
+
+    pub async fn get_priority(&self, user: &UserRecord, id: i64) -> Result<PriorityView, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_view_work_package(user)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .find_priority(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
     /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
     pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
         let settings = self
@@ -747,6 +842,24 @@ mod tests {
             _user: &UserRecord,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        async fn user_has_types_permission_in_any_project(
+            &self,
+            _user: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_types(&self) -> Result<Vec<TypeView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_type(&self, _id: i64) -> Result<Option<TypeView>, RepoError> {
+            Ok(None)
+        }
+        async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_priority(&self, _id: i64) -> Result<Option<PriorityView>, RepoError> {
+            Ok(None)
         }
     }
 

@@ -1,6 +1,6 @@
 # T04 读取与查询（首批：API 根与当前用户）
 
-状态：**进行中**。本批完成 `GET /api/v3`（RootRepresenter）与 `GET /api/v3/users/me`（UserRepresenter）；其余读取入口（项目、工作包、查询/视图、类型/优先级/角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
+状态：**进行中**。已实现 `GET /api/v3`（RootRepresenter）、`GET /api/v3/users/me`（UserRepresenter）、`GET/POST-less /api/v3/types`、`/api/v3/types/{id}`、`/api/v3/priorities`、`/api/v3/priorities/{id}`；其余读取入口（项目、工作包、查询/视图、角色/配置、附件元数据、新闻/Wiki/版本/活动、模块扩展、搜索等）尚未迁移，T04 不能标记完成。
 
 ## 1. 已实现
 
@@ -25,15 +25,33 @@
 - 快照 `ref_t04.dump` SHA-256 `09162A3570B9EA4C099884933BDCF8D3A0102D64334BC6422E15296C27A05D2B`（`.data/fixtures/`），恢复到只读夹具库 `oprs_fixture_t04`（`rust_reader` 仅 SELECT；有效会话行时间戳置为远期以防测试老化，过期行保持 1 小时前）。
 - 关键原版行为：root 对任何已登录用户均 200（无项目权限的 outsider 也有 root，只是无 memberships 链接）；匿名/无效凭据 401；过期会话 401 `text/plain "unauthorized"`；/users/me 对已登录用户均返回自身信息；管理员字段与链接只在管理员查看时出现。
 
+## 2b. 类型与优先级读取（第二批）
+
+### 已实现
+
+- `GET /api/v3/types`、`GET /api/v3/types/{id}`：
+  - 授权复刻 `TypesAPI`：需要任一项目拥有 `view_work_packages` 或 `manage_types`（项目级，不含工作包分享；分享用户/无权限用户 403，匿名 401，过期会话 401 plain）；
+  - 字段顺序：`_type,id,name,description,color,position,isDefault,isMilestone,createdAt,updatedAt,_links.self`；
+  - `isDefault` 按 `type_variants.enabled_in_new_projects` 判定，`color` 取 colors.hexcode（可空），按 position 升序；时间戳使用 UTC 毫秒格式；缺失/非法 ID 返回 404 NotFound。
+- `GET /api/v3/priorities`、`GET /api/v3/priorities/{id}`：
+  - 授权复刻 `authorize_in_any_work_package(:view_work_packages)`：分享用户在工作包上有权限时 200，无权限用户 403，匿名 401；
+  - 查询 `enumerations WHERE type='IssuePriority'` 按 position 升序；字段顺序：`_type,id,name,position,color,isDefault,isActive,_links.self`；缺失/非法 ID 返回 404。
+- 新增 `StatusRepository`/应用服务方法：`user_has_types_permission_in_any_project`、`list_types`、`find_type`、`list_priorities`、`find_priority`；Web 新增 Handler 与路由，复用现有认证/错误/前缀逻辑。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_types_priorities.py`；录制 `evidence/T04/reference/types_priorities_run1/2` 共 26 用例，两次一致（Types 列表/详情/缺失/非法 ID/分享与无权限/匿名/无效凭据/会话/过期会话；Priorities 列表/详情/缺失/非法 ID/分享 200/无权限 403/匿名/会话/过期会话）。
+- 兼容测试 `crates/compat-tests/tests/types_priorities.rs`（2 个测试覆盖 26 用例，连接 `oprs_fixture_t04` 只读库，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2，无跳过；`cargo test --workspace --locked` 共 **26 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、statuses 8、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；`cargo test --workspace --locked` 共 **28 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、statuses 8、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - `GET /api/v3/users/{id}`（可见性规则与缓存）、`GET /api/v3/users`（管理员列表/筛选/分页）。
 - 项目读取：`/api/v3/projects`（过滤/分页/jumpTo/可见范围）、`/api/v3/projects/{id}`（描述 Markdown 渲染、祖先、状态、收藏等动态链接）。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
-- 查询/视图/筛选/排序列/分组、类型/优先级/角色/配置/项目状态、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色/配置/项目状态、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

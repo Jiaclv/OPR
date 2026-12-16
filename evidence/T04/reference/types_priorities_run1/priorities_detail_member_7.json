@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/priorities/7",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Priority\",\"id\":7,\"name\":\"Low\",\"position\":1,\"color\":\"#C5F6FA\",\"isDefault\":false,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/7\",\"title\":\"Low\"}}}",
+  "body_json": {
+    "_type": "Priority",
+    "id": 7,
+    "name": "Low",
+    "position": 1,
+    "color": "#C5F6FA",
+    "isDefault": false,
+    "isActive": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/priorities/7",
+        "title": "Low"
+      }
+    }
+  },
+  "canonical_body_sha256": "e325c7887d140d4fe8b7b5ccdd91cb1ed2545644eea234998fd07219e351378e",
+  "case": "priorities_detail_member_7"
+}

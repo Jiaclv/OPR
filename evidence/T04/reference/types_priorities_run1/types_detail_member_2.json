@@ -1,0 +1,39 @@
+{
+  "method": "GET",
+  "path": "/api/v3/types/2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Type\",\"id\":2,\"name\":\"Milestone\",\"description\":null,\"color\":\"#35C53F\",\"position\":2,\"isDefault\":true,\"isMilestone\":true,\"createdAt\":\"2026-12-16T07:14:21.667Z\",\"updatedAt\":\"2026-12-16T07:14:21.667Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"}}}",
+  "body_json": {
+    "_type": "Type",
+    "id": 2,
+    "name": "Milestone",
+    "description": null,
+    "color": "#35C53F",
+    "position": 2,
+    "isDefault": true,
+    "isMilestone": true,
+    "createdAt": "2026-12-16T07:14:21.667Z",
+    "updatedAt": "2026-12-16T07:14:21.667Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/types/2",
+        "title": "Milestone"
+      }
+    }
+  },
+  "canonical_body_sha256": "723dba02073d827eca68dc1fcf726c33c1304216f8343958b53f87880403e1c7",
+  "case": "types_detail_member_2"
+}

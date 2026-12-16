@@ -1,0 +1,161 @@
+{
+  "method": "GET",
+  "path": "/api/v3/types",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":7,\"count\":7,\"_embedded\":{\"elements\":[{\"_type\":\"Type\",\"id\":1,\"name\":\"Task\",\"description\":null,\"color\":\"#1A67A3\",\"position\":1,\"isDefault\":true,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.563Z\",\"updatedAt\":\"2026-12-16T07:14:21.563Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/1\",\"title\":\"Task\"}}},{\"_type\":\"Type\",\"id\":2,\"name\":\"Milestone\",\"description\":null,\"color\":\"#35C53F\",\"position\":2,\"isDefault\":true,\"isMilestone\":true,\"createdAt\":\"2026-12-16T07:14:21.667Z\",\"updatedAt\":\"2026-12-16T07:14:21.667Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"}}},{\"_type\":\"Type\",\"id\":3,\"name\":\"Summary task\",\"description\":null,\"color\":\"#FF922B\",\"position\":3,\"isDefault\":true,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.750Z\",\"updatedAt\":\"2026-12-16T07:14:21.750Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"}}},{\"_type\":\"Type\",\"id\":4,\"name\":\"Feature\",\"description\":null,\"color\":\"#5C7CFA\",\"position\":4,\"isDefault\":false,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.829Z\",\"updatedAt\":\"2026-12-16T07:14:21.829Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/4\",\"title\":\"Feature\"}}},{\"_type\":\"Type\",\"id\":5,\"name\":\"Epic\",\"description\":null,\"color\":\"#845EF7\",\"position\":5,\"isDefault\":false,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.857Z\",\"updatedAt\":\"2026-12-16T07:14:21.857Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/5\",\"title\":\"Epic\"}}},{\"_type\":\"Type\",\"id\":6,\"name\":\"User story\",\"description\":null,\"color\":\"#00B0F0\",\"position\":6,\"isDefault\":false,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.891Z\",\"updatedAt\":\"2026-12-16T07:14:21.891Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/6\",\"title\":\"User story\"}}},{\"_type\":\"Type\",\"id\":7,\"name\":\"Bug\",\"description\":null,\"color\":\"#F03E3E\",\"position\":7,\"isDefault\":false,\"isMilestone\":false,\"createdAt\":\"2026-12-16T07:14:21.915Z\",\"updatedAt\":\"2026-12-16T07:14:21.915Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/7\",\"title\":\"Bug\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/types\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 7,
+    "count": 7,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Type",
+          "id": 1,
+          "name": "Task",
+          "description": null,
+          "color": "#1A67A3",
+          "position": 1,
+          "isDefault": true,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.563Z",
+          "updatedAt": "2026-12-16T07:14:21.563Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/1",
+              "title": "Task"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 2,
+          "name": "Milestone",
+          "description": null,
+          "color": "#35C53F",
+          "position": 2,
+          "isDefault": true,
+          "isMilestone": true,
+          "createdAt": "2026-12-16T07:14:21.667Z",
+          "updatedAt": "2026-12-16T07:14:21.667Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/2",
+              "title": "Milestone"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 3,
+          "name": "Summary task",
+          "description": null,
+          "color": "#FF922B",
+          "position": 3,
+          "isDefault": true,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.750Z",
+          "updatedAt": "2026-12-16T07:14:21.750Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/3",
+              "title": "Summary task"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 4,
+          "name": "Feature",
+          "description": null,
+          "color": "#5C7CFA",
+          "position": 4,
+          "isDefault": false,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.829Z",
+          "updatedAt": "2026-12-16T07:14:21.829Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/4",
+              "title": "Feature"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 5,
+          "name": "Epic",
+          "description": null,
+          "color": "#845EF7",
+          "position": 5,
+          "isDefault": false,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.857Z",
+          "updatedAt": "2026-12-16T07:14:21.857Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/5",
+              "title": "Epic"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 6,
+          "name": "User story",
+          "description": null,
+          "color": "#00B0F0",
+          "position": 6,
+          "isDefault": false,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.891Z",
+          "updatedAt": "2026-12-16T07:14:21.891Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/6",
+              "title": "User story"
+            }
+          }
+        },
+        {
+          "_type": "Type",
+          "id": 7,
+          "name": "Bug",
+          "description": null,
+          "color": "#F03E3E",
+          "position": 7,
+          "isDefault": false,
+          "isMilestone": false,
+          "createdAt": "2026-12-16T07:14:21.915Z",
+          "updatedAt": "2026-12-16T07:14:21.915Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/types/7",
+              "title": "Bug"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/types"
+      }
+    }
+  },
+  "canonical_body_sha256": "948f220a9d369732222ee96e823bd7241109125c14cecb11e68e607266ee2c8e",
+  "case": "types_list_admin_bearer"
+}

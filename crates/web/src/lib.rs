@@ -11,8 +11,8 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, LoginOutcome, RootView, SessionAuthOutcome, StatusService,
-    TokenAuthOutcome, UserView,
+    extract_cookie, AuthService, LoginOutcome, PriorityView, RootView, SessionAuthOutcome,
+    StatusService, TokenAuthOutcome, TypeView, UserView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -265,6 +265,122 @@ struct UserHal {
     language: Option<String>,
     #[serde(rename = "_links")]
     links: UserLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct TypeHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    description: Option<String>,
+    color: Option<String>,
+    position: Option<i32>,
+    #[serde(rename = "isDefault")]
+    is_default: bool,
+    #[serde(rename = "isMilestone")]
+    is_milestone: bool,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedTypes {
+    elements: Vec<TypeHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct TypeCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedTypes,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct PriorityHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    position: Option<i32>,
+    color: Option<String>,
+    #[serde(rename = "isDefault")]
+    is_default: bool,
+    #[serde(rename = "isActive")]
+    is_active: bool,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedPriorities {
+    elements: Vec<PriorityHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct PriorityCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedPriorities,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+fn type_hal(view: TypeView, api_root: &str) -> TypeHal {
+    let href = format!("{api_root}/types/{}", view.id);
+    TypeHal {
+        type_: "Type",
+        id: view.id,
+        name: view.name.clone(),
+        description: view.description,
+        color: view.color,
+        position: view.position,
+        is_default: view.is_default,
+        is_milestone: view.is_milestone,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+fn priority_hal(view: PriorityView, api_root: &str) -> PriorityHal {
+    let href = format!("{api_root}/priorities/{}", view.id);
+    PriorityHal {
+        type_: "Priority",
+        id: view.id,
+        name: view.name.clone(),
+        position: view.position,
+        color: view.color,
+        is_default: view.is_default,
+        is_active: view.is_active,
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
 }
 
 fn root_hal(view: RootView, api_root: &str) -> RootHal {
@@ -1021,12 +1137,164 @@ async fn users_me_get(State(state): State<AppState>, headers: HeaderMap) -> Resp
     }
 }
 
+async fn require_authenticated_user(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<UserRecord, Response> {
+    match resolve_auth(headers, state).await {
+        ResolvedAuth::User(user) => Ok(user),
+        ResolvedAuth::Missing => {
+            let locale = resolve_locale(None, headers, &state.config);
+            Err(error_response(
+                &state.config,
+                &ApiError::unauthenticated(),
+                &locale,
+                None,
+            ))
+        }
+        ResolvedAuth::Invalid(scheme) => {
+            let locale = resolve_locale(None, headers, &state.config);
+            Err(error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            ))
+        }
+        ResolvedAuth::SessionExpired => Err(session_expired_response(&state.config)),
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, headers, &state.config);
+            Err(error_response(
+                &state.config,
+                &ApiError::not_found(),
+                &locale,
+                None,
+            ))
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, headers, &state.config);
+            Err(error_response(
+                &state.config,
+                &ApiError::internal(),
+                &locale,
+                None,
+            ))
+        }
+    }
+}
+
+async fn types_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.list_types(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<TypeHal> = views
+                .into_iter()
+                .map(|view| type_hal(view, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = TypeCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedTypes { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/types")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn type_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.get_type(&user, id).await {
+        Ok(view) => {
+            let payload = type_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn priorities_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.list_priorities(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<PriorityHal> = views
+                .into_iter()
+                .map(|view| priority_hal(view, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = PriorityCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedPriorities { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/priorities")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn priority_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.get_priority(&user, id).await {
+        Ok(view) => {
+            let payload = priority_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 pub fn build_router(state: AppState) -> Router {
     let url_root = state.config.url_root.clone();
     let api_root_path = format!("{url_root}/api/v3");
     let collection_path = format!("{api_root_path}/statuses");
     let detail_path = format!("{api_root_path}/statuses/{{id}}");
     let users_me_path = format!("{api_root_path}/users/me");
+    let types_path = format!("{api_root_path}/types");
+    let type_detail_path = format!("{api_root_path}/types/{{id}}");
+    let priorities_path = format!("{api_root_path}/priorities");
+    let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
     let login_path = format!("{url_root}/login");
     let logout_path = format!("{url_root}/logout");
     let home_path = if url_root.is_empty() {
@@ -1039,6 +1307,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
         .route(&users_me_path, get(users_me_get))
+        .route(&types_path, get(types_list_get))
+        .route(&type_detail_path, get(type_detail_get))
+        .route(&priorities_path, get(priorities_list_get))
+        .route(&priority_detail_path, get(priority_detail_get))
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))

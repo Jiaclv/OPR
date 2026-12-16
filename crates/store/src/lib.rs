@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, RepoError, SessionRecord,
-    StatusRepository, TokenLookup, UserProfile,
+    AuthRepository, AuthSettings, InstanceSettings, PasswordUser, PriorityView, RepoError,
+    SessionRecord, StatusRepository, TokenLookup, TypeView, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -230,6 +230,31 @@ impl AuthRepository for PgStatusRepository {
             }
         }
     }
+}
+
+fn type_from_row(row: &sqlx::postgres::PgRow) -> Result<TypeView, RepoError> {
+    Ok(TypeView {
+        id: row.try_get("id").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        description: row.try_get("description").map_err(repo_error)?,
+        color: row.try_get("color_hexcode").map_err(repo_error)?,
+        position: row.try_get("position").map_err(repo_error)?,
+        is_default: row.try_get("is_default").map_err(repo_error)?,
+        is_milestone: row.try_get("is_milestone").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+fn priority_from_row(row: &sqlx::postgres::PgRow) -> Result<PriorityView, RepoError> {
+    Ok(PriorityView {
+        id: row.try_get("id").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        position: row.try_get("position").map_err(repo_error)?,
+        color: row.try_get("color_hexcode").map_err(repo_error)?,
+        is_default: row.try_get("is_default").map_err(repo_error)?,
+        is_active: row.try_get("active").map_err(repo_error)?,
+    })
 }
 
 fn status_from_row(row: &sqlx::postgres::PgRow) -> Result<StatusRecord, RepoError> {
@@ -507,5 +532,78 @@ impl StatusRepository for PgStatusRepository {
         .await
         .map_err(repo_error)?;
         Ok(exists)
+    }
+
+    async fn user_has_types_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'work_package_tracking' WHERE p.active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        if user.is_anonymous() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'work_package_tracking' JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_work_packages', 'manage_types') WHERE p.active = true AND p.public = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'work_package_tracking' WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission IN ('view_work_packages', 'manage_types') WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_work_packages', 'manage_types') WHERE r.builtin = 1))))",
+        )
+        .bind(user.id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn list_types(&self) -> Result<Vec<TypeView>, RepoError> {
+        let sql = "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t LEFT JOIN colors c ON c.id = t.color_id ORDER BY t.position ASC";
+        let rows = sqlx::query(sql)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(type_from_row).collect()
+    }
+
+    async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError> {
+        let sql = "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t LEFT JOIN colors c ON c.id = t.color_id WHERE t.id = $1 LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(type_from_row).transpose()
+    }
+
+    async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError> {
+        let sql = "SELECT e.id, e.name, e.position, c.hexcode AS color_hexcode, e.is_default, e.active FROM enumerations e LEFT JOIN colors c ON c.id = e.color_id WHERE e.type = 'IssuePriority' ORDER BY e.position ASC";
+        let rows = sqlx::query(sql)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(priority_from_row).collect()
+    }
+
+    async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError> {
+        let sql = "SELECT e.id, e.name, e.position, c.hexcode AS color_hexcode, e.is_default, e.active FROM enumerations e LEFT JOIN colors c ON c.id = e.color_id WHERE e.type = 'IssuePriority' AND e.id = $1 LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(priority_from_row).transpose()
     }
 }
