@@ -22,6 +22,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test project_detail -- --list
   echo "## misc_reads test discovery"
   cargo test --locked -p compat-tests --test misc_reads -- --list
+  echo "## lists test discovery"
+  cargo test --locked -p compat-tests --test lists -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

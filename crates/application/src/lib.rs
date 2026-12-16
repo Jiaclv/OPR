@@ -300,6 +300,59 @@ pub struct UserView {
     pub activatable: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ListQueryParams {
+    pub offset: Option<String>,
+    pub page_size: Option<String>,
+    pub filters: Option<String>,
+    pub sort_by: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UserListFilter {
+    StatusIn(Vec<i32>),
+    StatusNotIn(Vec<i32>),
+    LoginEquals(Vec<String>),
+    LoginNotEquals(Vec<String>),
+    LoginContains(Vec<String>),
+    LoginNotContains(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProjectListFilter {
+    ActiveEquals(bool),
+    NameIdentifierEquals(Vec<String>),
+    NameIdentifierNotEquals(Vec<String>),
+    NameIdentifierContains(Vec<String>),
+    NameIdentifierNotContains(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListOrder {
+    pub column: &'static str,
+    pub descending: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<UserView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<ProjectDetailView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
 #[async_trait]
 pub trait StatusRepository: Send + Sync {
     async fn anonymous_user(&self) -> Result<Option<UserRecord>, RepoError>;
@@ -345,6 +398,21 @@ pub trait StatusRepository: Send + Sync {
         &self,
         user_id: i64,
     ) -> Result<UserPreferencesRecord, RepoError>;
+    async fn list_users_page(
+        &self,
+        filters: &[UserListFilter],
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError>;
+    async fn list_projects_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &[ProjectListFilter],
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ProjectRecord>), RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -1036,6 +1104,14 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?
             .ok_or_else(ApiError::not_found)?;
+        self.build_project_detail(viewer, record).await
+    }
+
+    async fn build_project_detail(
+        &self,
+        viewer: &UserRecord,
+        record: ProjectRecord,
+    ) -> Result<ProjectDetailView, ApiError> {
         let permissions = self
             .repo
             .project_permissions(viewer, record.id)
@@ -1308,6 +1384,109 @@ impl<R: StatusRepository> StatusService<R> {
             .await
     }
 
+    /// GET /api/v3/users. Mirrors UsersAPI SqlFallbackedIndex for the admin (manage_user) list.
+    pub async fn users_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<UserListView, ApiError> {
+        if !viewer.active_admin() {
+            return Err(ApiError::missing_permission());
+        }
+        let (filters, filters_json) = parse_user_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_user_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, profiles) = self
+            .repo
+            .list_users_page(&filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(profiles.len());
+        for profile in profiles {
+            elements.push(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            );
+        }
+        Ok(UserListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    /// GET /api/v3/projects. Mirrors ProjectsAPI SqlFallbackedIndex + ProjectCollectionRepresenter.
+    pub async fn projects_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        let (filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_projects_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_project_detail(viewer, record).await?);
+        }
+        Ok(ProjectListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    async fn resolve_list_window(
+        &self,
+        params: &ListQueryParams,
+    ) -> Result<(i64, i64, i64, i64), ApiError> {
+        let settings = self
+            .repo
+            .configuration_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let max_page_size = if settings.maximum_api_v3_page_size > 0 {
+            settings.maximum_api_v3_page_size
+        } else {
+            20
+        };
+        let default_page_size = settings.per_page_options.first().copied().unwrap_or(20);
+        let page_raw = params.offset.as_deref().map(ruby_to_i).unwrap_or(1);
+        let page = if page_raw > 0 { page_raw } else { 1 };
+        let requested = params
+            .page_size
+            .as_deref()
+            .map(ruby_to_i)
+            .unwrap_or(default_page_size);
+        let page_size = if requested == -1 || requested > max_page_size {
+            max_page_size
+        } else {
+            requested
+        };
+        let limit = if page_size > 0 { page_size } else { 0 };
+        let offset = if limit == 0 {
+            0
+        } else {
+            (page - 1).saturating_mul(limit)
+        };
+        Ok((page, page_size, limit, offset))
+    }
+
     pub async fn get_status(&self, user: &UserRecord, id: i64) -> Result<StatusView, ApiError> {
         let can_access = self
             .repo
@@ -1335,6 +1514,419 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)?;
         Ok(row.into_view(self.entitlements))
     }
+}
+
+fn ruby_to_i(raw: &str) -> i64 {
+    let trimmed = raw.trim_start();
+    let mut chars = trimmed.chars().peekable();
+    let mut sign: i64 = 1;
+    if let Some(&first) = chars.peek() {
+        if first == '-' {
+            sign = -1;
+            chars.next();
+        } else if first == '+' {
+            chars.next();
+        }
+    }
+    let mut value: i64 = 0;
+    let mut digits = 0usize;
+    for ch in chars {
+        let Some(digit) = ch.to_digit(10) else {
+            break;
+        };
+        value = value.saturating_mul(10).saturating_add(i64::from(digit));
+        digits += 1;
+    }
+    if digits == 0 {
+        0
+    } else {
+        sign * value
+    }
+}
+
+fn camel_to_snake(name: &str) -> String {
+    let mut out = String::new();
+    for (index, ch) in name.chars().enumerate() {
+        if ch.is_ascii_uppercase() {
+            if index > 0 && !out.ends_with('_') {
+                out.push('_');
+            }
+            out.push(ch.to_ascii_lowercase());
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn humanize(name: &str) -> String {
+    camel_to_snake(name)
+        .split('_')
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => {
+                    format!(
+                        "{}{}",
+                        first.to_ascii_uppercase(),
+                        chars.as_str().to_ascii_lowercase()
+                    )
+                }
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("")
+}
+
+struct ParsedFilter {
+    key: String,
+    operator: String,
+    values: Vec<String>,
+}
+
+fn parse_filter_list(raw: Option<&str>) -> Result<Vec<ParsedFilter>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    let malformed =
+        || ApiError::invalid_query("The query parameter 'filters' is missing or malformed.");
+    let value: serde_json::Value = serde_json::from_str(raw).map_err(|_| malformed())?;
+    let items = value.as_array().ok_or_else(malformed)?;
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let obj = item.as_object().ok_or_else(malformed)?;
+        if obj.len() != 1 {
+            return Err(malformed());
+        }
+        let Some((key, spec)) = obj.iter().next() else {
+            return Err(malformed());
+        };
+        let spec = spec.as_object().ok_or_else(malformed)?;
+        let operator = spec
+            .get("operator")
+            .and_then(|value| value.as_str())
+            .ok_or_else(malformed)?
+            .to_string();
+        let values_value = spec.get("values").ok_or_else(malformed)?;
+        let values_array = values_value.as_array().ok_or_else(malformed)?;
+        let mut values = Vec::with_capacity(values_array.len());
+        for value in values_array {
+            let Some(text) = value.as_str() else {
+                return Err(malformed());
+            };
+            values.push(text.to_string());
+        }
+        out.push(ParsedFilter {
+            key: key.clone(),
+            operator,
+            values,
+        });
+    }
+    Ok(out)
+}
+
+fn normalized_filters_json(entries: &[(String, String, Vec<String>)]) -> String {
+    let items: Vec<serde_json::Value> = entries
+        .iter()
+        .map(|(key, operator, values)| {
+            let mut spec = serde_json::Map::new();
+            spec.insert(
+                "operator".to_string(),
+                serde_json::Value::String(operator.clone()),
+            );
+            spec.insert(
+                "values".to_string(),
+                serde_json::Value::Array(
+                    values
+                        .iter()
+                        .cloned()
+                        .map(serde_json::Value::String)
+                        .collect(),
+                ),
+            );
+            let mut item = serde_json::Map::new();
+            item.insert(key.clone(), serde_json::Value::Object(spec));
+            serde_json::Value::Object(item)
+        })
+        .collect();
+    serde_json::to_string(&serde_json::Value::Array(items)).unwrap_or_else(|_| "[]".into())
+}
+
+fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut applied: Vec<UserListFilter> = Vec::new();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        match snake.as_str() {
+            "status" => {
+                if filter.operator != "=" && filter.operator != "!" {
+                    return Err(ApiError::invalid_query(
+                        "Filters Status is not set to one of the allowed values.",
+                    ));
+                }
+                let mut ids = Vec::with_capacity(filter.values.len());
+                for value in &filter.values {
+                    let id = match value.as_str() {
+                        "active" => 1,
+                        "registered" => 2,
+                        "locked" => 3,
+                        "invited" => 4,
+                        "deleted" => 5,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Filters Status filter has invalid values.",
+                            ))
+                        }
+                    };
+                    ids.push(id);
+                }
+                if filter.operator == "=" {
+                    applied.push(UserListFilter::StatusIn(ids));
+                } else {
+                    applied.push(UserListFilter::StatusNotIn(ids));
+                }
+                normalized.retain(|(key, _, _)| key != "status");
+                normalized.push(("status".into(), filter.operator.clone(), filter.values));
+            }
+            "login" => {
+                let mapped = match filter.operator.as_str() {
+                    "=" => UserListFilter::LoginEquals(filter.values.clone()),
+                    "!" => UserListFilter::LoginNotEquals(filter.values.clone()),
+                    "~" => UserListFilter::LoginContains(filter.values.clone()),
+                    "!~" => UserListFilter::LoginNotContains(filter.values.clone()),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Username is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                applied.push(mapped);
+                normalized.retain(|(key, _, _)| key != "login");
+                normalized.push(("login".into(), filter.operator, filter.values));
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        }
+    }
+    Ok((applied, normalized_filters_json(&normalized)))
+}
+
+fn parse_project_filters(raw: Option<&str>) -> Result<(Vec<ProjectListFilter>, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut applied: Vec<ProjectListFilter> = Vec::new();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        match snake.as_str() {
+            "active" => {
+                if filter.operator != "=" && filter.operator != "!" {
+                    return Err(ApiError::invalid_query(
+                        "Filters Active is not set to one of the allowed values.",
+                    ));
+                }
+                for value in &filter.values {
+                    if value != "t" && value != "f" {
+                        return Err(ApiError::invalid_query(
+                            "Filters Active filter has invalid values.",
+                        ));
+                    }
+                }
+                let is_true = filter.values.iter().any(|value| value == "t");
+                let result = if filter.operator == "=" {
+                    is_true
+                } else {
+                    !is_true
+                };
+                applied.push(ProjectListFilter::ActiveEquals(result));
+                normalized.retain(|(key, _, _)| key != "active");
+                normalized.push(("active".into(), filter.operator, filter.values));
+            }
+            "name_and_identifier" => {
+                let mapped = match filter.operator.as_str() {
+                    "=" => ProjectListFilter::NameIdentifierEquals(filter.values.clone()),
+                    "!" => ProjectListFilter::NameIdentifierNotEquals(filter.values.clone()),
+                    "~" | "**" => ProjectListFilter::NameIdentifierContains(filter.values.clone()),
+                    "!~" => ProjectListFilter::NameIdentifierNotContains(filter.values.clone()),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Name or identifier is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                applied.push(mapped);
+                normalized.retain(|(key, _, _)| key != "nameAndIdentifier");
+                normalized.push(("nameAndIdentifier".into(), filter.operator, filter.values));
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        }
+    }
+    Ok((applied, normalized_filters_json(&normalized)))
+}
+
+fn parse_sort_pairs(raw: &str) -> Result<Vec<(String, String)>, ApiError> {
+    let malformed =
+        || ApiError::invalid_query("The query parameter 'sortBy' is missing or malformed.");
+    let value: serde_json::Value = serde_json::from_str(raw).map_err(|_| malformed())?;
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    match value {
+        serde_json::Value::Object(map) => {
+            for (key, direction) in map {
+                let Some(direction) = direction.as_str() else {
+                    return Err(malformed());
+                };
+                pairs.push((key, direction.to_string()));
+            }
+        }
+        serde_json::Value::Array(items) => {
+            for item in items {
+                let Some(pair) = item.as_array() else {
+                    return Err(malformed());
+                };
+                if pair.len() != 2 {
+                    return Err(malformed());
+                }
+                let (Some(key), Some(direction)) = (pair[0].as_str(), pair[1].as_str()) else {
+                    return Err(malformed());
+                };
+                pairs.push((key.to_string(), direction.to_string()));
+            }
+        }
+        _ => return Err(malformed()),
+    }
+    Ok(pairs)
+}
+
+fn normalized_sort_json(entries: &[(String, String)]) -> String {
+    let items: Vec<serde_json::Value> = entries
+        .iter()
+        .map(|(key, direction)| {
+            serde_json::Value::Array(vec![
+                serde_json::Value::String(key.clone()),
+                serde_json::Value::String(direction.clone()),
+            ])
+        })
+        .collect();
+    serde_json::to_string(&serde_json::Value::Array(items)).unwrap_or_else(|_| "[]".into())
+}
+
+fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "login" => "login",
+            "admin" => "admin",
+            "mail" => "mail",
+            "firstname" => "firstname",
+            "lastname" => "lastname",
+            "created_at" => "created_at",
+            "last_login_on" => "last_login_on",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        let v3_name = match column {
+            "created_at" => "createdAt",
+            "last_login_on" => "lastLoginOn",
+            "firstname" => "firstName",
+            "lastname" => "lastName",
+            "mail" => "mail",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
+fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "identifier" => "identifier",
+            "name" => "name",
+            "created_at" => "created_at",
+            "updated_at" => "updated_at",
+            "public" => "public",
+            "lft" => "lft",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        let v3_name = match column {
+            "created_at" => "createdAt",
+            "updated_at" => "updatedAt",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
 #[cfg(test)]
@@ -1447,6 +2039,25 @@ mod tests {
                 settings: serde_json::json!({}),
                 notifications: Vec::new(),
             })
+        }
+        async fn list_users_page(
+            &self,
+            _filters: &[UserListFilter],
+            _orders: &[ListOrder],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn list_projects_page(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &[ProjectListFilter],
+            _orders: &[ListOrder],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<ProjectRecord>), RepoError> {
+            Ok((0, Vec::new()))
         }
     }
 

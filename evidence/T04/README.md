@@ -93,15 +93,40 @@
 - 脚本 `tools/reference/record_misc_reads.py`；录制 `evidence/T04/reference/misc_reads_run1/2` 共 20 用例，两次一致：6 个状态码 + bogus + outsider + 匿名/无效/会话/过期会话；配置 admin/member/share/outsider/匿名/无效凭据/成员会话/过期会话。
 - 兼容测试 `crates/compat-tests/tests/misc_reads.rs`（2 个测试覆盖 20 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2f. 用户与项目列表读取（第六批）
+
+### 已实现
+
+- `GET /api/v3/users`（管理员分页列表）：
+  - 权限复刻 `authorize_globally(:manage_user)`：当前按活动管理员判定（普通成员/分享用户/无权限用户 403 MissingPermission；匿名 401、无效令牌 401 invalid_token、过期会话 401 plain；会话成员 403）。
+  - 集合范围为 `User.user.visible` 的浏览器可见结果：`type = 'User'` 且 `status <> 5`（排除 SystemUser/AnonymousUser/DeletedUser/Group 与已删除用户）；管理员默认顺序 `id DESC`。
+  - 分页复刻 `OffsetPaginatedCollection`：`offset` 默认 1（Ruby `to_i` 语义，非数字或 0 归 1）；`pageSize` 默认 settings `per_page_options` 首项 20，`-1` 或超过 `apiv3_max_page_size` 截断为最大值（夹具 1000），`abc` 视为 0（空元素但保留 nextByOffset）。集合字段顺序 `_type,total,count,pageSize,offset,_embedded,_links`；链接 self/jumpTo/changeSize/previousByOffset/nextByOffset，查询串按 Rails `to_query` 排序（filters, offset, pageSize, sortBy）并按表单编码（空格→`+`，`~` 保留，其余非未保留字符百分号编码）。
+  - 过滤（实现子集）：`status`（`=`/`!`，active/registered/locked/invited/deleted → 1–5）；`login`（`=`/`!` 精确 IN/NOT IN，`~`/`!~` 按空白分词 ILIKE AND）。规范化后的 filters JSON 回写链接（`operator,values` 顺序，v3 属性名）。
+  - 错误路径：filters 非法 JSON/结构 → 400 InvalidQuery `The query parameter 'filters' is missing or malformed.`；未知过滤器 → `Filters Bogus filter does not exist.`；login 非法操作符 → `Filters Username is not set to one of the allowed values.`；sortBy 非法 → `The query parameter 'sortBy' is missing or malformed.`；未知排序键 → `Orders Bogus does not exist.`。
+  - 排序（实现子集）：`id`、`login`、`admin`、`mail`、`firstname`、`lastname`、`createdAt`、`lastLoginOn` 的 asc/desc，保留原版 `sortBy` 规范化回写与附加 `id DESC` 次序键。
+  - 元素复用 UserRepresenter 管理员视角全字段输出（含 admin/memberships/updateImmediately/lock|unlock）。
+  - 限制：未实现 name/any_name_attribute/group/member/blocked/consented_at/custom_field 过滤器、NameOrder/GroupOrder/CustomFieldOrder、`select` SQL 投影与字段裁剪、非管理员全局 manage_user 角色授权。
+- `GET /api/v3/projects`（可见项目分页列表）：
+  - 可见范围：管理员可见全部项目（含非活跃）；已登录非管理员仅 `active = true AND (public = true OR 存在成员记录含实体分享)`；匿名为 401。元素复用 ProjectRepresenter，但列表元素**不嵌入 `_embedded.status`**（与原版列表一致），其余字段/链接与项目详情一致。
+  - 默认顺序 `id DESC`；分页/链接规则与用户列表一致；集合 `_links` 末尾追加 `representations`（`/projects.csv?...`、`/projects.xls?...`，title CSV/XLS，type text/csv、application/vnd.ms-excel）。
+  - 过滤：`active`（`=`，值仅接受 `t`/`f`，其他值 → `Filters Active filter has invalid values.`）；`name_and_identifier`（`=`/`!`/`~`/`**`/`!~`，对 identifier/name 做 LOWER 等值或 LIKE 包含，链接中规范化为 `nameAndIdentifier`）。
+  - 排序：`id`、`name`、`identifier`、`createdAt`、`updatedAt`、`public`、`lft` 的 asc/desc。
+  - 限制：未实现其余项目过滤器、`select` 投影、状态/阶段/最近活动等扩展排序键、CSV/XLS 实际导出字节；非根路径前缀下的列表链接只有常规拼接未单独录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_lists.py`；录制 `evidence/T04/reference/lists_run1/2` 共 45 用例，两次一致（首次录制期间参照端会话超过 TTL，导致 session_member 用例两次结果不同；重新执行 `setup_session_fixtures.rb` 刷新确定性会话后两次重录一致）。
+- 兼容测试 `crates/compat-tests/tests/lists.rs`（2 个测试分别覆盖 users 25 用例、projects 20 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2，无跳过；测试发现另含 user_detail 1 项、project_detail 1 项、misc_reads 2 项，无跳过；`cargo test --workspace --locked` 共 **32 passed / 0 failed / 0 ignored**（auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、statuses 8、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2，无跳过；`cargo test --workspace --locked` 共 **34 passed / 0 failed / 0 ignored**（auth 6、lists 2、login 2、misc_reads 2、project_detail 1、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
-- `GET /api/v3/users`（管理员列表/筛选/分页）。
-- 项目读取：`/api/v3/projects`（列表过滤/分页/jumpTo/可见范围）、复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
 - 查询/视图/筛选/排序列/分组、角色读取、用户偏好独立端点、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

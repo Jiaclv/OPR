@@ -2,9 +2,10 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, ConfigurationSettingsRecord, InstanceSettings,
-    NotificationSettingRecord, PasswordUser, PriorityView, ProjectRecord, RepoError, SessionRecord,
-    StatusRepository, TokenLookup, TypeView, UserPreferencesRecord, UserProfile,
+    AuthRepository, AuthSettings, ConfigurationSettingsRecord, InstanceSettings, ListOrder,
+    NotificationSettingRecord, PasswordUser, PriorityView, ProjectListFilter, ProjectRecord,
+    RepoError, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
+    UserPreferencesRecord, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -26,6 +27,143 @@ impl PgStatusRepository {
 
 fn repo_error(error: sqlx::Error) -> RepoError {
     RepoError::new(error.to_string())
+}
+
+#[derive(Clone)]
+enum SqlBind {
+    Int(i64),
+    Bool(bool),
+    Text(String),
+}
+
+fn next_ph(binds: &mut Vec<SqlBind>, value: SqlBind) -> String {
+    binds.push(value);
+    format!("${}", binds.len())
+}
+
+fn int_in_clause(values: &[i32], binds: &mut Vec<SqlBind>) -> String {
+    if values.is_empty() {
+        return "NULL".to_string();
+    }
+    values
+        .iter()
+        .map(|value| next_ph(binds, SqlBind::Int(i64::from(*value))))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn text_in_clause(values: &[String], binds: &mut Vec<SqlBind>) -> String {
+    if values.is_empty() {
+        return "NULL".to_string();
+    }
+    values
+        .iter()
+        .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn contains_all_clause(column: &str, values: &[String], binds: &mut Vec<SqlBind>) -> String {
+    let Some(first) = values.first() else {
+        return "1 = 0".to_string();
+    };
+    let tokens: Vec<String> = first
+        .split_whitespace()
+        .map(|token| {
+            let escaped = token
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            let ph = next_ph(binds, SqlBind::Text(format!("%{escaped}%")));
+            format!("{column} ILIKE {ph}")
+        })
+        .collect();
+    if tokens.is_empty() {
+        "1 = 0".to_string()
+    } else {
+        tokens.join(" AND ")
+    }
+}
+
+fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
+    let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
+    let mut has_id = false;
+    for order in orders {
+        if order.column == "id" {
+            has_id = true;
+        }
+        let direction = if order.descending { "DESC" } else { "ASC" };
+        parts.push(format!("{alias}.{} {direction}", order.column));
+    }
+    if !has_id {
+        parts.push(format!("{alias}.id DESC"));
+    }
+    parts.join(", ")
+}
+
+async fn fetch_all_bound(
+    sql: &str,
+    binds: &[SqlBind],
+    pool: &PgPool,
+) -> Result<Vec<sqlx::postgres::PgRow>, sqlx::Error> {
+    let mut query = sqlx::query(sql);
+    for bind in binds {
+        query = match bind {
+            SqlBind::Int(value) => query.bind(*value),
+            SqlBind::Bool(value) => query.bind(*value),
+            SqlBind::Text(value) => query.bind(value.clone()),
+        };
+    }
+    query.fetch_all(pool).await
+}
+
+async fn fetch_scalar_i64_bound(
+    sql: &str,
+    binds: &[SqlBind],
+    pool: &PgPool,
+) -> Result<i64, sqlx::Error> {
+    let mut query = sqlx::query_scalar::<_, i64>(sql);
+    for bind in binds {
+        query = match bind {
+            SqlBind::Int(value) => query.bind(*value),
+            SqlBind::Bool(value) => query.bind(*value),
+            SqlBind::Text(value) => query.bind(value.clone()),
+        };
+    }
+    query.fetch_one(pool).await
+}
+
+fn user_profile_from_row(row: &sqlx::postgres::PgRow) -> Result<UserProfile, RepoError> {
+    Ok(UserProfile {
+        id: row.try_get("id").map_err(repo_error)?,
+        login: row.try_get("login").map_err(repo_error)?,
+        admin: row.try_get("admin").map_err(repo_error)?,
+        status: row.try_get("status").map_err(repo_error)?,
+        language: row.try_get("language").map_err(repo_error)?,
+        firstname: row.try_get("firstname").map_err(repo_error)?,
+        lastname: row.try_get("lastname").map_err(repo_error)?,
+        mail: row.try_get("mail").map_err(repo_error)?,
+        identity_url: row.try_get("identity_url").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+fn project_record_from_row(row: &sqlx::postgres::PgRow) -> Result<ProjectRecord, RepoError> {
+    Ok(ProjectRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        identifier: row.try_get("identifier").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        active: row.try_get("active").map_err(repo_error)?,
+        public: row.try_get("public").map_err(repo_error)?,
+        description: row.try_get("description").map_err(repo_error)?,
+        status_explanation: row.try_get("status_explanation").map_err(repo_error)?,
+        status_code: row.try_get("status_code").map_err(repo_error)?,
+        parent_id: row.try_get("parent_id").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+        favorited: row.try_get("favorited").map_err(repo_error)?,
+    })
 }
 
 fn user_from_row(row: &sqlx::postgres::PgRow) -> Result<UserRecord, RepoError> {
@@ -730,6 +868,197 @@ impl StatusRepository for PgStatusRepository {
         rows.into_iter()
             .map(|row| row.try_get::<String, _>("permission").map_err(repo_error))
             .collect()
+    }
+
+    async fn list_users_page(
+        &self,
+        filters: &[UserListFilter],
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let mut conditions: Vec<String> = vec![
+            "u.\"type\" = 'User'".to_string(),
+            "u.status <> 5".to_string(),
+        ];
+        for filter in filters {
+            match filter {
+                UserListFilter::StatusIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions
+                            .push(format!("u.status IN ({})", int_in_clause(ids, &mut binds)));
+                    }
+                }
+                UserListFilter::StatusNotIn(ids) => {
+                    if !ids.is_empty() {
+                        conditions.push(format!(
+                            "u.status NOT IN ({})",
+                            int_in_clause(ids, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::LoginEquals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "u.login IN ({})",
+                            text_in_clause(values, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::LoginNotEquals(values) => {
+                    if !values.is_empty() {
+                        conditions.push(format!(
+                            "(u.login IS NULL OR u.login NOT IN ({}))",
+                            text_in_clause(values, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::LoginContains(values) => {
+                    conditions.push(contains_all_clause("u.login", values, &mut binds));
+                }
+                UserListFilter::LoginNotContains(values) => {
+                    let inner = contains_all_clause("u.login", values, &mut binds);
+                    conditions.push(format!("(NOT ({inner}) OR u.login IS NULL)"));
+                }
+            }
+        }
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM users u WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let order_sql = order_by_sql(orders, "u");
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut profiles = Vec::with_capacity(rows.len());
+        for row in &rows {
+            profiles.push(user_profile_from_row(row)?);
+        }
+        Ok((total, profiles))
+    }
+
+    async fn list_projects_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &[ProjectListFilter],
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ProjectRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let viewer_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let anonymous_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
+        let mut conditions: Vec<String> = vec![format!(
+            "({admin_ph}::boolean OR ({anonymous_ph}::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT {anonymous_ph}::boolean AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {viewer_ph} AND m.project_id = p.id))))"
+        )];
+        for filter in filters {
+            match filter {
+                ProjectListFilter::ActiveEquals(value) => {
+                    conditions.push(if *value {
+                        "p.active = true".to_string()
+                    } else {
+                        "p.active = false".to_string()
+                    });
+                }
+                ProjectListFilter::NameIdentifierEquals(values) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for value in values {
+                        let ph = next_ph(&mut binds, SqlBind::Text(value.to_lowercase()));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) = {ph} OR LOWER(p.name) = {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!("({})", clauses.join(" OR ")));
+                    }
+                }
+                ProjectListFilter::NameIdentifierNotEquals(values) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for value in values {
+                        let ph = next_ph(&mut binds, SqlBind::Text(value.to_lowercase()));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) = {ph} OR LOWER(p.name) = {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        conditions.push(format!("NOT ({})", clauses.join(" OR ")));
+                    }
+                }
+                ProjectListFilter::NameIdentifierContains(values) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for value in values {
+                        let pattern = format!("%{}%", value.to_lowercase());
+                        let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) LIKE {ph} OR LOWER(p.name) LIKE {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!("({})", clauses.join(" OR ")));
+                    }
+                }
+                ProjectListFilter::NameIdentifierNotContains(values) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for value in values {
+                        let pattern = format!("%{}%", value.to_lowercase());
+                        let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) LIKE {ph} OR LOWER(p.name) LIKE {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        conditions.push(format!("NOT ({})", clauses.join(" OR ")));
+                    }
+                }
+            }
+        }
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM projects p WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let order_sql = order_by_sql(orders, "p");
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT p.id, p.identifier, p.name, p.active, p.public, p.description, p.status_explanation, p.status_code, p.parent_id, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = {viewer_ph} AND f.favorited_type = 'Project' AND f.favorited_id = p.id) AS favorited FROM projects p WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(project_record_from_row(row)?);
+        }
+        Ok((total, records))
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

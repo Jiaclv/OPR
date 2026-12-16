@@ -4,19 +4,19 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{Form, Path, State};
+use axum::extract::{Form, Path, Query, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, LoginOutcome, PriorityView, ProjectDetailView, RootView,
-    SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
+    extract_cookie, AuthService, ListQueryParams, LoginOutcome, PriorityView, ProjectDetailView,
+    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 pub const HAL_CONTENT_TYPE: &str = "application/hal+json; charset=utf-8";
 pub const SUCCESS_CACHE_CONTROL: &str = "max-age=0, private, must-revalidate";
@@ -485,6 +485,10 @@ struct ProjectHal {
 }
 
 fn project_hal(view: ProjectDetailView, api_root: &str) -> ProjectHal {
+    project_hal_inner(view, api_root, true)
+}
+
+fn project_hal_inner(view: ProjectDetailView, api_root: &str, embed_status: bool) -> ProjectHal {
     let id = view.id;
     let project_href = format!("{api_root}/projects/{id}");
     let workspaces = format!("{api_root}/workspaces/{id}");
@@ -494,21 +498,25 @@ fn project_hal(view: ProjectDetailView, api_root: &str) -> ProjectHal {
         rel_type: None,
         method: Some(method.to_string()),
     };
-    let embedded = view.status.as_ref().map(|status| EmbeddedProjectStatus {
-        status: ProjectStatusHal {
-            type_: "ProjectStatus",
-            id: status.code.clone(),
-            name: status.name.clone(),
-            links: StatusLinks {
-                self_link: HalLink {
-                    href: format!("{api_root}/project_statuses/{}", status.code),
-                    title: Some(status.name.clone()),
-                    rel_type: None,
-                    method: None,
+    let embedded = if !embed_status {
+        None
+    } else {
+        view.status.as_ref().map(|status| EmbeddedProjectStatus {
+            status: ProjectStatusHal {
+                type_: "ProjectStatus",
+                id: status.code.clone(),
+                name: status.name.clone(),
+                links: StatusLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/project_statuses/{}", status.code),
+                        title: Some(status.name.clone()),
+                        rel_type: None,
+                        method: None,
+                    },
                 },
             },
-        },
-    });
+        })
+    };
     let description = view.description.as_ref().map(|text| FormattedTextHal {
         format: "markdown",
         raw: text.raw.clone(),
@@ -597,6 +605,187 @@ fn project_hal(view: ProjectDetailView, api_root: &str) -> ProjectHal {
         updated_at: view.updated_at,
         status_explanation,
         links,
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct TemplatedLink {
+    href: String,
+    templated: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct RepresentationLink {
+    href: String,
+    identifier: &'static str,
+    #[serde(rename = "type")]
+    rel_type: &'static str,
+    title: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct OffsetCollectionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous: Option<HalLink>,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    representations: Option<Vec<RepresentationLink>>,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedUsers {
+    elements: Vec<UserHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct UserCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedUsers,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedProjects {
+    elements: Vec<ProjectHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedProjects,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+fn encode_query_component(raw: &str) -> String {
+    let mut out = String::new();
+    for byte in raw.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                out.push(byte as char)
+            }
+            b' ' => out.push('+'),
+            other => out.push_str(&format!("%{other:02X}")),
+        }
+    }
+    out
+}
+
+fn collection_query(
+    filters_json: &str,
+    offset: &str,
+    page_size: &str,
+    sort_json: Option<&str>,
+) -> String {
+    let mut query = format!(
+        "filters={}&offset={}&pageSize={}",
+        encode_query_component(filters_json),
+        encode_query_component(offset),
+        encode_query_component(page_size)
+    );
+    if let Some(sort_json) = sort_json {
+        query.push_str("&sortBy=");
+        query.push_str(&encode_query_component(sort_json));
+    }
+    query
+}
+
+fn collection_links(
+    base_path: &str,
+    filters_json: &str,
+    page: i64,
+    page_size: i64,
+    total: i64,
+    sort_json: Option<&str>,
+    representations_base: Option<&str>,
+) -> OffsetCollectionLinks {
+    let page_size_str = page_size.to_string();
+    let page_str = page.to_string();
+    let make = |offset_str: &str, size_str: &str| -> String {
+        format!(
+            "{base_path}?{}",
+            collection_query(filters_json, offset_str, size_str, sort_json)
+        )
+    };
+    let self_link = HalLink::new(make(&page_str, &page_size_str));
+    let jump_to = TemplatedLink {
+        href: make("{offset}", &page_size_str),
+        templated: true,
+    };
+    let change_size = TemplatedLink {
+        href: make(&page_str, "{size}"),
+        templated: true,
+    };
+    let previous = (page > 1).then(|| HalLink::new(make(&(page - 1).to_string(), &page_size_str)));
+    let next = (page.saturating_mul(page_size) < total)
+        .then(|| HalLink::new(make(&(page + 1).to_string(), &page_size_str)));
+    let representations = representations_base.map(|base| {
+        let query = collection_query(filters_json, &page_str, &page_size_str, sort_json);
+        vec![
+            RepresentationLink {
+                href: format!("{base}.csv?{query}"),
+                identifier: "csv",
+                rel_type: "text/csv",
+                title: "CSV",
+            },
+            RepresentationLink {
+                href: format!("{base}.xls?{query}"),
+                identifier: "xls",
+                rel_type: "application/vnd.ms-excel",
+                title: "XLS",
+            },
+        ]
+    });
+    OffsetCollectionLinks {
+        self_link,
+        jump_to,
+        change_size,
+        previous,
+        next,
+        representations,
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ListQueryRaw {
+    offset: Option<String>,
+    #[serde(rename = "pageSize")]
+    page_size: Option<String>,
+    filters: Option<String>,
+    #[serde(rename = "sortBy")]
+    sort_by: Option<String>,
+}
+
+impl ListQueryRaw {
+    fn into_params(self) -> ListQueryParams {
+        ListQueryParams {
+            offset: self.offset,
+            page_size: self.page_size,
+            filters: self.filters,
+            sort_by: self.sort_by,
+        }
     }
 }
 
@@ -1769,6 +1958,105 @@ async fn project_detail_get(
     }
 }
 
+async fn users_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .users_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<UserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/users"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = UserCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedUsers { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn projects_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .projects_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn users_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -1907,8 +2195,10 @@ pub fn build_router(state: AppState) -> Router {
     let api_root_path = format!("{url_root}/api/v3");
     let collection_path = format!("{api_root_path}/statuses");
     let detail_path = format!("{api_root_path}/statuses/{{id}}");
+    let users_path = format!("{api_root_path}/users");
     let users_me_path = format!("{api_root_path}/users/me");
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
+    let projects_path = format!("{api_root_path}/projects");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -1927,8 +2217,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(&api_root_path, get(api_root_get))
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
+        .route(&users_path, get(users_list_get))
         .route(&users_me_path, get(users_me_get))
         .route(&users_detail_path, get(users_detail_get))
+        .route(&projects_path, get(projects_list_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

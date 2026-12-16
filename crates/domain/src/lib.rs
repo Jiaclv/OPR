@@ -6,6 +6,7 @@ pub enum ApiErrorKind {
     InvalidCredentials,
     MissingPermission,
     NotFound,
+    InvalidQuery,
     Internal,
 }
 
@@ -44,6 +45,13 @@ impl ApiError {
         }
     }
 
+    pub fn invalid_query(message: impl Into<String>) -> Self {
+        Self {
+            kind: ApiErrorKind::InvalidQuery,
+            message: message.into(),
+        }
+    }
+
     pub fn internal() -> Self {
         Self {
             kind: ApiErrorKind::Internal,
@@ -64,11 +72,15 @@ impl ApiError {
             ApiErrorKind::Unauthenticated | ApiErrorKind::InvalidCredentials => 401,
             ApiErrorKind::MissingPermission => 403,
             ApiErrorKind::NotFound => 404,
+            ApiErrorKind::InvalidQuery => 400,
             ApiErrorKind::Internal => 500,
         }
     }
 
     pub fn localized_message(&self, locale: &str) -> &str {
+        if self.kind == ApiErrorKind::InvalidQuery {
+            return &self.message;
+        }
         let language = locale.to_ascii_lowercase();
         match language.as_str() {
             "de" | "de-de" => match self.kind {
@@ -84,6 +96,7 @@ impl ApiError {
                 ApiErrorKind::NotFound => {
                     "Die angeforderte Ressource konnte nicht gefunden werden."
                 }
+                ApiErrorKind::InvalidQuery => &self.message,
                 ApiErrorKind::Internal => "Ein interner Fehler ist aufgetreten.",
             },
             "zh-cn" | "zh" => match self.kind {
@@ -91,6 +104,7 @@ impl ApiError {
                 ApiErrorKind::InvalidCredentials => "你没有提供正确的凭据。",
                 ApiErrorKind::MissingPermission => "您无权访问此资源。",
                 ApiErrorKind::NotFound => "找不到所请求的资源。",
+                ApiErrorKind::InvalidQuery => &self.message,
                 ApiErrorKind::Internal => "发生内部错误。",
             },
             _ => self.message(),
@@ -106,6 +120,7 @@ impl ApiError {
                 "urn:openproject-org:api:v3:errors:MissingPermission"
             }
             ApiErrorKind::NotFound => "urn:openproject-org:api:v3:errors:NotFound",
+            ApiErrorKind::InvalidQuery => "urn:openproject-org:api:v3:errors:InvalidQuery",
             ApiErrorKind::Internal => "urn:openproject-org:api:v3:errors:InternalServerError",
         }
     }
