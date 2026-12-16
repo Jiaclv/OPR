@@ -1,6 +1,6 @@
 # T03 身份与授权（首批：真实 API Token 认证与撤权）
 
-状态：**进行中**。本批完成 API v3 真实 API Token 身份链并重跑 S04 的 API 客户端部分；浏览器表单登录、旧 Rails Marshal 会话兼容、用户组、分享接口、OAuth、外部登录、二次验证与页面基本布局尚未开始，T03 不能标记完成。
+状态：**进行中**。本批完成 API v3 真实 API Token 身份链，并完成 **Rails/OpenProject 旧会话 Cookie 读取认证、TTL 过期、撤销与锁定/删除用户处理**，重跑 S04 的 API 客户端与浏览器旧会话部分；Rust 自己发起登录/登出（密码校验、CSRF、写会话与 Cookie）、用户组、分享接口、OAuth、外部登录、二次验证与页面基本布局尚未开始，T03 不能标记完成。
 
 ## 1. 已实现（Rust）
 
@@ -50,8 +50,36 @@
 3. 空 Bearer、不可解码 Basic、未知 scheme 不返回“凭据错误”，而是回落为未认证 401（带 Link 与无 error 的 Bearer 挑战头）。
 4. 撤权两种状态要区分：删除令牌 → 凭据失败 401；保留令牌但移除项目角色 → 凭据有效但无权限 403。
 
-## 5. T03 未完成（后续）
+## 5. Rails 会话 Cookie 兼容（第二批）
 
-- 浏览器表单登录/登出、Cookie 会话、会话过期与撤销、旧 Rails ActiveRecord Marshal 会话读取与退回兼容（D03）。
+### 已实现
+
+- `AuthService::authenticate_session_cookie`：读取 settings 的 `session_cookie_name`、`session_ttl_enabled`、`session_ttl`；解析 Cookie 头（支持多 Cookie、引号包围）；按 `Rack::Session::SessionId#private_id = "2::" + SHA256(cookie_value)` 查 `sessions` 表。
+- `oprs-store::find_session`：`sessions LEFT JOIN users (type='User')` 读取 `user_id`、`updated_at` 与用户记录；用户为删除状态/缺失时映射为 404 NotFound，锁定用户在会话认证阶段放行、由授权层返回 403 MissingPermission（与原版一致）。
+- TTL：`session_ttl_enabled && session_ttl >= 5` 时，`updated_at + ttl < now` 判为过期，返回原版一致的 `401 text/plain "unauthorized"`（带无 error 的 Bearer 质询头，无 Link）；未知/不存在 Cookie 回落为未认证 401 HAL（带 Link）。
+- 会话撤销：删除 `sessions` 行后原 Cookie 立即变为未认证 401。
+- 说明：TTL 判定使用 `sessions.updated_at` 列；正常 Rails 会话该列与 Marshal data 内 `updated_at` 同步（登录实测相差约 13ms）。会话 Marshal 二进制解析尚未实现（认证仅需 `user_id` 列，原版 `Sessions::SqlBypass` 已写入该列）；旧数据中 `user_id` 列为空但 Marshal 内有 `user_id` 的极端行、以及由 Rust 写回 Rails 可读 Marshal 会话，待后续补齐并在 D03 复测。
+
+### 夹具与录制
+
+- 夹具脚本：`tools/reference/setup_session_fixtures.rb`，确定性 Cookie 映射见 `evidence/T03/fixtures/session_info.json`。
+- 快照：`ref_session_pre.dump` SHA-256 `34D73D09EF48814DCE80C78F944D9F26193354D273424D8C8CBAE11EF1DA6767`；`ref_session_post.dump` `78B3D9664A8E1F79A6C8E25AF2F70D5AA665FC072DD794A8D98A1DB9DC5146B4`（恢复到只读夹具库 `oprs_fixture_session_pre/post`；为使夹具不随真实时间老化，有效会话行 `updated_at` 恢复后置为远期，过期行保持 1 小时前）。
+- 录制：前态 11 用例两次一致（有效成员集合/详情/多 Cookie、分享用户、无权限、锁定、删除、过期、未知 Cookie、撤销前、第二有效会话）；执行 `tools/reference/revoke_session_fixture.sql` 删除撤销对象会话行后，后态 3 用例两次一致（撤销后 401、有效会话仍 200、过期仍 401 plain）。
+
+### 原版行为发现
+
+1. 过期会话不是 HAL 错误：返回 `401`、`Content-Type: text/plain; charset=utf-8`、正文 `unauthorized`、无 Link，仅 Bearer 质询头。
+2. 会话指向已删除用户（status=5）返回 HAL 404 NotFound；指向锁定用户时认证通过但授权失败返回 403 MissingPermission。
+3. 未知 Cookie 与匿名请求相同：401 HAL Unauthenticated（需要认证）。
+
+### 验证增量
+
+- `tools/verify_t03.sh`：auth 测试发现 6 项；workspace 共 **21 passed / 0 failed / 0 ignored**（auth 6、statuses 8、application 4、web 3）。
+- 断参照实测：`live-session-pre.json` 11/11、`live-session-post.json` 3/3，失败 0。
+
+## 6. T03 未完成（后续）
+
+- Rust 发起登录/登出：`user_passwords` bcrypt 密码校验、CSRF、写 Rails 可读 Marshal 会话与 Cookie、登录失败/强制改密。
+- 旧会话中 `user_id` 列为空的 Marshal 回退解析与双向会话互读（D03）。
 - 用户组、成员/分享管理接口、OAuth/OIDC/SAML/LDAP 外部登录、二次验证、页面基本布局。
 - 旧令牌哈希命中后的写回升级与真实令牌生命周期管理接口（属 T04/T08）。

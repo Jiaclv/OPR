@@ -26,10 +26,15 @@ struct RecordedCase {
 }
 
 fn database_url(phase: &str) -> String {
-    let (env_key, default_db) = if phase == "pre" {
-        ("OPRS_TEST_DATABASE_AUTH_PRE", "oprs_fixture_auth_pre")
-    } else {
-        ("OPRS_TEST_DATABASE_AUTH_POST", "oprs_fixture_auth_post")
+    let (env_key, default_db) = match phase {
+        "pre" => ("OPRS_TEST_DATABASE_AUTH_PRE", "oprs_fixture_auth_pre"),
+        "post" => ("OPRS_TEST_DATABASE_AUTH_POST", "oprs_fixture_auth_post"),
+        "session_pre" => ("OPRS_TEST_DATABASE_SESSION_PRE", "oprs_fixture_session_pre"),
+        "session_post" => (
+            "OPRS_TEST_DATABASE_SESSION_POST",
+            "oprs_fixture_session_post",
+        ),
+        other => panic!("unknown auth phase {other}"),
     };
     if let Ok(value) = std::env::var(env_key) {
         return value;
@@ -252,6 +257,58 @@ async fn t03_s04_token_revocation_and_membership_removal() {
     for (left_dir, right_dir) in [
         ("auth_pre_run1", "auth_pre_run2"),
         ("auth_post_run1", "auth_post_run2"),
+    ] {
+        let left = load_all_cases(left_dir);
+        let right = load_all_cases(right_dir);
+        assert_eq!(left.len(), right.len());
+        for (a, b) in left.iter().zip(right.iter()) {
+            assert_eq!(a.case, b.case);
+            assert_eq!(a.status, b.status);
+            assert_eq!(a.raw_body, b.raw_body);
+        }
+    }
+}
+
+#[tokio::test]
+async fn t03_s04_rails_session_cookie_authentication() {
+    let router = router_for("session_pre").await;
+    for name in [
+        "S04_session_valid_member_list",
+        "S04_session_valid_member_detail",
+        "S04_session_valid_member_multi_cookie",
+        "S04_session_valid_share_list",
+        "S04_session_valid_outsider_list",
+        "S04_session_valid_locked_list",
+        "S04_session_valid_deleted_list",
+    ] {
+        assert_case(&router, "session_pre_run1", name).await;
+    }
+}
+
+#[tokio::test]
+async fn t03_s04_rails_session_expiry_revocation_and_unknown_cookie() {
+    let pre_router = router_for("session_pre").await;
+    for name in [
+        "S04_session_expired_member_list",
+        "S04_session_unknown_cookie_list",
+        "S04_session_revoke_before_list",
+        "S04_session_valid_member_second_list",
+    ] {
+        assert_case(&pre_router, "session_pre_run1", name).await;
+    }
+
+    let post_router = router_for("session_post").await;
+    for name in [
+        "S04_session_revoked_cookie_list",
+        "S04_session_valid_member_post_list",
+        "S04_session_expired_post_list",
+    ] {
+        assert_case(&post_router, "session_post_run1", name).await;
+    }
+
+    for (left_dir, right_dir) in [
+        ("session_pre_run1", "session_pre_run2"),
+        ("session_post_run1", "session_post_run2"),
     ] {
         let left = load_all_cases(left_dir);
         let right = load_all_cases(right_dir);

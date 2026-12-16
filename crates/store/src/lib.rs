@@ -1,7 +1,9 @@
 //! PostgreSQL repository implementation compatible with the v18.0.2 schema.
 
 use async_trait::async_trait;
-use oprs_application::{AuthRepository, AuthSettings, RepoError, StatusRepository, TokenLookup};
+use oprs_application::{
+    AuthRepository, AuthSettings, RepoError, SessionRecord, StatusRepository, TokenLookup,
+};
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
 
@@ -62,36 +64,85 @@ fn unquote_setting(raw: &str) -> String {
     trimmed.to_string()
 }
 
-impl PgStatusRepository {
-    async fn setting_value(&self, name: &str) -> Result<Option<String>, RepoError> {
-        let row = sqlx::query("SELECT value FROM settings WHERE name = $1 LIMIT 1")
-            .bind(name)
+fn parse_bool_setting(value: Option<&str>) -> bool {
+    value
+        .map(|raw| raw.trim().eq_ignore_ascii_case("true") || raw.trim() == "1")
+        .unwrap_or(false)
+}
+
+#[async_trait]
+impl AuthRepository for PgStatusRepository {
+    async fn auth_settings(&self) -> Result<AuthSettings, RepoError> {
+        let rows = sqlx::query(
+            "SELECT name, value FROM settings WHERE name IN ( \
+                'api_tokens_enabled', 'hashed_token_pepper', 'session_cookie_name', \
+                'session_ttl_enabled', 'session_ttl')",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut settings = std::collections::HashMap::new();
+        for row in rows {
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+            if let Some(value) = value {
+                settings.insert(name, unquote_setting(&value));
+            }
+        }
+        let session_cookie_name = settings
+            .get("session_cookie_name")
+            .filter(|value| !value.is_empty())
+            .cloned()
+            .unwrap_or_else(|| "_open_project_session".to_string());
+        let session_ttl_minutes = settings
+            .get("session_ttl")
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .unwrap_or(0);
+        Ok(AuthSettings {
+            api_tokens_enabled: parse_bool_setting(
+                settings.get("api_tokens_enabled").map(String::as_str),
+            ),
+            hashed_token_pepper: settings.get("hashed_token_pepper").cloned(),
+            session_cookie_name,
+            session_ttl_enabled: parse_bool_setting(
+                settings.get("session_ttl_enabled").map(String::as_str),
+            ),
+            session_ttl_minutes,
+        })
+    }
+
+    async fn find_session(&self, session_id: &str) -> Result<Option<SessionRecord>, RepoError> {
+        let sql = "SELECT s.user_id AS session_user_id, \
+                extract(epoch from s.updated_at)::bigint AS updated_epoch, \
+                u.id, u.login, u.\"type\" AS user_type, u.admin, u.status, u.language \
+            FROM sessions s \
+            LEFT JOIN users u ON u.id = s.user_id AND u.\"type\" = 'User' \
+            WHERE s.session_id = $1 \
+            LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(session_id)
             .fetch_optional(&self.pool)
             .await
             .map_err(repo_error)?;
         match row {
             None => Ok(None),
             Some(row) => {
-                let raw: Option<String> = row.try_get("value").map_err(repo_error)?;
-                Ok(raw.map(|value| unquote_setting(&value)))
+                let user_id: Option<i64> = row.try_get("session_user_id").map_err(repo_error)?;
+                let updated_at_epoch: Option<i64> =
+                    row.try_get("updated_epoch").map_err(repo_error)?;
+                let joined_user_id: Option<i64> = row.try_get("id").map_err(repo_error)?;
+                let user = if joined_user_id.is_some() {
+                    Some(user_from_row(&row)?)
+                } else {
+                    None
+                };
+                Ok(Some(SessionRecord {
+                    user_id,
+                    updated_at_epoch,
+                    user,
+                }))
             }
         }
-    }
-}
-
-#[async_trait]
-impl AuthRepository for PgStatusRepository {
-    async fn auth_settings(&self) -> Result<AuthSettings, RepoError> {
-        let api_tokens_enabled = self
-            .setting_value("api_tokens_enabled")
-            .await?
-            .map(|value| value.eq_ignore_ascii_case("true"))
-            .unwrap_or(false);
-        let hashed_token_pepper = self.setting_value("hashed_token_pepper").await?;
-        Ok(AuthSettings {
-            api_tokens_enabled,
-            hashed_token_pepper,
-        })
     }
 
     async fn find_token_user(

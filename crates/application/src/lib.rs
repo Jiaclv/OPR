@@ -46,6 +46,24 @@ pub trait StatusRepository: Send + Sync {
 pub struct AuthSettings {
     pub api_tokens_enabled: bool,
     pub hashed_token_pepper: Option<String>,
+    pub session_cookie_name: String,
+    pub session_ttl_enabled: bool,
+    pub session_ttl_minutes: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionRecord {
+    pub user_id: Option<i64>,
+    pub updated_at_epoch: Option<i64>,
+    pub user: Option<UserRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SessionAuthOutcome {
+    Authenticated(UserRecord),
+    Missing,
+    Expired,
+    UnknownUser,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,9 +90,30 @@ pub trait AuthRepository: Send + Sync {
         modern_hash: &str,
         legacy_hash: Option<&str>,
     ) -> Result<TokenLookup, RepoError>;
+    async fn find_session(&self, session_id: &str) -> Result<Option<SessionRecord>, RepoError>;
 }
 
 type HmacSha256 = Hmac<Sha256>;
+
+fn extract_cookie(header: &str, name: &str) -> Option<String> {
+    for part in header.split(';') {
+        let part = part.trim();
+        let Some((key, value)) = part.split_once('=') else {
+            continue;
+        };
+        if key.trim() == name {
+            let value = value.trim();
+            let value = value
+                .strip_prefix('"')
+                .and_then(|inner| inner.strip_suffix('"'))
+                .unwrap_or(value);
+            if !value.is_empty() {
+                return Some(value.to_string());
+            }
+        }
+    }
+    None
+}
 
 /// API token authentication mirroring Token::API / HashedToken / Expirable
 /// and User.find_by_api_key in OpenProject v18.0.2.
@@ -103,6 +142,61 @@ impl<R: AuthRepository> AuthService<R> {
         hasher.update(plaintext.as_bytes());
         hasher.update(secret_key_base.as_bytes());
         hex::encode(hasher.finalize())
+    }
+
+    /// Authenticate a Rails/OpenProject ActiveRecord session cookie.
+    /// Mirrors Warden Session strategy + Sessions::SqlBypass lookup:
+    /// private_id = "2::" + SHA256(cookie_value), TTL from settings.
+    pub async fn authenticate_session_cookie(
+        &self,
+        cookie_header: Option<&str>,
+    ) -> Result<SessionAuthOutcome, ApiError> {
+        let Some(cookie_header) = cookie_header else {
+            return Ok(SessionAuthOutcome::Missing);
+        };
+        let settings = self
+            .repo
+            .auth_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let cookie_name = if settings.session_cookie_name.is_empty() {
+            "_open_project_session"
+        } else {
+            settings.session_cookie_name.as_str()
+        };
+        let Some(cookie_value) = extract_cookie(cookie_header, cookie_name) else {
+            return Ok(SessionAuthOutcome::Missing);
+        };
+        let mut hasher = Sha256::new();
+        hasher.update(cookie_value.as_bytes());
+        let private_id = format!("2::{}", hex::encode(hasher.finalize()));
+        let Some(record) = self
+            .repo
+            .find_session(&private_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+        else {
+            return Ok(SessionAuthOutcome::Missing);
+        };
+        if settings.session_ttl_enabled && settings.session_ttl_minutes >= 5 {
+            let now_epoch = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|duration| duration.as_secs() as i64)
+                .unwrap_or(0);
+            match record.updated_at_epoch {
+                Some(updated) if updated + settings.session_ttl_minutes * 60 >= now_epoch => {}
+                _ => return Ok(SessionAuthOutcome::Expired),
+            }
+        }
+        let Some(user_id) = record.user_id else {
+            return Ok(SessionAuthOutcome::Missing);
+        };
+        match record.user {
+            Some(user) if user.id == user_id && !user.is_deleted() => {
+                Ok(SessionAuthOutcome::Authenticated(user))
+            }
+            _ => Ok(SessionAuthOutcome::UnknownUser),
+        }
     }
 
     pub async fn authenticate_api_token(
@@ -320,6 +414,9 @@ mod tests {
             Ok(AuthSettings {
                 api_tokens_enabled: true,
                 hashed_token_pepper: Some("pepper".into()),
+                session_cookie_name: "_open_project_session".into(),
+                session_ttl_enabled: false,
+                session_ttl_minutes: 0,
             })
         }
         async fn find_token_user(
@@ -328,6 +425,12 @@ mod tests {
             _legacy_hash: Option<&str>,
         ) -> Result<TokenLookup, RepoError> {
             Ok(TokenLookup::NotFound)
+        }
+        async fn find_session(
+            &self,
+            _session_id: &str,
+        ) -> Result<Option<SessionRecord>, RepoError> {
+            Ok(None)
         }
     }
 

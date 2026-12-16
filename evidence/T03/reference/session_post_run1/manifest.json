@@ -1,0 +1,24 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "post",
+  "cases": [
+    {
+      "case": "S04_session_revoked_cookie_list",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "S04_session_valid_member_post_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S04_session_expired_post_list",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

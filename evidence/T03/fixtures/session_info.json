@@ -1,0 +1,50 @@
+{
+  "valid_member": {
+    "cookie": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_member",
+    "session_id": "2::ff25d2389ab7917a77cc0c3546331401054d53cb7b2edeedb7b4e7742bb5286d",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "valid_share": {
+    "cookie": "b1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_share",
+    "session_id": "2::aa222e93564632e421e0d057326a2aab8a397e34561934e8c868e0649f141f53",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "valid_outsider": {
+    "cookie": "c1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_outsider",
+    "session_id": "2::988ac4be8869872b90c6494904e224982caee0058b84dcb9523e927534757873",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "valid_locked": {
+    "cookie": "d1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_auth_locked",
+    "session_id": "2::fd93c85544b7aeb7ddc88a122379b8d5629434278452340b04d0c5582d8c3693",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "valid_deleted": {
+    "cookie": "e1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_auth_deleted",
+    "session_id": "2::0c28ba23b3e0ffe04a0cb0b8fbd8b065c0a144c7931b7155184b2eabf380beb0",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "expired_member": {
+    "cookie": "f1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_member",
+    "session_id": "2::626a26f3fbd393dbcb839bb1b67225ef025ea827673d251250bb6155de0147d6",
+    "updated_at": "2026-12-16T07:23:10Z"
+  },
+  "revoke_member": {
+    "cookie": "11b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_member",
+    "session_id": "2::68944ede9e46ef5bde25397b2621b0e8e5b7e745faba3f4bf8183d0b41aac3c8",
+    "updated_at": "2026-12-16T08:23:10Z"
+  },
+  "valid_member_second": {
+    "cookie": "a2b2c3d4e5f60718293a4b5c6d7e8f90",
+    "login": "ref_member",
+    "session_id": "2::69285d3feb1ffef1e257173c1d018df3acedc438566e62490733c13145c7a0a8",
+    "updated_at": "2026-12-16T08:18:10Z"
+  }
+}

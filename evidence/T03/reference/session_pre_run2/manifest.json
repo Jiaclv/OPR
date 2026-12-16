@@ -1,0 +1,72 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "pre",
+  "cases": [
+    {
+      "case": "S04_session_valid_member_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S04_session_valid_member_detail",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "baffebd85c97bcf8d275db4e4917d5428ddb3abd8ca873bb0c5ab67dbdc6b146"
+    },
+    {
+      "case": "S04_session_valid_member_multi_cookie",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S04_session_valid_share_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "839971a6e79f908243b9bdac237ff31d3d63fca7f5c319835d60efa3f66bc214"
+    },
+    {
+      "case": "S04_session_valid_outsider_list",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "S04_session_valid_locked_list",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "S04_session_valid_deleted_list",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "S04_session_expired_member_list",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "S04_session_unknown_cookie_list",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "S04_session_revoke_before_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    },
+    {
+      "case": "S04_session_valid_member_second_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412"
+    }
+  ]
+}

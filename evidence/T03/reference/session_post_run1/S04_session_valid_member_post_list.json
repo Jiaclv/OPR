@@ -1,0 +1,301 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":14,\"count\":14,\"_embedded\":{\"elements\":[{\"_type\":\"Status\",\"id\":6,\"name\":\"B-06 Position zero no color\",\"category\":\"to_do\",\"isClosed\":false,\"color\":null,\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":0,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/6\",\"title\":\"B-06 Position zero no color\"}}},{\"_type\":\"Status\",\"id\":3,\"name\":\"B-03 Closed now colored\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#FF3300\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":100,\"position\":1,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/3\",\"title\":\"B-03 Closed now colored\"}}},{\"_type\":\"Status\",\"id\":1,\"name\":\"B-01 To do default renamed\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#1098AD\",\"isDefault\":true,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":2,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"B-01 To do default renamed\"}}},{\"_type\":\"Status\",\"id\":7,\"name\":\"B-07 Closed rejected moved\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#FFA8A8\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":3,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/7\",\"title\":\"B-07 Closed rejected moved\"}}},{\"_type\":\"Status\",\"id\":5,\"name\":\"A-05 Excluded totals\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#FFFF00\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":true,\"defaultDoneRatio\":10,\"position\":3,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/5\",\"title\":\"A-05 Excluded totals\"}}},{\"_type\":\"Status\",\"id\":4,\"name\":\"A-04 Readonly db flag\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#F8F8F8\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":20,\"position\":4,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/4\",\"title\":\"A-04 Readonly db flag\"}}},{\"_type\":\"Status\",\"id\":2,\"name\":\"B-02 In progress moved\",\"category\":\"in_progress\",\"isClosed\":false,\"color\":\"#F7983A\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":40,\"position\":5,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/2\",\"title\":\"B-02 In progress moved\"}}},{\"_type\":\"Status\",\"id\":8,\"name\":\"A-08 In progress 2\",\"category\":\"in_progress\",\"isClosed\":false,\"color\":\"#FFEC99\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":50,\"position\":6,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/8\",\"title\":\"A-08 In progress 2\"}}},{\"_type\":\"Status\",\"id\":10,\"name\":\"A-10 To do 8\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#12B886\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":90,\"position\":8,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/10\",\"title\":\"A-10 To do 8\"}}},{\"_type\":\"Status\",\"id\":9,\"name\":\"A-09 To do 9\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#8CE99A\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":30,\"position\":9,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/9\",\"title\":\"A-09 To do 9\"}}},{\"_type\":\"Status\",\"id\":11,\"name\":\"A-11 To do 11\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#FF6B6B\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":70,\"position\":11,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/11\",\"title\":\"A-11 To do 11\"}}},{\"_type\":\"Status\",\"id\":12,\"name\":\"B-12 Closed renamed\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#DEE2E6\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":90,\"position\":12,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/12\",\"title\":\"B-12 Closed renamed\"}}},{\"_type\":\"Status\",\"id\":13,\"name\":\"A-13 On hold\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#FFC078\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":13,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/13\",\"title\":\"A-13 On hold\"}}},{\"_type\":\"Status\",\"id\":14,\"name\":\"A-14 Rejected 14\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#FFA8A8\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":14,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/14\",\"title\":\"A-14 Rejected 14\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/statuses\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 14,
+    "count": 14,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Status",
+          "id": 6,
+          "name": "B-06 Position zero no color",
+          "category": "to_do",
+          "isClosed": false,
+          "color": null,
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 0,
+          "position": 0,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/6",
+              "title": "B-06 Position zero no color"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 3,
+          "name": "B-03 Closed now colored",
+          "category": "closed",
+          "isClosed": true,
+          "color": "#FF3300",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 100,
+          "position": 1,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/3",
+              "title": "B-03 Closed now colored"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 1,
+          "name": "B-01 To do default renamed",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#1098AD",
+          "isDefault": true,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 0,
+          "position": 2,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/1",
+              "title": "B-01 To do default renamed"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 7,
+          "name": "B-07 Closed rejected moved",
+          "category": "closed",
+          "isClosed": true,
+          "color": "#FFA8A8",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 0,
+          "position": 3,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/7",
+              "title": "B-07 Closed rejected moved"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 5,
+          "name": "A-05 Excluded totals",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#FFFF00",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": true,
+          "defaultDoneRatio": 10,
+          "position": 3,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/5",
+              "title": "A-05 Excluded totals"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 4,
+          "name": "A-04 Readonly db flag",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#F8F8F8",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 20,
+          "position": 4,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/4",
+              "title": "A-04 Readonly db flag"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 2,
+          "name": "B-02 In progress moved",
+          "category": "in_progress",
+          "isClosed": false,
+          "color": "#F7983A",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 40,
+          "position": 5,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/2",
+              "title": "B-02 In progress moved"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 8,
+          "name": "A-08 In progress 2",
+          "category": "in_progress",
+          "isClosed": false,
+          "color": "#FFEC99",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 50,
+          "position": 6,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/8",
+              "title": "A-08 In progress 2"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 10,
+          "name": "A-10 To do 8",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#12B886",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 90,
+          "position": 8,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/10",
+              "title": "A-10 To do 8"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 9,
+          "name": "A-09 To do 9",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#8CE99A",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 30,
+          "position": 9,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/9",
+              "title": "A-09 To do 9"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 11,
+          "name": "A-11 To do 11",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#FF6B6B",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 70,
+          "position": 11,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/11",
+              "title": "A-11 To do 11"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 12,
+          "name": "B-12 Closed renamed",
+          "category": "closed",
+          "isClosed": true,
+          "color": "#DEE2E6",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 90,
+          "position": 12,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/12",
+              "title": "B-12 Closed renamed"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 13,
+          "name": "A-13 On hold",
+          "category": "to_do",
+          "isClosed": false,
+          "color": "#FFC078",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 0,
+          "position": 13,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/13",
+              "title": "A-13 On hold"
+            }
+          }
+        },
+        {
+          "_type": "Status",
+          "id": 14,
+          "name": "A-14 Rejected 14",
+          "category": "closed",
+          "isClosed": true,
+          "color": "#FFA8A8",
+          "isDefault": false,
+          "isReadonly": false,
+          "excludedFromTotals": false,
+          "defaultDoneRatio": 0,
+          "position": 14,
+          "_links": {
+            "self": {
+              "href": "/api/v3/statuses/14",
+              "title": "A-14 Rejected 14"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses"
+      }
+    }
+  },
+  "canonical_body_sha256": "eec028869b3b032167dbd55ed75f5e75ce157dd5c789e42bb0d90396735a3412",
+  "case": "S04_session_valid_member_post_list"
+}

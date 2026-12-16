@@ -9,7 +9,7 @@ use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
 use base64::Engine;
-use oprs_application::{AuthService, StatusService, TokenAuthOutcome};
+use oprs_application::{AuthService, SessionAuthOutcome, StatusService, TokenAuthOutcome};
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::Serialize;
@@ -78,6 +78,8 @@ enum ResolvedAuth {
     User(UserRecord),
     Missing,
     Invalid(AuthFailure),
+    SessionExpired,
+    SessionNotFound,
     Error,
 }
 
@@ -332,6 +334,27 @@ fn error_response(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+fn session_expired_response(config: &WebConfig) -> Response {
+    let mut builder = Response::builder()
+        .status(StatusCode::UNAUTHORIZED)
+        .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+        .header(header::CACHE_CONTROL, ERROR_CACHE_CONTROL)
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .header("content-security-policy", BASELINE_CSP);
+    let value = format!(
+        "Bearer realm=\"OpenProject API\", resource_metadata=\"{}/.well-known/oauth-protected-resource\", scope=\"api_v3\"",
+        config.base_url()
+    );
+    if let Ok(header_value) = HeaderValue::from_str(&value) {
+        builder = builder.header(header::WWW_AUTHENTICATE, header_value);
+    }
+    builder
+        .body(Body::from("unauthorized"))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
 async fn resolve_auth(headers: &HeaderMap, state: &AppState) -> ResolvedAuth {
     if let Some(value) = headers.get("x-oprs-test-user") {
         if state.config.enable_test_identity {
@@ -399,12 +422,25 @@ async fn resolve_auth(headers: &HeaderMap, state: &AppState) -> ResolvedAuth {
             }
             _ => ResolvedAuth::Missing,
         }
-    } else if state.config.login_required {
-        ResolvedAuth::Missing
     } else {
-        match state.service.anonymous_user().await {
-            Ok(Some(user)) => ResolvedAuth::User(user),
-            _ => ResolvedAuth::Missing,
+        let cookie_header = headers
+            .get(header::COOKIE)
+            .and_then(|value| value.to_str().ok());
+        match state.auth.authenticate_session_cookie(cookie_header).await {
+            Ok(SessionAuthOutcome::Authenticated(user)) => ResolvedAuth::User(user),
+            Ok(SessionAuthOutcome::Expired) => ResolvedAuth::SessionExpired,
+            Ok(SessionAuthOutcome::UnknownUser) => ResolvedAuth::SessionNotFound,
+            Ok(SessionAuthOutcome::Missing) => {
+                if state.config.login_required {
+                    ResolvedAuth::Missing
+                } else {
+                    match state.service.anonymous_user().await {
+                        Ok(Some(user)) => ResolvedAuth::User(user),
+                        _ => ResolvedAuth::Missing,
+                    }
+                }
+            }
+            Err(_) => ResolvedAuth::Error,
         }
     }
 }
@@ -424,6 +460,13 @@ async fn list_statuses(State(state): State<AppState>, headers: HeaderMap) -> Res
                 &locale,
                 Some(scheme),
             );
+        }
+        ResolvedAuth::SessionExpired => {
+            return session_expired_response(&state.config);
+        }
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::not_found(), &locale, None);
         }
         ResolvedAuth::Error => {
             let locale = resolve_locale(None, &headers, &state.config);
@@ -478,6 +521,13 @@ async fn get_status(
                 Some(scheme),
             );
         }
+        ResolvedAuth::SessionExpired => {
+            return session_expired_response(&state.config);
+        }
+        ResolvedAuth::SessionNotFound => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::not_found(), &locale, None);
+        }
         ResolvedAuth::Error => {
             let locale = resolve_locale(None, &headers, &state.config);
             return error_response(&state.config, &ApiError::internal(), &locale, None);
@@ -515,6 +565,10 @@ async fn fallback(State(state): State<AppState>, headers: HeaderMap) -> Response
             &locale,
             Some(scheme),
         ),
+        ResolvedAuth::SessionExpired => session_expired_response(&state.config),
+        ResolvedAuth::SessionNotFound => {
+            error_response(&state.config, &ApiError::not_found(), &locale, None)
+        }
         ResolvedAuth::Error => error_response(&state.config, &ApiError::internal(), &locale, None),
     }
 }
