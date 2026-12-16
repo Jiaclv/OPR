@@ -46,7 +46,7 @@ docker run --rm --network opref_backend -v "${PWD}:/work" -v oprs-cargo:/usr/loc
 
 ## 4. 未完成 / 待后续
 
-- S04 目前只验证请求处理与失败分支；真实登录、会话过期/撤销、API Token 需 T03 重跑后才能登记完整通过。
+- S04 在 T02 只验证请求处理与失败分支；后续 T03 首批已用真实 API Token 重跑 API 客户端部分（见 `evidence/T03/README.md`），浏览器表单登录与会话链仍待 T03 其余范围完成。
 - 语言文案仅内置 en/de/zh-CN 四类 API 错误，完整 168 语言目录与前端语言包属 T10/T07。
 - 仅两个状态接口完成；T03–T10 其余范围尚未迁移。
 - 参照端数据库/文件备份恢复仅覆盖隔离夹具；生产规模演练属 T08/G07。

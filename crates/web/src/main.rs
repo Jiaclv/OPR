@@ -1,7 +1,7 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use oprs_application::StatusService;
+use oprs_application::{AuthService, StatusService};
 use oprs_domain::Entitlements;
 use oprs_store::PgStatusRepository;
 use oprs_web::{build_router, AppState, WebConfig};
@@ -50,12 +50,15 @@ async fn main() {
             std::process::exit(1);
         }
     };
-    let service = Arc::new(StatusService::new(
-        PgStatusRepository::new(pool),
-        entitlements,
-    ));
+    let repo = PgStatusRepository::new(pool);
+    let service = Arc::new(StatusService::new(repo.clone(), entitlements));
+    let legacy_secret = std::env::var("SECRET_KEY_BASE")
+        .ok()
+        .filter(|value| !value.is_empty());
+    let auth = Arc::new(AuthService::new(repo, legacy_secret));
     let state = AppState {
         service,
+        auth,
         config: Arc::new(config),
     };
     let router = build_router(state);

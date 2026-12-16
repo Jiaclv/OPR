@@ -728,7 +728,10 @@ name = "oprs-application"
 version = "0.1.0"
 dependencies = [
  "async-trait",
+ "hex",
+ "hmac",
  "oprs-domain",
+ "sha2",
  "tokio",
 ]
 
@@ -767,6 +770,7 @@ name = "oprs-web"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "base64",
  "oprs-application",
  "oprs-domain",
  "oprs-store",

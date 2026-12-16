@@ -1,7 +1,7 @@
 //! PostgreSQL repository implementation compatible with the v18.0.2 schema.
 
 use async_trait::async_trait;
-use oprs_application::{RepoError, StatusRepository};
+use oprs_application::{AuthRepository, AuthSettings, RepoError, StatusRepository, TokenLookup};
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
 
@@ -24,6 +24,18 @@ fn repo_error(error: sqlx::Error) -> RepoError {
     RepoError::new(error.to_string())
 }
 
+fn user_from_row(row: &sqlx::postgres::PgRow) -> Result<UserRecord, RepoError> {
+    let user_type: Option<String> = row.try_get("user_type").map_err(repo_error)?;
+    Ok(UserRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        login: row.try_get("login").map_err(repo_error)?,
+        user_type,
+        admin: row.try_get("admin").map_err(repo_error)?,
+        status: row.try_get("status").map_err(repo_error)?,
+        language: row.try_get("language").map_err(repo_error)?,
+    })
+}
+
 async fn fetch_user(
     pool: &PgPool,
     sql: &str,
@@ -34,18 +46,82 @@ async fn fetch_user(
         query = query.bind(login);
     }
     let row = query.fetch_optional(pool).await.map_err(repo_error)?;
-    match row {
-        None => Ok(None),
-        Some(row) => {
-            let user_type: Option<String> = row.try_get("user_type").map_err(repo_error)?;
-            Ok(Some(UserRecord {
-                id: row.try_get("id").map_err(repo_error)?,
-                login: row.try_get("login").map_err(repo_error)?,
-                user_type,
-                admin: row.try_get("admin").map_err(repo_error)?,
-                status: row.try_get("status").map_err(repo_error)?,
-                language: row.try_get("language").map_err(repo_error)?,
-            }))
+    row.as_ref().map(user_from_row).transpose()
+}
+
+fn unquote_setting(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.len() >= 2 {
+        let bytes = trimmed.as_bytes();
+        if (bytes[0] == b'\'' && bytes[trimmed.len() - 1] == b'\'')
+            || (bytes[0] == b'"' && bytes[trimmed.len() - 1] == b'"')
+        {
+            return trimmed[1..trimmed.len() - 1].to_string();
+        }
+    }
+    trimmed.to_string()
+}
+
+impl PgStatusRepository {
+    async fn setting_value(&self, name: &str) -> Result<Option<String>, RepoError> {
+        let row = sqlx::query("SELECT value FROM settings WHERE name = $1 LIMIT 1")
+            .bind(name)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => {
+                let raw: Option<String> = row.try_get("value").map_err(repo_error)?;
+                Ok(raw.map(|value| unquote_setting(&value)))
+            }
+        }
+    }
+}
+
+#[async_trait]
+impl AuthRepository for PgStatusRepository {
+    async fn auth_settings(&self) -> Result<AuthSettings, RepoError> {
+        let api_tokens_enabled = self
+            .setting_value("api_tokens_enabled")
+            .await?
+            .map(|value| value.eq_ignore_ascii_case("true"))
+            .unwrap_or(false);
+        let hashed_token_pepper = self.setting_value("hashed_token_pepper").await?;
+        Ok(AuthSettings {
+            api_tokens_enabled,
+            hashed_token_pepper,
+        })
+    }
+
+    async fn find_token_user(
+        &self,
+        modern_hash: &str,
+        legacy_hash: Option<&str>,
+    ) -> Result<TokenLookup, RepoError> {
+        let sql = "SELECT t.id AS token_id, u.id, u.login, u.\"type\" AS user_type, \
+                u.admin, u.status, u.language \
+            FROM tokens t LEFT JOIN users u ON u.id = t.user_id AND u.\"type\" = 'User' \
+            WHERE t.type = 'Token::API' \
+              AND (t.value = $1 OR ($2::text IS NOT NULL AND t.value = $2)) \
+              AND (t.expires_on IS NULL OR t.expires_on >= now()) \
+            ORDER BY t.id LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(modern_hash)
+            .bind(legacy_hash)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(TokenLookup::NotFound),
+            Some(row) => {
+                let user_id: Option<i64> = row.try_get("id").map_err(repo_error)?;
+                if user_id.is_none() {
+                    Ok(TokenLookup::UserRow(None))
+                } else {
+                    Ok(TokenLookup::UserRow(Some(user_from_row(&row)?)))
+                }
+            }
         }
     }
 }

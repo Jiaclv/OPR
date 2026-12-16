@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::body::{to_bytes, Body};
 use axum::http::Request;
 use axum::Router;
-use oprs_application::StatusService;
+use oprs_application::{AuthService, StatusService};
 use oprs_domain::Entitlements;
 use oprs_store::PgStatusRepository;
 use oprs_web::{build_router, AppState, WebConfig};
@@ -68,12 +68,14 @@ async fn router_for_config(dataset: &str, url_root: &str) -> Router {
         .connect(&url)
         .await
         .unwrap_or_else(|error| panic!("connect {url} failed: {error}"));
+    let repo = PgStatusRepository::new(pool);
     let service = Arc::new(StatusService::new(
-        PgStatusRepository::new(pool),
+        repo.clone(),
         Entitlements {
             readonly_work_packages: false,
         },
     ));
+    let auth = Arc::new(AuthService::new(repo, None));
     let config = WebConfig {
         url_root: url_root.to_string(),
         host_name: "localhost:18081".to_string(),
@@ -84,6 +86,7 @@ async fn router_for_config(dataset: &str, url_root: &str) -> Router {
     };
     build_router(AppState {
         service,
+        auth,
         config: Arc::new(config),
     })
 }

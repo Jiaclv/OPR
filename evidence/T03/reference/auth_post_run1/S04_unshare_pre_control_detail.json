@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/statuses/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-unsharepre-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Status\",\"id\":1,\"name\":\"B-01 To do default renamed\",\"category\":\"to_do\",\"isClosed\":false,\"color\":\"#1098AD\",\"isDefault\":true,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":0,\"position\":2,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"B-01 To do default renamed\"}}}",
+  "body_json": {
+    "_type": "Status",
+    "id": 1,
+    "name": "B-01 To do default renamed",
+    "category": "to_do",
+    "isClosed": false,
+    "color": "#1098AD",
+    "isDefault": true,
+    "isReadonly": false,
+    "excludedFromTotals": false,
+    "defaultDoneRatio": 0,
+    "position": 2,
+    "_links": {
+      "self": {
+        "href": "/api/v3/statuses/1",
+        "title": "B-01 To do default renamed"
+      }
+    }
+  },
+  "canonical_body_sha256": "baffebd85c97bcf8d275db4e4917d5428ddb3abd8ca873bb0c5ab67dbdc6b146",
+  "case": "S04_unshare_pre_control_detail"
+}

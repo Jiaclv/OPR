@@ -8,7 +8,8 @@ use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
 use axum::Router;
-use oprs_application::StatusService;
+use base64::Engine;
+use oprs_application::{AuthService, StatusService, TokenAuthOutcome};
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::Serialize;
@@ -63,13 +64,21 @@ impl WebConfig {
 #[derive(Clone)]
 pub struct AppState {
     pub service: Arc<StatusService<PgStatusRepository>>,
+    pub auth: Arc<AuthService<PgStatusRepository>>,
     pub config: Arc<WebConfig>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AuthFailure {
+    Basic,
+    Bearer { description: Option<&'static str> },
 }
 
 enum ResolvedAuth {
     User(UserRecord),
     Missing,
-    Invalid,
+    Invalid(AuthFailure),
+    Error,
 }
 
 #[derive(Debug, Serialize)]
@@ -268,7 +277,12 @@ fn json_response<T: Serialize>(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
-fn error_response(config: &WebConfig, error: &ApiError, locale: &str) -> Response {
+fn error_response(
+    config: &WebConfig,
+    error: &ApiError,
+    locale: &str,
+    invalid_auth: Option<AuthFailure>,
+) -> Response {
     let status =
         StatusCode::from_u16(error.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     let payload = ErrorHal {
@@ -293,9 +307,24 @@ fn error_response(config: &WebConfig, error: &ApiError, locale: &str) -> Respons
                 builder = builder.header(header::WWW_AUTHENTICATE, header_value);
             }
         }
-        ApiErrorKind::InvalidCredentials => {
-            builder = builder.header(header::WWW_AUTHENTICATE, "Basic realm=\"OpenProject API\"");
-        }
+        ApiErrorKind::InvalidCredentials => match invalid_auth {
+            Some(AuthFailure::Bearer { description }) => {
+                let mut value = format!(
+                    "Bearer realm=\"OpenProject API\", resource_metadata=\"{}/.well-known/oauth-protected-resource\", scope=\"api_v3\", error=\"invalid_token\"",
+                    config.base_url()
+                );
+                if let Some(description) = description {
+                    value.push_str(&format!(", error_description=\"{description}\""));
+                }
+                if let Ok(header_value) = HeaderValue::from_str(&value) {
+                    builder = builder.header(header::WWW_AUTHENTICATE, header_value);
+                }
+            }
+            _ => {
+                builder =
+                    builder.header(header::WWW_AUTHENTICATE, "Basic realm=\"OpenProject API\"");
+            }
+        },
         _ => {}
     }
     builder
@@ -307,22 +336,70 @@ async fn resolve_auth(headers: &HeaderMap, state: &AppState) -> ResolvedAuth {
     if let Some(value) = headers.get("x-oprs-test-user") {
         if state.config.enable_test_identity {
             let Ok(login) = value.to_str() else {
-                return ResolvedAuth::Invalid;
+                return ResolvedAuth::Invalid(AuthFailure::Basic);
             };
             return match state.service.user_by_login(login).await {
                 Ok(Some(user)) => ResolvedAuth::User(user),
-                Ok(None) => ResolvedAuth::Invalid,
-                Err(_) => ResolvedAuth::Invalid,
+                Ok(None) => ResolvedAuth::Invalid(AuthFailure::Basic),
+                Err(_) => ResolvedAuth::Error,
             };
         }
     }
 
-    if headers.contains_key(header::AUTHORIZATION) {
-        // T02 harness: real token/session authentication lands in T03.
-        return ResolvedAuth::Invalid;
-    }
-
-    if state.config.login_required {
+    if let Some(value) = headers.get(header::AUTHORIZATION) {
+        let Ok(raw) = value.to_str() else {
+            return ResolvedAuth::Missing;
+        };
+        let Some((scheme, rest)) = raw.trim().split_once(' ') else {
+            return ResolvedAuth::Missing;
+        };
+        match scheme.to_ascii_lowercase().as_str() {
+            "basic" => {
+                let Ok(decoded) = base64::engine::general_purpose::STANDARD.decode(rest.trim())
+                else {
+                    return ResolvedAuth::Missing;
+                };
+                let Ok(pair) = String::from_utf8(decoded) else {
+                    return ResolvedAuth::Missing;
+                };
+                let Some((username, token)) = pair.split_once(':') else {
+                    return ResolvedAuth::Missing;
+                };
+                if username != "apikey" {
+                    return ResolvedAuth::Invalid(AuthFailure::Basic);
+                }
+                match state.auth.authenticate_api_token(token).await {
+                    Ok(TokenAuthOutcome::Authenticated(user)) => ResolvedAuth::User(user),
+                    Ok(_) => ResolvedAuth::Invalid(AuthFailure::Basic),
+                    Err(_) => ResolvedAuth::Error,
+                }
+            }
+            "bearer" => {
+                let token = rest.trim();
+                if token.is_empty() {
+                    return ResolvedAuth::Missing;
+                }
+                match state.auth.authenticate_api_token(token).await {
+                    Ok(TokenAuthOutcome::Authenticated(user)) => ResolvedAuth::User(user),
+                    Ok(TokenAuthOutcome::UnknownUser) => {
+                        ResolvedAuth::Invalid(AuthFailure::Bearer {
+                            description: Some("The user identified by the token is not known"),
+                        })
+                    }
+                    Ok(TokenAuthOutcome::InactiveUser) => {
+                        ResolvedAuth::Invalid(AuthFailure::Bearer {
+                            description: Some("The user account is locked"),
+                        })
+                    }
+                    Ok(TokenAuthOutcome::InvalidToken) => {
+                        ResolvedAuth::Invalid(AuthFailure::Bearer { description: None })
+                    }
+                    Err(_) => ResolvedAuth::Error,
+                }
+            }
+            _ => ResolvedAuth::Missing,
+        }
+    } else if state.config.login_required {
         ResolvedAuth::Missing
     } else {
         match state.service.anonymous_user().await {
@@ -337,11 +414,20 @@ async fn list_statuses(State(state): State<AppState>, headers: HeaderMap) -> Res
         ResolvedAuth::User(user) => user,
         ResolvedAuth::Missing => {
             let locale = resolve_locale(None, &headers, &state.config);
-            return error_response(&state.config, &ApiError::unauthenticated(), &locale);
+            return error_response(&state.config, &ApiError::unauthenticated(), &locale, None);
         }
-        ResolvedAuth::Invalid => {
+        ResolvedAuth::Invalid(scheme) => {
             let locale = resolve_locale(None, &headers, &state.config);
-            return error_response(&state.config, &ApiError::invalid_credentials(), &locale);
+            return error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            );
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
         }
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
@@ -368,7 +454,7 @@ async fn list_statuses(State(state): State<AppState>, headers: HeaderMap) -> Res
             };
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
-        Err(error) => error_response(&state.config, &error, &locale),
+        Err(error) => error_response(&state.config, &error, &locale, None),
     }
 }
 
@@ -381,17 +467,26 @@ async fn get_status(
         ResolvedAuth::User(user) => user,
         ResolvedAuth::Missing => {
             let locale = resolve_locale(None, &headers, &state.config);
-            return error_response(&state.config, &ApiError::unauthenticated(), &locale);
+            return error_response(&state.config, &ApiError::unauthenticated(), &locale, None);
         }
-        ResolvedAuth::Invalid => {
+        ResolvedAuth::Invalid(scheme) => {
             let locale = resolve_locale(None, &headers, &state.config);
-            return error_response(&state.config, &ApiError::invalid_credentials(), &locale);
+            return error_response(
+                &state.config,
+                &ApiError::invalid_credentials(),
+                &locale,
+                Some(scheme),
+            );
+        }
+        ResolvedAuth::Error => {
+            let locale = resolve_locale(None, &headers, &state.config);
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
         }
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
 
     let Ok(id) = id.parse::<i64>() else {
-        return error_response(&state.config, &ApiError::not_found(), &locale);
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
     };
 
     match state.service.get_status(&user, id).await {
@@ -400,7 +495,7 @@ async fn get_status(
             let payload = StatusHal::from_view(view, &api_root);
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
-        Err(error) => error_response(&state.config, &error, &locale),
+        Err(error) => error_response(&state.config, &error, &locale, None),
     }
 }
 
@@ -409,14 +504,18 @@ async fn fallback(State(state): State<AppState>, headers: HeaderMap) -> Response
     match resolve_auth(&headers, &state).await {
         ResolvedAuth::User(user) => {
             let locale = resolve_locale(Some(&user), &headers, &state.config);
-            error_response(&state.config, &ApiError::not_found(), &locale)
+            error_response(&state.config, &ApiError::not_found(), &locale, None)
         }
         ResolvedAuth::Missing => {
-            error_response(&state.config, &ApiError::unauthenticated(), &locale)
+            error_response(&state.config, &ApiError::unauthenticated(), &locale, None)
         }
-        ResolvedAuth::Invalid => {
-            error_response(&state.config, &ApiError::invalid_credentials(), &locale)
-        }
+        ResolvedAuth::Invalid(scheme) => error_response(
+            &state.config,
+            &ApiError::invalid_credentials(),
+            &locale,
+            Some(scheme),
+        ),
+        ResolvedAuth::Error => error_response(&state.config, &ApiError::internal(), &locale, None),
     }
 }
 

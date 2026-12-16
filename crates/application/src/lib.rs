@@ -3,7 +3,9 @@
 use std::fmt;
 
 use async_trait::async_trait;
+use hmac::{Hmac, Mac};
 use oprs_domain::{ApiError, Entitlements, StatusRecord, StatusView, UserRecord};
+use sha2::{Digest, Sha256};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoError {
@@ -37,6 +39,115 @@ pub trait StatusRepository: Send + Sync {
     async fn user_has_view_work_package(&self, user: &UserRecord) -> Result<bool, RepoError>;
     async fn list_statuses(&self) -> Result<Vec<StatusRecord>, RepoError>;
     async fn find_status(&self, id: i64) -> Result<Option<StatusRecord>, RepoError>;
+}
+
+/// Authentication settings loaded from the OpenProject settings table.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AuthSettings {
+    pub api_tokens_enabled: bool,
+    pub hashed_token_pepper: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TokenLookup {
+    /// No unexpired API token matched the presented value.
+    NotFound,
+    /// Token row matched; the associated User row may be absent (deleted or unknown).
+    UserRow(Option<UserRecord>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TokenAuthOutcome {
+    Authenticated(UserRecord),
+    InvalidToken,
+    UnknownUser,
+    InactiveUser,
+}
+
+#[async_trait]
+pub trait AuthRepository: Send + Sync {
+    async fn auth_settings(&self) -> Result<AuthSettings, RepoError>;
+    async fn find_token_user(
+        &self,
+        modern_hash: &str,
+        legacy_hash: Option<&str>,
+    ) -> Result<TokenLookup, RepoError>;
+}
+
+type HmacSha256 = Hmac<Sha256>;
+
+/// API token authentication mirroring Token::API / HashedToken / Expirable
+/// and User.find_by_api_key in OpenProject v18.0.2.
+pub struct AuthService<R> {
+    repo: R,
+    legacy_secret_key_base: Option<String>,
+}
+
+impl<R: AuthRepository> AuthService<R> {
+    pub fn new(repo: R, legacy_secret_key_base: Option<String>) -> Self {
+        Self {
+            repo,
+            legacy_secret_key_base,
+        }
+    }
+
+    pub fn modern_token_hash(pepper: &str, plaintext: &str) -> String {
+        let mut mac = HmacSha256::new_from_slice(pepper.as_bytes())
+            .expect("HMAC-SHA256 accepts keys of any length");
+        mac.update(plaintext.as_bytes());
+        hex::encode(mac.finalize().into_bytes())
+    }
+
+    pub fn legacy_token_hash(secret_key_base: &str, plaintext: &str) -> String {
+        let mut hasher = Sha256::new();
+        hasher.update(plaintext.as_bytes());
+        hasher.update(secret_key_base.as_bytes());
+        hex::encode(hasher.finalize())
+    }
+
+    pub async fn authenticate_api_token(
+        &self,
+        plaintext: &str,
+    ) -> Result<TokenAuthOutcome, ApiError> {
+        if plaintext.is_empty() {
+            return Ok(TokenAuthOutcome::InvalidToken);
+        }
+        let settings = self
+            .repo
+            .auth_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !settings.api_tokens_enabled {
+            return Ok(TokenAuthOutcome::InvalidToken);
+        }
+        let Some(pepper) = settings
+            .hashed_token_pepper
+            .as_deref()
+            .filter(|value| !value.is_empty())
+        else {
+            return Ok(TokenAuthOutcome::InvalidToken);
+        };
+        let modern_hash = Self::modern_token_hash(pepper, plaintext);
+        let legacy_hash = self
+            .legacy_secret_key_base
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .map(|secret| Self::legacy_token_hash(secret, plaintext));
+        let lookup = self
+            .repo
+            .find_token_user(&modern_hash, legacy_hash.as_deref())
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(match lookup {
+            TokenLookup::NotFound => TokenAuthOutcome::InvalidToken,
+            TokenLookup::UserRow(None) => TokenAuthOutcome::UnknownUser,
+            TokenLookup::UserRow(Some(user)) if user.is_deleted() => TokenAuthOutcome::UnknownUser,
+            TokenLookup::UserRow(Some(user)) if user.is_active() => {
+                TokenAuthOutcome::Authenticated(user)
+            }
+            TokenLookup::UserRow(Some(_)) => TokenAuthOutcome::InactiveUser,
+        })
+    }
 }
 
 pub struct StatusService<R> {
@@ -186,6 +297,37 @@ mod tests {
             color_hexcode: None,
             is_readonly: readonly,
             excluded_from_totals: false,
+        }
+    }
+
+    #[test]
+    fn api_token_hash_functions_match_reference_algorithms() {
+        assert_eq!(
+            AuthService::<FakeAuthRepo>::modern_token_hash("pepper", "opapi-test"),
+            "f3b7d0b0c1c28253380c0011b8e7cf8e1a98306aed015ce6673f6f193cfcf6fb"
+        );
+        assert_eq!(
+            AuthService::<FakeAuthRepo>::legacy_token_hash("secret", "opapi-test"),
+            "80611d3232bffbcb73a50c69a9095fda11ad7f82c1eb725f7ee965f919259365"
+        );
+    }
+
+    struct FakeAuthRepo;
+
+    #[async_trait]
+    impl AuthRepository for FakeAuthRepo {
+        async fn auth_settings(&self) -> Result<AuthSettings, RepoError> {
+            Ok(AuthSettings {
+                api_tokens_enabled: true,
+                hashed_token_pepper: Some("pepper".into()),
+            })
+        }
+        async fn find_token_user(
+            &self,
+            _modern_hash: &str,
+            _legacy_hash: Option<&str>,
+        ) -> Result<TokenLookup, RepoError> {
+            Ok(TokenLookup::NotFound)
         }
     }
 
