@@ -7978,6 +7978,7 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/work_packages/{{id}}/available_assignees");
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
+    let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
     let project_available_assignees_path =
         format!("{api_root_path}/projects/{{id}}/available_assignees");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
@@ -8160,6 +8161,7 @@ pub fn build_router(state: AppState) -> Router {
             &workspace_available_assignees_path,
             get(project_available_assignees_get),
         )
+        .route(&workspace_detail_path, get(project_detail_get))
         .route(
             &project_available_assignees_path,
             get(project_available_assignees_get),

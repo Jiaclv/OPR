@@ -1,0 +1,78 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "workspace_detail",
+  "cases": [
+    {
+      "case": "wsd_admin_ws3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a720552ae189bd6484813ab12065771b5bdf30a70d79d9228eb5b363a91de6bc"
+    },
+    {
+      "case": "wsd_admin_ws1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb31348d88d7ecade8d3cc89494011060bf5de93ea9660a2c6088faea81f167b"
+    },
+    {
+      "case": "wsd_admin_identifier",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a720552ae189bd6484813ab12065771b5bdf30a70d79d9228eb5b363a91de6bc"
+    },
+    {
+      "case": "wsd_member_ws3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "55bbe44ea83dc5926faeb9660346435f6e64d0d58a6b8a234599be77c9e6d822"
+    },
+    {
+      "case": "wsd_share_ws3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6af526a154b5cd0fd421e168db09909b8ea2559fb361f00aed4a534aacd596e6"
+    },
+    {
+      "case": "wsd_outsider_ws3",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "wsd_admin_missing",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "wsd_admin_invalid",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "wsd_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "wsd_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "wsd_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "55bbe44ea83dc5926faeb9660346435f6e64d0d58a6b8a234599be77c9e6d822"
+    },
+    {
+      "case": "wsd_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}
