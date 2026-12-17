@@ -1,0 +1,261 @@
+{
+  "method": "GET",
+  "path": "/api/v3/shares/5",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Share\",\"id\":5,\"createdAt\":\"2026-12-16T07:19:54.652Z\",\"updatedAt\":\"2026-12-16T07:19:54.660Z\",\"_embedded\":{\"project\":{\"favorited\":false,\"_type\":\"Project\",\"id\":3,\"identifier\":\"ref-p1\",\"name\":\"Reference P1\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"createdAt\":\"2026-12-16T07:18:46.043Z\",\"updatedAt\":\"2026-12-16T07:18:46.066Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/3/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/3/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/3/versions\"},\"types\":{\"href\":\"/api/v3/workspaces/3/types\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/3/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":null},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}},\"entity\":{\"derivedStartDate\":null,\"derivedDueDate\":null,\"hasProjectAttributes\":false,\"_type\":\"WorkPackage\",\"id\":38,\"displayId\":\"38\",\"lockVersion\":0,\"subject\":\"Ref share target WP\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":true,\"startDate\":null,\"dueDate\":null,\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"duration\":null,\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:19:54.124Z\",\"updatedAt\":\"2026-12-16T07:19:54.124Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/38/attachments\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/3-1\"},\"markdown\":{\"href\":\"/work_packages/38.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/38/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"activities\":{\"href\":\"/api/v3/work_packages/38/activities\"},\"relations\":{\"href\":\"/api/v3/work_packages/38/relations\"},\"addComment\":{\"href\":\"/api/v3/work_packages/38/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/38\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/1\",\"title\":\"Task\"},\"priority\":{\"href\":\"/api/v3/priorities/7\",\"title\":\"Low\"},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"B-01 To do default renamed\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":null},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/38/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/38/file_links\"},\"self\":{\"href\":\"/api/v3/work_packages/38\",\"title\":\"Ref share target WP\"},\"watch\":{\"href\":\"/api/v3/work_packages/38/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/5\"}}},\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}},\"principal\":{\"_type\":\"User\",\"id\":6,\"name\":\"Ref Share\",\"avatar\":\"http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"showUser\":{\"href\":\"/users/6\",\"type\":\"text/html\"}}},\"roles\":[{\"_type\":\"Role\",\"id\":8,\"name\":\"Work package viewer\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/shares/5\",\"title\":\"Ref Share\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"entity\":{\"href\":\"/api/v3/work_packages/38\",\"title\":\"Ref share target WP\"},\"principal\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"roles\":[{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}]}}",
+  "body_json": {
+    "_type": "Share",
+    "id": 5,
+    "createdAt": "2026-12-16T07:19:54.652Z",
+    "updatedAt": "2026-12-16T07:19:54.660Z",
+    "_embedded": {
+      "project": {
+        "favorited": false,
+        "_type": "Project",
+        "id": 3,
+        "identifier": "ref-p1",
+        "name": "Reference P1",
+        "active": true,
+        "public": false,
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "createdAt": "2026-12-16T07:18:46.043Z",
+        "updatedAt": "2026-12-16T07:18:46.066Z",
+        "statusExplanation": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/projects/3",
+            "title": "Reference P1"
+          },
+          "workPackages": {
+            "href": "/api/v3/workspaces/3/work_packages"
+          },
+          "storages": [],
+          "categories": {
+            "href": "/api/v3/workspaces/3/categories"
+          },
+          "versions": {
+            "href": "/api/v3/workspaces/3/versions"
+          },
+          "types": {
+            "href": "/api/v3/workspaces/3/types"
+          },
+          "favor": {
+            "method": "post",
+            "href": "/api/v3/workspaces/3/favorite"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/schema"
+          },
+          "status": {
+            "href": null
+          },
+          "ancestors": [],
+          "projectStorages": {
+            "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D"
+          },
+          "parent": {
+            "href": null
+          }
+        }
+      },
+      "entity": {
+        "derivedStartDate": null,
+        "derivedDueDate": null,
+        "hasProjectAttributes": false,
+        "_type": "WorkPackage",
+        "id": 38,
+        "displayId": "38",
+        "lockVersion": 0,
+        "subject": "Ref share target WP",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": true,
+        "startDate": null,
+        "dueDate": null,
+        "estimatedTime": null,
+        "derivedEstimatedTime": null,
+        "derivedRemainingTime": null,
+        "duration": null,
+        "ignoreNonWorkingDays": false,
+        "percentageDone": null,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:19:54.124Z",
+        "updatedAt": "2026-12-16T07:19:54.124Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/38/attachments"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/3-1"
+          },
+          "markdown": {
+            "href": "/work_packages/38.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/38/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/38/activities"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/38/relations"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/38/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/38",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/1",
+            "title": "Task"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/7",
+            "title": "Low"
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/1",
+            "title": "B-01 To do default renamed"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": null
+          },
+          "targetVersions": [],
+          "observedInVersions": [],
+          "labels": [],
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/38/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/38/file_links"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/38",
+            "title": "Ref share target WP"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/38/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/5"
+              }
+            }
+          },
+          "ancestors": [],
+          "project": {
+            "href": "/api/v3/projects/3",
+            "title": "Reference P1"
+          },
+          "parent": {
+            "href": null
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      },
+      "principal": {
+        "_type": "User",
+        "id": 6,
+        "name": "Ref Share",
+        "avatar": "http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/6",
+            "title": "Ref Share"
+          },
+          "showUser": {
+            "href": "/users/6",
+            "type": "text/html"
+          }
+        }
+      },
+      "roles": [
+        {
+          "_type": "Role",
+          "id": 8,
+          "name": "Work package viewer",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/8",
+              "title": "Work package viewer"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/shares/5",
+        "title": "Ref Share"
+      },
+      "project": {
+        "href": "/api/v3/projects/3",
+        "title": "Reference P1"
+      },
+      "entity": {
+        "href": "/api/v3/work_packages/38",
+        "title": "Ref share target WP"
+      },
+      "principal": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "roles": [
+        {
+          "href": "/api/v3/roles/8",
+          "title": "Work package viewer"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "062e2388d5e9ad7c7a096f73fcbcb22f511877eb1af8c307afa9f030d058013b",
+  "case": "share_session_member_5"
+}

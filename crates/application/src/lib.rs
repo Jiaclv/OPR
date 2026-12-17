@@ -299,6 +299,19 @@ pub struct QuerySortByView {
     pub direction_name: String,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ShareDetailView {
+    pub id: i64,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub project_title: String,
+    pub entity_title: Option<String>,
+    pub project: ProjectDetailView,
+    pub entity: WorkPackageView,
+    pub principal: UserView,
+    pub roles: Vec<RoleView>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkPackageAiActionsView {
     pub work_package_id: i64,
@@ -1684,6 +1697,11 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<PlaceholderUserView>, RepoError>;
     async fn find_query_record(&self, id: i64) -> Result<Option<QueryRecord>, RepoError>;
+    async fn find_visible_share(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<ShareListRecord>, RepoError>;
     async fn list_user_working_hours(
         &self,
         user_id: i64,
@@ -2538,6 +2556,39 @@ impl<R: StatusRepository> StatusService<R> {
             column_name: column_name.to_string(),
             direction: direction.to_string(),
             direction_name: direction_name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/shares/:id. Mirrors SharesAPI route_param show + ShareRepresenter.
+    pub async fn share_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<ShareDetailView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_share(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let project = self
+            .project_detail_view(viewer, &record.project_id.to_string())
+            .await?;
+        let entity = self
+            .work_package_detail_view(viewer, record.entity_id)
+            .await?;
+        let principal_id = record.principal_id.ok_or_else(ApiError::internal)?;
+        let principal = self.user_detail_view(viewer, principal_id).await?;
+        Ok(ShareDetailView {
+            id: record.id,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            project_title: record.project_name,
+            entity_title: record.entity_title,
+            project,
+            entity,
+            principal,
+            roles: record.roles,
         })
     }
 
@@ -8450,6 +8501,13 @@ mod tests {
             Ok(None)
         }
         async fn find_query_record(&self, _id: i64) -> Result<Option<QueryRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_visible_share(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<ShareListRecord>, RepoError> {
             Ok(None)
         }
         async fn list_user_working_hours(

@@ -142,6 +142,8 @@ echo "## query_detail test discovery"
 cargo test --locked -p compat-tests --test query_detail -- --list
 echo "## ai_hierarchy_details test discovery"
 cargo test --locked -p compat-tests --test ai_hierarchy_details -- --list
+echo "## share_detail test discovery"
+cargo test --locked -p compat-tests --test share_detail -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

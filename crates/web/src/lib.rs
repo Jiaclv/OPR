@@ -964,6 +964,29 @@ struct ShareHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ShareDetailEmbeddedHal {
+    project: ProjectHal,
+    entity: WorkPackageHal,
+    principal: UserHal,
+    roles: Vec<RoleHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ShareDetailHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_embedded")]
+    embedded: ShareDetailEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: ShareLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct EmbeddedShares {
     elements: Vec<ShareHal>,
 }
@@ -8674,6 +8697,90 @@ async fn query_sort_by_get(
     }
 }
 
+async fn share_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.share_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let project_id = view.project.id;
+            let project_title = view.project_title.clone();
+            let entity_id = view.entity.record.id;
+            let entity_subject = view.entity.record.subject.clone();
+            let entity_title = view.entity_title.clone().or(Some(entity_subject));
+            let principal_id = view.principal.id;
+            let principal_name = view.principal.name.clone();
+            let role_links: Vec<HalLink> = view
+                .roles
+                .iter()
+                .map(|role| HalLink {
+                    href: format!("{api_root}/roles/{}", role.id),
+                    title: Some(role.name.clone()),
+                    rel_type: None,
+                    method: None,
+                })
+                .collect();
+            let links = ShareLinks {
+                self_link: HalLink {
+                    href: format!("{api_root}/shares/{}", view.id),
+                    title: Some(principal_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                project: HalLink {
+                    href: format!("{api_root}/projects/{project_id}"),
+                    title: Some(project_title.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                entity: HalLink {
+                    href: format!("{api_root}/work_packages/{entity_id}"),
+                    title: entity_title.clone(),
+                    rel_type: None,
+                    method: None,
+                },
+                principal: HalLink {
+                    href: format!("{api_root}/users/{principal_id}"),
+                    title: Some(principal_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                roles: role_links,
+            };
+            let roles: Vec<RoleHal> = view
+                .roles
+                .into_iter()
+                .map(|role| role_hal(role, &api_root))
+                .collect();
+            let payload = ShareDetailHal {
+                type_: "Share",
+                id: view.id,
+                created_at: view.created_at,
+                updated_at: view.updated_at,
+                embedded: ShareDetailEmbeddedHal {
+                    project: project_hal_inner(view.project, &api_root, false),
+                    entity: work_package_hal(view.entity, &api_root, false),
+                    principal: user_hal(view.principal, &api_root),
+                    roles,
+                },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn shares_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -9445,6 +9552,7 @@ pub fn build_router(state: AppState) -> Router {
     let time_entries_path = format!("{api_root_path}/time_entries");
     let views_path = format!("{api_root_path}/views");
     let shares_path = format!("{api_root_path}/shares");
+    let share_detail_path = format!("{api_root_path}/shares/{{id}}");
     let days_path = format!("{api_root_path}/days");
     let day_detail_path = format!("{api_root_path}/days/{{date}}");
     let days_week_path = format!("{api_root_path}/days/week");
@@ -9608,6 +9716,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&time_entries_path, get(time_entries_list_get))
         .route(&views_path, get(views_list_get))
         .route(&shares_path, get(shares_list_get))
+        .route(&share_detail_path, get(share_detail_get))
         .route(&days_path, get(days_list_get))
         .route(&days_week_path, get(days_week_get))
         .route(&days_week_day_path, get(days_week_day_get))
