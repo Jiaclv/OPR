@@ -108,6 +108,8 @@ echo "## wiki_page_attachments test discovery"
 cargo test --locked -p compat-tests --test wiki_page_attachments -- --list
 echo "## work_package_reminders test discovery"
 cargo test --locked -p compat-tests --test work_package_reminders -- --list
+echo "## shares_list test discovery"
+cargo test --locked -p compat-tests --test shares_list -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

@@ -1,0 +1,66 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "shares_list",
+  "cases": [
+    {
+      "case": "sh_admin_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a27efb82b278d858e9e2bea33d34f8ce60726a85ed37250bc739f3df55801b25"
+    },
+    {
+      "case": "sh_admin_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e4c0cf7a01a1a89295b5450eaa22d3882160f2cb0134aa68e98cd9261336a8bf"
+    },
+    {
+      "case": "sh_admin_filters_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a27efb82b278d858e9e2bea33d34f8ce60726a85ed37250bc739f3df55801b25"
+    },
+    {
+      "case": "sh_member_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a27efb82b278d858e9e2bea33d34f8ce60726a85ed37250bc739f3df55801b25"
+    },
+    {
+      "case": "sh_share_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b80072717ff4b13665bfcc06ef2f91ec5aec035a1e1d2c8349bf4826b0c6498b"
+    },
+    {
+      "case": "sh_outsider_list",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b80072717ff4b13665bfcc06ef2f91ec5aec035a1e1d2c8349bf4826b0c6498b"
+    },
+    {
+      "case": "sh_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "sh_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "sh_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a27efb82b278d858e9e2bea33d34f8ce60726a85ed37250bc739f3df55801b25"
+    },
+    {
+      "case": "sh_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

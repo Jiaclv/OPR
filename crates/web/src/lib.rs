@@ -939,6 +939,49 @@ struct CategoryHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ShareLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    project: HalLink,
+    entity: HalLink,
+    principal: HalLink,
+    roles: Vec<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct ShareHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: ShareLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedShares {
+    elements: Vec<ShareHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ShareCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedShares,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct WorkPackageReminderCollectionHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -6530,6 +6573,102 @@ async fn news_detail_get(
     }
 }
 
+async fn shares_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .shares_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<ShareHal> = view
+                .elements
+                .into_iter()
+                .map(|record| {
+                    let principal_name = record.principal_name.clone();
+                    let principal = HalLink {
+                        href: record
+                            .principal_id
+                            .map(|id| format!("{api_root}/users/{id}"))
+                            .unwrap_or_default(),
+                        title: principal_name.clone(),
+                        rel_type: None,
+                        method: None,
+                    };
+                    let roles: Vec<HalLink> = record
+                        .roles
+                        .into_iter()
+                        .map(|role| HalLink {
+                            href: format!("{api_root}/roles/{}", role.id),
+                            title: Some(role.name),
+                            rel_type: None,
+                            method: None,
+                        })
+                        .collect();
+                    ShareHal {
+                        type_: "Share",
+                        id: record.id,
+                        created_at: record.created_at,
+                        updated_at: record.updated_at,
+                        links: ShareLinks {
+                            self_link: HalLink {
+                                href: format!("{api_root}/shares/{}", record.id),
+                                title: principal_name,
+                                rel_type: None,
+                                method: None,
+                            },
+                            project: HalLink {
+                                href: format!("{api_root}/projects/{}", record.project_id),
+                                title: Some(record.project_name),
+                                rel_type: None,
+                                method: None,
+                            },
+                            entity: HalLink {
+                                href: format!("{api_root}/work_packages/{}", record.entity_id),
+                                title: record.entity_title,
+                                rel_type: None,
+                                method: None,
+                            },
+                            principal,
+                            roles,
+                        },
+                    }
+                })
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/shares"),
+                &view.filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = ShareCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedShares { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn views_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -7141,6 +7280,7 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
     let views_path = format!("{api_root_path}/views");
+    let shares_path = format!("{api_root_path}/shares");
     let days_week_path = format!("{api_root_path}/days/week");
     let days_week_day_path = format!("{api_root_path}/days/week/{{day}}");
     let days_non_working_path = format!("{api_root_path}/days/non_working");
@@ -7242,6 +7382,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&time_entries_path, get(time_entries_list_get))
         .route(&views_path, get(views_list_get))
+        .route(&shares_path, get(shares_list_get))
         .route(&days_week_path, get(days_week_get))
         .route(&days_week_day_path, get(days_week_day_get))
         .route(&days_non_working_path, get(days_non_working_get))

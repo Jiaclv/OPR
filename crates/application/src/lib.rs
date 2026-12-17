@@ -276,6 +276,42 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareListRecord {
+    pub id: i64,
+    pub project_id: i64,
+    pub project_name: String,
+    pub entity_id: i64,
+    pub entity_title: Option<String>,
+    pub principal_id: Option<i64>,
+    pub roles: Vec<RoleView>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareSummary {
+    pub id: i64,
+    pub project_id: i64,
+    pub project_name: String,
+    pub entity_id: i64,
+    pub entity_title: Option<String>,
+    pub principal_id: Option<i64>,
+    pub principal_name: Option<String>,
+    pub roles: Vec<RoleView>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SharesListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub elements: Vec<ShareSummary>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkPackageRemindersView {
     pub work_package_id: i64,
 }
@@ -1385,6 +1421,12 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ViewListRecord>), RepoError>;
+    async fn list_visible_shares_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ShareListRecord>), RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2177,6 +2219,58 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/shares. Mirrors SharesAPI index (Member.visible without inherited roles of any entity).
+    pub async fn shares_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<SharesListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_visible_shares_page(viewer, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            let principal_name = match record.principal_id {
+                Some(user_id) => self
+                    .repo
+                    .user_profile(user_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .map(|profile| Self::format_user_name(&profile, &settings.user_format)),
+                None => None,
+            };
+            elements.push(ShareSummary {
+                id: record.id,
+                project_id: record.project_id,
+                project_name: record.project_name,
+                entity_id: record.entity_id,
+                entity_title: record.entity_title,
+                principal_id: record.principal_id,
+                principal_name,
+                roles: record.roles,
+                created_at: record.created_at,
+                updated_at: record.updated_at,
+            });
+        }
+        Ok(SharesListView {
+            total,
+            page,
+            page_size,
+            filters_json,
+            elements,
         })
     }
 
@@ -7040,6 +7134,14 @@ mod tests {
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<ViewListRecord>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn list_visible_shares_page(
+            &self,
+            _viewer: &UserRecord,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<ShareListRecord>), RepoError> {
             Ok((0, Vec::new()))
         }
         async fn list_projects_visible_with_activated_time_activity(

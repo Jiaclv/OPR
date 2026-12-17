@@ -9,10 +9,11 @@ use oprs_application::{
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
     ProjectListFilter, ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter,
     RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
-    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord,
-    UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
+    StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter,
+    UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter,
+    VersionRecord, ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2887,6 +2888,81 @@ impl StatusRepository for PgStatusRepository {
                 starred: row.try_get("starred").map_err(repo_error)?,
                 project_id: row.try_get("project_id").map_err(repo_error)?,
                 project_name: row.try_get("project_name").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            });
+        }
+        Ok((total, records))
+    }
+
+    async fn list_visible_shares_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ShareListRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = if viewer.active_admin() {
+            "m.entity_type IS NOT NULL AND m.entity_id IS NOT NULL AND m.project_id IS NOT NULL"
+                .to_string()
+        } else {
+            let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+            let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+            let anon_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
+            let project_allowed = format!(
+                "(p2.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p2.id AND em.name = 'work_package_tracking') AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p2.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_shared_work_packages' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p2.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_shared_work_packages') OR (p2.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p2.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_shared_work_packages' WHERE r.builtin = 1))))))"
+            );
+            let wp_visible = work_package_visible_exists(&mut binds, viewer, "wp.id");
+            format!(
+                "(m.entity_type IS NOT NULL AND m.entity_id IS NOT NULL AND m.project_id IS NOT NULL AND m.entity_type = 'WorkPackage' AND m.project_id IN (SELECT p2.id FROM projects p2 WHERE {project_allowed}) AND EXISTS (SELECT 1 FROM work_packages wp WHERE wp.id = m.entity_id AND {wp_visible}))"
+            )
+        };
+        let non_inherited = "EXISTS (SELECT 1 FROM member_roles mr0 WHERE mr0.member_id = m.id AND mr0.inherited_from IS NULL)";
+        let count_sql =
+            format!("SELECT COUNT(*) FROM members m WHERE {visibility} AND {non_inherited}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT m.id, m.project_id, p.name AS project_name, m.entity_id, wp.subject AS entity_title, m.user_id AS principal_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m JOIN projects p ON p.id = m.project_id LEFT JOIN work_packages wp ON wp.id = m.entity_id AND m.entity_type = 'WorkPackage' WHERE {visibility} AND {non_inherited} ORDER BY m.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let id: i64 = row.try_get("id").map_err(repo_error)?;
+            let role_rows = sqlx::query(
+                "SELECT r.id, r.name FROM member_roles mr JOIN roles r ON r.id = mr.role_id WHERE mr.member_id = $1 ORDER BY mr.id ASC",
+            )
+            .bind(id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            let mut roles: Vec<RoleView> = Vec::new();
+            for role_row in &role_rows {
+                let role = RoleView {
+                    id: role_row.try_get("id").map_err(repo_error)?,
+                    name: role_row.try_get("name").map_err(repo_error)?,
+                };
+                if !roles.iter().any(|existing| existing.id == role.id) {
+                    roles.push(role);
+                }
+            }
+            records.push(ShareListRecord {
+                id,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                project_name: row.try_get("project_name").map_err(repo_error)?,
+                entity_id: row.try_get("entity_id").map_err(repo_error)?,
+                entity_title: row.try_get("entity_title").map_err(repo_error)?,
+                principal_id: row.try_get("principal_id").map_err(repo_error)?,
+                roles,
                 created_at: row.try_get("created_at_iso").map_err(repo_error)?,
                 updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
             });
