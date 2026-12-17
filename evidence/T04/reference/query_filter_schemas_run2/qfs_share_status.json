@@ -1,0 +1,90 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filter_instance_schemas/status",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/o\":{},\"/api/v3/queries/operators/to_do\":{},\"/api/v3/queries/operators/in_progress\":{},\"/api/v3/queries/operators/c\":{},\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Status\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Status\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/status\"}}}",
+  "body_json": {
+    "_type": "QueryFilterInstanceSchema",
+    "_dependencies": [
+      {
+        "_type": "SchemaDependency",
+        "on": "operator",
+        "dependencies": {
+          "/api/v3/queries/operators/o": {},
+          "/api/v3/queries/operators/to_do": {},
+          "/api/v3/queries/operators/in_progress": {},
+          "/api/v3/queries/operators/c": {},
+          "/api/v3/queries/operators/%3D": {
+            "values": {
+              "type": "[]Status",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%21": {
+            "values": {
+              "type": "[]Status",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%2A": {}
+        }
+      }
+    ],
+    "name": {
+      "type": "String",
+      "name": "Name",
+      "required": true,
+      "hasDefault": true,
+      "writable": false,
+      "options": {}
+    },
+    "filter": {
+      "type": "QueryFilter",
+      "name": "Filter",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "operator": {
+      "type": "QueryOperator",
+      "name": "Operator",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filter_instance_schemas/status"
+      }
+    }
+  },
+  "canonical_body_sha256": "66ea134a552014059f11b6a0023ecf4be722686bdf80fa702ceb70d9ef38ae46",
+  "case": "qfs_share_status"
+}

@@ -783,10 +783,28 @@
 - 脚本 `tools/reference/record_query_filters.py`；录制 `evidence/T04/reference/query_filters_run1/2` 共 17 用例（过滤器 9 + 未知/权限/鉴权 8），两次一致。
 - 兼容测试 `crates/compat-tests/tests/query_filters.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2at. 查询过滤器实例 schema（第四十六批）
+
+### 已实现
+
+- `GET /api/v3/queries/filter_instance_schemas/{id}`：
+  - 授权复用 `authorize_in_any_work_package(:view_work_packages)`：管理员/项目成员/工作包共享成员 200，无权限用户 403，匿名/无效令牌/过期会话 401；未知 schema 404。
+  - 支持 status/assignee/priority 三个过滤器实例 schema，响应 `_type=QueryFilterInstanceSchema`：
+    - `status`：operator 依赖包含 `o`/`to_do`/`in_progress`/`c`（空对象）、`%3D`/`%21`（`values` 为 `[]Status` schema）、`%2A`（空对象）。
+    - `assignee`：`%3D`/`%21`（values `[]User`）、`%2A`/`%21%2A`（空对象）。
+    - `priority`：`%3D`/`%21`（values `[]Priority`）。
+  - schema 固定属性 `name`（String/Name/options {}）、`filter`（QueryFilter/Filter）、`operator`（QueryOperator/Operator）与 self 链接。
+  - 限制：仅覆盖 3 个过滤器实例 schema 且为静态表示；其余已注册过滤器依赖、form_embedded/权限对依赖项的影响与集合端点 `GET /api/v3/queries/filter_instance_schemas` 未实现/未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_filter_schemas.py`；录制 `evidence/T04/reference/query_filter_schemas_run1/2` 共 13 用例（管理员 3 个 schema + 成员/共享对照 4 + 未知/权限/鉴权 6），两次一致。
+- 兼容测试 `crates/compat-tests/tests/query_filter_schemas.rs`（2 个测试覆盖 13 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2、work_package_reminders 2、shares_list 2、query_columns 2、query_group_bys 2、query_operators 2、query_sort_bys 2、query_filters 2，无跳过；`cargo test --workspace --locked` 共 **136 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、query_columns 2、query_filters 2、query_group_bys 2、query_operators 2、query_sort_bys 2、relations 2、relations_detail 2、roles 2、root_me 2、shares_list 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_package_reminders 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2、work_package_reminders 2、shares_list 2、query_columns 2、query_group_bys 2、query_operators 2、query_sort_bys 2、query_filters 2、query_filter_schemas 2，无跳过；`cargo test --workspace --locked` 共 **138 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、query_columns 2、query_filter_schemas 2、query_filters 2、query_group_bys 2、query_operators 2、query_sort_bys 2、relations 2、relations_detail 2、roles 2、root_me 2、shares_list 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_package_reminders 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -827,4 +845,5 @@
 - 共享成员仅覆盖列表与单个 WorkPackage 共享（non-inherited）；`shares/{id}` 详情（嵌入完整 Project/WorkPackage）、其他实体共享、多角色/继承角色与 filters/sortBy 未实现/未验证。
 - 查询元数据仅覆盖常用列/分组/操作符子集与英文标题；特殊关系列、完整可用列/分组/排序集合、其余操作符与本地化未实现/未验证。
 - 查询过滤器仅覆盖 9 个常用过滤器与英文标题；其余已注册过滤器与权限相关内容未实现/未验证。
+- 过滤器实例 schema 仅覆盖 status/assignee/priority 静态 schema；其余过滤器 schema、form_embedded/权限影响与集合端点未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -275,6 +275,13 @@ pub struct ConfigurationView {
     pub user_preferences: UserPreferencesView,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueryFilterSchemaView {
+    Status,
+    Assignee,
+    Priority,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryMetadataItemView {
     pub id: String,
@@ -2305,6 +2312,21 @@ impl<R: StatusRepository> StatusService<R> {
             id: id.to_string(),
             name: caption.to_string(),
         })
+    }
+
+    /// GET /api/v3/queries/filter_instance_schemas/:id. Mirrors QueryFilterInstanceSchemaAPI (subset).
+    pub async fn query_filter_instance_schema_view(
+        &self,
+        viewer: &UserRecord,
+        id: &str,
+    ) -> Result<QueryFilterSchemaView, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        match id {
+            "status" => Ok(QueryFilterSchemaView::Status),
+            "assignee" => Ok(QueryFilterSchemaView::Assignee),
+            "priority" => Ok(QueryFilterSchemaView::Priority),
+            _ => Err(ApiError::not_found()),
+        }
     }
 
     /// GET /api/v3/queries/sort_bys/:id-:direction. Mirrors QuerySortBysAPI (subset).

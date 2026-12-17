@@ -1075,6 +1075,155 @@ struct QueryMetadataHal {
 }
 
 #[derive(Debug, Serialize)]
+struct EmptyObject {}
+
+#[derive(Debug, Serialize)]
+struct SchemaPropertyHal {
+    #[serde(rename = "type")]
+    type_: &'static str,
+    name: &'static str,
+    required: bool,
+    #[serde(rename = "hasDefault")]
+    has_default: bool,
+    writable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    options: Option<EmptyObject>,
+    #[serde(rename = "_links", skip_serializing_if = "Option::is_none")]
+    links: Option<EmptyObject>,
+}
+
+#[derive(Debug, Serialize)]
+struct SchemaValuesWrapperHal {
+    values: SchemaPropertyHal,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum SchemaDependencyValueHal {
+    Empty(EmptyObject),
+    Values(SchemaValuesWrapperHal),
+}
+
+#[derive(Debug, Serialize)]
+struct SchemaDependencyHal<T> {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    on: &'static str,
+    dependencies: T,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryFilterInstanceSchemaHal<T> {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "_dependencies")]
+    dependencies: Vec<SchemaDependencyHal<T>>,
+    name: SchemaPropertyHal,
+    filter: SchemaPropertyHal,
+    operator: SchemaPropertyHal,
+    #[serde(rename = "_links")]
+    links: QueryMetadataLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct StatusDepsHal {
+    #[serde(rename = "/api/v3/queries/operators/o")]
+    o: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/to_do")]
+    to_do: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/in_progress")]
+    in_progress: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/c")]
+    c: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%3D")]
+    eq: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%21")]
+    not: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%2A")]
+    star: SchemaDependencyValueHal,
+}
+
+#[derive(Debug, Serialize)]
+struct AssigneeDepsHal {
+    #[serde(rename = "/api/v3/queries/operators/%3D")]
+    eq: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%21")]
+    not: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%2A")]
+    star: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%21%2A")]
+    not_star: SchemaDependencyValueHal,
+}
+
+#[derive(Debug, Serialize)]
+struct PriorityDepsHal {
+    #[serde(rename = "/api/v3/queries/operators/%3D")]
+    eq: SchemaDependencyValueHal,
+    #[serde(rename = "/api/v3/queries/operators/%21")]
+    not: SchemaDependencyValueHal,
+}
+
+fn schema_empty_dependency() -> SchemaDependencyValueHal {
+    SchemaDependencyValueHal::Empty(EmptyObject {})
+}
+
+fn schema_values_dependency(type_name: &'static str) -> SchemaDependencyValueHal {
+    SchemaDependencyValueHal::Values(SchemaValuesWrapperHal {
+        values: SchemaPropertyHal {
+            type_: type_name,
+            name: "Values",
+            required: true,
+            has_default: false,
+            writable: true,
+            location: Some("_links"),
+            options: None,
+            links: Some(EmptyObject {}),
+        },
+    })
+}
+
+fn schema_name_property() -> SchemaPropertyHal {
+    SchemaPropertyHal {
+        type_: "String",
+        name: "Name",
+        required: true,
+        has_default: true,
+        writable: false,
+        location: None,
+        options: Some(EmptyObject {}),
+        links: None,
+    }
+}
+
+fn schema_filter_property() -> SchemaPropertyHal {
+    SchemaPropertyHal {
+        type_: "QueryFilter",
+        name: "Filter",
+        required: true,
+        has_default: false,
+        writable: true,
+        location: Some("_links"),
+        options: None,
+        links: Some(EmptyObject {}),
+    }
+}
+
+fn schema_operator_property() -> SchemaPropertyHal {
+    SchemaPropertyHal {
+        type_: "QueryOperator",
+        name: "Operator",
+        required: true,
+        has_default: false,
+        writable: true,
+        location: Some("_links"),
+        options: None,
+        links: Some(EmptyObject {}),
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct QueryFilterHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -6617,6 +6766,99 @@ async fn news_detail_get(
     }
 }
 
+async fn query_filter_instance_schema_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .query_filter_instance_schema_view(&user, &id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let self_link = |name: &str| QueryMetadataLinks {
+                self_link: HalLink::new(format!(
+                    "{api_root}/queries/filter_instance_schemas/{name}"
+                )),
+            };
+            match view {
+                oprs_application::QueryFilterSchemaView::Status => {
+                    let dependencies = StatusDepsHal {
+                        o: schema_empty_dependency(),
+                        to_do: schema_empty_dependency(),
+                        in_progress: schema_empty_dependency(),
+                        c: schema_empty_dependency(),
+                        eq: schema_values_dependency("[]Status"),
+                        not: schema_values_dependency("[]Status"),
+                        star: schema_empty_dependency(),
+                    };
+                    let payload = QueryFilterInstanceSchemaHal {
+                        type_: "QueryFilterInstanceSchema",
+                        dependencies: vec![SchemaDependencyHal {
+                            type_: "SchemaDependency",
+                            on: "operator",
+                            dependencies,
+                        }],
+                        name: schema_name_property(),
+                        filter: schema_filter_property(),
+                        operator: schema_operator_property(),
+                        links: self_link("status"),
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                oprs_application::QueryFilterSchemaView::Assignee => {
+                    let dependencies = AssigneeDepsHal {
+                        eq: schema_values_dependency("[]User"),
+                        not: schema_values_dependency("[]User"),
+                        star: schema_empty_dependency(),
+                        not_star: schema_empty_dependency(),
+                    };
+                    let payload = QueryFilterInstanceSchemaHal {
+                        type_: "QueryFilterInstanceSchema",
+                        dependencies: vec![SchemaDependencyHal {
+                            type_: "SchemaDependency",
+                            on: "operator",
+                            dependencies,
+                        }],
+                        name: schema_name_property(),
+                        filter: schema_filter_property(),
+                        operator: schema_operator_property(),
+                        links: self_link("assignee"),
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                oprs_application::QueryFilterSchemaView::Priority => {
+                    let dependencies = PriorityDepsHal {
+                        eq: schema_values_dependency("[]Priority"),
+                        not: schema_values_dependency("[]Priority"),
+                    };
+                    let payload = QueryFilterInstanceSchemaHal {
+                        type_: "QueryFilterInstanceSchema",
+                        dependencies: vec![SchemaDependencyHal {
+                            type_: "SchemaDependency",
+                            on: "operator",
+                            dependencies,
+                        }],
+                        name: schema_name_property(),
+                        filter: schema_filter_property(),
+                        operator: schema_operator_property(),
+                        links: self_link("priority"),
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+            }
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn query_filter_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7519,6 +7761,8 @@ pub fn build_router(state: AppState) -> Router {
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
     let query_column_path = format!("{api_root_path}/queries/columns/{{id}}");
     let query_filter_path = format!("{api_root_path}/queries/filters/{{id}}");
+    let query_filter_instance_schema_path =
+        format!("{api_root_path}/queries/filter_instance_schemas/{{id}}");
     let query_group_by_path = format!("{api_root_path}/queries/group_bys/{{id}}");
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
@@ -7631,6 +7875,10 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&query_column_path, get(query_column_get))
         .route(&query_filter_path, get(query_filter_get))
+        .route(
+            &query_filter_instance_schema_path,
+            get(query_filter_instance_schema_get),
+        )
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
