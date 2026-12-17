@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/11/relations",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 308,
+  "headers": {
+    "content-type": "text/plain",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "location": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "The requested resource is deprecated and permanently moved to /api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D",
+  "body_json": null,
+  "canonical_body_sha256": "7a0d9a361de67f1c544c3e922d9dd15f8bfd9c4e7fb93b97e019918f6f888694",
+  "case": "wprel_admin_11"
+}

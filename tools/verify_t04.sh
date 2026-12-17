@@ -50,6 +50,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test groups_placeholder -- --list
   echo "## work_packages_access test discovery"
   cargo test --locked -p compat-tests --test work_packages_access -- --list
+  echo "## work_packages_subresources test discovery"
+  cargo test --locked -p compat-tests --test work_packages_subresources -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

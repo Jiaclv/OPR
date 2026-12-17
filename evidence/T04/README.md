@@ -371,10 +371,26 @@
 - 脚本 `tools/reference/record_relations_detail.py`；录制 `evidence/T04/reference/relations_detail_run1/2` 共 13 用例（管理员 3 个关系详情 + 10 个权限/缺失/非法/会话/匿名用例），两次一致。
 - 兼容测试 `crates/compat-tests/tests/relations_detail.rs`（2 个测试覆盖 13 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2t. 工作包关系重定向与监听者集合（第二十批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}/relations`：
+  - 复刻 WorkPackageRelationsAPI GET：先按工作包可见性（含成员/共享路径）查找，不可见/缺失/非法 ID 返回工作包专用 404 文案，未认证 401；成功后返回 308 Permanent Redirect，`Location: /api/v3/relations?filters=[{"involved":{"operator":"=","values":["<id>"]}}]`（URL 编码），`Content-Type: text/plain`，正文 `The requested resource is deprecated and permanently moved to <location>`，no-cache 与公共安全/服务描述头。
+- `GET /api/v3/work_packages/{id}/watchers`：
+  - 先做工作包可见性检查（不可见/缺失/非法 ID → 工作包专用 404），再按项目级 `view_work_package_watchers` 授权（可见但无权限的成员/共享用户 → 403 MissingPermission；匿名/无效令牌/过期会话 401）。
+  - 返回未分页用户集合：`_type=Collection, total, count, _embedded.elements, _links.self`；实现查询 `watchers.watchable_type='WorkPackage'` 且用户 `status<>3` 的监听者并按查看者视角构建 User 表示。夹具无 WorkPackage 监听者记录，当前录制均为空集合。
+  - 限制：监听者非空用户元素表示、POST/DELETE watcher、available_watchers 端点未实现/未验证；relations 子资源仅 GET 重定向，POST 创建关系未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages_subresources.py`（禁用自动跟随重定向以保留原始 308；KEEP_HEADERS 含 location）；录制 `evidence/T04/reference/work_packages_subresources_run1/2` 共 28 用例（relations 14、watchers 14），两次一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages_subresources.rs`（2 个测试覆盖 28 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2，无跳过；`cargo test --workspace --locked` 共 **66 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2，无跳过；`cargo test --workspace --locked` 共 **68 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -392,4 +408,5 @@
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接与基于后代工作包的派生起止日期；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、非空 parent/ancestors、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
+- 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 与 available_watchers 未实现/验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

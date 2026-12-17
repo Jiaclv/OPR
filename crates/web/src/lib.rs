@@ -648,6 +648,18 @@ struct EmbeddedUsers {
 }
 
 #[derive(Debug, Serialize)]
+struct UnpaginatedUserCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedUsers,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct UserCollectionPageHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -4124,6 +4136,105 @@ async fn work_package_detail_get(
     }
 }
 
+async fn work_package_relations_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    if let Err(error) = state
+        .service
+        .ensure_visible_work_package(&user, parsed_id)
+        .await
+    {
+        return error_response(&state.config, &error, &locale, None);
+    }
+    let api_root = state.config.api_v3_root();
+    let filters = format!("[{{\"involved\":{{\"operator\":\"=\",\"values\":[\"{parsed_id}\"]}}}}]");
+    let url = format!(
+        "{api_root}/relations?filters={}",
+        encode_query_component(&filters)
+    );
+    let body = format!("The requested resource is deprecated and permanently moved to {url}");
+    Response::builder()
+        .status(StatusCode::PERMANENT_REDIRECT)
+        .header(header::CONTENT_TYPE, "text/plain")
+        .header(header::CACHE_CONTROL, ERROR_CACHE_CONTROL)
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .header("content-security-policy", BASELINE_CSP)
+        .header(header::LINK, SERVICE_DESC_LINK)
+        .header(header::LOCATION, url)
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+async fn work_package_watchers_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_watchers_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<UserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let payload = UnpaginatedUserCollectionHal {
+                type_: "Collection",
+                total: count as i64,
+                count,
+                embedded: EmbeddedUsers { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{}/watchers",
+                        view.work_package_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn principals_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -5028,6 +5139,8 @@ pub fn build_router(state: AppState) -> Router {
     let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
     let string_objects_path = format!("{api_root_path}/string_objects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
+    let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5084,6 +5197,11 @@ pub fn build_router(state: AppState) -> Router {
         .route(&principal_detail_path, get(principal_detail_get))
         .route(&string_objects_path, get(string_objects_get))
         .route(&work_package_detail_path, get(work_package_detail_get))
+        .route(
+            &work_package_relations_path,
+            get(work_package_relations_get),
+        )
+        .route(&work_package_watchers_path, get(work_package_watchers_get))
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))
         .route(&placeholder_users_path, get(placeholder_users_list_get))

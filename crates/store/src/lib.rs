@@ -2179,6 +2179,20 @@ impl StatusRepository for PgStatusRepository {
             .collect()
     }
 
+    async fn list_work_package_watcher_profiles(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<UserProfile>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM watchers w JOIN users u ON u.id = w.user_id WHERE w.watchable_type = 'WorkPackage' AND w.watchable_id = $1 AND u.status <> 3 ORDER BY u.id ASC",
+        )
+        .bind(work_package_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(user_profile_from_row).collect()
+    }
+
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
         let rows =
             sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")

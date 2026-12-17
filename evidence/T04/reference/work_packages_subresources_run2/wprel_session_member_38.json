@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38/relations",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 308,
+  "headers": {
+    "content-type": "text/plain",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "location": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2238%22%5D%7D%7D%5D",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "The requested resource is deprecated and permanently moved to /api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2238%22%5D%7D%7D%5D",
+  "body_json": null,
+  "canonical_body_sha256": "9dbb4a038971b65898206d98af352cb47c8bf1d62f396729b5f06db947484066",
+  "case": "wprel_session_member_38"
+}

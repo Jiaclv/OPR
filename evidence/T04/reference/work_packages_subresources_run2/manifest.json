@@ -1,0 +1,174 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "work_packages_subresources",
+  "cases": [
+    {
+      "case": "wprel_admin_14",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "7210957ccb47a36a41e7be14ae6bd75a8bb6ed2d00f8d42262e58fb58610ec7a"
+    },
+    {
+      "case": "wprel_admin_11",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "7a0d9a361de67f1c544c3e922d9dd15f8bfd9c4e7fb93b97e019918f6f888694"
+    },
+    {
+      "case": "wprel_admin_38",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "9dbb4a038971b65898206d98af352cb47c8bf1d62f396729b5f06db947484066"
+    },
+    {
+      "case": "wprel_member_38",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "9dbb4a038971b65898206d98af352cb47c8bf1d62f396729b5f06db947484066"
+    },
+    {
+      "case": "wprel_share_38",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "9dbb4a038971b65898206d98af352cb47c8bf1d62f396729b5f06db947484066"
+    },
+    {
+      "case": "wprel_member_14",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wprel_share_14",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wprel_outsider_38",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wprel_admin_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wprel_admin_abc",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wprel_anonymous_14",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "wprel_invalid_14",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "wprel_session_member_38",
+      "status": 308,
+      "content_type": "text/plain",
+      "canonical_body_sha256": "9dbb4a038971b65898206d98af352cb47c8bf1d62f396729b5f06db947484066"
+    },
+    {
+      "case": "wprel_session_expired_14",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "wpwatch_admin_14",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d38cbe6e9cfdd980b4d226f9eaab385471ba9ddf5d006a3aeceac5503c4c4ab"
+    },
+    {
+      "case": "wpwatch_admin_38",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "17d1cca2c4f99c66204f60473a9f57cb799c8a1640b21addb1f9652c52e6fabd"
+    },
+    {
+      "case": "wpwatch_admin_39",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "239b354fed9fe74c7c639934b87de3a49fc2e7cce25a8eb63b272a72dc801fb7"
+    },
+    {
+      "case": "wpwatch_member_38",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "wpwatch_share_38",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "wpwatch_outsider_38",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wpwatch_member_14",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wpwatch_admin_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wpwatch_admin_abc",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wpwatch_anonymous_14",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "wpwatch_invalid_14",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "wpwatch_session_member_38",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "wpwatch_session_member_14",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "96f26f0149c7be1064077ac0925379056e18b889dee94b98fdbe379562fe8a73"
+    },
+    {
+      "case": "wpwatch_session_expired_14",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

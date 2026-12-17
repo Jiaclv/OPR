@@ -767,6 +767,12 @@ pub struct WorkPackageChild {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageWatchersView {
+    pub work_package_id: i64,
+    pub elements: Vec<UserView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageView {
     pub record: WorkPackageRecord,
     pub description: FormattedText,
@@ -1077,6 +1083,10 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         parent_id: i64,
     ) -> Result<Vec<WorkPackageChild>, RepoError>;
+    async fn list_work_package_watcher_profiles(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<UserProfile>, RepoError>;
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -3247,6 +3257,75 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// Shared visibility check for work package sub-resources (404 with work package specific message).
+    pub async fn ensure_visible_work_package(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<(), ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if record.is_none() {
+            return Err(ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ));
+        }
+        Ok(())
+    }
+
+    /// GET /api/v3/work_packages/:id/watchers. Mirrors WatchersAPI index.
+    pub async fn work_package_watchers_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WorkPackageWatchersView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "view_work_package_watchers")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let profiles = self
+            .repo
+            .list_work_package_watcher_profiles(id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(profiles.len());
+        for profile in profiles {
+            elements.push(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            );
+        }
+        Ok(WorkPackageWatchersView {
+            work_package_id: id,
+            elements,
+        })
+    }
+
     /// GET /api/v3/groups. Mirrors GroupsAPI index (SqlFallbackedIndex + GroupQuery).
     pub async fn groups_list_view(
         &self,
@@ -4886,6 +4965,12 @@ mod tests {
             _viewer: &UserRecord,
             _parent_id: i64,
         ) -> Result<Vec<WorkPackageChild>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_work_package_watcher_profiles(
+            &self,
+            _work_package_id: i64,
+        ) -> Result<Vec<UserProfile>, RepoError> {
             Ok(Vec::new())
         }
         async fn project_enabled_modules(
