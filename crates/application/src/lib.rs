@@ -862,6 +862,11 @@ pub struct WorkPackageAvailableAssigneesView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ProjectAvailableAssigneesView {
+    pub elements: Vec<UserView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageAvailableWatchersView {
     pub total: i64,
     pub page: i64,
@@ -1194,6 +1199,10 @@ pub trait StatusRepository: Send + Sync {
     async fn list_possible_assignee_profiles(
         &self,
         work_package_id: i64,
+        project_id: i64,
+    ) -> Result<Vec<UserProfile>, RepoError>;
+    async fn list_possible_assignee_profiles_for_project(
+        &self,
         project_id: i64,
     ) -> Result<Vec<UserProfile>, RepoError>;
     async fn list_available_watcher_profiles(
@@ -4002,6 +4011,49 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(WorkPackageAvailableAssigneesView { elements })
     }
 
+    /// GET /api/v3/workspaces/:id/available_assignees. Mirrors Workspaces::AvailableAssigneesAPI index.
+    pub async fn project_available_assignees_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<ProjectAvailableAssigneesView, ApiError> {
+        let project = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, project.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "add_work_packages")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let profiles = self
+            .repo
+            .list_possible_assignee_profiles_for_project(project.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(profiles.len());
+        for profile in profiles {
+            elements.push(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            );
+        }
+        Ok(ProjectAvailableAssigneesView { elements })
+    }
+
     /// Shared visibility check for work package sub-resources (404 with work package specific message).
     pub async fn ensure_visible_work_package(
         &self,
@@ -5904,6 +5956,12 @@ mod tests {
         async fn list_possible_assignee_profiles(
             &self,
             _work_package_id: i64,
+            _project_id: i64,
+        ) -> Result<Vec<UserProfile>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_possible_assignee_profiles_for_project(
+            &self,
             _project_id: i64,
         ) -> Result<Vec<UserProfile>, RepoError> {
             Ok(Vec::new())

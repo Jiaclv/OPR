@@ -2405,6 +2405,20 @@ impl StatusRepository for PgStatusRepository {
         rows.iter().map(user_profile_from_row).collect()
     }
 
+    async fn list_possible_assignee_profiles_for_project(
+        &self,
+        project_id: i64,
+    ) -> Result<Vec<UserProfile>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT DISTINCT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.\"type\" = 'User' AND u.status <> 3 AND EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'work_package_assigned' WHERE m.user_id = u.id AND m.project_id = $1 AND m.entity_type IS NULL AND m.entity_id IS NULL) ORDER BY u.id ASC",
+        )
+        .bind(project_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(user_profile_from_row).collect()
+    }
+
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
         let rows =
             sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")
