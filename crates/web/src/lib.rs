@@ -4201,6 +4201,64 @@ async fn work_package_relations_get(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn work_package_available_watchers_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_available_watchers_view(&user, parsed_id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<UserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/users"),
+                "[]",
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = UserCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedUsers { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_attachments_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -5206,6 +5264,8 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
     let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
+    let work_package_available_watchers_path =
+        format!("{api_root_path}/work_packages/{{id}}/available_watchers");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5270,6 +5330,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_attachments_path,
             get(work_package_attachments_get),
+        )
+        .route(
+            &work_package_available_watchers_path,
+            get(work_package_available_watchers_get),
         )
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))

@@ -779,6 +779,14 @@ pub struct WorkPackageAttachmentsView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageAvailableWatchersView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<UserView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageView {
     pub record: WorkPackageRecord,
     pub description: FormattedText,
@@ -1093,6 +1101,14 @@ pub trait StatusRepository: Send + Sync {
         &self,
         work_package_id: i64,
     ) -> Result<Vec<UserProfile>, RepoError>;
+    async fn list_available_watcher_profiles(
+        &self,
+        work_package_id: i64,
+        project_id: i64,
+        public: bool,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError>;
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -3332,6 +3348,67 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/work_packages/:id/available_watchers. Mirrors WatchersAPI available_watchers (SqlFallbackedIndex).
+    pub async fn work_package_available_watchers_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+        params: ListQueryParams,
+    ) -> Result<WorkPackageAvailableWatchersView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "add_work_package_watchers")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let public = self
+            .repo
+            .visible_project_detail_record(viewer, &record.project_id.to_string())
+            .await
+            .map_err(|_| ApiError::internal())?
+            .map(|project| project.public)
+            .unwrap_or(false);
+        let (total, profiles) = self
+            .repo
+            .list_available_watcher_profiles(record.id, record.project_id, public, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(profiles.len());
+        for profile in profiles {
+            elements.push(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            );
+        }
+        Ok(WorkPackageAvailableWatchersView {
+            total,
+            page,
+            page_size,
+            elements,
+        })
+    }
+
     /// GET /api/v3/work_packages/:id/attachments. Mirrors AttachmentsByWorkPackageAPI read.
     pub async fn work_package_attachments_view(
         &self,
@@ -5005,6 +5082,16 @@ mod tests {
             _work_package_id: i64,
         ) -> Result<Vec<UserProfile>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn list_available_watcher_profiles(
+            &self,
+            _work_package_id: i64,
+            _project_id: i64,
+            _public: bool,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+            Ok((0, Vec::new()))
         }
         async fn project_enabled_modules(
             &self,

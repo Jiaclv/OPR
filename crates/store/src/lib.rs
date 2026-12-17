@@ -2193,6 +2193,51 @@ impl StatusRepository for PgStatusRepository {
         rows.iter().map(user_profile_from_row).collect()
     }
 
+    async fn list_available_watcher_profiles(
+        &self,
+        work_package_id: i64,
+        project_id: i64,
+        public: bool,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+        let allowed = if public {
+            "(EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_work_packages' WHERE m.user_id = u.id AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (NOT EXISTS (SELECT 1 FROM members m0 WHERE m0.user_id = u.id AND m0.project_id = $2 AND m0.entity_type IS NULL AND m0.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_work_packages' WHERE r.builtin = 1)))"
+        } else {
+            "(EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_work_packages' WHERE m.user_id = u.id AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL) OR EXISTS (SELECT 1 FROM members m2 JOIN member_roles mr2 ON mr2.member_id = m2.id JOIN role_permissions rp2 ON rp2.role_id = mr2.role_id AND rp2.permission = 'view_work_packages' WHERE m2.user_id = u.id AND m2.project_id = $2 AND m2.entity_type = 'WorkPackage' AND m2.entity_id = $1))"
+        };
+        let where_sql = format!(
+            "u.\"type\" = 'User' AND u.status <> 3 AND {allowed} AND NOT EXISTS (SELECT 1 FROM watchers w WHERE w.watchable_type = 'WorkPackage' AND w.watchable_id = $1 AND w.user_id = u.id)"
+        );
+        let total = sqlx::query_scalar::<_, i64>(&format!(
+            "SELECT COUNT(*) FROM users u WHERE {where_sql}"
+        ))
+        .bind(work_package_id)
+        .bind(project_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let sql = format!(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY u.id DESC LIMIT $3 OFFSET $4"
+        );
+        let rows = sqlx::query(&sql)
+            .bind(work_package_id)
+            .bind(project_id)
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut profiles = Vec::with_capacity(rows.len());
+        for row in &rows {
+            profiles.push(user_profile_from_row(row)?);
+        }
+        Ok((total, profiles))
+    }
+
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
         let rows =
             sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")
