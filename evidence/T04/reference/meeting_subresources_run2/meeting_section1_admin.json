@@ -1,0 +1,103 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meeting_sections/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\":{\"meeting\":{\"_type\":\"Meeting\",\"id\":1,\"title\":\"Weekly\",\"lockVersion\":1,\"startTime\":\"2026-12-17T17:14:32.903Z\",\"endTime\":\"2026-12-17T18:14:32.903Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":true,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:32.946Z\",\"updatedAt\":\"2026-12-16T07:14:33.339Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/1/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/1\",\"method\":\"patch\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/1/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/1/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}},\"_type\":\"MeetingSection\",\"id\":1,\"title\":\"Series backlog\",\"position\":1,\"backlog\":true,\"createdAt\":\"2026-12-16T07:14:33.028Z\",\"updatedAt\":\"2026-12-16T07:14:33.028Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/1\",\"title\":\"Series backlog\"},\"meeting\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"}}}",
+  "body_json": {
+    "_embedded": {
+      "meeting": {
+        "_type": "Meeting",
+        "id": 1,
+        "title": "Weekly",
+        "lockVersion": 1,
+        "startTime": "2026-12-17T17:14:32.903Z",
+        "endTime": "2026-12-17T18:14:32.903Z",
+        "duration": "PT1H",
+        "state": "open",
+        "agendaSortingMode": "manual",
+        "template": true,
+        "notify": false,
+        "createdAt": "2026-12-16T07:14:32.946Z",
+        "updatedAt": "2026-12-16T07:14:33.339Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/meetings/1/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/meetings/1/attachments",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/meetings/1",
+            "title": "Weekly"
+          },
+          "schema": {
+            "href": "/api/v3/meetings/schema"
+          },
+          "update": {
+            "href": "/api/v3/meetings/1/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/meetings/1",
+            "method": "patch"
+          },
+          "agendaItems": {
+            "href": "/api/v3/meetings/1/agenda_items"
+          },
+          "sections": {
+            "href": "/api/v3/meetings/1/sections"
+          },
+          "recurringMeeting": {
+            "href": "/api/v3/recurring_meetings/1"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "participants": [
+            {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          ],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          }
+        }
+      }
+    },
+    "_type": "MeetingSection",
+    "id": 1,
+    "title": "Series backlog",
+    "position": 1,
+    "backlog": true,
+    "createdAt": "2026-12-16T07:14:33.028Z",
+    "updatedAt": "2026-12-16T07:14:33.028Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/meeting_sections/1",
+        "title": "Series backlog"
+      },
+      "meeting": {
+        "href": "/api/v3/meetings/1",
+        "title": "Weekly"
+      }
+    }
+  },
+  "canonical_body_sha256": "abf1ff9ad7681fc8c94e07be11a2967df3c4286d3822a95eee2b9bc153b4797e",
+  "case": "meeting_section1_admin"
+}

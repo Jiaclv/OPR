@@ -11,8 +11,9 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, DayRecord, GroupView, HelpTextView, LabelView,
-    ListQueryParams, LoginOutcome, MeetingView, MembershipView, NewsView, OAuthApplicationView,
+    extract_cookie, AuthService, CategoryView, DayRecord, FormattedText, GroupView, HelpTextView,
+    LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView, MeetingOutcomeView,
+    MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
     QueryDetailView, RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome,
     StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
@@ -1043,6 +1044,483 @@ struct MeetingCollectionHal {
     embedded: EmbeddedMeetings,
     #[serde(rename = "_links")]
     links: MeetingCollectionLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingSectionEmbeddedHal {
+    meeting: MeetingHal,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingSectionLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    meeting: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingSectionHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<MeetingSectionEmbeddedHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position: Option<i32>,
+    backlog: bool,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    #[serde(rename = "_links")]
+    links: MeetingSectionLinksHal,
+}
+
+fn meeting_section_hal(
+    view: MeetingSectionView,
+    api_root: &str,
+    embed_meeting: bool,
+) -> MeetingSectionHal {
+    let MeetingSectionView {
+        record,
+        title,
+        meeting,
+    } = view;
+    let id = record.id;
+    let embedded = if embed_meeting {
+        meeting.map(|meeting_view| MeetingSectionEmbeddedHal {
+            meeting: meeting_hal(meeting_view, api_root, false),
+        })
+    } else {
+        None
+    };
+    let links = MeetingSectionLinksHal {
+        self_link: HalLink {
+            href: format!("{api_root}/meeting_sections/{id}"),
+            title: title.clone(),
+            rel_type: None,
+            method: None,
+        },
+        meeting: HalLink {
+            href: format!("{api_root}/meetings/{}", record.meeting_id),
+            title: Some(record.meeting_title.clone()),
+            rel_type: None,
+            method: None,
+        },
+    };
+    MeetingSectionHal {
+        embedded,
+        type_: "MeetingSection",
+        id,
+        title,
+        position: record.position,
+        backlog: record.backlog,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        links,
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingOutcomeLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<HalLink>,
+    #[serde(rename = "agendaItem", skip_serializing_if = "Option::is_none")]
+    agenda_item: Option<HalLink>,
+    #[serde(rename = "workPackage", skip_serializing_if = "Option::is_none")]
+    work_package: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingOutcomeEmbeddedHal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<UserHal>,
+    #[serde(rename = "workPackage", skip_serializing_if = "Option::is_none")]
+    work_package: Option<WorkPackageHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingOutcomeHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<MeetingOutcomeEmbeddedHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    kind: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notes: Option<FormattedTextHal>,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    #[serde(rename = "_links")]
+    links: MeetingOutcomeLinksHal,
+}
+
+fn formatted_text_hal(text: FormattedText) -> FormattedTextHal {
+    FormattedTextHal {
+        format: "markdown",
+        raw: text.raw,
+        html: text.html,
+    }
+}
+
+fn meeting_outcome_hal(view: MeetingOutcomeView, api_root: &str, embed: bool) -> MeetingOutcomeHal {
+    let MeetingOutcomeView {
+        record,
+        kind,
+        notes,
+        author,
+        agenda_item_title,
+        work_package,
+    } = view;
+    let links = MeetingOutcomeLinksHal {
+        self_link: HalLink {
+            href: format!("{api_root}/meeting_outcomes/{}", record.id),
+            title: Some(record.id.to_string()),
+            rel_type: None,
+            method: None,
+        },
+        author: author.as_ref().map(|author| HalLink {
+            href: format!("{api_root}/users/{}", author.id),
+            title: Some(author.name.clone()),
+            rel_type: None,
+            method: None,
+        }),
+        agenda_item: record.meeting_agenda_item_id.map(|id| HalLink {
+            href: format!("{api_root}/meeting_agenda_items/{id}"),
+            title: agenda_item_title.clone(),
+            rel_type: None,
+            method: None,
+        }),
+        work_package: work_package.as_ref().map(|work_package| HalLink {
+            href: format!("{api_root}/work_packages/{}", work_package.record.id),
+            title: Some(work_package.record.subject.clone()),
+            rel_type: None,
+            method: None,
+        }),
+    };
+    let embedded = if embed && (author.is_some() || work_package.is_some()) {
+        Some(MeetingOutcomeEmbeddedHal {
+            author: author.map(|author| user_hal(author, api_root)),
+            work_package: work_package
+                .map(|work_package| work_package_hal(work_package, api_root, false)),
+        })
+    } else {
+        None
+    };
+    MeetingOutcomeHal {
+        embedded,
+        type_: "MeetingOutcome",
+        id: record.id,
+        kind,
+        notes: notes.map(formatted_text_hal),
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        links,
+    }
+}
+
+#[derive(Clone, Copy)]
+struct AgendaItemEmbed {
+    meeting: bool,
+    author: bool,
+    presenter: bool,
+    work_package: bool,
+    section: bool,
+    outcomes: bool,
+}
+
+impl AgendaItemEmbed {
+    const SECTION_OUTCOMES: Self = Self {
+        meeting: false,
+        author: false,
+        presenter: false,
+        work_package: false,
+        section: true,
+        outcomes: true,
+    };
+    const MEETING_SECTION_OUTCOMES: Self = Self {
+        meeting: true,
+        author: false,
+        presenter: false,
+        work_package: false,
+        section: true,
+        outcomes: true,
+    };
+    const SINGLE: Self = Self {
+        meeting: true,
+        author: true,
+        presenter: true,
+        work_package: true,
+        section: true,
+        outcomes: true,
+    };
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingAgendaItemEmbeddedHal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    meeting: Option<MeetingHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<UserHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    presenter: Option<UserHal>,
+    #[serde(rename = "workPackage", skip_serializing_if = "Option::is_none")]
+    work_package: Option<WorkPackageHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    section: Option<MeetingSectionHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    outcomes: Option<Vec<MeetingOutcomeHal>>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingAgendaItemLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    meeting: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    presenter: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    section: Option<HalLink>,
+    outcomes: Vec<HalLink>,
+    #[serde(rename = "workPackage", skip_serializing_if = "Option::is_none")]
+    work_package: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    upvote: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    downvote: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingAgendaItemHal {
+    #[serde(rename = "voteScore")]
+    vote_score: i64,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<MeetingAgendaItemEmbeddedHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notes: Option<FormattedTextHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position: Option<i32>,
+    #[serde(rename = "durationInMinutes", skip_serializing_if = "Option::is_none")]
+    duration_in_minutes: Option<i32>,
+    #[serde(rename = "itemType", skip_serializing_if = "Option::is_none")]
+    item_type: Option<String>,
+    #[serde(rename = "lockVersion")]
+    lock_version: i32,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    #[serde(rename = "_links")]
+    links: MeetingAgendaItemLinksHal,
+}
+
+fn meeting_agenda_item_hal(
+    view: MeetingAgendaItemView,
+    api_root: &str,
+    embed: AgendaItemEmbed,
+) -> MeetingAgendaItemHal {
+    let MeetingAgendaItemView {
+        record,
+        notes,
+        item_type,
+        meeting,
+        author,
+        presenter,
+        section,
+        work_package,
+        outcomes,
+    } = view;
+    let id = record.id;
+    let in_backlog = section
+        .as_ref()
+        .map(|section| section.record.backlog)
+        .unwrap_or(false);
+    let votable = !in_backlog
+        && meeting.record.agenda_sorting_mode == "vote_based"
+        && !meeting.record.template
+        && meeting.record.state != 4
+        && meeting.record.state != 5;
+    let method_link = |href: String| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some("post".to_string()),
+    };
+    let (upvote, downvote) = if votable {
+        (
+            Some(method_link(format!(
+                "{api_root}/meeting_agenda_items/{id}/upvote"
+            ))),
+            Some(method_link(format!(
+                "{api_root}/meeting_agenda_items/{id}/downvote"
+            ))),
+        )
+    } else {
+        (None, None)
+    };
+    let links = MeetingAgendaItemLinksHal {
+        self_link: HalLink {
+            href: format!("{api_root}/meeting_agenda_items/{id}"),
+            title: record.title.clone(),
+            rel_type: None,
+            method: None,
+        },
+        meeting: HalLink {
+            href: format!("{api_root}/meetings/{}", meeting.record.id),
+            title: Some(meeting.record.title.clone()),
+            rel_type: None,
+            method: None,
+        },
+        author: author.as_ref().map(|author| HalLink {
+            href: format!("{api_root}/users/{}", author.id),
+            title: Some(author.name.clone()),
+            rel_type: None,
+            method: None,
+        }),
+        presenter: presenter.as_ref().map(|presenter| HalLink {
+            href: format!("{api_root}/users/{}", presenter.id),
+            title: Some(presenter.name.clone()),
+            rel_type: None,
+            method: None,
+        }),
+        section: section.as_ref().map(|section| HalLink {
+            href: format!("{api_root}/meeting_sections/{}", section.record.id),
+            title: section.title.clone(),
+            rel_type: None,
+            method: None,
+        }),
+        outcomes: outcomes
+            .iter()
+            .map(|outcome| HalLink {
+                href: format!("{api_root}/meeting_outcomes/{}", outcome.record.id),
+                title: Some(outcome.record.id.to_string()),
+                rel_type: None,
+                method: None,
+            })
+            .collect(),
+        work_package: work_package.as_ref().map(|work_package| HalLink {
+            href: format!("{api_root}/work_packages/{}", work_package.record.id),
+            title: Some(work_package.record.subject.clone()),
+            rel_type: None,
+            method: None,
+        }),
+        upvote,
+        downvote,
+    };
+    let has_embedded = embed.meeting
+        || embed.author
+        || embed.presenter
+        || embed.work_package
+        || embed.section
+        || embed.outcomes;
+    let embedded = if has_embedded {
+        Some(MeetingAgendaItemEmbeddedHal {
+            meeting: if embed.meeting {
+                Some(meeting_hal(meeting.clone(), api_root, false))
+            } else {
+                None
+            },
+            author: if embed.author {
+                author.clone().map(|author| user_hal(author, api_root))
+            } else {
+                None
+            },
+            presenter: if embed.presenter {
+                presenter
+                    .clone()
+                    .map(|presenter| user_hal(presenter, api_root))
+            } else {
+                None
+            },
+            work_package: if embed.work_package {
+                work_package
+                    .clone()
+                    .map(|work_package| work_package_hal(work_package, api_root, false))
+            } else {
+                None
+            },
+            section: if embed.section {
+                section
+                    .clone()
+                    .map(|section| meeting_section_hal(section, api_root, false))
+            } else {
+                None
+            },
+            outcomes: if embed.outcomes {
+                Some(
+                    outcomes
+                        .iter()
+                        .cloned()
+                        .map(|outcome| meeting_outcome_hal(outcome, api_root, false))
+                        .collect(),
+                )
+            } else {
+                None
+            },
+        })
+    } else {
+        None
+    };
+    MeetingAgendaItemHal {
+        vote_score: record.vote_score,
+        embedded,
+        type_: "MeetingAgendaItem",
+        id,
+        title: record.title,
+        notes: notes.map(formatted_text_hal),
+        position: record.position,
+        duration_in_minutes: record.duration_in_minutes,
+        item_type,
+        lock_version: record.lock_version,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        links,
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedCollectionElements<T> {
+    elements: Vec<T>,
+}
+
+#[derive(Debug, Serialize)]
+struct UnpaginatedCollectionHal<T> {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedCollectionElements<T>,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+impl<T> UnpaginatedCollectionHal<T> {
+    fn new(elements: Vec<T>, self_href: String) -> Self {
+        let count = elements.len();
+        Self {
+            type_: "Collection",
+            total: count,
+            count,
+            embedded: EmbeddedCollectionElements { elements },
+            links: CollectionLinks {
+                self_link: HalLink::new(self_href),
+            },
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -6078,6 +6556,415 @@ async fn meeting_detail_get(
     }
 }
 
+async fn meeting_sections_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .meeting_sections_list_view(&user, meeting_id)
+        .await
+    {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<MeetingSectionHal> = views
+                .into_iter()
+                .map(|view| meeting_section_hal(view, &api_root, false))
+                .collect();
+            let payload = UnpaginatedCollectionHal::new(
+                elements,
+                format!("{api_root}/meetings/{meeting_id}/sections"),
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_section_detail_get(
+    State(state): State<AppState>,
+    Path((id, section_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let Ok(section_id) = section_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_section_detail_view(&user, Some(meeting_id), section_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = meeting_section_hal(view, &state.config.api_v3_root(), true);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_section_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(section_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_section_detail_view(&user, None, section_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = meeting_section_hal(view, &state.config.api_v3_root(), true);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_agenda_items_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .meeting_agenda_items_list_view(&user, meeting_id)
+        .await
+    {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<MeetingAgendaItemHal> = views
+                .into_iter()
+                .map(|view| {
+                    meeting_agenda_item_hal(view, &api_root, AgendaItemEmbed::SECTION_OUTCOMES)
+                })
+                .collect();
+            let payload = UnpaginatedCollectionHal::new(
+                elements,
+                format!("{api_root}/meetings/{meeting_id}/agenda_items"),
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_agenda_item_detail_get(
+    State(state): State<AppState>,
+    Path((id, agenda_item_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let Ok(item_id) = agenda_item_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_agenda_item_detail_view(&user, Some(meeting_id), item_id)
+        .await
+    {
+        Ok(view) => {
+            let payload =
+                meeting_agenda_item_hal(view, &state.config.api_v3_root(), AgendaItemEmbed::SINGLE);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_agenda_item_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(item_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_agenda_item_detail_view(&user, None, item_id)
+        .await
+    {
+        Ok(view) => {
+            let payload =
+                meeting_agenda_item_hal(view, &state.config.api_v3_root(), AgendaItemEmbed::SINGLE);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_agenda_item_outcomes_get(
+    State(state): State<AppState>,
+    Path((id, agenda_item_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let Ok(item_id) = agenda_item_id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: agenda_item_id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .meeting_outcomes_list_view(&user, meeting_id, item_id)
+        .await
+    {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<MeetingOutcomeHal> = views
+                .into_iter()
+                .map(|view| meeting_outcome_hal(view, &api_root, false))
+                .collect();
+            let payload = UnpaginatedCollectionHal::new(
+                elements,
+                format!("{api_root}/meetings/{meeting_id}/agenda_items/{item_id}/outcomes"),
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_agenda_item_outcome_detail_get(
+    State(state): State<AppState>,
+    Path((id, agenda_item_id, outcome_id)): Path<(String, String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let Ok(item_id) = agenda_item_id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: agenda_item_id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let Ok(outcome_id) = outcome_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_outcome_detail_view(&user, Some(meeting_id), Some(item_id), outcome_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = meeting_outcome_hal(view, &state.config.api_v3_root(), true);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_outcome_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(outcome_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .meeting_outcome_detail_view(&user, None, None, outcome_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = meeting_outcome_hal(view, &state.config.api_v3_root(), true);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .meeting_attachments_view(&user, meeting_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: view.total as usize,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/meetings/{}/attachments",
+                        view.meeting_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_meeting_agenda_items_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(work_package_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_meeting_agenda_items_view(&user, work_package_id)
+        .await
+    {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<MeetingAgendaItemHal> = views
+                .into_iter()
+                .map(|view| {
+                    meeting_agenda_item_hal(
+                        view,
+                        &api_root,
+                        AgendaItemEmbed::MEETING_SECTION_OUTCOMES,
+                    )
+                })
+                .collect();
+            let payload = UnpaginatedCollectionHal::new(
+                elements,
+                format!("{api_root}/work_packages/{work_package_id}/meeting_agenda_items"),
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -10195,6 +11082,21 @@ pub fn build_router(state: AppState) -> Router {
     let actions_path = format!("{api_root_path}/actions");
     let meetings_path = format!("{api_root_path}/meetings");
     let meeting_detail_path = format!("{api_root_path}/meetings/{{id}}");
+    let meeting_agenda_items_path = format!("{api_root_path}/meetings/{{id}}/agenda_items");
+    let meeting_agenda_item_detail_path =
+        format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}");
+    let meeting_agenda_item_outcomes_path =
+        format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}/outcomes");
+    let meeting_agenda_item_outcome_detail_path = format!(
+        "{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}/outcomes/{{outcome_id}}"
+    );
+    let meeting_sections_path = format!("{api_root_path}/meetings/{{id}}/sections");
+    let meeting_section_detail_path =
+        format!("{api_root_path}/meetings/{{id}}/sections/{{section_id}}");
+    let meeting_attachments_path = format!("{api_root_path}/meetings/{{id}}/attachments");
+    let meeting_agenda_item_path = format!("{api_root_path}/meeting_agenda_items/{{id}}");
+    let meeting_section_path = format!("{api_root_path}/meeting_sections/{{id}}");
+    let meeting_outcome_path = format!("{api_root_path}/meeting_outcomes/{{id}}");
     let action_detail_path = format!("{api_root_path}/actions/{{*id}}");
     let ai_text_actions_path = format!("{api_root_path}/ai_text_actions");
     let revision_detail_path = format!("{api_root_path}/revisions/{{id}}");
@@ -10262,6 +11164,8 @@ pub fn build_router(state: AppState) -> Router {
     let work_packages_available_projects_path =
         format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let work_package_meeting_agenda_items_path =
+        format!("{api_root_path}/work_packages/{{id}}/meeting_agenda_items");
     let work_package_available_projects_path =
         format!("{api_root_path}/work_packages/{{id}}/available_projects");
     let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
@@ -10341,6 +11245,28 @@ pub fn build_router(state: AppState) -> Router {
         .route(&actions_path, get(actions_list_get))
         .route(&meetings_path, get(meetings_list_get))
         .route(&meeting_detail_path, get(meeting_detail_get))
+        .route(&meeting_agenda_items_path, get(meeting_agenda_items_get))
+        .route(
+            &meeting_agenda_item_detail_path,
+            get(meeting_agenda_item_detail_get),
+        )
+        .route(
+            &meeting_agenda_item_outcomes_path,
+            get(meeting_agenda_item_outcomes_get),
+        )
+        .route(
+            &meeting_agenda_item_outcome_detail_path,
+            get(meeting_agenda_item_outcome_detail_get),
+        )
+        .route(&meeting_sections_path, get(meeting_sections_get))
+        .route(
+            &meeting_section_detail_path,
+            get(meeting_section_detail_get),
+        )
+        .route(&meeting_attachments_path, get(meeting_attachments_get))
+        .route(&meeting_agenda_item_path, get(meeting_agenda_item_get))
+        .route(&meeting_section_path, get(meeting_section_get))
+        .route(&meeting_outcome_path, get(meeting_outcome_get))
         .route(&action_detail_path, get(action_detail_get))
         .route(
             &work_package_ai_text_actions_path,
@@ -10454,6 +11380,10 @@ pub fn build_router(state: AppState) -> Router {
             get(work_package_available_projects_get),
         )
         .route(&work_package_detail_path, get(work_package_detail_get))
+        .route(
+            &work_package_meeting_agenda_items_path,
+            get(work_package_meeting_agenda_items_get),
+        )
         .route(
             &work_package_relations_path,
             get(work_package_relations_get),

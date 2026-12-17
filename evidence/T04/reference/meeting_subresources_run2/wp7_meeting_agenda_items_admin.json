@@ -1,0 +1,34 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/7/meeting_agenda_items",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/7/meeting_agenda_items\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/7/meeting_agenda_items"
+      }
+    }
+  },
+  "canonical_body_sha256": "00079f1605b54e507d80fdadbdd0d3b348137bd856a4a2317826f5662f4af28c",
+  "case": "wp7_meeting_agenda_items_admin"
+}

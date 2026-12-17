@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings/2/agenda_items/9/outcomes",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings/2/agenda_items/9/outcomes\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings/2/agenda_items/9/outcomes"
+      }
+    }
+  },
+  "canonical_body_sha256": "e08fa606d2e7dc60a203e257c14b68858e03afb0244ba3cd3d76d2bb31a06fde",
+  "case": "meeting2_agenda_item9_outcomes_admin"
+}

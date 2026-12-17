@@ -4,8 +4,9 @@ use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
     GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
-    MeetingCauseRecord, MeetingRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
-    NewsFilterSet, NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
+    MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord, MeetingRecord,
+    MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
+    NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
     ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RelationFilterSet,
     RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
@@ -842,6 +843,102 @@ fn meeting_record_from_row(row: &sqlx::postgres::PgRow) -> Result<MeetingRecord,
 }
 
 const MEETING_SELECT_COLUMNS: &str = "SELECT m.id, m.project_id, p.name AS project_name, m.title, m.location, m.lock_version, to_char(m.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS start_time_iso, to_char((m.start_time + (m.duration * interval '1 hour')) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS end_time_iso, m.duration, m.state, m.agenda_sorting_mode, m.sharing, m.template, m.notify, m.author_id, m.recurring_meeting_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM meetings m JOIN projects p ON p.id = m.project_id";
+
+fn meeting_section_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<MeetingSectionRecord, RepoError> {
+    Ok(MeetingSectionRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        meeting_id: row.try_get("meeting_id").map_err(repo_error)?,
+        meeting_title: row.try_get("meeting_title").map_err(repo_error)?,
+        meeting_recurring: row.try_get("meeting_recurring").map_err(repo_error)?,
+        title: row.try_get("title").map_err(repo_error)?,
+        position: row.try_get("position").map_err(repo_error)?,
+        backlog: row.try_get("backlog").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+fn meeting_agenda_item_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<MeetingAgendaItemRecord, RepoError> {
+    Ok(MeetingAgendaItemRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        meeting_id: row.try_get("meeting_id").map_err(repo_error)?,
+        meeting_section_id: row.try_get("meeting_section_id").map_err(repo_error)?,
+        author_id: row.try_get("author_id").map_err(repo_error)?,
+        presenter_id: row.try_get("presenter_id").map_err(repo_error)?,
+        work_package_id: row.try_get("work_package_id").map_err(repo_error)?,
+        title: row.try_get("title").map_err(repo_error)?,
+        notes: row.try_get("notes").map_err(repo_error)?,
+        position: row.try_get("position").map_err(repo_error)?,
+        duration_in_minutes: row.try_get("duration_in_minutes").map_err(repo_error)?,
+        item_type: row.try_get("item_type").map_err(repo_error)?,
+        lock_version: row.try_get("lock_version").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+        vote_score: row.try_get("vote_score").map_err(repo_error)?,
+    })
+}
+
+fn meeting_outcome_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<MeetingOutcomeRecord, RepoError> {
+    Ok(MeetingOutcomeRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        kind: row.try_get("kind").map_err(repo_error)?,
+        notes: row.try_get("notes").map_err(repo_error)?,
+        meeting_agenda_item_id: row.try_get("meeting_agenda_item_id").map_err(repo_error)?,
+        agenda_item_title: row.try_get("agenda_item_title").map_err(repo_error)?,
+        work_package_id: row.try_get("work_package_id").map_err(repo_error)?,
+        author_id: row.try_get("author_id").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+const MEETING_SECTION_SELECT: &str = r#"SELECT s.id, s.meeting_id, COALESCE(ml.title, '') AS meeting_title, (ml.recurring_meeting_id IS NOT NULL) AS meeting_recurring, s.title, s.position, s.backlog, to_char(s.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM meeting_sections s JOIN meetings ml ON ml.id = s.meeting_id"#;
+
+const MEETING_AGENDA_ITEM_SELECT: &str = r#"SELECT ai.id, ai.meeting_id, ai.meeting_section_id, ai.author_id, ai.presenter_id, ai.work_package_id, ai.title, ai.notes, ai.position, ai.duration_in_minutes, ai.item_type, ai.lock_version, to_char(ai.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(ai.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso, (SELECT COALESCE(SUM(CASE er.reaction WHEN 'thumbs_up' THEN 1 WHEN 'thumbs_down' THEN -1 ELSE 0 END), 0) FROM emoji_reactions er WHERE er.reactable_type = 'MeetingAgendaItem' AND er.reactable_id = ai.id) AS vote_score FROM meeting_agenda_items ai"#;
+
+const MEETING_OUTCOME_SELECT: &str = r#"SELECT o.id, o.kind, o.notes, o.meeting_agenda_item_id, ai.title AS agenda_item_title, o.work_package_id, o.author_id, to_char(o.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(o.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM meeting_outcomes o LEFT JOIN meeting_agenda_items ai ON ai.id = o.meeting_agenda_item_id"#;
+
+impl PgStatusRepository {
+    async fn resolved_backlog_section(
+        &self,
+        meeting: &MeetingRecord,
+    ) -> Result<Option<MeetingSectionRecord>, RepoError> {
+        let backlog_meeting_id = if meeting.recurring_meeting_id.is_some() && !meeting.template {
+            let Some(recurring_id) = meeting.recurring_meeting_id else {
+                return Ok(None);
+            };
+            let template_id = sqlx::query_scalar::<_, i64>(
+                "SELECT id FROM meetings WHERE recurring_meeting_id = $1 AND template = true ORDER BY id ASC LIMIT 1",
+            )
+            .bind(recurring_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            match template_id {
+                Some(id) => id,
+                None => return Ok(None),
+            }
+        } else {
+            meeting.id
+        };
+        let sql = format!(
+            "{MEETING_SECTION_SELECT} WHERE s.meeting_id = $1 AND s.backlog = true ORDER BY s.position ASC, s.id ASC LIMIT 1"
+        );
+        let rows = fetch_all_bound(&sql, &[SqlBind::Int(backlog_meeting_id)], &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_section_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+}
 
 #[async_trait]
 impl StatusRepository for PgStatusRepository {
@@ -3137,6 +3234,222 @@ impl StatusRepository for PgStatusRepository {
         .await
         .map_err(repo_error)?;
         Ok(rows)
+    }
+
+    async fn find_visible_meeting_section(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingSectionRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "{MEETING_SECTION_SELECT} JOIN projects p ON p.id = ml.project_id WHERE {visibility} AND ml.state <> 4 AND s.id = {id_ph} LIMIT 1"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_section_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn list_meeting_sections_for_meeting(
+        &self,
+        meeting: &MeetingRecord,
+    ) -> Result<Vec<MeetingSectionRecord>, RepoError> {
+        let sql = format!(
+            "{MEETING_SECTION_SELECT} WHERE s.meeting_id = $1 AND s.backlog = false ORDER BY s.position ASC, s.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &[SqlBind::Int(meeting.id)], &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(meeting_section_record_from_row(row)?);
+        }
+        if let Some(backlog) = self.resolved_backlog_section(meeting).await? {
+            records.push(backlog);
+        }
+        Ok(records)
+    }
+
+    async fn find_meeting_section_record(
+        &self,
+        id: i64,
+    ) -> Result<Option<MeetingSectionRecord>, RepoError> {
+        let sql = format!("{MEETING_SECTION_SELECT} WHERE s.id = $1 LIMIT 1");
+        let rows = fetch_all_bound(&sql, &[SqlBind::Int(id)], &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_section_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_visible_meeting_agenda_item(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingAgendaItemRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "{MEETING_AGENDA_ITEM_SELECT} JOIN meetings m ON m.id = ai.meeting_id JOIN projects p ON p.id = m.project_id WHERE {visibility} AND m.state <> 4 AND ai.id = {id_ph} LIMIT 1"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_agenda_item_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_meeting_agenda_item_in_meeting(
+        &self,
+        meeting: &MeetingRecord,
+        item_id: i64,
+    ) -> Result<Option<MeetingAgendaItemRecord>, RepoError> {
+        let backlog_id = self
+            .resolved_backlog_section(meeting)
+            .await?
+            .map(|section| section.id);
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let item_ph = next_ph(&mut binds, SqlBind::Int(item_id));
+        let meeting_ph = next_ph(&mut binds, SqlBind::Int(meeting.id));
+        let condition = match backlog_id {
+            Some(backlog_section_id) => {
+                let backlog_ph = next_ph(&mut binds, SqlBind::Int(backlog_section_id));
+                format!("(ai.meeting_id = {meeting_ph} OR ai.meeting_section_id = {backlog_ph})")
+            }
+            None => format!("ai.meeting_id = {meeting_ph}"),
+        };
+        let sql =
+            format!("{MEETING_AGENDA_ITEM_SELECT} WHERE ai.id = {item_ph} AND {condition} LIMIT 1");
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_agenda_item_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn list_meeting_agenda_items_for_meeting(
+        &self,
+        meeting: &MeetingRecord,
+    ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError> {
+        let vote_order = if meeting.agenda_sorting_mode == "vote_based" {
+            ", vote_score DESC"
+        } else {
+            ""
+        };
+        let sql = format!(
+            "{MEETING_AGENDA_ITEM_SELECT} JOIN meeting_sections sec ON sec.id = ai.meeting_section_id WHERE ai.meeting_id = $1 AND sec.backlog = false ORDER BY sec.position ASC{vote_order}, ai.position ASC, ai.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &[SqlBind::Int(meeting.id)], &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(meeting_agenda_item_record_from_row(row)?);
+        }
+        if let Some(backlog) = self.resolved_backlog_section(meeting).await? {
+            let sql = format!(
+                "{MEETING_AGENDA_ITEM_SELECT} WHERE ai.meeting_section_id = $1 ORDER BY ai.position ASC, ai.id ASC"
+            );
+            let rows = fetch_all_bound(&sql, &[SqlBind::Int(backlog.id)], &self.pool)
+                .await
+                .map_err(repo_error)?;
+            for row in &rows {
+                records.push(meeting_agenda_item_record_from_row(row)?);
+            }
+        }
+        Ok(records)
+    }
+
+    async fn list_visible_meeting_agenda_items_by_work_package(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let wp_ph = next_ph(&mut binds, SqlBind::Int(work_package_id));
+        let sql = format!(
+            "{MEETING_AGENDA_ITEM_SELECT} JOIN meetings m ON m.id = ai.meeting_id JOIN projects p ON p.id = m.project_id WHERE {visibility} AND m.state <> 4 AND m.template = false AND (ai.work_package_id = {wp_ph} OR ai.id IN (SELECT o.meeting_agenda_item_id FROM meeting_outcomes o WHERE o.work_package_id = {wp_ph})) ORDER BY m.start_time ASC, ai.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(meeting_agenda_item_record_from_row(row)?);
+        }
+        Ok(records)
+    }
+
+    async fn list_meeting_outcomes_for_item(
+        &self,
+        item_id: i64,
+    ) -> Result<Vec<MeetingOutcomeRecord>, RepoError> {
+        let sql = format!(
+            "{MEETING_OUTCOME_SELECT} WHERE o.meeting_agenda_item_id = $1 ORDER BY o.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &[SqlBind::Int(item_id)], &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(meeting_outcome_record_from_row(row)?);
+        }
+        Ok(records)
+    }
+
+    async fn find_meeting_outcome_in_item(
+        &self,
+        item_id: i64,
+        outcome_id: i64,
+    ) -> Result<Option<MeetingOutcomeRecord>, RepoError> {
+        let sql = format!(
+            "{MEETING_OUTCOME_SELECT} WHERE o.meeting_agenda_item_id = $1 AND o.id = $2 LIMIT 1"
+        );
+        let rows = fetch_all_bound(
+            &sql,
+            &[SqlBind::Int(item_id), SqlBind::Int(outcome_id)],
+            &self.pool,
+        )
+        .await
+        .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_outcome_record_from_row(row)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_visible_meeting_outcome(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingOutcomeRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "{MEETING_OUTCOME_SELECT} JOIN meetings m ON m.id = ai.meeting_id JOIN projects p ON p.id = m.project_id WHERE {visibility} AND m.state <> 4 AND o.id = {id_ph} LIMIT 1"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(meeting_outcome_record_from_row(row)?)),
+            None => Ok(None),
+        }
     }
 
     async fn list_visible_shares_page(

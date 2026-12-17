@@ -1,0 +1,435 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meeting_agenda_items/3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"voteScore\":0,\"_embedded\":{\"meeting\":{\"_type\":\"Meeting\",\"id\":1,\"title\":\"Weekly\",\"lockVersion\":1,\"startTime\":\"2026-12-17T17:14:32.903Z\",\"endTime\":\"2026-12-17T18:14:32.903Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":true,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:32.946Z\",\"updatedAt\":\"2026-12-16T07:14:33.339Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/1/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/1\",\"method\":\"patch\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/1/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/1/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},\"author\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"workPackage\":{\"derivedStartDate\":\"2026-12-14\",\"derivedDueDate\":\"2026-12-28\",\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_type\":\"WorkPackage\",\"id\":2,\"displayId\":\"2\",\"lockVersion\":0,\"subject\":\"Organize open source conference\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":false,\"startDate\":\"2026-12-14\",\"dueDate\":\"2026-12-28\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"duration\":\"P11D\",\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:30.440Z\",\"updatedAt\":\"2026-12-16T07:14:34.419Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/2/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/2/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-3\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/2/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Organize open source conference'\"},\"copy\":{\"href\":\"/work_packages/2/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Organize open source conference'\"},\"pdf\":{\"href\":\"/work_packages/2.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/2/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/2/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/2.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/2.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/2/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/3/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/2/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/2/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/2/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/2/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/2/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/2/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/2/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"addChild\":{\"href\":\"/api/v3/workspaces/demo-project/work_packages\",\"method\":\"post\",\"title\":\"Add child of Organize open source conference\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"patch\",\"title\":\"Change parent of Organize open source conference\"},\"addComment\":{\"href\":\"/api/v3/work_packages/2/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/2\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/7\",\"title\":\"B-07 Closed rejected moved\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Organize open source conference'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%222%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/2/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/2/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/2/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/2/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"watch\":{\"href\":\"/api/v3/work_packages/2/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"children\":[{\"href\":\"/api/v3/work_packages/3\",\"title\":\"Set date and location of conference\",\"displayId\":\"3\"},{\"href\":\"/api/v3/work_packages/7\",\"title\":\"Invite attendees to conference\",\"displayId\":\"7\"},{\"href\":\"/api/v3/work_packages/8\",\"title\":\"Setup conference website\",\"displayId\":\"8\"}],\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}},\"section\":{\"_type\":\"MeetingSection\",\"id\":2,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.059Z\",\"updatedAt\":\"2026-12-16T07:14:33.059Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/2\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":3,\"notes\":{\"format\":\"markdown\",\"raw\":\"**Today's topic**: Organizing the open-source conference.\",\"html\":\"<p class=\\\"op-uc-p\\\"><strong>Today's topic</strong>: Organizing the open-source conference.</p>\"},\"position\":3,\"durationInMinutes\":5,\"itemType\":\"work_package\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.080Z\",\"updatedAt\":\"2026-12-16T07:14:33.080Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/3\"},\"meeting\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/2\",\"title\":\"\"},\"outcomes\":[],\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"}}}",
+  "body_json": {
+    "voteScore": 0,
+    "_embedded": {
+      "meeting": {
+        "_type": "Meeting",
+        "id": 1,
+        "title": "Weekly",
+        "lockVersion": 1,
+        "startTime": "2026-12-17T17:14:32.903Z",
+        "endTime": "2026-12-17T18:14:32.903Z",
+        "duration": "PT1H",
+        "state": "open",
+        "agendaSortingMode": "manual",
+        "template": true,
+        "notify": false,
+        "createdAt": "2026-12-16T07:14:32.946Z",
+        "updatedAt": "2026-12-16T07:14:33.339Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/meetings/1/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/meetings/1/attachments",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/meetings/1",
+            "title": "Weekly"
+          },
+          "schema": {
+            "href": "/api/v3/meetings/schema"
+          },
+          "update": {
+            "href": "/api/v3/meetings/1/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/meetings/1",
+            "method": "patch"
+          },
+          "agendaItems": {
+            "href": "/api/v3/meetings/1/agenda_items"
+          },
+          "sections": {
+            "href": "/api/v3/meetings/1/sections"
+          },
+          "recurringMeeting": {
+            "href": "/api/v3/recurring_meetings/1"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "participants": [
+            {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          ],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          }
+        }
+      },
+      "author": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "workPackage": {
+        "derivedStartDate": "2026-12-14",
+        "derivedDueDate": "2026-12-28",
+        "hasProjectAttributes": false,
+        "spentTime": "PT0S",
+        "laborCosts": "0.00 €",
+        "_type": "WorkPackage",
+        "id": 2,
+        "displayId": "2",
+        "lockVersion": 0,
+        "subject": "Organize open source conference",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": false,
+        "startDate": "2026-12-14",
+        "dueDate": "2026-12-28",
+        "estimatedTime": null,
+        "derivedEstimatedTime": null,
+        "derivedRemainingTime": null,
+        "duration": "P11D",
+        "ignoreNonWorkingDays": false,
+        "percentageDone": null,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:14:30.440Z",
+        "updatedAt": "2026-12-16T07:14:34.419Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/2/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/work_packages/2/attachments",
+            "method": "post"
+          },
+          "update": {
+            "href": "/api/v3/work_packages/2/form",
+            "method": "post"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/1-3"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/work_packages/2",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/work_packages/2",
+            "method": "delete"
+          },
+          "move": {
+            "href": "/work_packages/2/move/new",
+            "type": "text/html",
+            "title": "Move work package 'Organize open source conference'"
+          },
+          "copy": {
+            "href": "/work_packages/2/copy",
+            "type": "text/html",
+            "title": "Copy work package 'Organize open source conference'"
+          },
+          "pdf": {
+            "href": "/work_packages/2.pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "exportPdf": {
+            "href": "/api/v3/work_packages/2/pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "generate_pdf": {
+            "href": "/work_packages/2/generate_pdf_dialog",
+            "type": "text/vnd.turbo-stream.html",
+            "title": "Generate PDF"
+          },
+          "atom": {
+            "href": "/work_packages/2.atom",
+            "type": "application/rss+xml",
+            "title": "Atom feed"
+          },
+          "markdown": {
+            "href": "/work_packages/2.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/2/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "configureForm": {
+            "href": "/types/3/form_configuration/edit",
+            "type": "text/html",
+            "title": "Configure form"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/2/activities"
+          },
+          "availableWatchers": {
+            "href": "/api/v3/work_packages/2/available_watchers"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/2/relations"
+          },
+          "watchers": {
+            "href": "/api/v3/work_packages/2/watchers"
+          },
+          "addWatcher": {
+            "href": "/api/v3/work_packages/2/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/{user_id}"
+              }
+            },
+            "templated": true
+          },
+          "removeWatcher": {
+            "href": "/api/v3/work_packages/2/watchers/{user_id}",
+            "method": "delete",
+            "templated": true
+          },
+          "addRelation": {
+            "href": "/api/v3/work_packages/2/relations",
+            "method": "post",
+            "title": "Add relation"
+          },
+          "addChild": {
+            "href": "/api/v3/workspaces/demo-project/work_packages",
+            "method": "post",
+            "title": "Add child of Organize open source conference"
+          },
+          "changeParent": {
+            "href": "/api/v3/work_packages/2",
+            "method": "patch",
+            "title": "Change parent of Organize open source conference"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/2/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/2",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/3",
+            "title": "Summary task"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          },
+          "projectPhase": {
+            "href": null
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/7",
+            "title": "B-07 Closed rejected moved"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "targetVersions": [],
+          "observedInVersions": [],
+          "labels": [],
+          "logTime": {
+            "href": "/api/v3/time_entries",
+            "title": "Log time on work package 'Organize open source conference'"
+          },
+          "timeEntries": {
+            "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D",
+            "title": "Time entries"
+          },
+          "showCosts": {
+            "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%222%22",
+            "type": "text/html",
+            "title": "Show cost entries"
+          },
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/2/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "meetings": {
+            "href": "/work_packages/2/tabs/meetings",
+            "title": "meetings"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/2/file_links"
+          },
+          "addFileLink": {
+            "href": "/api/v3/work_packages/2/file_links",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/2",
+            "title": "Organize open source conference"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/2/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/4"
+              }
+            }
+          },
+          "children": [
+            {
+              "href": "/api/v3/work_packages/3",
+              "title": "Set date and location of conference",
+              "displayId": "3"
+            },
+            {
+              "href": "/api/v3/work_packages/7",
+              "title": "Invite attendees to conference",
+              "displayId": "7"
+            },
+            {
+              "href": "/api/v3/work_packages/8",
+              "title": "Setup conference website",
+              "displayId": "8"
+            }
+          ],
+          "ancestors": [],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          },
+          "parent": {
+            "href": null
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      },
+      "section": {
+        "_type": "MeetingSection",
+        "id": 2,
+        "title": "",
+        "position": 1,
+        "backlog": false,
+        "createdAt": "2026-12-16T07:14:33.059Z",
+        "updatedAt": "2026-12-16T07:14:33.059Z",
+        "_links": {
+          "self": {
+            "href": "/api/v3/meeting_sections/2",
+            "title": ""
+          },
+          "meeting": {
+            "href": "/api/v3/meetings/1",
+            "title": "Weekly"
+          }
+        }
+      },
+      "outcomes": []
+    },
+    "_type": "MeetingAgendaItem",
+    "id": 3,
+    "notes": {
+      "format": "markdown",
+      "raw": "**Today's topic**: Organizing the open-source conference.",
+      "html": "<p class=\"op-uc-p\"><strong>Today's topic</strong>: Organizing the open-source conference.</p>"
+    },
+    "position": 3,
+    "durationInMinutes": 5,
+    "itemType": "work_package",
+    "lockVersion": 0,
+    "createdAt": "2026-12-16T07:14:33.080Z",
+    "updatedAt": "2026-12-16T07:14:33.080Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/meeting_agenda_items/3"
+      },
+      "meeting": {
+        "href": "/api/v3/meetings/1",
+        "title": "Weekly"
+      },
+      "author": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "section": {
+        "href": "/api/v3/meeting_sections/2",
+        "title": ""
+      },
+      "outcomes": [],
+      "workPackage": {
+        "href": "/api/v3/work_packages/2",
+        "title": "Organize open source conference"
+      }
+    }
+  },
+  "canonical_body_sha256": "65cabd2e7f227fa447314bb5594c11af115abb3e452b45116c47baaedf2e5941",
+  "case": "meeting_agenda_item3_admin"
+}

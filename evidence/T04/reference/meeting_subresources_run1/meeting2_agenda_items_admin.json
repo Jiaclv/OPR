@@ -1,0 +1,396 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings/2/agenda_items",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":6,\"count\":6,\"_embedded\":{\"elements\":[{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":7,\"title\":\"Good news\",\"notes\":{\"format\":\"markdown\",\"raw\":\"What went well this week?\",\"html\":\"<p class=\\\"op-uc-p\\\">What went well this week?</p>\"},\"position\":1,\"durationInMinutes\":10,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.480Z\",\"updatedAt\":\"2026-12-16T07:14:33.480Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/7\",\"title\":\"Good news\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"presenter\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[]}},{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":8,\"title\":\"Team updates\",\"notes\":{\"format\":\"markdown\",\"raw\":\"News and focused topics for the upcoming week.\",\"html\":\"<p class=\\\"op-uc-p\\\">News and focused topics for the upcoming week.</p>\"},\"position\":2,\"durationInMinutes\":10,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.491Z\",\"updatedAt\":\"2026-12-16T07:14:33.491Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/8\",\"title\":\"Team updates\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[]}},{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":9,\"notes\":{\"format\":\"markdown\",\"raw\":\"**Today's topic**: Organizing the open-source conference.\",\"html\":\"<p class=\\\"op-uc-p\\\"><strong>Today's topic</strong>: Organizing the open-source conference.</p>\"},\"position\":3,\"durationInMinutes\":5,\"itemType\":\"work_package\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.504Z\",\"updatedAt\":\"2026-12-16T07:14:33.504Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/9\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[],\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"}}},{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":10,\"title\":\"Review of quarterly goals\",\"notes\":{\"format\":\"markdown\",\"raw\":\"Assessing the status and progress of the defined quarterly goals.\",\"html\":\"<p class=\\\"op-uc-p\\\">Assessing the status and progress of the defined quarterly goals.</p>\"},\"position\":4,\"durationInMinutes\":10,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.511Z\",\"updatedAt\":\"2026-12-16T07:14:33.511Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/10\",\"title\":\"Review of quarterly goals\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[]}},{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":11,\"title\":\"Core values feedback\",\"notes\":{\"format\":\"markdown\",\"raw\":\"Highlight employees who have lived the core values this week.\",\"html\":\"<p class=\\\"op-uc-p\\\">Highlight employees who have lived the core values this week.</p>\"},\"position\":5,\"durationInMinutes\":5,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.521Z\",\"updatedAt\":\"2026-12-16T07:14:33.521Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/11\",\"title\":\"Core values feedback\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"presenter\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[]}},{\"voteScore\":0,\"_embedded\":{\"section\":{\"_type\":\"MeetingSection\",\"id\":4,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:33.457Z\",\"updatedAt\":\"2026-12-16T07:14:33.457Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":12,\"title\":\"General topics\",\"notes\":{\"format\":\"markdown\",\"raw\":\"Solving or discussing topics together.\",\"html\":\"<p class=\\\"op-uc-p\\\">Solving or discussing topics together.</p>\"},\"position\":6,\"durationInMinutes\":20,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:33.530Z\",\"updatedAt\":\"2026-12-16T07:14:33.530Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/12\",\"title\":\"General topics\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"presenter\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/4\",\"title\":\"\"},\"outcomes\":[]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings/2/agenda_items\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 6,
+    "count": 6,
+    "_embedded": {
+      "elements": [
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 7,
+          "title": "Good news",
+          "notes": {
+            "format": "markdown",
+            "raw": "What went well this week?",
+            "html": "<p class=\"op-uc-p\">What went well this week?</p>"
+          },
+          "position": 1,
+          "durationInMinutes": 10,
+          "itemType": "simple",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.480Z",
+          "updatedAt": "2026-12-16T07:14:33.480Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/7",
+              "title": "Good news"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "presenter": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": []
+          }
+        },
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 8,
+          "title": "Team updates",
+          "notes": {
+            "format": "markdown",
+            "raw": "News and focused topics for the upcoming week.",
+            "html": "<p class=\"op-uc-p\">News and focused topics for the upcoming week.</p>"
+          },
+          "position": 2,
+          "durationInMinutes": 10,
+          "itemType": "simple",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.491Z",
+          "updatedAt": "2026-12-16T07:14:33.491Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/8",
+              "title": "Team updates"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": []
+          }
+        },
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 9,
+          "notes": {
+            "format": "markdown",
+            "raw": "**Today's topic**: Organizing the open-source conference.",
+            "html": "<p class=\"op-uc-p\"><strong>Today's topic</strong>: Organizing the open-source conference.</p>"
+          },
+          "position": 3,
+          "durationInMinutes": 5,
+          "itemType": "work_package",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.504Z",
+          "updatedAt": "2026-12-16T07:14:33.504Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/9"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": [],
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            }
+          }
+        },
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 10,
+          "title": "Review of quarterly goals",
+          "notes": {
+            "format": "markdown",
+            "raw": "Assessing the status and progress of the defined quarterly goals.",
+            "html": "<p class=\"op-uc-p\">Assessing the status and progress of the defined quarterly goals.</p>"
+          },
+          "position": 4,
+          "durationInMinutes": 10,
+          "itemType": "simple",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.511Z",
+          "updatedAt": "2026-12-16T07:14:33.511Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/10",
+              "title": "Review of quarterly goals"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": []
+          }
+        },
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 11,
+          "title": "Core values feedback",
+          "notes": {
+            "format": "markdown",
+            "raw": "Highlight employees who have lived the core values this week.",
+            "html": "<p class=\"op-uc-p\">Highlight employees who have lived the core values this week.</p>"
+          },
+          "position": 5,
+          "durationInMinutes": 5,
+          "itemType": "simple",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.521Z",
+          "updatedAt": "2026-12-16T07:14:33.521Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/11",
+              "title": "Core values feedback"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "presenter": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": []
+          }
+        },
+        {
+          "voteScore": 0,
+          "_embedded": {
+            "section": {
+              "_type": "MeetingSection",
+              "id": 4,
+              "title": "",
+              "position": 1,
+              "backlog": false,
+              "createdAt": "2026-12-16T07:14:33.457Z",
+              "updatedAt": "2026-12-16T07:14:33.457Z",
+              "_links": {
+                "self": {
+                  "href": "/api/v3/meeting_sections/4",
+                  "title": ""
+                },
+                "meeting": {
+                  "href": "/api/v3/meetings/2",
+                  "title": "Weekly"
+                }
+              }
+            },
+            "outcomes": []
+          },
+          "_type": "MeetingAgendaItem",
+          "id": 12,
+          "title": "General topics",
+          "notes": {
+            "format": "markdown",
+            "raw": "Solving or discussing topics together.",
+            "html": "<p class=\"op-uc-p\">Solving or discussing topics together.</p>"
+          },
+          "position": 6,
+          "durationInMinutes": 20,
+          "itemType": "simple",
+          "lockVersion": 0,
+          "createdAt": "2026-12-16T07:14:33.530Z",
+          "updatedAt": "2026-12-16T07:14:33.530Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_agenda_items/12",
+              "title": "General topics"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "presenter": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "section": {
+              "href": "/api/v3/meeting_sections/4",
+              "title": ""
+            },
+            "outcomes": []
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings/2/agenda_items"
+      }
+    }
+  },
+  "canonical_body_sha256": "d78728d57bc251ae31eab054a6c27b4f206f4e01c6404171bdb41282d9241fb3",
+  "case": "meeting2_agenda_items_admin"
+}

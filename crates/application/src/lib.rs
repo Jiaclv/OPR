@@ -362,6 +362,87 @@ pub struct MeetingListView {
     pub can_create_meetings: bool,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct MeetingSectionRecord {
+    pub id: i64,
+    pub meeting_id: i64,
+    pub meeting_title: String,
+    pub meeting_recurring: bool,
+    pub title: Option<String>,
+    pub position: Option<i32>,
+    pub backlog: bool,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MeetingAgendaItemRecord {
+    pub id: i64,
+    pub meeting_id: i64,
+    pub meeting_section_id: Option<i64>,
+    pub author_id: Option<i64>,
+    pub presenter_id: Option<i64>,
+    pub work_package_id: Option<i64>,
+    pub title: Option<String>,
+    pub notes: Option<String>,
+    pub position: Option<i32>,
+    pub duration_in_minutes: Option<i32>,
+    pub item_type: Option<i16>,
+    pub lock_version: i32,
+    pub created_at: String,
+    pub updated_at: String,
+    pub vote_score: i64,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct MeetingOutcomeRecord {
+    pub id: i64,
+    pub kind: i32,
+    pub notes: Option<String>,
+    pub meeting_agenda_item_id: Option<i64>,
+    pub agenda_item_title: Option<String>,
+    pub work_package_id: Option<i64>,
+    pub author_id: Option<i64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingSectionView {
+    pub record: MeetingSectionRecord,
+    pub title: Option<String>,
+    pub meeting: Option<MeetingView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingAgendaItemView {
+    pub record: MeetingAgendaItemRecord,
+    pub notes: Option<FormattedText>,
+    pub item_type: Option<String>,
+    pub meeting: MeetingView,
+    pub author: Option<UserView>,
+    pub presenter: Option<UserView>,
+    pub section: Option<MeetingSectionView>,
+    pub work_package: Option<WorkPackageView>,
+    pub outcomes: Vec<MeetingOutcomeView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingOutcomeView {
+    pub record: MeetingOutcomeRecord,
+    pub kind: String,
+    pub notes: Option<FormattedText>,
+    pub author: Option<UserView>,
+    pub agenda_item_title: Option<String>,
+    pub work_package: Option<WorkPackageView>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingAttachmentsView {
+    pub meeting_id: i64,
+    pub total: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
@@ -1808,6 +1889,52 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<MeetingRecord>, RepoError>;
     async fn list_meeting_participant_ids(&self, meeting_id: i64) -> Result<Vec<i64>, RepoError>;
+    async fn find_visible_meeting_section(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingSectionRecord>, RepoError>;
+    async fn list_meeting_sections_for_meeting(
+        &self,
+        meeting: &MeetingRecord,
+    ) -> Result<Vec<MeetingSectionRecord>, RepoError>;
+    async fn find_meeting_section_record(
+        &self,
+        id: i64,
+    ) -> Result<Option<MeetingSectionRecord>, RepoError>;
+    async fn find_visible_meeting_agenda_item(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingAgendaItemRecord>, RepoError>;
+    async fn find_meeting_agenda_item_in_meeting(
+        &self,
+        meeting: &MeetingRecord,
+        item_id: i64,
+    ) -> Result<Option<MeetingAgendaItemRecord>, RepoError>;
+    async fn list_meeting_agenda_items_for_meeting(
+        &self,
+        meeting: &MeetingRecord,
+    ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError>;
+    async fn list_visible_meeting_agenda_items_by_work_package(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError>;
+    async fn list_meeting_outcomes_for_item(
+        &self,
+        item_id: i64,
+    ) -> Result<Vec<MeetingOutcomeRecord>, RepoError>;
+    async fn find_meeting_outcome_in_item(
+        &self,
+        item_id: i64,
+        outcome_id: i64,
+    ) -> Result<Option<MeetingOutcomeRecord>, RepoError>;
+    async fn find_visible_meeting_outcome(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingOutcomeRecord>, RepoError>;
     async fn list_user_working_hours(
         &self,
         user_id: i64,
@@ -2773,6 +2900,334 @@ impl<R: StatusRepository> StatusService<R> {
             can_delete,
             can_add_attachment: can_edit,
         })
+    }
+
+    async fn find_visible_meeting_or_404(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: i64,
+    ) -> Result<MeetingRecord, ApiError> {
+        self.repo
+            .find_visible_meeting(viewer, meeting_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
+    fn meeting_section_view_from_record(
+        &self,
+        record: MeetingSectionRecord,
+        meeting: Option<MeetingView>,
+    ) -> MeetingSectionView {
+        let title = if record.backlog {
+            Some(if record.meeting_recurring {
+                "Series backlog".to_string()
+            } else {
+                "Agenda backlog".to_string()
+            })
+        } else {
+            record.title.clone()
+        };
+        MeetingSectionView {
+            record,
+            title,
+            meeting,
+        }
+    }
+
+    /// GET /api/v3/meetings/:id/sections. Mirrors SectionsByMeetingAPI index.
+    pub async fn meeting_sections_list_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: i64,
+    ) -> Result<Vec<MeetingSectionView>, ApiError> {
+        let meeting = self.find_visible_meeting_or_404(viewer, meeting_id).await?;
+        let records = self
+            .repo
+            .list_meeting_sections_for_meeting(&meeting)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(records
+            .into_iter()
+            .map(|record| self.meeting_section_view_from_record(record, None))
+            .collect())
+    }
+
+    /// GET /api/v3/meetings/:id/sections/:section_id and /api/v3/meeting_sections/:id.
+    pub async fn meeting_section_detail_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: Option<i64>,
+        section_id: i64,
+    ) -> Result<MeetingSectionView, ApiError> {
+        let record = match meeting_id {
+            Some(mid) => {
+                let meeting = self.find_visible_meeting_or_404(viewer, mid).await?;
+                let sections = self
+                    .repo
+                    .list_meeting_sections_for_meeting(&meeting)
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                sections
+                    .into_iter()
+                    .find(|section| section.id == section_id)
+                    .ok_or_else(ApiError::not_found)?
+            }
+            None => self
+                .repo
+                .find_visible_meeting_section(viewer, section_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::not_found)?,
+        };
+        let embedded_meeting = self.meeting_detail_view(viewer, record.meeting_id).await?;
+        Ok(self.meeting_section_view_from_record(record, Some(embedded_meeting)))
+    }
+
+    /// GET /api/v3/meetings/:id/agenda_items. Mirrors AgendaItemsByMeetingAPI index.
+    pub async fn meeting_agenda_items_list_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: i64,
+    ) -> Result<Vec<MeetingAgendaItemView>, ApiError> {
+        let meeting = self.find_visible_meeting_or_404(viewer, meeting_id).await?;
+        let records = self
+            .repo
+            .list_meeting_agenda_items_for_meeting(&meeting)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut views = Vec::with_capacity(records.len());
+        for record in records {
+            views.push(self.build_meeting_agenda_item_view(viewer, record).await?);
+        }
+        Ok(views)
+    }
+
+    /// GET /api/v3/meetings/:id/agenda_items/:agenda_item_id and /api/v3/meeting_agenda_items/:id.
+    pub async fn meeting_agenda_item_detail_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: Option<i64>,
+        item_id: i64,
+    ) -> Result<MeetingAgendaItemView, ApiError> {
+        let record = match meeting_id {
+            Some(mid) => {
+                let meeting = self.find_visible_meeting_or_404(viewer, mid).await?;
+                self.repo
+                    .find_meeting_agenda_item_in_meeting(&meeting, item_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .ok_or_else(ApiError::not_found)?
+            }
+            None => self
+                .repo
+                .find_visible_meeting_agenda_item(viewer, item_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::not_found)?,
+        };
+        self.build_meeting_agenda_item_view(viewer, record).await
+    }
+
+    async fn build_meeting_agenda_item_view(
+        &self,
+        viewer: &UserRecord,
+        record: MeetingAgendaItemRecord,
+    ) -> Result<MeetingAgendaItemView, ApiError> {
+        let meeting = self.meeting_detail_view(viewer, record.meeting_id).await?;
+        let author = match record.author_id {
+            Some(id) => Some(self.user_detail_view(viewer, id).await?),
+            None => None,
+        };
+        let presenter = match record.presenter_id {
+            Some(id) => Some(self.user_detail_view(viewer, id).await?),
+            None => None,
+        };
+        let section = match record.meeting_section_id {
+            Some(id) => self
+                .repo
+                .find_meeting_section_record(id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .map(|section_record| self.meeting_section_view_from_record(section_record, None)),
+            None => None,
+        };
+        let work_package = match record.work_package_id {
+            Some(id) => match self.work_package_detail_view(viewer, id).await {
+                Ok(view) => Some(view),
+                Err(error) if error.status_code() == 404 => None,
+                Err(error) => return Err(error),
+            },
+            None => None,
+        };
+        let outcome_records = self
+            .repo
+            .list_meeting_outcomes_for_item(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut outcomes = Vec::with_capacity(outcome_records.len());
+        for outcome in outcome_records {
+            outcomes.push(self.build_meeting_outcome_view(viewer, outcome).await?);
+        }
+        let notes = record.notes.as_deref().map(meeting_markdown_text);
+        let item_type = record.item_type.and_then(|value| match value {
+            0 => Some("simple".to_string()),
+            1 => Some("work_package".to_string()),
+            _ => None,
+        });
+        Ok(MeetingAgendaItemView {
+            record,
+            notes,
+            item_type,
+            meeting,
+            author,
+            presenter,
+            section,
+            work_package,
+            outcomes,
+        })
+    }
+
+    async fn build_meeting_outcome_view(
+        &self,
+        viewer: &UserRecord,
+        record: MeetingOutcomeRecord,
+    ) -> Result<MeetingOutcomeView, ApiError> {
+        let author = match record.author_id {
+            Some(id) => Some(self.user_detail_view(viewer, id).await?),
+            None => None,
+        };
+        let work_package = match record.work_package_id {
+            Some(id) => match self.work_package_detail_view(viewer, id).await {
+                Ok(view) => Some(view),
+                Err(error) if error.status_code() == 404 => None,
+                Err(error) => return Err(error),
+            },
+            None => None,
+        };
+        let kind = match record.kind {
+            0 => "information",
+            1 => "decision",
+            2 => "work_package",
+            _ => "information",
+        }
+        .to_string();
+        let notes = record.notes.as_deref().map(meeting_markdown_text);
+        let agenda_item_title = record.agenda_item_title.clone();
+        Ok(MeetingOutcomeView {
+            record,
+            kind,
+            notes,
+            author,
+            agenda_item_title,
+            work_package,
+        })
+    }
+
+    /// GET /api/v3/meetings/:id/agenda_items/:agenda_item_id/outcomes.
+    pub async fn meeting_outcomes_list_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: i64,
+        item_id: i64,
+    ) -> Result<Vec<MeetingOutcomeView>, ApiError> {
+        let meeting = self.find_visible_meeting_or_404(viewer, meeting_id).await?;
+        let item = self
+            .repo
+            .find_meeting_agenda_item_in_meeting(&meeting, item_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let records = self
+            .repo
+            .list_meeting_outcomes_for_item(item.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut views = Vec::with_capacity(records.len());
+        for record in records {
+            views.push(self.build_meeting_outcome_view(viewer, record).await?);
+        }
+        Ok(views)
+    }
+
+    /// GET /api/v3/meetings/:id/agenda_items/:agenda_item_id/outcomes/:outcome_id
+    /// and /api/v3/meeting_outcomes/:id.
+    pub async fn meeting_outcome_detail_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: Option<i64>,
+        item_id: Option<i64>,
+        outcome_id: i64,
+    ) -> Result<MeetingOutcomeView, ApiError> {
+        let record = match (meeting_id, item_id) {
+            (Some(mid), Some(iid)) => {
+                let meeting = self.find_visible_meeting_or_404(viewer, mid).await?;
+                let item = self
+                    .repo
+                    .find_meeting_agenda_item_in_meeting(&meeting, iid)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .ok_or_else(ApiError::not_found)?;
+                self.repo
+                    .find_meeting_outcome_in_item(item.id, outcome_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .ok_or_else(ApiError::not_found)?
+            }
+            _ => self
+                .repo
+                .find_visible_meeting_outcome(viewer, outcome_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::not_found)?,
+        };
+        self.build_meeting_outcome_view(viewer, record).await
+    }
+
+    /// GET /api/v3/meetings/:id/attachments. Mirrors AttachmentsByMeetingAPI read.
+    pub async fn meeting_attachments_view(
+        &self,
+        viewer: &UserRecord,
+        meeting_id: i64,
+    ) -> Result<MeetingAttachmentsView, ApiError> {
+        let meeting = self.find_visible_meeting_or_404(viewer, meeting_id).await?;
+        let total = self
+            .repo
+            .count_attachments_for("Meeting", meeting.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(MeetingAttachmentsView {
+            meeting_id: meeting.id,
+            total,
+        })
+    }
+
+    /// GET /api/v3/work_packages/:id/meeting_agenda_items.
+    pub async fn work_package_meeting_agenda_items_view(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<MeetingAgendaItemView>, ApiError> {
+        let visible = self
+            .repo
+            .find_visible_work_package(viewer, work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if visible.is_none() {
+            return Err(ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ));
+        }
+        let records = self
+            .repo
+            .list_visible_meeting_agenda_items_by_work_package(viewer, work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut views = Vec::with_capacity(records.len());
+        for record in records {
+            views.push(self.build_meeting_agenda_item_view(viewer, record).await?);
+        }
+        Ok(views)
     }
 
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
@@ -8165,6 +8620,60 @@ fn plain_markdown_text(raw: &str) -> FormattedText {
     }
 }
 
+fn meeting_markdown_text(raw: &str) -> FormattedText {
+    let trimmed = raw.trim();
+    let html = if trimmed.is_empty() {
+        String::new()
+    } else {
+        trimmed
+            .split("\n\n")
+            .filter(|part| !part.trim().is_empty())
+            .map(|part| {
+                let escaped = part
+                    .trim()
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;");
+                format!(
+                    "<p class=\"op-uc-p\">{}</p>",
+                    render_markdown_bold(&escaped)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    FormattedText {
+        raw: raw.to_string(),
+        html,
+    }
+}
+
+fn render_markdown_bold(text: &str) -> String {
+    let mut result = String::new();
+    let mut rest = text;
+    loop {
+        match rest.find("**") {
+            Some(start) => {
+                if let Some(end_rel) = rest[start + 2..].find("**") {
+                    result.push_str(&rest[..start]);
+                    result.push_str("<strong>");
+                    result.push_str(&rest[start + 2..start + 2 + end_rel]);
+                    result.push_str("</strong>");
+                    rest = &rest[start + 2 + end_rel + 2..];
+                } else {
+                    result.push_str(rest);
+                    break;
+                }
+            }
+            None => {
+                result.push_str(rest);
+                break;
+            }
+        }
+    }
+    result
+}
+
 fn help_text_to_view(record: HelpTextRecord) -> HelpTextView {
     let attribute = property_name_to_camel(&record.attribute_name);
     let help_text = plain_markdown_text(&record.help_text);
@@ -9026,6 +9535,72 @@ mod tests {
             _meeting_id: i64,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn find_visible_meeting_section(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<MeetingSectionRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_meeting_sections_for_meeting(
+            &self,
+            _meeting: &MeetingRecord,
+        ) -> Result<Vec<MeetingSectionRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_meeting_section_record(
+            &self,
+            _id: i64,
+        ) -> Result<Option<MeetingSectionRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_visible_meeting_agenda_item(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<MeetingAgendaItemRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_meeting_agenda_item_in_meeting(
+            &self,
+            _meeting: &MeetingRecord,
+            _item_id: i64,
+        ) -> Result<Option<MeetingAgendaItemRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_meeting_agenda_items_for_meeting(
+            &self,
+            _meeting: &MeetingRecord,
+        ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_visible_meeting_agenda_items_by_work_package(
+            &self,
+            _viewer: &UserRecord,
+            _work_package_id: i64,
+        ) -> Result<Vec<MeetingAgendaItemRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_meeting_outcomes_for_item(
+            &self,
+            _item_id: i64,
+        ) -> Result<Vec<MeetingOutcomeRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_meeting_outcome_in_item(
+            &self,
+            _item_id: i64,
+            _outcome_id: i64,
+        ) -> Result<Option<MeetingOutcomeRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_visible_meeting_outcome(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<MeetingOutcomeRecord>, RepoError> {
+            Ok(None)
         }
         async fn list_user_working_hours(
             &self,

@@ -1,0 +1,228 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meeting_agenda_items/36",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"voteScore\":0,\"_embedded\":{\"meeting\":{\"_type\":\"Meeting\",\"id\":6,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2027-01-14T17:14:32.872Z\",\"endTime\":\"2027-01-14T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:34.305Z\",\"updatedAt\":\"2026-12-16T07:14:34.408Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/6/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/6/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/6\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/6/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/6\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/6\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/6/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/6/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},\"author\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"presenter\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"section\":{\"_type\":\"MeetingSection\",\"id\":12,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:34.341Z\",\"updatedAt\":\"2026-12-16T07:14:34.341Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/12\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/6\",\"title\":\"Weekly\"}}},\"outcomes\":[]},\"_type\":\"MeetingAgendaItem\",\"id\":36,\"title\":\"General topics\",\"notes\":{\"format\":\"markdown\",\"raw\":\"Solving or discussing topics together.\",\"html\":\"<p class=\\\"op-uc-p\\\">Solving or discussing topics together.</p>\"},\"position\":6,\"durationInMinutes\":20,\"itemType\":\"simple\",\"lockVersion\":0,\"createdAt\":\"2026-12-16T07:14:34.396Z\",\"updatedAt\":\"2026-12-16T07:14:34.396Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_agenda_items/36\",\"title\":\"General topics\"},\"meeting\":{\"href\":\"/api/v3/meetings/6\",\"title\":\"Weekly\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"presenter\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"section\":{\"href\":\"/api/v3/meeting_sections/12\",\"title\":\"\"},\"outcomes\":[]}}",
+  "body_json": {
+    "voteScore": 0,
+    "_embedded": {
+      "meeting": {
+        "_type": "Meeting",
+        "id": 6,
+        "title": "Weekly",
+        "lockVersion": 0,
+        "startTime": "2027-01-14T17:14:32.872Z",
+        "endTime": "2027-01-14T18:14:32.872Z",
+        "duration": "PT1H",
+        "state": "open",
+        "agendaSortingMode": "manual",
+        "template": false,
+        "notify": false,
+        "createdAt": "2026-12-16T07:14:34.305Z",
+        "updatedAt": "2026-12-16T07:14:34.408Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/meetings/6/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/meetings/6/attachments",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/meetings/6",
+            "title": "Weekly"
+          },
+          "schema": {
+            "href": "/api/v3/meetings/schema"
+          },
+          "update": {
+            "href": "/api/v3/meetings/6/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/meetings/6",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/meetings/6",
+            "method": "delete"
+          },
+          "agendaItems": {
+            "href": "/api/v3/meetings/6/agenda_items"
+          },
+          "sections": {
+            "href": "/api/v3/meetings/6/sections"
+          },
+          "recurringMeeting": {
+            "href": "/api/v3/recurring_meetings/1"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "participants": [
+            {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          ],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          }
+        }
+      },
+      "author": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "presenter": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "section": {
+        "_type": "MeetingSection",
+        "id": 12,
+        "title": "",
+        "position": 1,
+        "backlog": false,
+        "createdAt": "2026-12-16T07:14:34.341Z",
+        "updatedAt": "2026-12-16T07:14:34.341Z",
+        "_links": {
+          "self": {
+            "href": "/api/v3/meeting_sections/12",
+            "title": ""
+          },
+          "meeting": {
+            "href": "/api/v3/meetings/6",
+            "title": "Weekly"
+          }
+        }
+      },
+      "outcomes": []
+    },
+    "_type": "MeetingAgendaItem",
+    "id": 36,
+    "title": "General topics",
+    "notes": {
+      "format": "markdown",
+      "raw": "Solving or discussing topics together.",
+      "html": "<p class=\"op-uc-p\">Solving or discussing topics together.</p>"
+    },
+    "position": 6,
+    "durationInMinutes": 20,
+    "itemType": "simple",
+    "lockVersion": 0,
+    "createdAt": "2026-12-16T07:14:34.396Z",
+    "updatedAt": "2026-12-16T07:14:34.396Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/meeting_agenda_items/36",
+        "title": "General topics"
+      },
+      "meeting": {
+        "href": "/api/v3/meetings/6",
+        "title": "Weekly"
+      },
+      "author": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "presenter": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "section": {
+        "href": "/api/v3/meeting_sections/12",
+        "title": ""
+      },
+      "outcomes": []
+    }
+  },
+  "canonical_body_sha256": "a5c999ba6b3b49de95252d72b0ef96048c8dee53a3233f23473586637aa474ea",
+  "case": "meeting_agenda_item36_admin"
+}

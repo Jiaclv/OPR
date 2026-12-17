@@ -1,0 +1,72 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings/6/sections",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"_embedded\":{\"elements\":[{\"_type\":\"MeetingSection\",\"id\":12,\"title\":\"\",\"position\":1,\"backlog\":false,\"createdAt\":\"2026-12-16T07:14:34.341Z\",\"updatedAt\":\"2026-12-16T07:14:34.341Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/12\",\"title\":\"\"},\"meeting\":{\"href\":\"/api/v3/meetings/6\",\"title\":\"Weekly\"}}},{\"_type\":\"MeetingSection\",\"id\":1,\"title\":\"Series backlog\",\"position\":1,\"backlog\":true,\"createdAt\":\"2026-12-16T07:14:33.028Z\",\"updatedAt\":\"2026-12-16T07:14:33.028Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/meeting_sections/1\",\"title\":\"Series backlog\"},\"meeting\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings/6/sections\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 2,
+    "count": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "MeetingSection",
+          "id": 12,
+          "title": "",
+          "position": 1,
+          "backlog": false,
+          "createdAt": "2026-12-16T07:14:34.341Z",
+          "updatedAt": "2026-12-16T07:14:34.341Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_sections/12",
+              "title": ""
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/6",
+              "title": "Weekly"
+            }
+          }
+        },
+        {
+          "_type": "MeetingSection",
+          "id": 1,
+          "title": "Series backlog",
+          "position": 1,
+          "backlog": true,
+          "createdAt": "2026-12-16T07:14:33.028Z",
+          "updatedAt": "2026-12-16T07:14:33.028Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/meeting_sections/1",
+              "title": "Series backlog"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/1",
+              "title": "Weekly"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings/6/sections"
+      }
+    }
+  },
+  "canonical_body_sha256": "ce8d93436ca49f1c080b0e11cade9b42135ea1e1c2185960d12cbd139a481b22",
+  "case": "meeting6_sections_admin"
+}
