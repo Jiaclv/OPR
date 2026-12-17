@@ -450,10 +450,25 @@
 - 脚本 `tools/reference/record_activity_detail.py`；录制 `evidence/T04/reference/activity_detail_run1/2` 共 18 用例（管理员成功 7 + 成员/共享/成员会话 3 + 会议 cause/不可见/缺失/非法/匿名/无效/过期 8），两次一致。
 - 兼容测试 `crates/compat-tests/tests/activity_detail.rs`（2 个测试覆盖 18 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2y. 工作包可指派人员（第二十五批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}/available_assignees`：
+  - 先做工作包可见性检查（项目成员与共享成员路径，不可见/缺失/非法 ID → 工作包专用 404，匿名/无效令牌/过期会话 401），再按工作包级权限 `edit_work_packages` 授权（成员/共享用户无权限 → 403）。
+  - 复刻 `Principal.possible_assignee(work_package)` 的用户路径：未锁定 User（`type='User'` 且 `status<>3`）中，在项目级成员关系或本工作包实体成员关系中拥有授予 `work_package_assigned` 权限角色的用户，按 id 升序输出（去重）。
+  - 返回未分页用户集合（`_type=Collection, total, count, _embedded.elements, _links.self`），self 链接复刻上游为 `/api/v3/principals?filters=[]`（URL 编码），元素按查看者视角复用 UserRepresenter 字段裁剪。
+  - 限制：夹具中每个工作包最多 1 个可指派用户（WP14/11 为 admin；WP38/39 为 0），多用户排序与分页未验证；Group/PlaceholderUser 主体未实现；query 的 filters/sort 参数未实现；项目级 `/workspaces/{id}/available_assignees` 未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_available_assignees.py`；录制 `evidence/T04/reference/available_assignees_run1/2` 共 14 用例（管理员成功 4 + 权限/缺失/非法/会话/匿名 10），两次一致。
+- 兼容测试 `crates/compat-tests/tests/available_assignees.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2，无跳过；`cargo test --workspace --locked` 共 **76 passed / 0 failed / 0 ignored**（activity_detail 2、auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2，无跳过；`cargo test --workspace --locked` 共 **78 passed / 0 failed / 0 ignored**（activity_detail 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -475,4 +490,5 @@
 - available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
 - 单个活动详情仅支持 WorkPackage 日志；News/Meeting/Wiki 等日志、非空附件/emojiReactions 元素、非空备注与变更日志未实现/未录制。
+- available_assignees 仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序、query filters/sort 与项目级端点未实现/未录制；工作包列表（GET /api/v3/work_packages）因需内嵌完整工作包 schema 集合仍未实现。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

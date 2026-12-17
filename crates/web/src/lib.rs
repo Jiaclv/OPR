@@ -4529,6 +4529,54 @@ async fn work_package_activities_get(
     }
 }
 
+async fn work_package_available_assignees_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_available_assignees_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<UserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let payload = UnpaginatedUserCollectionHal {
+                type_: "Collection",
+                total: count as i64,
+                count,
+                embedded: EmbeddedUsers { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/principals?filters=%5B%5D")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_available_watchers_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -5594,6 +5642,8 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
     let work_package_available_watchers_path =
         format!("{api_root_path}/work_packages/{{id}}/available_watchers");
+    let work_package_available_assignees_path =
+        format!("{api_root_path}/work_packages/{{id}}/available_assignees");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
     let activity_detail_path = format!("{api_root_path}/activities/{{id}}");
     let groups_path = format!("{api_root_path}/groups");
@@ -5664,6 +5714,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_available_watchers_path,
             get(work_package_available_watchers_get),
+        )
+        .route(
+            &work_package_available_assignees_path,
+            get(work_package_available_assignees_get),
         )
         .route(
             &work_package_activities_path,
