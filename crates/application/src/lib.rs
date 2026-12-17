@@ -714,6 +714,28 @@ pub struct QueryGroupView {
     pub path: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RelationFilterKind {
+    Relates,
+    Precedes,
+    Follows,
+    Duplicates,
+    Duplicated,
+    Blocks,
+    Blocked,
+    Partof,
+    Includes,
+    Requires,
+    Required,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationFilterCondition {
+    pub kind: RelationFilterKind,
+    pub ids: Vec<i64>,
+    pub negated: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NumericFilterCondition {
     In(Vec<i64>),
@@ -780,6 +802,7 @@ pub struct QueryExecutionFilters {
     pub author_in_null: bool,
     pub watcher_ids: Vec<i64>,
     pub watcher_not_ids: Vec<i64>,
+    pub relation_filters: Vec<RelationFilterCondition>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -944,6 +967,17 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "duration" => "duration",
         "isMilestone" | "is_milestone" => "isMilestone",
         "watcher" | "watcher_id" => "watcher",
+        "relates" | "relates_id" => "relates",
+        "precedes" | "precedes_id" => "precedes",
+        "follows" | "follows_id" => "follows",
+        "duplicates" | "duplicates_id" => "duplicates",
+        "duplicated" | "duplicated_id" => "duplicated",
+        "blocks" | "blocks_id" => "blocks",
+        "blocked" | "blocked_id" => "blocked",
+        "partof" | "partof_id" => "partof",
+        "includes" | "includes_id" => "includes",
+        "requires" | "requires_id" => "requires",
+        "required" | "required_id" => "required",
         "subject" => "subject",
         "description" => "description",
         "startDate" | "start_date" => "startDate",
@@ -6477,6 +6511,44 @@ impl<R: StatusRepository> StatusService<R> {
                         }
                     }
                 }
+                "relates" | "precedes" | "follows" | "duplicates" | "duplicated" | "blocks"
+                | "blocked" | "partof" | "includes" | "requires" | "required" => {
+                    let (kind, label) = match filter.key.as_str() {
+                        "relates" => (RelationFilterKind::Relates, "Related to"),
+                        "precedes" => (RelationFilterKind::Precedes, "Precedes"),
+                        "follows" => (RelationFilterKind::Follows, "Follows"),
+                        "duplicates" => (RelationFilterKind::Duplicates, "Duplicates"),
+                        "duplicated" => (RelationFilterKind::Duplicated, "Duplicated by"),
+                        "blocks" => (RelationFilterKind::Blocks, "Blocks"),
+                        "blocked" => (RelationFilterKind::Blocked, "Blocked by"),
+                        "partof" => (RelationFilterKind::Partof, "Part of"),
+                        "includes" => (RelationFilterKind::Includes, "Includes"),
+                        "requires" => (RelationFilterKind::Requires, "Requires"),
+                        _ => (RelationFilterKind::Required, "Required"),
+                    };
+                    let visible_ids: Vec<i64> = self
+                        .repo
+                        .query_work_package_ids(
+                            viewer,
+                            0,
+                            project_id,
+                            true,
+                            &QueryExecutionFilters::default(),
+                            &[("id".to_string(), "asc".to_string())],
+                            None,
+                        )
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let (negated, ids) = parse_huge_list_filter(label, filter, &visible_ids)?;
+                    if !negated && ids.is_empty() {
+                        exec_filters.impossible = true;
+                    }
+                    exec_filters.relation_filters.push(RelationFilterCondition {
+                        kind,
+                        ids,
+                        negated,
+                    });
+                }
                 "parent" => {
                     let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
                     let mut errors: Vec<&str> = Vec::new();
@@ -11090,6 +11162,54 @@ fn validate_optional_list_values(
         }
     }
     Ok(())
+}
+
+fn parse_huge_list_filter(
+    label: &str,
+    filter: &CollectionFilterSpec,
+    visible_ids: &[i64],
+) -> Result<(bool, Vec<i64>), ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("Operator is not set to one of the allowed values.");
+    }
+    let request_present = filter.values.iter().any(|value| !value.trim().is_empty());
+    if operator_valid && !request_present {
+        errors.push("can't be blank.");
+    }
+    let visible_strings: Vec<String> = visible_ids.iter().map(|id| id.to_string()).collect();
+    let mut unique_values: Vec<&str> = Vec::new();
+    for value in &filter.values {
+        let raw = value.as_str();
+        if !unique_values.contains(&raw) {
+            unique_values.push(raw);
+        }
+    }
+    let values_valid = unique_values.iter().all(|value| {
+        *value == "{id}" || *value == "templated" || visible_strings.iter().any(|id| id == value)
+    });
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "{label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let negated = filter.operator == "!";
+    let mut ids = Vec::new();
+    for value in unique_values {
+        if value == "{id}" || value == "templated" {
+            continue;
+        }
+        let id = value
+            .parse::<i64>()
+            .map_err(|_| ApiError::invalid_query(format!("{label} filter has invalid values.")))?;
+        ids.push(id);
+    }
+    Ok((negated, ids))
 }
 
 fn parse_version_filter_ids(

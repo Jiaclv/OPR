@@ -11,13 +11,13 @@ use oprs_application::{
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView, ProjectRecord,
-    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterSet,
-    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
-    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
+    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
+    RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
+    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
+    RoleView, SessionRecord, ShareListRecord, StatusRepository, TimeEntryActivityRecord,
+    TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord,
+    UserProfile, UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter,
+    VersionRecord, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
     WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
@@ -949,6 +949,59 @@ fn recurring_meeting_record_from_row(
 }
 
 const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
+
+fn push_relation_filter_condition(
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+    filter: &RelationFilterCondition,
+) {
+    if filter.ids.is_empty() {
+        return;
+    }
+    let placeholders: Vec<String> = filter
+        .ids
+        .iter()
+        .map(|id| next_ph(binds, SqlBind::Int(*id)))
+        .collect();
+    let in_list = placeholders.join(", ");
+    if matches!(filter.kind, RelationFilterKind::Relates) {
+        let from_to = format!(
+            "SELECT to_id FROM relations WHERE relation_type = 'relates' AND from_id IN ({in_list})"
+        );
+        let to_from = format!(
+            "SELECT from_id FROM relations WHERE relation_type = 'relates' AND to_id IN ({in_list})"
+        );
+        if filter.negated {
+            conditions.push(format!(
+                "wp.id NOT IN ({from_to}) AND wp.id NOT IN ({to_from})"
+            ));
+        } else {
+            conditions.push(format!("(wp.id IN ({from_to}) OR wp.id IN ({to_from}))"));
+        }
+        return;
+    }
+    let (relation_type, match_column, select_column) = match filter.kind {
+        RelationFilterKind::Precedes => ("follows", "from_id", "to_id"),
+        RelationFilterKind::Follows => ("follows", "to_id", "from_id"),
+        RelationFilterKind::Duplicates => ("duplicates", "to_id", "from_id"),
+        RelationFilterKind::Duplicated => ("duplicates", "from_id", "to_id"),
+        RelationFilterKind::Blocks => ("blocks", "to_id", "from_id"),
+        RelationFilterKind::Blocked => ("blocks", "from_id", "to_id"),
+        RelationFilterKind::Partof => ("includes", "from_id", "to_id"),
+        RelationFilterKind::Includes => ("includes", "to_id", "from_id"),
+        RelationFilterKind::Requires => ("requires", "to_id", "from_id"),
+        RelationFilterKind::Required => ("requires", "from_id", "to_id"),
+        RelationFilterKind::Relates => return,
+    };
+    let subquery = format!(
+        "SELECT {select_column} FROM relations WHERE relation_type = '{relation_type}' AND {match_column} IN ({in_list})"
+    );
+    if filter.negated {
+        conditions.push(format!("wp.id NOT IN ({subquery})"));
+    } else {
+        conditions.push(format!("wp.id IN ({subquery})"));
+    }
+}
 
 #[allow(clippy::too_many_arguments)]
 fn push_version_condition(
@@ -3009,6 +3062,9 @@ impl StatusRepository for PgStatusRepository {
             false,
             false,
         );
+        for relation_filter in &filters.relation_filters {
+            push_relation_filter_condition(&mut conditions, &mut binds, relation_filter);
+        }
         push_version_condition(
             &mut conditions,
             &mut binds,

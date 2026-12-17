@@ -1647,10 +1647,27 @@
 - 脚本 `tools/reference/record_work_package_watcher_filter.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_watcher_filter_run1/2` 共 24 用例（200 13 + 400 11），两次 25 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_watcher_filter.rs`（2 个测试覆盖 24 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cm. 工作包集合关系过滤器（第九十一批）
+
+### 已实现
+
+- 新增 11 个关系过滤器：`relates`（别名 `relates_id`）、`precedes`、`follows`、`duplicates`、`duplicated`、`blocks`、`blocked`、`partof`、`includes`、`requires`、`required`（均支持 `_id` 别名，规范输出键为裸名）。
+- 沿用 HugeList 校验：仅支持 `=`/`!`，候选值为当前用户可见工作包（全局全部可见、工作区项目子树可见），接受 `{id}`/`templated` 占位与重复值；按“操作符 → 空白 → 值集合”聚合错误，标签分别为 Related to/Precedes/Follows/Duplicates/Duplicated by/Blocks/Blocked by/Part of/Includes/Requires/Required；纯占位值 `=` 返回 0 条，`!` 无有效 ID 时不过滤。
+- 关系方向与规范化：`relates` 为无向（from→to 或 to→from 双向 OR；`!` 为两个 NOT IN 的 AND）；其余按上游 canonical 关系类型与方向映射（如 precedes/follows → `follows`、blocks/blocked → `blocks`、duplicates/duplicated → `duplicates`、includes/partof → `includes`、requires/required → `requires`），在 `relations` 表上构造 `IN`/`NOT IN` 子查询；支持多关系过滤器 AND 组合与工作区范围。
+
+### 限制
+
+- 夹具 `relations` 表仅有 8 条 `follows` 记录，因此 positives 仅覆盖 precedes/follows 非空结果；其余关系类型仅验证 0 条与全部路径（!）；`relates` 无向混合样本、关系目标可见性、多关系组合、语义标识符值及关系延迟 lag 未单独验证；自定义字段过滤器与 `timestamps`/`select` 仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_relation_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_relation_filters_run1/2` 共 56 用例（200 21 + 400 35），两次 57 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_relation_filters.rs`（2 个测试覆盖 56 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 102 个测试目标（逐一 `--list`，发现 218 个集成测试 + application 5 + web 3 = 226，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **226 passed / 0 failed / 0 ignored**（120 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 103 个测试目标（逐一 `--list`，发现 220 个集成测试 + application 5 + web 3 = 228，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **228 passed / 0 failed / 0 ignored**（121 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1736,4 +1753,5 @@
 - 第八十八批（27 用例）工作包集合父级过滤器覆盖 parent/parent_id 的 `=`/`!`、可见工作包候选校验、工作区子树范围、`{id}`/`templated` 占位值与数字混合、重复值、错误聚合与 NULL 包含语义；语义标识符解析、watcher/version 其余操作符、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
 - 第八十九批（40 用例）工作包集合版本类过滤器覆盖 targetVersion/observedInVersion 的 `=`/`!`/`*`/`!*`/`o`/`c`/`l`、可见版本/项目共享版本候选校验、`-1`、别名归一化、错误文案及工作区/成员路径；closed/locked 状态空结果路径已录，watcher、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
 - 第九十批（24 用例）工作包集合 watcher 过滤器覆盖 `=`/`!`、`me`/可见 User 候选与 view_work_package_watchers 权限、空白/非法/重复校验、管理员与普通成员及工作区路径；夹具无 WorkPackage 观察记录，非管理员有权限时的项目白名单/混合 OR 语义与关系/自定义字段过滤器、timestamps/select 未验证。
+- 第九十一批（56 用例）工作包集合关系过滤器覆盖 11 个关系键及其 `_id` 别名、HugeList 校验与错误聚合、占位值、重复值、工作区可见范围及 precedes/follows 非空结果；夹具仅有 follows 关系，其余关系类型仅验证 0 与全部路径，无向混合样本、多关系组合、语义标识符与自定义字段过滤器、timestamps/select 未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
