@@ -1,0 +1,3246 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/3/queries/filter_instance_schemas",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":45,\"count\":45,\"_embedded\":{\"elements\":[{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/ancestor\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/assignee\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/assigneeOrGroup\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/attachmentContent\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/attachmentFileName\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/author\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3Et-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ct-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t\":{},\"/api/v3/queries/operators/w\":{},\"/api/v3/queries/operators/%3Dd\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3Ed\":{\"values\":{\"type\":\"[2]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ed\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Cd\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/createdAt\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3E%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21%2A\":{},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/percentageDone\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3Ct%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Et%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t\":{},\"/api/v3/queries/operators/w\":{},\"/api/v3/queries/operators/%3Et-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ct-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Dd\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3Ed\":{\"values\":{\"type\":\"[2]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ed\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Cd\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/dueDate\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3E%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21%2A\":{},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/estimatedTime\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/id\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Priority\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Priority\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/priority\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Project\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Project\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/project\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/responsible\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Role\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Role\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/assignedToRole\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%26%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/sharedWithUser\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3Ct%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Et%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t%2B\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t\":{},\"/api/v3/queries/operators/w\":{},\"/api/v3/queries/operators/%3Et-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ct-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Dd\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3Ed\":{\"values\":{\"type\":\"[2]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ed\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Cd\":{\"values\":{\"type\":\"[1]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/startDate\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/o\":{},\"/api/v3/queries/operators/to_do\":{},\"/api/v3/queries/operators/in_progress\":{},\"/api/v3/queries/operators/c\":{},\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Status\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Status\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/status\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/subject\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3Et-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ct-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t-\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/t\":{},\"/api/v3/queries/operators/w\":{},\"/api/v3/queries/operators/%3Dd\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3Ed\":{\"values\":{\"type\":\"[2]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Ed\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3Cd\":{\"values\":{\"type\":\"[1]DateTime\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/updatedAt\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Version\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Version\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{},\"/api/v3/queries/operators/o\":{},\"/api/v3/queries/operators/l\":{},\"/api/v3/queries/operators/c\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/targetVersion\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Version\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Version\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{},\"/api/v3/queries/operators/o\":{},\"/api/v3/queries/operators/l\":{},\"/api/v3/queries/operators/c\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/observedInVersion\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/watcher\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3C%3Ed\":{\"values\":{\"type\":\"[2]Date\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/datesInterval\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/parent\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/precedes\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]ProjectPhaseDefinition\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]ProjectPhaseDefinition\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/projectPhaseDefinition\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/follows\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/relates\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/duplicates\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/duplicated\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/blocks\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/blocked\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/partof\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/includes\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/requires\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]WorkPackage\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/required\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/description\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%2A%2A\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/search\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21~\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/comment\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%2A%2A\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/subjectOr\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/ow\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/manualSort\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%2A%2A\":{\"values\":{\"type\":\"[1]String\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/typeahead\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3E%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%3C%3D\":{\"values\":{\"type\":\"[1]Integer\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21%2A\":{},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/duration\"}}},{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]Label\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]Label\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/label\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/3/queries/filter_instance_schemas\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 45,
+    "count": 45,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/ancestor"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/assignee"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/assigneeOrGroup"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/attachmentContent"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/attachmentFileName"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/author"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3Et-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ct-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t": {},
+                "/api/v3/queries/operators/w": {},
+                "/api/v3/queries/operators/%3Dd": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3Ed": {
+                  "values": {
+                    "type": "[2]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ed": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Cd": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/createdAt"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3E%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21%2A": {},
+                "/api/v3/queries/operators/%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/percentageDone"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3Ct%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Et%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t": {},
+                "/api/v3/queries/operators/w": {},
+                "/api/v3/queries/operators/%3Et-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ct-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Dd": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3Ed": {
+                  "values": {
+                    "type": "[2]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ed": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Cd": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/dueDate"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3E%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21%2A": {},
+                "/api/v3/queries/operators/%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/estimatedTime"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/id"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Priority",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Priority",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/priority"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Project",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Project",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/project"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/responsible"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Role",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Role",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/assignedToRole"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%26%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/sharedWithUser"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3Ct%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Et%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t%2B": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t": {},
+                "/api/v3/queries/operators/w": {},
+                "/api/v3/queries/operators/%3Et-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ct-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Dd": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3Ed": {
+                  "values": {
+                    "type": "[2]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ed": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Cd": {
+                  "values": {
+                    "type": "[1]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/startDate"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/o": {},
+                "/api/v3/queries/operators/to_do": {},
+                "/api/v3/queries/operators/in_progress": {},
+                "/api/v3/queries/operators/c": {},
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Status",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Status",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/status"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/subject"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3Et-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ct-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t-": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/t": {},
+                "/api/v3/queries/operators/w": {},
+                "/api/v3/queries/operators/%3Dd": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3Ed": {
+                  "values": {
+                    "type": "[2]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Ed": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3Cd": {
+                  "values": {
+                    "type": "[1]DateTime",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/updatedAt"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Version",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Version",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {},
+                "/api/v3/queries/operators/o": {},
+                "/api/v3/queries/operators/l": {},
+                "/api/v3/queries/operators/c": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/targetVersion"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Version",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Version",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {},
+                "/api/v3/queries/operators/o": {},
+                "/api/v3/queries/operators/l": {},
+                "/api/v3/queries/operators/c": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/observedInVersion"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]User",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/watcher"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3C%3Ed": {
+                  "values": {
+                    "type": "[2]Date",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/datesInterval"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/parent"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/precedes"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]ProjectPhaseDefinition",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]ProjectPhaseDefinition",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/projectPhaseDefinition"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/follows"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/relates"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/duplicates"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/duplicated"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/blocks"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/blocked"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/partof"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/includes"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/requires"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]WorkPackage",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/required"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/description"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%2A%2A": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/search"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21~": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/comment"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%2A%2A": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/subjectOr"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/ow": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/manualSort"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%2A%2A": {
+                  "values": {
+                    "type": "[1]String",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                }
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/typeahead"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3E%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%3C%3D": {
+                  "values": {
+                    "type": "[1]Integer",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21%2A": {},
+                "/api/v3/queries/operators/%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/duration"
+            }
+          }
+        },
+        {
+          "_type": "QueryFilterInstanceSchema",
+          "_dependencies": [
+            {
+              "_type": "SchemaDependency",
+              "on": "operator",
+              "dependencies": {
+                "/api/v3/queries/operators/%3D": {
+                  "values": {
+                    "type": "[]Label",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%21": {
+                  "values": {
+                    "type": "[]Label",
+                    "name": "Values",
+                    "required": true,
+                    "hasDefault": false,
+                    "writable": true,
+                    "location": "_links",
+                    "_links": {}
+                  }
+                },
+                "/api/v3/queries/operators/%2A": {},
+                "/api/v3/queries/operators/%21%2A": {}
+              }
+            }
+          ],
+          "name": {
+            "type": "String",
+            "name": "Name",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "filter": {
+            "type": "QueryFilter",
+            "name": "Filter",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "operator": {
+            "type": "QueryOperator",
+            "name": "Operator",
+            "required": true,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/filter_instance_schemas/label"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/3/queries/filter_instance_schemas"
+      }
+    }
+  },
+  "canonical_body_sha256": "1354631c32df2c5d922da7d768588a3b71c881f9e0bdbd949642c6da6bb4f596",
+  "case": "fis_ws3_admin"
+}

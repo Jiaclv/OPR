@@ -11,21 +11,22 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, DayRecord, FormattedText, GroupView, HelpTextView,
-    LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView, MeetingOutcomeView,
-    MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
-    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    QueryDefaultView, QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView,
-    RoleView, RootView, SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService,
-    TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
-    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
-    ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
+    extract_cookie, AuthService, CategoryView, DayRecord, FilterInstanceSchemasView, FormattedText,
+    GroupView, HelpTextView, LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView,
+    MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView, NewsView,
+    OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    ProjectDetailView, ProjectPhaseView, QueryDefaultView, QueryDetailView, RecurringMeetingView,
+    RelationDetailView, RelationView, RoleView, RootView, SchemaProfile, SchemaTypeKind,
+    SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView,
+    UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
+    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
     WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::{Deserialize, Serialize};
 
+mod filter_schema_bodies;
 mod schema_bodies;
 mod wp_schema_bodies;
 
@@ -11602,6 +11603,58 @@ async fn news_detail_get(
     }
 }
 
+fn build_filter_schema_collection_body(
+    api_root: &str,
+    filter_ids: &[String],
+    project_id: Option<i64>,
+) -> String {
+    let elements: Vec<String> = filter_ids
+        .iter()
+        .filter_map(|id| {
+            filter_schema_bodies::filter_schema_template(id)
+                .map(|template| template.replace("@API_ROOT@", api_root))
+        })
+        .collect();
+    let count = elements.len();
+    let self_href = match project_id {
+        Some(project_id) => {
+            format!("{api_root}/workspaces/{project_id}/queries/filter_instance_schemas")
+        }
+        None => format!("{api_root}/queries/filter_instance_schemas"),
+    };
+    format!(
+        "{{\"_type\":\"Collection\",\"total\":{count},\"count\":{count},\"_embedded\":{{\"elements\":[{}]}},\"_links\":{{\"self\":{{\"href\":\"{self_href}\"}}}}}}",
+        elements.join(",")
+    )
+}
+
+fn render_query_schema_body(view: &FilterInstanceSchemasView, api_root: &str) -> String {
+    let collection =
+        build_filter_schema_collection_body(api_root, &view.filter_ids, view.project_id);
+    let (schema_href, filters_href) = match view.project_id {
+        Some(project_id) => (
+            format!("{api_root}/workspaces/{project_id}/queries/schema"),
+            format!("{api_root}/workspaces/{project_id}/queries/filter_instance_schemas"),
+        ),
+        None => (
+            format!("{api_root}/queries/schema"),
+            format!("{api_root}/queries/filter_instance_schemas"),
+        ),
+    };
+    filter_schema_bodies::QUERY_SCHEMA_TEMPLATE
+        .replace("@FILTERS_SCHEMAS@", &collection)
+        .replace("@FILTERS_SCHEMAS_HREF@", &filters_href)
+        .replace("@QUERY_SCHEMA_HREF@", &schema_href)
+        .replace(
+            "@PUBLIC_WRITABLE@",
+            if view.public_writable {
+                "true"
+            } else {
+                "false"
+            },
+        )
+}
+
 async fn query_filter_instance_schema_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -11689,7 +11742,112 @@ async fn query_filter_instance_schema_get(
                     };
                     json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
                 }
+                oprs_application::QueryFilterSchemaView::Generic(id) => {
+                    if id == "category" || id == "budget" {
+                        error_response(&state.config, &ApiError::internal(), &locale, None)
+                    } else if let Some(template) = filter_schema_bodies::filter_schema_template(&id)
+                    {
+                        raw_json_response(
+                            template.replace("@API_ROOT@", &api_root),
+                            SUCCESS_CACHE_CONTROL,
+                            true,
+                        )
+                    } else {
+                        error_response(&state.config, &ApiError::not_found(), &locale, None)
+                    }
+                }
             }
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn query_filter_instance_schemas_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .filter_instance_schemas_view(&user, None)
+        .await
+    {
+        Ok(view) => {
+            let body = build_filter_schema_collection_body(
+                &state.config.api_v3_root(),
+                &view.filter_ids,
+                view.project_id,
+            );
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn workspace_query_filter_instance_schemas_get(
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .filter_instance_schemas_view(&user, Some(&workspace_id))
+        .await
+    {
+        Ok(view) => {
+            let body = build_filter_schema_collection_body(
+                &state.config.api_v3_root(),
+                &view.filter_ids,
+                view.project_id,
+            );
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn query_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_schema_view(&user, None).await {
+        Ok(view) => {
+            let body = render_query_schema_body(&view, &state.config.api_v3_root());
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn workspace_query_schema_get(
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .query_schema_view(&user, Some(&workspace_id))
+        .await
+    {
+        Ok(view) => {
+            let body = render_query_schema_body(&view, &state.config.api_v3_root());
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -13889,6 +14047,9 @@ pub fn build_router(state: AppState) -> Router {
     let query_filter_path = format!("{api_root_path}/queries/filters/{{id}}");
     let query_filter_instance_schema_path =
         format!("{api_root_path}/queries/filter_instance_schemas/{{id}}");
+    let query_filter_instance_schemas_path =
+        format!("{api_root_path}/queries/filter_instance_schemas");
+    let query_schema_path = format!("{api_root_path}/queries/schema");
     let query_group_by_path = format!("{api_root_path}/queries/group_bys/{{id}}");
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
@@ -13991,6 +14152,9 @@ pub fn build_router(state: AppState) -> Router {
     let workspace_work_packages_path = format!("{api_root_path}/workspaces/{{id}}/work_packages");
     let workspace_queries_default_path =
         format!("{api_root_path}/workspaces/{{id}}/queries/default");
+    let workspace_query_schema_path = format!("{api_root_path}/workspaces/{{id}}/queries/schema");
+    let workspace_query_filter_instance_schemas_path =
+        format!("{api_root_path}/workspaces/{{id}}/queries/filter_instance_schemas");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
     let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
@@ -14228,6 +14392,11 @@ pub fn build_router(state: AppState) -> Router {
             &query_filter_instance_schema_path,
             get(query_filter_instance_schema_get),
         )
+        .route(
+            &query_filter_instance_schemas_path,
+            get(query_filter_instance_schemas_get),
+        )
+        .route(&query_schema_path, get(query_schema_get))
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
@@ -14370,6 +14539,14 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &workspace_queries_default_path,
             get(workspace_query_default_get),
+        )
+        .route(
+            &workspace_query_schema_path,
+            get(workspace_query_schema_get),
+        )
+        .route(
+            &workspace_query_filter_instance_schemas_path,
+            get(workspace_query_filter_instance_schemas_get),
         )
         .route(&workspace_detail_path, get(project_detail_get))
         .route(&workspaces_schema_path, get(projects_schema_get))

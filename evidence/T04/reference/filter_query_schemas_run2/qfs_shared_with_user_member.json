@@ -1,0 +1,86 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filter_instance_schemas/sharedWithUser",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%26%3D\":{\"values\":{\"type\":\"[]User\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/sharedWithUser\"}}}",
+  "body_json": {
+    "_type": "QueryFilterInstanceSchema",
+    "_dependencies": [
+      {
+        "_type": "SchemaDependency",
+        "on": "operator",
+        "dependencies": {
+          "/api/v3/queries/operators/%3D": {
+            "values": {
+              "type": "[]User",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%26%3D": {
+            "values": {
+              "type": "[]User",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%2A": {}
+        }
+      }
+    ],
+    "name": {
+      "type": "String",
+      "name": "Name",
+      "required": true,
+      "hasDefault": true,
+      "writable": false,
+      "options": {}
+    },
+    "filter": {
+      "type": "QueryFilter",
+      "name": "Filter",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "operator": {
+      "type": "QueryOperator",
+      "name": "Operator",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filter_instance_schemas/sharedWithUser"
+      }
+    }
+  },
+  "canonical_body_sha256": "d61f68d14f83209a334f676a105767b3ac782a648c501947133ae28e51ba04f1",
+  "case": "qfs_shared_with_user_member"
+}

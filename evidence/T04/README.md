@@ -1323,10 +1323,30 @@
 - 脚本 `tools/reference/record_query_lists.py`；录制 `evidence/T04/reference/query_lists_run1/2` 共 8 用例（200 4 + 401 3 + 403 1），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/query_lists.rs`（2 个测试覆盖 8 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bv. 查询与筛选 Schema（第七十四批）
+
+### 已实现
+
+- `GET /api/v3/queries/filter_instance_schemas` 与 `GET /api/v3/workspaces/{id}/queries/filter_instance_schemas`（支持数字 id 与 identifier）：无分页 `Collection`；集合 `_links.self` 为请求上下文路径（workspace 规范化数字 id），元素 `_links.self` 恒指向全局 `{api_root}/queries/filter_instance_schemas/{id}`；元素来自 v18.0.2 录制生成的 53 套过滤器模板（50 个基础过滤器 + category/budget/sharedWithMe，`@API_ROOT@` 占位），按权限/模块/共享上下文筛选并保持上游顺序（category 位于 author 后、budget 位于末尾，sharedWithUser/sharedWithMe、backlogs、type/isMilestone、projectPhaseDefinition、FilterForWpMixin 类按条件启停）。
+- `GET /api/v3/queries/filter_instance_schemas/{id}`：保留既有权能的 status/assignee/priority HAL 结构；其余过滤器（如 type/parent/manualSort/sprint/projectPhaseDefinition/requires/label/subjectOr/sharedWithMe/sharedWithUser 等）输出录制模板；未知 ID 返回 404；category 与 budget 复现上游无项目上下文时的 500 `InternalServerError` HAL（含 `link` 服务描述头）。
+- `GET /api/v3/queries/schema` 与 `GET /api/v3/workspaces/{id}/queries/schema`：外层为 v18.0.2 录制模板，动态替换 `public.writable`（是否具备 `manage_public_queries`）、`_links.self`、`filters._links.allowedValuesSchemas.href` 与 `_embedded.filtersSchemas`（复用同一过滤器集合；workspace 的 schema 与 filter schemas 链接使用数字 project id，identifier 请求与数字 id 响应逐字节一致）。
+- 权限与鉴权：全局端点在无任意可见工作包时返回 403 MissingPermission（outwarder/匿名/无效令牌/过期会话分支已录制）；工作区端点复用项目可见性 404、`view_work_packages` 403 与认证 401/过期会话 plain 401。`PROJECT_PERMISSION_NAMES` 增加 `view_shared_work_packages`、`manage_public_queries`；存储层新增 `user_has_visible_work_package_in_project`、`user_has_work_package_share`。
+
+### 限制
+
+- 过滤器 schema 为夹具静态模板：自定义字段过滤器、动态选项值/操作符依赖值、`form_embedded`、权限对单条 schema 内容的影响与其他角色组合未实现/未验证；`category`/`budget` 单条端点固定复现上游 500，未验证其他上游上下文是否存在成功路径。
+- 查询 schema 仅覆盖外层动态字段与 `filtersSchemas` 嵌入；查询写操作、schema 其他动态依赖、公开项目内置角色、Group/PlaceholderUser 分享主体与多项目共享组合未验证。
+- 可用的过滤器集合按当前夹具的项目模块、类型/分类、共享成员数据与角色权限验证；未覆盖非活跃项目与更多权限组合。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_filter_query_schemas.py`；录制 `evidence/T04/reference/filter_query_schemas_run1/2` 共 66 用例（200 37 + 401 15 + 404 9 + 403 3 + 500 2），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/filter_query_schemas.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 85 个测试目标（逐一 `--list`，发现 184 个集成测试 + application 5 + web 3 = 192，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **192 passed / 0 failed / 0 ignored**（103 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 86 个测试目标（逐一 `--list`，发现 186 个集成测试 + application 5 + web 3 = 194，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **194 passed / 0 failed / 0 ignored**（104 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1367,7 +1387,7 @@
 - 共享成员仅覆盖列表与单个 WorkPackage 共享（non-inherited）；`shares/{id}` 详情（嵌入完整 Project/WorkPackage）、其他实体共享、多角色/继承角色与 filters/sortBy 未实现/未验证。
 - 查询元数据仅覆盖常用列/分组/操作符子集与英文标题；特殊关系列、完整可用列/分组/排序集合、其余操作符与本地化未实现/未验证。
 - 查询过滤器仅覆盖 9 个常用过滤器与英文标题；其余已注册过滤器与权限相关内容未实现/未验证。
-- 过滤器实例 schema 仅覆盖 status/assignee/priority 静态 schema；其余过滤器 schema、form_embedded/权限影响与集合端点未实现/未验证。
+- 过滤器实例 schema 已覆盖 50 个基础过滤器与 category/budget/sharedWithMe 模板（单条 status/assignee/priority 保留既有结构，其余走 v18.0.2 录制模板；category/budget 复现上游 500）；自定义字段过滤器、动态选项值/操作符依赖、form_embedded、权限对单条 schema 的内容影响与非录制角色组合未实现/未验证。
 - 帮助文本附件仅覆盖 404/400/鉴权路径（夹具 attribute_help_texts 为空）；非空 Attachment 元素、上传/prepare 与可见帮助文本成功路径未验证。
 - 时间条目 schema 仅覆盖静态 schema 与管理员成功路径；非管理员带时间权限成功路径、自定义字段注入、依赖项与 form_embedded 未验证。
 - 工作区详情仅覆盖 GET 别名；workspaces 的 PATCH/DELETE/update_form 等写入别名未实现。
@@ -1383,7 +1403,7 @@
 - Actions 目录为 v18.0.2 静态 89 条 action 列表（含重复项），仅支持 id 过滤与默认 select；插件权限动态变化、其他过滤/排序与自定义 select 字段未实现/未验证。
 - 会议读取仅覆盖夹具 6 条会议（1 条模板 + 5 条非模板，均 project1/meetings 模块）、空 filters/分页与默认排序；MeetingQuery 过滤器/排序、会议大纲/重复会议与写操作未实现/未验证。
 - 会议子资源仅覆盖 81 个录制用例：结论夹具为空，非空结论表示/作者/工作包嵌入仅按源码实现未验证；会议附件元素恒为空（仅 total 计数），非空附件/过滤排序/上传未实现；议程项 upvote/downvote 仅 vote_based 分支未在夹具验证；议程笔记 Markdown 仅段落与加粗；议程项/章节/结论写操作未实现；工作包议程项通过 meeting_outcomes 间接关联的分支夹具为空未验证。
-- 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、工作包 schema 集合与 `/work_packages/schemas/{project}-{type}`、queries schema、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
+- 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、工作包 schema 集合与 `/work_packages/schemas/{project}-{type}`、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
 - 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。版本 `/projects`/`/workspaces` 仅在管理员可见版本成功路径验证；非管理员可见版本与 filters/sortBy 未验证。
 - 空集合子集（85 用例）覆盖 documents/项目预算/小时费率/sprints/工作包 file_links 与 budgets/rates/sprints/file_links 的 404 详情：夹具对应表均为空，非空元素表示、filters/sortBy 校验、写入与 budgets/portfolios/programs 其余嵌套端点未实现/未验证。
 - 第六十五批（55 用例）覆盖 portfolios/programs 空列表与详情 404、custom_actions 权限 403/404、notification details/attachment uploaded/users schema/posts attachments 的 404 路径；上述夹具均为空，非空表示与写入未实现。
@@ -1395,4 +1415,5 @@
 - 第七十一批（29 用例）默认查询覆盖全局/工作区默认 Query 表示、项目嵌入、过滤/排序/分页参数、save_queries 链接裁剪与结果集合；valid_subset、sums、其他查询参数/过滤器、queries/schema 与 filter_instance_schemas 未实现/未验证。
 - 第七十二批（24 用例）合计与 sums schema 覆盖非分组 totalSums 聚合（工时/故事点/加权完成率/费用零值及成本模块字段集合）、默认查询与关联候选嵌入合计及 sums schema 权限；分组合计、真实成本聚合、自定义合计字段与其他完成率模式未实现/未验证。
 - 第七十三批（8 用例）查询列表覆盖管理员 28 条查询元素与 member/share 空列表、outsider 403、401 鉴权与会话过期；集合过滤/排序参数、非管理员非空可见查询与查询写操作未实现/未验证。
+- 第七十四批（66 用例）过滤/查询 schema 覆盖 filter_instance_schemas 集合（全局/工作区数字 id 与 identifier、多角色权限/404/401）、单条扩展模板（category/budget 复现 500、未知 ID 404）与 queries/schema（public.writable、嵌入 filtersSchemas、self 链接）；schema 模板为夹具静态捕获，自定义字段/动态选项值与查询写操作未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

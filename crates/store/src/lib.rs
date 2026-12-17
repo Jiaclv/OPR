@@ -494,6 +494,8 @@ const PROJECT_PERMISSION_NAMES: &[&str] = &[
     "edit_wiki_pages",
     "view_changesets",
     "save_queries",
+    "view_shared_work_packages",
+    "manage_public_queries",
 ];
 
 fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool {
@@ -2373,6 +2375,59 @@ impl StatusRepository for PgStatusRepository {
             .fetch_one(&self.pool)
             .await
             .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn user_has_visible_work_package_in_project(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visible = work_package_visible_exists(&mut binds, viewer, "wp.id");
+        let pid_ph = next_ph(&mut binds, SqlBind::Int(project_id));
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = {pid_ph} AND {visible})"
+        );
+        let mut query = sqlx::query_scalar::<_, bool>(&sql);
+        for bind in &binds {
+            query = match bind {
+                SqlBind::Int(value) => query.bind(*value),
+                SqlBind::Bool(value) => query.bind(*value),
+                SqlBind::Text(value) => query.bind(value.clone()),
+            };
+        }
+        query.fetch_one(&self.pool).await.map_err(repo_error)
+    }
+
+    async fn user_has_work_package_share(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let exists = match project_id {
+            Some(project_id) => sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM members m WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type = 'WorkPackage')",
+            )
+            .bind(viewer.id)
+            .bind(project_id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?,
+            None => sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM members m WHERE m.user_id = $1 AND m.entity_type = 'WorkPackage')",
+            )
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?,
+        };
         Ok(exists)
     }
 

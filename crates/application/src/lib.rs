@@ -277,12 +277,73 @@ pub struct ConfigurationView {
     pub user_preferences: UserPreferencesView,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum QueryFilterSchemaView {
     Status,
     Assignee,
     Priority,
+    Generic(String),
 }
+
+#[derive(Debug, Clone)]
+pub struct FilterInstanceSchemasView {
+    pub project_id: Option<i64>,
+    pub filter_ids: Vec<String>,
+    pub public_writable: bool,
+}
+
+const FILTER_SCHEMA_BASE_IDS: &[&str] = &[
+    "ancestor",
+    "assignee",
+    "assigneeOrGroup",
+    "attachmentContent",
+    "attachmentFileName",
+    "author",
+    "createdAt",
+    "percentageDone",
+    "dueDate",
+    "estimatedTime",
+    "id",
+    "priority",
+    "project",
+    "responsible",
+    "assignedToRole",
+    "sharedWithUser",
+    "startDate",
+    "status",
+    "subject",
+    "type",
+    "updatedAt",
+    "targetVersion",
+    "observedInVersion",
+    "watcher",
+    "datesInterval",
+    "parent",
+    "precedes",
+    "projectPhaseDefinition",
+    "follows",
+    "relates",
+    "duplicates",
+    "duplicated",
+    "blocks",
+    "blocked",
+    "partof",
+    "includes",
+    "requires",
+    "required",
+    "description",
+    "search",
+    "comment",
+    "subjectOr",
+    "manualSort",
+    "isMilestone",
+    "typeahead",
+    "duration",
+    "label",
+    "backlogBucket",
+    "backlogInbox",
+    "sprint",
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryMetadataItemView {
@@ -2049,6 +2110,16 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<bool, RepoError>;
     async fn work_package_sums(&self, ids: &[i64]) -> Result<WorkPackageAggregate, RepoError>;
     async fn cost_currency_settings(&self) -> Result<(String, String), RepoError>;
+    async fn user_has_visible_work_package_in_project(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+    ) -> Result<bool, RepoError>;
+    async fn user_has_work_package_share(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<bool, RepoError>;
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -3063,7 +3134,7 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
-    /// GET /api/v3/queries/filter_instance_schemas/:id. Mirrors QueryFilterInstanceSchemaAPI (subset).
+    /// GET /api/v3/queries/filter_instance_schemas/:id. Mirrors QueryFilterInstanceSchemaAPI.
     pub async fn query_filter_instance_schema_view(
         &self,
         viewer: &UserRecord,
@@ -3074,8 +3145,213 @@ impl<R: StatusRepository> StatusService<R> {
             "status" => Ok(QueryFilterSchemaView::Status),
             "assignee" => Ok(QueryFilterSchemaView::Assignee),
             "priority" => Ok(QueryFilterSchemaView::Priority),
-            _ => Err(ApiError::not_found()),
+            _ => Ok(QueryFilterSchemaView::Generic(id.to_string())),
         }
+    }
+
+    async fn filter_schema_context_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: Option<&str>,
+    ) -> Result<FilterInstanceSchemasView, ApiError> {
+        let project_id = match project_key {
+            Some(key) => {
+                let project = self.project_detail_view(viewer, key).await?;
+                if !self
+                    .repo
+                    .user_has_work_package_permission_in_project(
+                        viewer,
+                        project.id,
+                        "view_work_packages",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                Some(project.id)
+            }
+            None => {
+                if !self
+                    .repo
+                    .user_has_any_visible_work_package(viewer)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                None
+            }
+        };
+        let permissions = match project_id {
+            Some(project_id) => self
+                .repo
+                .project_permissions(viewer, project_id)
+                .await
+                .map_err(|_| ApiError::internal())?,
+            None => Vec::new(),
+        };
+        let has_permission = |name: &str| permissions.iter().any(|item| item == name);
+        let modules = match project_id {
+            Some(project_id) => self
+                .repo
+                .project_enabled_modules(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?,
+            None => Vec::new(),
+        };
+        let mixin_visible = match project_id {
+            Some(project_id) => self
+                .repo
+                .user_has_visible_work_package_in_project(viewer, project_id)
+                .await
+                .map_err(|_| ApiError::internal())?,
+            None => true,
+        };
+        let has_backlogs = match project_id {
+            Some(_) => modules.iter().any(|module| module == "backlogs"),
+            None => self
+                .repo
+                .user_has_project_permission_with_module_in_any_project(
+                    viewer,
+                    &["view_work_packages"],
+                    "backlogs",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?,
+        };
+        let has_types = match project_id {
+            Some(project_id) => !self
+                .repo
+                .list_enabled_types(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .is_empty(),
+            None => !self
+                .repo
+                .list_types()
+                .await
+                .map_err(|_| ApiError::internal())?
+                .is_empty(),
+        };
+        let has_categories = match project_id {
+            Some(project_id) => !self
+                .repo
+                .list_categories_for_project(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .is_empty(),
+            None => false,
+        };
+        let has_budgets = project_id.is_some() && modules.iter().any(|module| module == "budgets");
+        let has_view_project_phases = match project_id {
+            Some(_) => has_permission("view_project_phases"),
+            None => self
+                .repo
+                .user_has_project_permission_with_module_in_any_project(
+                    viewer,
+                    &["view_project_phases"],
+                    "work_package_tracking",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?,
+        };
+        let has_view_shared_user = match project_id {
+            Some(_) => has_permission("view_shared_work_packages"),
+            None => self
+                .repo
+                .user_has_project_permission_with_module_in_any_project(
+                    viewer,
+                    &["view_shared_work_packages"],
+                    "work_package_tracking",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?,
+        };
+        let has_shared_with_me = self
+            .repo
+            .user_has_work_package_share(viewer, project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let public_writable = match project_id {
+            Some(_) => has_permission("manage_public_queries"),
+            None => self
+                .repo
+                .user_has_project_permission_with_module_in_any_project(
+                    viewer,
+                    &["manage_public_queries"],
+                    "work_package_tracking",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?,
+        };
+        let mut filter_ids = Vec::new();
+        for id in FILTER_SCHEMA_BASE_IDS {
+            match *id {
+                "backlogBucket" | "backlogInbox" | "sprint" => {
+                    if !has_backlogs {
+                        continue;
+                    }
+                }
+                "type" | "isMilestone" => {
+                    if !has_types {
+                        continue;
+                    }
+                }
+                "ancestor" | "id" | "parent" | "precedes" | "follows" | "relates"
+                | "duplicates" | "duplicated" | "blocks" | "blocked" | "partof" | "includes"
+                | "requires" | "required" => {
+                    if !mixin_visible {
+                        continue;
+                    }
+                }
+                "projectPhaseDefinition" => {
+                    if !has_view_project_phases {
+                        continue;
+                    }
+                }
+                "sharedWithUser" => {
+                    if has_view_shared_user {
+                        filter_ids.push("sharedWithUser".to_string());
+                    }
+                    if has_shared_with_me {
+                        filter_ids.push("sharedWithMe".to_string());
+                    }
+                    continue;
+                }
+                _ => {}
+            }
+            filter_ids.push((*id).to_string());
+            if *id == "author" && has_categories {
+                filter_ids.push("category".to_string());
+            }
+        }
+        if has_budgets {
+            filter_ids.push("budget".to_string());
+        }
+        Ok(FilterInstanceSchemasView {
+            project_id,
+            filter_ids,
+            public_writable,
+        })
+    }
+
+    /// GET /api/v3/queries/filter_instance_schemas and workspace equivalent.
+    pub async fn filter_instance_schemas_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: Option<&str>,
+    ) -> Result<FilterInstanceSchemasView, ApiError> {
+        self.filter_schema_context_view(viewer, project_key).await
+    }
+
+    /// GET /api/v3/queries/schema and /api/v3/workspaces/:id/queries/schema.
+    pub async fn query_schema_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: Option<&str>,
+    ) -> Result<FilterInstanceSchemasView, ApiError> {
+        self.filter_schema_context_view(viewer, project_key).await
     }
 
     /// GET /api/v3/queries/sort_bys/:id-:direction. Mirrors QuerySortBysAPI (subset).
@@ -11307,6 +11583,20 @@ mod tests {
         }
         async fn cost_currency_settings(&self) -> Result<(String, String), RepoError> {
             Ok(("%n %u".to_string(), "€".to_string()))
+        }
+        async fn user_has_visible_work_package_in_project(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: i64,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn user_has_work_package_share(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: Option<i64>,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
         #[allow(clippy::too_many_arguments)]
         async fn query_work_package_ids(

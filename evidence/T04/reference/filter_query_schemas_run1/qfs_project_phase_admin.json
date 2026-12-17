@@ -1,0 +1,87 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filter_instance_schemas/projectPhaseDefinition",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilterInstanceSchema\",\"_dependencies\":[{\"_type\":\"SchemaDependency\",\"on\":\"operator\",\"dependencies\":{\"/api/v3/queries/operators/%3D\":{\"values\":{\"type\":\"[]ProjectPhaseDefinition\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%21\":{\"values\":{\"type\":\"[]ProjectPhaseDefinition\",\"name\":\"Values\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}}},\"/api/v3/queries/operators/%2A\":{},\"/api/v3/queries/operators/%21%2A\":{}}}],\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"filter\":{\"type\":\"QueryFilter\",\"name\":\"Filter\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"operator\":{\"type\":\"QueryOperator\",\"name\":\"Operator\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filter_instance_schemas/projectPhaseDefinition\"}}}",
+  "body_json": {
+    "_type": "QueryFilterInstanceSchema",
+    "_dependencies": [
+      {
+        "_type": "SchemaDependency",
+        "on": "operator",
+        "dependencies": {
+          "/api/v3/queries/operators/%3D": {
+            "values": {
+              "type": "[]ProjectPhaseDefinition",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%21": {
+            "values": {
+              "type": "[]ProjectPhaseDefinition",
+              "name": "Values",
+              "required": true,
+              "hasDefault": false,
+              "writable": true,
+              "location": "_links",
+              "_links": {}
+            }
+          },
+          "/api/v3/queries/operators/%2A": {},
+          "/api/v3/queries/operators/%21%2A": {}
+        }
+      }
+    ],
+    "name": {
+      "type": "String",
+      "name": "Name",
+      "required": true,
+      "hasDefault": true,
+      "writable": false,
+      "options": {}
+    },
+    "filter": {
+      "type": "QueryFilter",
+      "name": "Filter",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "operator": {
+      "type": "QueryOperator",
+      "name": "Operator",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filter_instance_schemas/projectPhaseDefinition"
+      }
+    }
+  },
+  "canonical_body_sha256": "dd005bb298135b8274bf71debcfecc042e7f7d49f85365ed1960b953ae44d46e",
+  "case": "qfs_project_phase_admin"
+}
