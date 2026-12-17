@@ -11,10 +11,10 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, HelpTextView, LabelView, ListQueryParams,
+    extract_cookie, AuthService, CategoryView, GroupView, HelpTextView, LabelView, ListQueryParams,
     LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
-    PriorityView, ProjectDetailView, ProjectPhaseView, RelationView, RoleView, RootView,
-    SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
+    PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationView, RoleView,
+    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
     WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
@@ -2442,6 +2442,106 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
 }
 
 #[derive(Debug, Serialize)]
+struct GroupHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+fn group_hal(view: GroupView, api_root: &str) -> GroupHal {
+    let href = format!("{api_root}/groups/{}", view.id);
+    GroupHal {
+        type_: "Group",
+        id: view.id,
+        name: view.name.clone(),
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedGroups {
+    elements: Vec<GroupHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct GroupCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedGroups,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct PlaceholderUserHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+fn placeholder_user_hal(view: PlaceholderUserView, api_root: &str) -> PlaceholderUserHal {
+    let href = format!("{api_root}/placeholder_users/{}", view.id);
+    PlaceholderUserHal {
+        type_: "PlaceholderUser",
+        id: view.id,
+        name: view.name.clone(),
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedPlaceholderUsers {
+    elements: Vec<PlaceholderUserHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct PlaceholderUserCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedPlaceholderUsers,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -3709,6 +3809,150 @@ async fn projects_list_get(
     }
 }
 
+async fn groups_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .groups_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let elements: Vec<GroupHal> = view
+                .elements
+                .into_iter()
+                .map(|element| group_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/groups"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = GroupCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedGroups { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn group_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.group_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = group_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn placeholder_users_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .placeholder_users_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let elements: Vec<PlaceholderUserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| placeholder_user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/placeholder_users"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = PlaceholderUserCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedPlaceholderUsers { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn placeholder_user_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .placeholder_user_detail_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = placeholder_user_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -4623,6 +4867,10 @@ pub fn build_router(state: AppState) -> Router {
     let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
     let string_objects_path = format!("{api_root_path}/string_objects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let groups_path = format!("{api_root_path}/groups");
+    let group_detail_path = format!("{api_root_path}/groups/{{id}}");
+    let placeholder_users_path = format!("{api_root_path}/placeholder_users");
+    let placeholder_user_detail_path = format!("{api_root_path}/placeholder_users/{{id}}");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
@@ -4674,6 +4922,13 @@ pub fn build_router(state: AppState) -> Router {
         .route(&principal_detail_path, get(principal_detail_get))
         .route(&string_objects_path, get(string_objects_get))
         .route(&work_package_detail_path, get(work_package_detail_get))
+        .route(&groups_path, get(groups_list_get))
+        .route(&group_detail_path, get(group_detail_get))
+        .route(&placeholder_users_path, get(placeholder_users_list_get))
+        .route(
+            &placeholder_user_detail_path,
+            get(placeholder_user_detail_get),
+        )
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))

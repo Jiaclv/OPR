@@ -320,10 +320,28 @@
 - 脚本 `tools/reference/record_work_packages.py`；录制 `evidence/T04/reference/work_packages_run1/2` 共 14 用例（管理员详情 5：里程碑 14/1/10、任务 9（costs+labels+relations+工时）、用户故事 15（backlogs+targetVersion+labels）；错误/权限 9），两次一致。
 - 兼容测试 `crates/compat-tests/tests/work_packages.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2q. 用户组与占位用户读取（第十七批）
+
+### 已实现
+
+- `GET /api/v3/groups` 与 `GET /api/v3/groups/{id}`：
+  - 授权复刻 `authorize_globally(:view_all_principals) { authorize_in_any_project([:view_members, :manage_members]) }` 的当前实现路径：管理员放行；其他用户按“任意活跃项目具备 view_members/manage_members”判断（夹具成员/分享/无权限/成员会话 403，匿名/无效令牌/过期会话 401）；详情同样先授权（非管理员 403）后查找（管理员未知/非法 ID 404）。
+  - 列表复用偏移分页（total 0 空集合，offset/pageSize 生效）；filters 非空 → `Filters {Name} filter does not exist.`、filters/sortBy 格式错误 → malformed 文案、任意 sortBy 键（夹具录制 `bogus`）→ `Orders Bogus does not exist.`。
+  - 限制：夹具无用户组记录，非空 Group 表示（成员/项目等字段）与 GroupQuery 过滤器（name/status 等）、NameOrder 排序均未实现/未验证；当前元素输出为最小 Group 表示（id/name/createdAt/updatedAt/self）；全局角色 view_all_principals 未单独支持。
+- `GET /api/v3/placeholder_users` 与 `GET /api/v3/placeholder_users/{id}`：
+  - 列表对任意已登录用户输出偏移分页空集合（夹具 0 个 PlaceholderUser），匿名/无效令牌/过期会话 401；offset/pageSize 与错误路径同 groups（空 filters、未知过滤、格式错误、未知排序、格式错误）。
+  - 详情复刻 `authorize_globally(:manage_placeholder_user) { authorize_in_any_project(:manage_members) }`：管理员进入查找（未知/非法 ID 404）；成员/分享/无权限/成员会话 403；未认证类 401。
+  - 限制：夹具无占位用户记录，非空 PlaceholderUser 表示与 PlaceholderUserQuery 过滤器/排序（name/status/group 等）未实现/未验证；非管理员列表可见性谓词（visible 项目/同组等）未实现（当前按 type=PlaceholderUser 全量查询，夹具为空）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_groups_placeholder.py`；录制 `evidence/T04/reference/groups_placeholder_run1/2` 共 45 用例（groups 列表 14、groups 详情 8、placeholder_users 23），两次一致。
+- 兼容测试 `crates/compat-tests/tests/groups_placeholder.rs`（3 个测试覆盖 45 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2，无跳过；`cargo test --workspace --locked` 共 **59 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3，无跳过；`cargo test --workspace --locked` 共 **62 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -340,4 +358,5 @@
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包仅实现管理员成功详情（14 用例）；非管理员权限裁剪、父子/ancestors 非空、语义标识符、派生日期、非整天工时格式、自定义字段与工作包列表/表单/关系详情等仍未实现。
+- Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

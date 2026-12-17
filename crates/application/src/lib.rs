@@ -788,6 +788,38 @@ pub struct PrincipalListView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupView {
+    pub id: i64,
+    pub name: String,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GroupListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<GroupView>,
+    pub filters_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaceholderUserView {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlaceholderUserListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<PlaceholderUserView>,
+    pub filters_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LabelView {
     pub id: i64,
     pub name: String,
@@ -1009,6 +1041,21 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         work_package_id: i64,
     ) -> Result<Vec<RelationRecord>, RepoError>;
+    async fn list_groups_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<GroupView>), RepoError>;
+    async fn find_group(&self, id: i64) -> Result<Option<GroupView>, RepoError>;
+    async fn list_placeholder_users_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<PlaceholderUserView>), RepoError>;
+    async fn find_placeholder_user(
+        &self,
+        id: i64,
+    ) -> Result<Option<PlaceholderUserView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -3056,6 +3103,106 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/groups. Mirrors GroupsAPI index (SqlFallbackedIndex + GroupQuery).
+    pub async fn groups_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<GroupListView, ApiError> {
+        self.authorize_groups_access(viewer).await?;
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, elements) = self
+            .repo
+            .list_groups_page(limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(GroupListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+        })
+    }
+
+    /// GET /api/v3/groups/:id. Mirrors GroupsAPI show.
+    pub async fn group_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<GroupView, ApiError> {
+        self.authorize_groups_access(viewer).await?;
+        self.repo
+            .find_group(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
+    async fn authorize_groups_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        if viewer.active_admin() {
+            return Ok(());
+        }
+        let allowed = self
+            .repo
+            .user_has_project_permission_in_any_project(viewer, &["view_members", "manage_members"])
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if allowed {
+            Ok(())
+        } else {
+            Err(ApiError::missing_permission())
+        }
+    }
+
+    /// GET /api/v3/placeholder_users. Mirrors PlaceholderUsersAPI index.
+    pub async fn placeholder_users_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<PlaceholderUserListView, ApiError> {
+        let _ = viewer;
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, elements) = self
+            .repo
+            .list_placeholder_users_page(limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(PlaceholderUserListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+        })
+    }
+
+    /// GET /api/v3/placeholder_users/:id. Mirrors PlaceholderUsersAPI show (manage permission first).
+    pub async fn placeholder_user_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<PlaceholderUserView, ApiError> {
+        let allowed = viewer.active_admin()
+            || self
+                .repo
+                .user_has_project_permission_in_any_project(viewer, &["manage_members"])
+                .await
+                .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .find_placeholder_user(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -4597,6 +4744,29 @@ mod tests {
             _work_package_id: i64,
         ) -> Result<Vec<RelationRecord>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn list_groups_page(
+            &self,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<GroupView>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_group(&self, _id: i64) -> Result<Option<GroupView>, RepoError> {
+            Ok(None)
+        }
+        async fn list_placeholder_users_page(
+            &self,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<PlaceholderUserView>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_placeholder_user(
+            &self,
+            _id: i64,
+        ) -> Result<Option<PlaceholderUserView>, RepoError> {
+            Ok(None)
         }
     }
 

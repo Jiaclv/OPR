@@ -2,14 +2,14 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, HelpTextRecord,
-    InstanceSettings, LabelView, ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
-    NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
-    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PriorityView, ProjectListFilter,
-    ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord,
-    RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
-    RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository, TokenLookup,
-    TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
+    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, GroupView,
+    HelpTextRecord, InstanceSettings, LabelView, ListOrder, MemberFilterSet, MemberIntegerFilter,
+    MembershipRecord, NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
+    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    ProjectListFilter, ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter,
+    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
+    TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
     VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
@@ -1908,6 +1908,110 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(project_phase_from_row).transpose()
+    }
+
+    async fn list_groups_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<GroupView>), RepoError> {
+        let total =
+            sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM users WHERE \"type\" = 'Group'")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let rows = sqlx::query(
+            "SELECT id, COALESCE(NULLIF(lastname, ''), firstname) AS name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users WHERE \"type\" = 'Group' ORDER BY id DESC LIMIT $1 OFFSET $2",
+        )
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut groups = Vec::with_capacity(rows.len());
+        for row in &rows {
+            groups.push(GroupView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            });
+        }
+        Ok((total, groups))
+    }
+
+    async fn find_group(&self, id: i64) -> Result<Option<GroupView>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, COALESCE(NULLIF(lastname, ''), firstname) AS name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users WHERE \"type\" = 'Group' AND id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(GroupView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn list_placeholder_users_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<PlaceholderUserView>), RepoError> {
+        let total = sqlx::query_scalar::<_, i64>(
+            "SELECT COUNT(*) FROM users WHERE \"type\" = 'PlaceholderUser' AND status <> 5",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let rows = sqlx::query(
+            "SELECT id, COALESCE(NULLIF(lastname, ''), firstname) AS name FROM users WHERE \"type\" = 'PlaceholderUser' AND status <> 5 ORDER BY id DESC LIMIT $1 OFFSET $2",
+        )
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut placeholders = Vec::with_capacity(rows.len());
+        for row in &rows {
+            placeholders.push(PlaceholderUserView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+            });
+        }
+        Ok((total, placeholders))
+    }
+
+    async fn find_placeholder_user(
+        &self,
+        id: i64,
+    ) -> Result<Option<PlaceholderUserView>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, COALESCE(NULLIF(lastname, ''), firstname) AS name FROM users WHERE \"type\" = 'PlaceholderUser' AND status <> 5 AND id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(PlaceholderUserView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+            })),
+        }
     }
 
     async fn find_visible_work_package(
