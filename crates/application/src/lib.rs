@@ -316,6 +316,52 @@ pub struct ViewDetailView {
     pub project: Option<ProjectDetailView>,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct MeetingRecord {
+    pub id: i64,
+    pub project_id: i64,
+    pub project_name: String,
+    pub title: String,
+    pub location: Option<String>,
+    pub lock_version: i32,
+    pub start_time: String,
+    pub end_time: String,
+    pub duration: f64,
+    pub state: i32,
+    pub agenda_sorting_mode: String,
+    pub sharing: Option<String>,
+    pub template: bool,
+    pub notify: bool,
+    pub author_id: i64,
+    pub recurring_meeting_id: Option<i64>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingView {
+    pub record: MeetingRecord,
+    pub state: String,
+    pub duration_iso: String,
+    pub author: UserView,
+    pub participants: Vec<UserView>,
+    pub project: ProjectDetailView,
+    pub attachments_total: i64,
+    pub can_edit: bool,
+    pub can_delete: bool,
+    pub can_add_attachment: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct MeetingListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub elements: Vec<MeetingView>,
+    pub can_create_meetings: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
@@ -1750,6 +1796,18 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<ViewListRecord>, RepoError>;
+    async fn list_visible_meetings_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<MeetingRecord>), RepoError>;
+    async fn find_visible_meeting(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingRecord>, RepoError>;
+    async fn list_meeting_participant_ids(&self, meeting_id: i64) -> Result<Vec<i64>, RepoError>;
     async fn list_user_working_hours(
         &self,
         user_id: i64,
@@ -2604,6 +2662,116 @@ impl<R: StatusRepository> StatusService<R> {
             column_name: column_name.to_string(),
             direction: direction.to_string(),
             direction_name: direction_name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/meetings. Mirrors MeetingsAPI index (MeetingQuery default scope subset).
+    pub async fn meetings_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<MeetingListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_visible_meetings_page(viewer, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_meeting_view(viewer, record).await?);
+        }
+        let can_create_meetings = self
+            .repo
+            .user_has_project_permission_in_any_project(viewer, &["create_meetings"])
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(MeetingListView {
+            total,
+            page,
+            page_size,
+            filters_json,
+            elements,
+            can_create_meetings,
+        })
+    }
+
+    /// GET /api/v3/meetings/:id. Mirrors MeetingsAPI show + MeetingRepresenter.
+    pub async fn meeting_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<MeetingView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_meeting(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        self.build_meeting_view(viewer, record).await
+    }
+
+    async fn build_meeting_view(
+        &self,
+        viewer: &UserRecord,
+        record: MeetingRecord,
+    ) -> Result<MeetingView, ApiError> {
+        let author = self.user_detail_view(viewer, record.author_id).await?;
+        let participant_ids = self
+            .repo
+            .list_meeting_participant_ids(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut participants = Vec::with_capacity(participant_ids.len());
+        for participant_id in participant_ids {
+            participants.push(self.user_detail_view(viewer, participant_id).await?);
+        }
+        let project = self
+            .project_detail_view(viewer, &record.project_id.to_string())
+            .await?;
+        let attachments_total = self
+            .repo
+            .count_attachments_for("Meeting", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let is_admin = viewer.active_admin();
+        let can_edit = is_admin
+            || permissions
+                .iter()
+                .any(|permission| permission == "edit_meetings");
+        let can_delete = (is_admin
+            || permissions
+                .iter()
+                .any(|permission| permission == "delete_meetings"))
+            && !(record.template && record.recurring_meeting_id.is_some());
+        let state = match record.state {
+            0 => "open",
+            1 => "draft",
+            3 => "in_progress",
+            4 => "cancelled",
+            5 => "closed",
+            _ => "open",
+        }
+        .to_string();
+        let duration_iso = format_iso_duration_hours(record.duration);
+        Ok(MeetingView {
+            record,
+            state,
+            duration_iso,
+            author,
+            participants,
+            project,
+            attachments_total,
+            can_edit,
+            can_delete,
+            can_add_attachment: can_edit,
         })
     }
 
@@ -7009,6 +7177,23 @@ fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String)
     Ok((applied, normalized_filters_json(&normalized)))
 }
 
+fn format_iso_duration_hours(hours: f64) -> String {
+    let total_minutes = (hours * 60.0).round() as i64;
+    let whole_hours = total_minutes / 60;
+    let minutes = total_minutes % 60;
+    let mut out = String::from("PT");
+    if whole_hours != 0 {
+        out.push_str(&format!("{whole_hours}H"));
+    }
+    if minutes != 0 {
+        out.push_str(&format!("{minutes}M"));
+    }
+    if whole_hours == 0 && minutes == 0 {
+        out.push_str("0S");
+    }
+    out
+}
+
 fn query_filter_instance_operator_title(operator: &str) -> &'static str {
     match operator {
         "=" => "is (OR)",
@@ -8820,6 +9005,27 @@ mod tests {
             _id: i64,
         ) -> Result<Option<ViewListRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_visible_meetings_page(
+            &self,
+            _viewer: &UserRecord,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<MeetingRecord>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_visible_meeting(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<MeetingRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_meeting_participant_ids(
+            &self,
+            _meeting_id: i64,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
         }
         async fn list_user_working_hours(
             &self,

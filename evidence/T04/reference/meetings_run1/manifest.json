@@ -1,0 +1,168 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "meetings",
+  "cases": [
+    {
+      "case": "meetings_admin_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meetings_admin_page_next",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b5ec17f55958eca046bd6a804dcca42cf11b865c9ce75cdfbf16bc1cfee329af"
+    },
+    {
+      "case": "meetings_admin_page_middle",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "09f54ecab8f7ac3bb1cbf6465c5ac3bb2d2c7b0f7a9162845370b6bb905ffe87"
+    },
+    {
+      "case": "meetings_admin_page_prev",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1bd6c5c12d2fe781731b4d89de1fd8b0f5739baa289b3754d060f5b36a5702fd"
+    },
+    {
+      "case": "meetings_admin_filters_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meetings_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64"
+    },
+    {
+      "case": "meetings_outsider",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64"
+    },
+    {
+      "case": "meetings_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64"
+    },
+    {
+      "case": "meetings_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "meetings_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "meetings_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64"
+    },
+    {
+      "case": "meetings_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "meeting1_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0e1686fe33e224747aff3453f13bf525bac9cbd8954c3bf4738c88c1bbd0038d"
+    },
+    {
+      "case": "meeting2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3e24d8db896da2e594b16e3e1bab606900935127e951289d7d1bce0ec2db373e"
+    },
+    {
+      "case": "meeting3_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d246ca42ba0b4ef72ee7ccbea25d90e6203d3d6b3e9adcc844b6a25a5bf52486"
+    },
+    {
+      "case": "meeting4_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eecaecc491953ead434e3052619831f8734b39df10eaa679fba8b9cbc793fb9c"
+    },
+    {
+      "case": "meeting5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6a66046b4c9df022e65c6feacb2447f947081b3a0ba23dbfe0495461a5c78746"
+    },
+    {
+      "case": "meeting6_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "674ca7a46fa4681ea329a53eb4a6f32af137dafb7cbf8617b6bc2a301fdcec4c"
+    },
+    {
+      "case": "meeting_missing_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting_abc",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting1_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting1_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting1_share",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting1_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "meeting1_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "meeting1_session_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "meeting1_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

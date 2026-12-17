@@ -1,0 +1,43 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings?filters=%5B%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/meetings?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/meetings?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings?filters=%5B%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/meetings?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/meetings?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64",
+  "case": "meetings_session_member"
+}

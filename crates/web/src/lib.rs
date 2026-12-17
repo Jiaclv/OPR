@@ -12,7 +12,7 @@ use axum::Router;
 use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, CategoryView, DayRecord, GroupView, HelpTextView, LabelView,
-    ListQueryParams, LoginOutcome, MembershipView, NewsView, OAuthApplicationView,
+    ListQueryParams, LoginOutcome, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
     QueryDetailView, RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome,
     StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
@@ -938,6 +938,111 @@ struct CategoryHal {
     name: String,
     #[serde(rename = "_links")]
     links: CategoryLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingEmbeddedHal {
+    attachments: WorkPackageAttachmentCollectionHal,
+    author: UserHal,
+    participants: Vec<UserHal>,
+    project: ProjectHal,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingLinksHal {
+    attachments: HalLink,
+    #[serde(rename = "addAttachment", skip_serializing_if = "Option::is_none")]
+    add_attachment: Option<HalLink>,
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    schema: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<HalLink>,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    #[serde(rename = "agendaItems")]
+    agenda_items: HalLink,
+    sections: HalLink,
+    #[serde(rename = "recurringMeeting", skip_serializing_if = "Option::is_none")]
+    recurring_meeting: Option<HalLink>,
+    author: HalLink,
+    participants: Vec<HalLink>,
+    project: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<MeetingEmbeddedHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<String>,
+    #[serde(rename = "lockVersion")]
+    lock_version: i32,
+    #[serde(rename = "startTime")]
+    start_time: String,
+    #[serde(rename = "endTime")]
+    end_time: String,
+    duration: String,
+    state: String,
+    #[serde(rename = "agendaSortingMode")]
+    agenda_sorting_mode: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sharing: Option<String>,
+    template: bool,
+    notify: bool,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    #[serde(rename = "_links")]
+    links: MeetingLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedMeetings {
+    elements: Vec<MeetingHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingCollectionLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous: Option<HalLink>,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next: Option<HalLink>,
+    #[serde(
+        rename = "createMeetingImmediately",
+        skip_serializing_if = "Option::is_none"
+    )]
+    create_meeting_immediately: Option<HalLink>,
+    #[serde(rename = "createMeeting", skip_serializing_if = "Option::is_none")]
+    create_meeting: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedMeetings,
+    #[serde(rename = "_links")]
+    links: MeetingCollectionLinksHal,
 }
 
 #[derive(Debug, Serialize)]
@@ -5762,6 +5867,217 @@ async fn custom_field_item_branch_get(
     error_response(&state.config, &ApiError::not_found(), &locale, None)
 }
 
+fn meeting_hal(view: MeetingView, api_root: &str, embed: bool) -> MeetingHal {
+    let record = &view.record;
+    let id = record.id;
+    let attachments_href = format!("{api_root}/meetings/{id}/attachments");
+    let author_id = view.author.id;
+    let author_name = view.author.name.clone();
+    let participant_links: Vec<HalLink> = view
+        .participants
+        .iter()
+        .map(|participant| HalLink {
+            href: format!("{api_root}/users/{}", participant.id),
+            title: Some(participant.name.clone()),
+            rel_type: None,
+            method: None,
+        })
+        .collect();
+    let method_link = |href: String, method: &'static str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let links = MeetingLinksHal {
+        attachments: HalLink::new(attachments_href.clone()),
+        add_attachment: view
+            .can_add_attachment
+            .then(|| method_link(attachments_href.clone(), "post")),
+        self_link: HalLink {
+            href: format!("{api_root}/meetings/{id}"),
+            title: Some(record.title.clone()),
+            rel_type: None,
+            method: None,
+        },
+        schema: HalLink::new(format!("{api_root}/meetings/schema")),
+        update: view
+            .can_edit
+            .then(|| method_link(format!("{api_root}/meetings/{id}/form"), "post")),
+        update_immediately: view
+            .can_edit
+            .then(|| method_link(format!("{api_root}/meetings/{id}"), "patch")),
+        delete: view
+            .can_delete
+            .then(|| method_link(format!("{api_root}/meetings/{id}"), "delete")),
+        agenda_items: HalLink::new(format!("{api_root}/meetings/{id}/agenda_items")),
+        sections: HalLink::new(format!("{api_root}/meetings/{id}/sections")),
+        recurring_meeting: record.recurring_meeting_id.map(|recurring_id| {
+            HalLink::new(format!("{api_root}/recurring_meetings/{recurring_id}"))
+        }),
+        author: HalLink {
+            href: format!("{api_root}/users/{author_id}"),
+            title: Some(author_name),
+            rel_type: None,
+            method: None,
+        },
+        participants: participant_links,
+        project: HalLink {
+            href: format!("{api_root}/projects/{}", record.project_id),
+            title: Some(record.project_name.clone()),
+            rel_type: None,
+            method: None,
+        },
+    };
+    let embedded = if embed {
+        Some(MeetingEmbeddedHal {
+            attachments: WorkPackageAttachmentCollectionHal {
+                type_: "Collection",
+                total: view.attachments_total,
+                count: 0,
+                embedded: AttachmentCollectionElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(attachments_href),
+                },
+            },
+            author: user_hal(view.author, api_root),
+            participants: view
+                .participants
+                .into_iter()
+                .map(|participant| user_hal(participant, api_root))
+                .collect(),
+            project: project_hal_inner(view.project, api_root, false),
+        })
+    } else {
+        None
+    };
+    MeetingHal {
+        embedded,
+        type_: "Meeting",
+        id,
+        title: record.title.clone(),
+        location: record.location.clone(),
+        lock_version: record.lock_version,
+        start_time: record.start_time.clone(),
+        end_time: record.end_time.clone(),
+        duration: view.duration_iso,
+        state: view.state,
+        agenda_sorting_mode: record.agenda_sorting_mode.clone(),
+        sharing: record.sharing.clone(),
+        template: record.template,
+        notify: record.notify,
+        created_at: record.created_at.clone(),
+        updated_at: record.updated_at.clone(),
+        links,
+    }
+}
+
+async fn meetings_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .meetings_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let base = format!("{api_root}/meetings");
+            let make = |offset: &str, size: &str| {
+                format!(
+                    "{base}?{}",
+                    collection_query(&view.filters_json, offset, size, None)
+                )
+            };
+            let page_str = view.page.to_string();
+            let page_size_str = view.page_size.to_string();
+            let next = (view.page.saturating_mul(view.page_size) < view.total).then(|| {
+                HalLink::new(make(
+                    &(view.page + 1).to_string(),
+                    &view.page_size.to_string(),
+                ))
+            });
+            let previous = (view.page > 1).then(|| {
+                HalLink::new(make(
+                    &(view.page - 1).to_string(),
+                    &view.page_size.to_string(),
+                ))
+            });
+            let elements: Vec<MeetingHal> = view
+                .elements
+                .into_iter()
+                .map(|meeting| meeting_hal(meeting, &api_root, false))
+                .collect();
+            let payload = MeetingCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count: elements.len(),
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedMeetings { elements },
+                links: MeetingCollectionLinksHal {
+                    self_link: HalLink::new(make(&page_str, &page_size_str)),
+                    jump_to: TemplatedLink {
+                        href: make("{offset}", &page_size_str),
+                        templated: true,
+                    },
+                    change_size: TemplatedLink {
+                        href: make(&page_str, "{size}"),
+                        templated: true,
+                    },
+                    previous,
+                    next,
+                    create_meeting_immediately: view.can_create_meetings.then(|| HalLink {
+                        href: format!("{api_root}/meetings"),
+                        title: None,
+                        rel_type: None,
+                        method: Some("post".to_string()),
+                    }),
+                    create_meeting: view.can_create_meetings.then(|| HalLink {
+                        href: format!("{api_root}/meetings/form"),
+                        title: None,
+                        rel_type: None,
+                        method: Some("post".to_string()),
+                    }),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meeting_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.meeting_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = meeting_hal(view, &state.config.api_v3_root(), true);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -9877,6 +10193,8 @@ pub fn build_router(state: AppState) -> Router {
     let custom_field_item_branch_path = format!("{api_root_path}/custom_field_items/{{id}}/branch");
     let capability_global_context_path = format!("{api_root_path}/capabilities/contexts/global");
     let actions_path = format!("{api_root_path}/actions");
+    let meetings_path = format!("{api_root_path}/meetings");
+    let meeting_detail_path = format!("{api_root_path}/meetings/{{id}}");
     let action_detail_path = format!("{api_root_path}/actions/{{*id}}");
     let ai_text_actions_path = format!("{api_root_path}/ai_text_actions");
     let revision_detail_path = format!("{api_root_path}/revisions/{{id}}");
@@ -10021,6 +10339,8 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
+        .route(&meetings_path, get(meetings_list_get))
+        .route(&meeting_detail_path, get(meeting_detail_get))
         .route(&action_detail_path, get(action_detail_get))
         .route(
             &work_package_ai_text_actions_path,

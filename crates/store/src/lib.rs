@@ -4,8 +4,8 @@ use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
     GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
-    MeetingCauseRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
-    NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
+    MeetingCauseRecord, MeetingRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
+    NewsFilterSet, NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
     ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RelationFilterSet,
     RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
@@ -808,6 +808,40 @@ fn status_from_row(row: &sqlx::postgres::PgRow) -> Result<StatusRecord, RepoErro
 const STATUS_SELECT: &str = "SELECT s.id, s.name, s.category, s.is_default, s.position, \
     s.default_done_ratio, c.hexcode AS color_hexcode, s.is_readonly, s.excluded_from_totals \
     FROM statuses s LEFT JOIN colors c ON c.id = s.color_id";
+
+fn meeting_visibility_clause(viewer: &UserRecord, binds: &mut Vec<SqlBind>) -> String {
+    let uid_ph = next_ph(binds, SqlBind::Int(viewer.id));
+    let admin_ph = next_ph(binds, SqlBind::Bool(viewer.active_admin()));
+    let anon_ph = next_ph(binds, SqlBind::Bool(viewer.is_anonymous()));
+    format!(
+        "(p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'meetings') AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_meetings') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 1))))))"
+    )
+}
+
+fn meeting_record_from_row(row: &sqlx::postgres::PgRow) -> Result<MeetingRecord, RepoError> {
+    Ok(MeetingRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        project_name: row.try_get("project_name").map_err(repo_error)?,
+        title: row.try_get("title").map_err(repo_error)?,
+        location: row.try_get("location").map_err(repo_error)?,
+        lock_version: row.try_get("lock_version").map_err(repo_error)?,
+        start_time: row.try_get("start_time_iso").map_err(repo_error)?,
+        end_time: row.try_get("end_time_iso").map_err(repo_error)?,
+        duration: row.try_get("duration").map_err(repo_error)?,
+        state: row.try_get("state").map_err(repo_error)?,
+        agenda_sorting_mode: row.try_get("agenda_sorting_mode").map_err(repo_error)?,
+        sharing: row.try_get("sharing").map_err(repo_error)?,
+        template: row.try_get("template").map_err(repo_error)?,
+        notify: row.try_get("notify").map_err(repo_error)?,
+        author_id: row.try_get("author_id").map_err(repo_error)?,
+        recurring_meeting_id: row.try_get("recurring_meeting_id").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+const MEETING_SELECT_COLUMNS: &str = "SELECT m.id, m.project_id, p.name AS project_name, m.title, m.location, m.lock_version, to_char(m.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS start_time_iso, to_char((m.start_time + (m.duration * interval '1 hour')) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS end_time_iso, m.duration, m.state, m.agenda_sorting_mode, m.sharing, m.template, m.notify, m.author_id, m.recurring_meeting_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM meetings m JOIN projects p ON p.id = m.project_id";
 
 #[async_trait]
 impl StatusRepository for PgStatusRepository {
@@ -3039,6 +3073,70 @@ impl StatusRepository for PgStatusRepository {
             created_at: row.try_get("created_at_iso").map_err(repo_error)?,
             updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
         }))
+    }
+
+    async fn list_visible_meetings_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<MeetingRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let where_clause = format!("{visibility} AND m.template = false AND m.state <> 4");
+        let count_sql =
+            format!("SELECT COUNT(*) FROM meetings m JOIN projects p ON p.id = m.project_id WHERE {where_clause}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "{MEETING_SELECT_COLUMNS} WHERE {where_clause} ORDER BY m.start_time DESC, m.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(meeting_record_from_row(row)?);
+        }
+        Ok((total, records))
+    }
+
+    async fn find_visible_meeting(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MeetingRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "{MEETING_SELECT_COLUMNS} WHERE {visibility} AND m.state <> 4 AND m.id = {id_ph} LIMIT 1"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            None => Ok(None),
+            Some(row) => Ok(Some(meeting_record_from_row(row)?)),
+        }
+    }
+
+    async fn list_meeting_participant_ids(&self, meeting_id: i64) -> Result<Vec<i64>, RepoError> {
+        let rows = sqlx::query_scalar::<_, i64>(
+            "SELECT user_id FROM meeting_participants WHERE meeting_id = $1 ORDER BY user_id ASC",
+        )
+        .bind(meeting_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(rows)
     }
 
     async fn list_visible_shares_page(
