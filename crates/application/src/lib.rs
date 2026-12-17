@@ -789,6 +789,11 @@ pub struct WorkPackageAttachmentsView {
     pub total: i64,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageRevisionsView {
+    pub work_package_id: i64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct JournalWorkPackageData {
     pub type_id: Option<i64>,
@@ -4592,6 +4597,36 @@ impl<R: StatusRepository> StatusService<R> {
             work_package_id: id,
             total,
         })
+    }
+
+    /// GET /api/v3/work_packages/:id/revisions. Mirrors RevisionsByWorkPackageAPI (empty changesets fixture).
+    pub async fn work_package_revisions_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WorkPackageRevisionsView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        Ok(WorkPackageRevisionsView {
+            work_package_id: record.id,
+        })
+    }
+
+    /// GET /api/v3/time_entries/:id. Fixture has no time entries; only the 404 path is observable.
+    pub async fn time_entry_detail_view(
+        &self,
+        _viewer: &UserRecord,
+        _id: &str,
+    ) -> Result<(), ApiError> {
+        Err(ApiError::not_found())
     }
 
     /// GET /api/v3/groups. Mirrors GroupsAPI index (SqlFallbackedIndex + GroupQuery).

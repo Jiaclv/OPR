@@ -607,10 +607,27 @@
 - 脚本 `tools/reference/record_work_packages_available_projects.py`、`tools/reference/record_work_package_available_projects.py`；录制 `work_packages_available_projects_run1/2`（10 用例：成功 3 + 权限/鉴权 7）与 `work_package_available_projects_run1/2`（12 用例：成功 3 + 工作包错误/权限/鉴权 9），两次一致。
 - 兼容测试 `crates/compat-tests/tests/work_packages_available_projects.rs`、`crates/compat-tests/tests/work_package_available_projects.rs`（各 2 个测试覆盖全部用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2ai. 工作包修订集合与时间条目详情（第三十五批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}/revisions`：
+  - 要求已登录（匿名/无效令牌/过期会话 401）；按工作包可见性解析（缺失/非数字 id → 404 工作包专属文案；其他项目不可见工作包/outsider → 404）；可见工作包对管理员（1/38）、成员（38）与仅共享成员（38）均返回 200。
+  - 返回未分页空集合（`_type=Collection`、`total=0`、`count=0`、`_embedded.elements=[]`、`_links.self=/api/v3/work_packages/{id}/revisions`）。
+  - 限制：夹具 `repositories` 与 `changesets` 均为空，仅覆盖空集合；非空 Revision 元素表示、changesets 可见性与仓库关联未实现/未验证。
+- `GET /api/v3/time_entries/{id}`：
+  - 要求已登录（匿名/无效令牌/过期会话 401）；夹具无时间条目，管理员/成员/共享/无权限用户及缺失、非数字、负数 id 均返回通用 404。
+  - 限制：仅覆盖 404 路径；非空 TimeEntry 详情的可见性判定与表示器未实现/未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages_revisions.py`、`tools/reference/record_time_entries_detail.py`；录制 `work_packages_revisions_run1/2`（12 用例）与 `time_entries_detail_run1/2`（11 用例），共 23 用例，两次一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages_revisions.rs`、`crates/compat-tests/tests/time_entries_detail.rs`（各 2 个测试覆盖全部用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2，无跳过；`cargo test --workspace --locked` 共 **100 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_detail 1、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2，无跳过；`cargo test --workspace --locked` 共 **104 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_detail 1、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -640,4 +657,5 @@
 - 时间条目可用项目仅覆盖管理员在项目 1 的成功路径；非管理员带时间权限的成功路径、ProjectQuery 其余过滤器/排序、select 投影与 CSV/XLS 导出未验证。
 - 成员与版本可用项目仅覆盖管理员（4 个活跃项目）；非管理员带 manage_members/manage_versions 权限的成功路径、ProjectQuery 其余过滤器/排序、select 投影与 CSV/XLS 导出未验证。
 - 工作包可用项目（创建与编辑）仅覆盖管理员成功路径；非管理员带 add_work_packages/edit_work_packages/move_work_packages 权限、共享角色编辑成功路径、ProjectQuery 其余过滤器/排序、select 投影与 CSV/XLS 导出未验证。
+- 工作包修订仅覆盖空集合（夹具无 repositories/changesets）；非空 Revision 表示与 changesets 可见性未实现。时间条目详情仅覆盖 404 路径（夹具无时间条目），非空详情表示未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

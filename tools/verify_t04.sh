@@ -84,6 +84,10 @@ echo "## work_packages_available_projects test discovery"
 cargo test --locked -p compat-tests --test work_packages_available_projects -- --list
 echo "## work_package_available_projects test discovery"
 cargo test --locked -p compat-tests --test work_package_available_projects -- --list
+echo "## work_packages_revisions test discovery"
+cargo test --locked -p compat-tests --test work_packages_revisions -- --list
+echo "## time_entries_detail test discovery"
+cargo test --locked -p compat-tests --test time_entries_detail -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

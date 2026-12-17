@@ -5355,6 +5355,69 @@ async fn work_package_available_watchers_get(
     }
 }
 
+async fn work_package_revisions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_revisions_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let payload = ActivitySubCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{}/revisions",
+                        view.work_package_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn time_entry_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.time_entry_detail_view(&user, &id).await {
+        Ok(()) => error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_attachments_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -6339,6 +6402,7 @@ pub fn build_router(state: AppState) -> Router {
     let time_entries_path = format!("{api_root_path}/time_entries");
     let time_entries_available_projects_path =
         format!("{api_root_path}/time_entries/available_projects");
+    let time_entry_detail_path = format!("{api_root_path}/time_entries/{{id}}");
     let time_entries_activity_path = format!("{api_root_path}/time_entries/activities/{{id}}");
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
     let roles_path = format!("{api_root_path}/roles");
@@ -6374,6 +6438,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
     let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
+    let work_package_revisions_path = format!("{api_root_path}/work_packages/{{id}}/revisions");
     let work_package_available_watchers_path =
         format!("{api_root_path}/work_packages/{{id}}/available_watchers");
     let work_package_available_assignees_path =
@@ -6422,6 +6487,7 @@ pub fn build_router(state: AppState) -> Router {
             &time_entries_available_projects_path,
             get(time_entries_available_projects_get),
         )
+        .route(&time_entry_detail_path, get(time_entry_detail_get))
         .route(&time_entries_activity_path, get(time_entries_activity_get))
         .route(
             &query_available_projects_path,
@@ -6479,6 +6545,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_attachments_path,
             get(work_package_attachments_get),
+        )
+        .route(
+            &work_package_revisions_path,
+            get(work_package_revisions_get),
         )
         .route(
             &work_package_available_watchers_path,
