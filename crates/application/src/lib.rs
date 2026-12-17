@@ -276,6 +276,27 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WeekDayView {
+    pub day: i64,
+    pub name: String,
+    pub working: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NonWorkingDayView {
+    pub id: i64,
+    pub name: String,
+    pub date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NonWorkingDayRecord {
+    pub id: i64,
+    pub name: String,
+    pub date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectTypesView {
     pub project_id: i64,
     pub elements: Vec<TypeView>,
@@ -1318,6 +1339,12 @@ pub trait StatusRepository: Send + Sync {
         &self,
         project_id: i64,
     ) -> Result<Vec<VersionRecord>, RepoError>;
+    async fn working_days(&self) -> Result<Vec<i64>, RepoError>;
+    async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError>;
+    async fn find_non_working_day(
+        &self,
+        date: &str,
+    ) -> Result<Option<NonWorkingDayRecord>, RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2110,6 +2137,89 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/days/week. Mirrors WeekAPI index (WeekDay.all).
+    pub async fn week_days_view(&self, _viewer: &UserRecord) -> Result<Vec<WeekDayView>, ApiError> {
+        let working_days = self
+            .repo
+            .working_days()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok((1..=7)
+            .map(|day| WeekDayView {
+                day,
+                name: weekday_name(day).to_string(),
+                working: working_days.is_empty() || working_days.contains(&day),
+            })
+            .collect())
+    }
+
+    /// GET /api/v3/days/week/:day. Mirrors WeekAPI route_param :day.
+    pub async fn week_day_view(
+        &self,
+        viewer: &UserRecord,
+        day: &str,
+    ) -> Result<WeekDayView, ApiError> {
+        let Ok(day_number) = day.parse::<i64>() else {
+            return Err(ApiError::not_found());
+        };
+        if !(1..=7).contains(&day_number) {
+            return Err(ApiError::not_found());
+        }
+        let working_days = self
+            .repo
+            .working_days()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let _ = viewer;
+        Ok(WeekDayView {
+            day: day_number,
+            name: weekday_name(day_number).to_string(),
+            working: working_days.is_empty() || working_days.contains(&day_number),
+        })
+    }
+
+    /// GET /api/v3/days/non_working. Mirrors NonWorkingDaysAPI index.
+    pub async fn non_working_days_view(
+        &self,
+        _viewer: &UserRecord,
+    ) -> Result<Vec<NonWorkingDayView>, ApiError> {
+        let records = self
+            .repo
+            .list_non_working_days()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(records
+            .into_iter()
+            .map(|record| NonWorkingDayView {
+                id: record.id,
+                name: record.name,
+                date: record.date,
+            })
+            .collect())
+    }
+
+    /// GET /api/v3/days/non_working/:date. Mirrors NonWorkingDaysAPI route_param :date.
+    pub async fn non_working_day_view(
+        &self,
+        _viewer: &UserRecord,
+        date: &str,
+    ) -> Result<NonWorkingDayView, ApiError> {
+        if !is_valid_iso_date(date) {
+            return Err(ApiError::not_found());
+        }
+        let record = self
+            .repo
+            .find_non_working_day(date)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        Ok(NonWorkingDayView {
+            id: record.id,
+            name: record.name,
+            date: record.date,
         })
     }
 
@@ -5395,6 +5505,49 @@ fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String)
     Ok((applied, normalized_filters_json(&normalized)))
 }
 
+fn weekday_name(day: i64) -> &'static str {
+    match day {
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        4 => "Thursday",
+        5 => "Friday",
+        6 => "Saturday",
+        7 => "Sunday",
+        _ => "",
+    }
+}
+
+fn is_valid_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    let year = value[0..4].parse::<i32>();
+    let month = value[5..7].parse::<u32>();
+    let day = value[8..10].parse::<u32>();
+    let (Ok(year), Ok(month), Ok(day)) = (year, month, day) else {
+        return false;
+    };
+    if !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => 0,
+    };
+    day <= max_day
+}
+
 fn parse_project_filters(raw: Option<&str>) -> Result<(Vec<ProjectListFilter>, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut applied: Vec<ProjectListFilter> = Vec::new();
@@ -6750,6 +6903,18 @@ mod tests {
             _project_id: i64,
         ) -> Result<Vec<VersionRecord>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn working_days(&self) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_non_working_day(
+            &self,
+            _date: &str,
+        ) -> Result<Option<NonWorkingDayRecord>, RepoError> {
+            Ok(None)
         }
         async fn list_projects_visible_with_activated_time_activity(
             &self,

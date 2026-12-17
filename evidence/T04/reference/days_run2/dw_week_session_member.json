@@ -1,0 +1,119 @@
+{
+  "method": "GET",
+  "path": "/api/v3/days/week",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":7,\"count\":7,\"_embedded\":{\"elements\":[{\"_type\":\"WeekDay\",\"day\":1,\"name\":\"Monday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/1\",\"title\":\"Monday\"}}},{\"_type\":\"WeekDay\",\"day\":2,\"name\":\"Tuesday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/2\",\"title\":\"Tuesday\"}}},{\"_type\":\"WeekDay\",\"day\":3,\"name\":\"Wednesday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/3\",\"title\":\"Wednesday\"}}},{\"_type\":\"WeekDay\",\"day\":4,\"name\":\"Thursday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/4\",\"title\":\"Thursday\"}}},{\"_type\":\"WeekDay\",\"day\":5,\"name\":\"Friday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/5\",\"title\":\"Friday\"}}},{\"_type\":\"WeekDay\",\"day\":6,\"name\":\"Saturday\",\"working\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/6\",\"title\":\"Saturday\"}}},{\"_type\":\"WeekDay\",\"day\":7,\"name\":\"Sunday\",\"working\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/days/week/7\",\"title\":\"Sunday\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/days/week\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 7,
+    "count": 7,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "WeekDay",
+          "day": 1,
+          "name": "Monday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/1",
+              "title": "Monday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 2,
+          "name": "Tuesday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/2",
+              "title": "Tuesday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 3,
+          "name": "Wednesday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/3",
+              "title": "Wednesday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 4,
+          "name": "Thursday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/4",
+              "title": "Thursday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 5,
+          "name": "Friday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/5",
+              "title": "Friday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 6,
+          "name": "Saturday",
+          "working": false,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/6",
+              "title": "Saturday"
+            }
+          }
+        },
+        {
+          "_type": "WeekDay",
+          "day": 7,
+          "name": "Sunday",
+          "working": false,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/week/7",
+              "title": "Sunday"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/days/week"
+      }
+    }
+  },
+  "canonical_body_sha256": "1f58ad63242d1a7d77d842699257b9648f6ad63ba465afc7889c9f0938fbeea1",
+  "case": "dw_week_session_member"
+}

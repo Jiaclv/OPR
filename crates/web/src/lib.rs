@@ -939,6 +939,105 @@ struct CategoryHal {
 }
 
 #[derive(Debug, Serialize)]
+struct WeekDayLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct WeekDayHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    day: i64,
+    name: String,
+    working: bool,
+    #[serde(rename = "_links")]
+    links: WeekDayLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedWeekDays {
+    elements: Vec<WeekDayHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct WeekDayCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedWeekDays,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct NonWorkingDayHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    date: String,
+    #[serde(rename = "_links")]
+    links: WeekDayLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedNonWorkingDays {
+    elements: Vec<NonWorkingDayHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct NonWorkingDayCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedNonWorkingDays,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+fn week_day_hal(view: oprs_application::WeekDayView, api_root: &str) -> WeekDayHal {
+    WeekDayHal {
+        type_: "WeekDay",
+        day: view.day,
+        name: view.name.clone(),
+        working: view.working,
+        links: WeekDayLinks {
+            self_link: HalLink {
+                href: format!("{api_root}/days/week/{}", view.day),
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+fn non_working_day_hal(
+    view: oprs_application::NonWorkingDayView,
+    api_root: &str,
+) -> NonWorkingDayHal {
+    NonWorkingDayHal {
+        type_: "NonWorkingDay",
+        id: view.id,
+        name: view.name.clone(),
+        date: view.date.clone(),
+        links: WeekDayLinks {
+            self_link: HalLink {
+                href: format!("{api_root}/days/non_working/{}", view.date),
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct EmbeddedCategories {
     elements: Vec<CategoryHal>,
 }
@@ -6248,6 +6347,102 @@ async fn news_detail_get(
     }
 }
 
+async fn days_week_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.week_days_view(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<WeekDayHal> = views
+                .into_iter()
+                .map(|view| week_day_hal(view, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = WeekDayCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedWeekDays { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/days/week")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn days_week_day_get(
+    State(state): State<AppState>,
+    Path(day): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.week_day_view(&user, &day).await {
+        Ok(view) => {
+            let payload = week_day_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn days_non_working_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.non_working_days_view(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<NonWorkingDayHal> = views
+                .into_iter()
+                .map(|view| non_working_day_hal(view, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = NonWorkingDayCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedNonWorkingDays { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/days/non_working?filters=%5B%5D")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn days_non_working_day_get(
+    State(state): State<AppState>,
+    Path(date): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.non_working_day_view(&user, &date).await {
+        Ok(view) => {
+            let payload = non_working_day_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn project_types_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -6685,6 +6880,10 @@ pub fn build_router(state: AppState) -> Router {
     let projects_available_parent_projects_path =
         format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
+    let days_week_path = format!("{api_root_path}/days/week");
+    let days_week_day_path = format!("{api_root_path}/days/week/{{day}}");
+    let days_non_working_path = format!("{api_root_path}/days/non_working");
+    let days_non_working_day_path = format!("{api_root_path}/days/non_working/{{date}}");
     let time_entries_available_projects_path =
         format!("{api_root_path}/time_entries/available_projects");
     let time_entry_detail_path = format!("{api_root_path}/time_entries/{{id}}");
@@ -6779,6 +6978,10 @@ pub fn build_router(state: AppState) -> Router {
             get(projects_available_parent_projects_get),
         )
         .route(&time_entries_path, get(time_entries_list_get))
+        .route(&days_week_path, get(days_week_get))
+        .route(&days_week_day_path, get(days_week_day_get))
+        .route(&days_non_working_path, get(days_non_working_get))
+        .route(&days_non_working_day_path, get(days_non_working_day_get))
         .route(
             &time_entries_available_projects_path,
             get(time_entries_available_projects_get),

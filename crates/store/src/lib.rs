@@ -5,14 +5,14 @@ use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, GroupView,
     HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
     MeetingCauseRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
-    NewsProjectFilter, NewsRecord, NotificationSettingRecord, OAuthApplicationRecord, PasswordUser,
-    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView,
-    ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
-    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter,
-    VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord,
-    WorkPackageRecord,
+    NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
+    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    ProjectListFilter, ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter,
+    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
+    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord,
+    UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
+    WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2771,6 +2771,67 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         rows.iter().map(version_record_from_row).collect()
+    }
+
+    async fn working_days(&self) -> Result<Vec<i64>, RepoError> {
+        let row = sqlx::query("SELECT value FROM settings WHERE name = 'working_days' LIMIT 1")
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let Some(row) = row else {
+            return Ok(Vec::new());
+        };
+        let raw: Option<String> = row.try_get("value").map_err(repo_error)?;
+        let Some(raw) = raw else {
+            return Ok(Vec::new());
+        };
+        Ok(raw
+            .lines()
+            .filter_map(|line| {
+                line.trim()
+                    .strip_prefix("- ")
+                    .and_then(|value| value.trim().parse::<i64>().ok())
+            })
+            .collect())
+    }
+
+    async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT id, name, to_char(date, 'YYYY-MM-DD') AS date FROM non_working_days ORDER BY date ASC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(NonWorkingDayRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                date: row.try_get("date").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
+    }
+
+    async fn find_non_working_day(
+        &self,
+        date: &str,
+    ) -> Result<Option<NonWorkingDayRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, name, to_char(date, 'YYYY-MM-DD') AS date FROM non_working_days WHERE date = $1::date LIMIT 1",
+        )
+        .bind(date)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(NonWorkingDayRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                date: row.try_get("date").map_err(repo_error)?,
+            })),
+        }
     }
 
     async fn list_projects_visible_with_activated_time_activity(

@@ -98,6 +98,10 @@ echo "## project_categories test discovery"
 cargo test --locked -p compat-tests --test project_categories -- --list
 echo "## project_versions test discovery"
 cargo test --locked -p compat-tests --test project_versions -- --list
+echo "## days_week test discovery"
+cargo test --locked -p compat-tests --test days_week -- --list
+echo "## days_non_working test discovery"
+cargo test --locked -p compat-tests --test days_non_working -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

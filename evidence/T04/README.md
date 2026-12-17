@@ -675,10 +675,28 @@
 - 脚本 `tools/reference/record_project_types.py`、`record_project_categories.py`、`record_project_versions.py`；录制 `project_types_run1/2`（13 用例）、`project_categories_run1/2`（12 用例）、`project_versions_run1/2`（12 用例），共 37 用例，两次一致。
 - 兼容测试 `crates/compat-tests/tests/project_types.rs`、`project_categories.rs`、`project_versions.rs`（各 2 个测试覆盖全部用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2am. 星期与非工作日接口（第三十九批）
+
+### 已实现
+
+- `GET /api/v3/days/week` 与 `GET /api/v3/days/week/{day}`：
+  - 任意已登录用户可访问（管理员/成员/共享/无权限用户 200；匿名/无效令牌/过期会话 401）。
+  - 列表返回 7 个 WeekDay（day 1–7，Monday–Sunday，`working` 由 settings.working_days 的 YAML 列表解析，夹具 1–5 为 true、6–7 为 false），集合 self 为 `/api/v3/days/week`，元素 self 为 `/api/v3/days/week/{day}` 且带标题。
+  - 详情仅接受 1–7；0、8、非数字返回通用 404。
+- `GET /api/v3/days/non_working` 与 `GET /api/v3/days/non_working/{date}`：
+  - 任意已登录用户可访问；列表为未分页空集合（夹具 `non_working_days` 为 0），self 为 `/api/v3/days/non_working?filters=%5B%5D`；详情对有效日期查询不到返回通用 404。
+  - 已实现非空 NonWorkingDay 元素表示但夹具无样本未验证。
+  - 限制：未实现日期范围依赖的 `GET /api/v3/days` 与 `GET /api/v3/days/{date}`；非法日期格式上游返回 400，本实现返回 404，未录制/对齐；星期名称固定英文，未验证用户语言为 de/zh 时的本地化；`non_working` 的 filters 过滤未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_days.py`；录制 `evidence/T04/reference/days_run1/2` 共 30 用例（week 17 + non_working 13），两次一致。
+- 兼容测试 `crates/compat-tests/tests/days_week.rs`、`crates/compat-tests/tests/days_non_working.rs`（各 2 个测试覆盖相应用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2，无跳过；`cargo test --workspace --locked` 共 **114 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2，无跳过；`cargo test --workspace --locked` 共 **118 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -712,4 +730,5 @@
 - 可指派父项目仅覆盖管理员与全 project 类型、无层级夹具；program/portfolio 父级过滤与后代排除未验证，非管理员成功路径、`of` identifier、非法 `workspace_type`、ProjectQuery 其余过滤/排序/select/导出未验证。
 - 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
 - 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
+- 星期/非工作日仅覆盖 week 列表/详情与空 non_working 集合/404 详情；日期范围依赖的 `/days` 与 `/days/{date}`、非法日期 400、本地化星期名、非空非工作日元素与 filters 未验证/未实现。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
