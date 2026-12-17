@@ -1343,6 +1343,19 @@ pub enum UserListFilter {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProjectListFilter {
     ActiveEquals(bool),
+    PublicEquals(bool),
+    TemplatedEquals(bool),
+    FavoritedEquals(bool),
+    ProjectStatusIn(Vec<i64>, bool),
+    ProjectStatusNotIn(Vec<i64>),
+    ProjectStatusAny,
+    ProjectStatusNone,
+    NameEquals(Vec<String>),
+    NameNotEquals(Vec<String>),
+    NameContains(String),
+    NameNotContains(String),
+    IdIn(Vec<i64>),
+    IdNotIn(Vec<i64>),
     NameIdentifierEquals(Vec<String>),
     NameIdentifierNotEquals(Vec<String>),
     NameIdentifierContains(Vec<String>),
@@ -12096,6 +12109,190 @@ fn parse_project_filters(raw: Option<&str>) -> Result<(Vec<ProjectListFilter>, S
                 applied.push(mapped);
                 normalized.retain(|(key, _, _)| key != "nameAndIdentifier");
                 normalized.push(("nameAndIdentifier".into(), filter.operator, filter.values));
+            }
+            "public" | "templated" | "favorited" | "favored" => {
+                let label = match snake.as_str() {
+                    "public" => "Public",
+                    "templated" => "Template project",
+                    _ => "Favorite",
+                };
+                let mut errors: Vec<&str> = Vec::new();
+                if filter.operator != "=" && filter.operator != "!" {
+                    errors.push("is not set to one of the allowed values.");
+                } else {
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    if present.is_empty() {
+                        errors.push("can't be blank.");
+                    }
+                    let mut unique_present: Vec<&str> = Vec::new();
+                    for value in &present {
+                        if !unique_present.contains(value) {
+                            unique_present.push(value);
+                        }
+                    }
+                    let values_valid = present.iter().all(|value| *value == "t" || *value == "f")
+                        && unique_present.len() == present.len();
+                    if !values_valid {
+                        errors.push("filter has invalid values.");
+                    }
+                    if present.len() > 1 {
+                        errors.push("only one value allowed");
+                    }
+                    if errors.is_empty() {
+                        let filtering_for_true = (filter.operator == "=" && present == ["t"])
+                            || (filter.operator == "!" && present == ["f"]);
+                        match snake.as_str() {
+                            "public" => {
+                                applied.push(ProjectListFilter::PublicEquals(filtering_for_true))
+                            }
+                            "templated" => {
+                                applied.push(ProjectListFilter::TemplatedEquals(filtering_for_true))
+                            }
+                            _ => {
+                                applied.push(ProjectListFilter::FavoritedEquals(filtering_for_true))
+                            }
+                        }
+                    }
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {label} {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let canonical = match snake.as_str() {
+                    "public" => "public",
+                    "templated" => "templated",
+                    "favored" => "favored",
+                    _ => "favorited",
+                };
+                normalized.retain(|(key, _, _)| key != canonical);
+                normalized.push((canonical.into(), filter.operator, filter.values));
+            }
+            "name" => {
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if !has_present {
+                    return Err(ApiError::invalid_query("Filters Name can't be blank."));
+                }
+                let mapped = match filter.operator.as_str() {
+                    "=" => ProjectListFilter::NameEquals(filter.values.clone()),
+                    "!" => ProjectListFilter::NameNotEquals(filter.values.clone()),
+                    "~" => ProjectListFilter::NameContains(
+                        filter.values.first().cloned().unwrap_or_default(),
+                    ),
+                    "!~" => ProjectListFilter::NameNotContains(
+                        filter.values.first().cloned().unwrap_or_default(),
+                    ),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Name is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                applied.push(mapped);
+                normalized.retain(|(key, _, _)| key != "name");
+                normalized.push(("name".into(), filter.operator, filter.values));
+            }
+            "id" => {
+                let blank = || ApiError::invalid_query("Filters Project can't be blank.");
+                let not_integer = || ApiError::invalid_query("Filters Project is not an integer.");
+                let both = || {
+                    ApiError::invalid_query(
+                        "Filters Project can't be blank. and is not an integer.",
+                    )
+                };
+                match filter.operator.as_str() {
+                    "=" | "!" => {
+                        if filter.values.is_empty() {
+                            return Err(blank());
+                        }
+                        let has_present =
+                            filter.values.iter().any(|value| !value.trim().is_empty());
+                        if !has_present {
+                            return Err(both());
+                        }
+                        let mut ids = Vec::with_capacity(filter.values.len());
+                        for value in &filter.values {
+                            let id = value.trim().parse::<i64>().map_err(|_| not_integer())?;
+                            ids.push(id);
+                        }
+                        if filter.operator == "=" {
+                            applied.push(ProjectListFilter::IdIn(ids));
+                        } else {
+                            applied.push(ProjectListFilter::IdNotIn(ids));
+                        }
+                    }
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Project is not set to one of the allowed values.",
+                        ))
+                    }
+                }
+                normalized.retain(|(key, _, _)| key != "id");
+                normalized.push(("id".into(), filter.operator, filter.values));
+            }
+            "project_status_code" | "project_status" => {
+                let blank = || ApiError::invalid_query("Filters Status can't be blank.");
+                let invalid_values =
+                    || ApiError::invalid_query("Filters Status filter has invalid values.");
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Status is not set to one of the allowed values.",
+                    )
+                };
+                match filter.operator.as_str() {
+                    "*" => applied.push(ProjectListFilter::ProjectStatusAny),
+                    "!*" => applied.push(ProjectListFilter::ProjectStatusNone),
+                    "=" | "!" => {
+                        if filter.values.is_empty() {
+                            return Err(blank());
+                        }
+                        let present: Vec<&str> = filter
+                            .values
+                            .iter()
+                            .map(|value| value.trim())
+                            .filter(|value| !value.is_empty())
+                            .collect();
+                        if present.is_empty() {
+                            return Err(blank());
+                        }
+                        let mut seen: Vec<&str> = Vec::new();
+                        let mut ids = Vec::new();
+                        let mut include_null = false;
+                        for raw in present {
+                            if seen.contains(&raw) {
+                                return Err(invalid_values());
+                            }
+                            seen.push(raw);
+                            if raw == "-1" {
+                                if filter.operator == "=" {
+                                    include_null = true;
+                                } else {
+                                    ids.push(-1);
+                                }
+                                continue;
+                            }
+                            let id = raw.parse::<i64>().map_err(|_| invalid_values())?;
+                            if !(0..=5).contains(&id) {
+                                return Err(invalid_values());
+                            }
+                            ids.push(id);
+                        }
+                        if filter.operator == "=" {
+                            applied.push(ProjectListFilter::ProjectStatusIn(ids, include_null));
+                        } else {
+                            applied.push(ProjectListFilter::ProjectStatusNotIn(ids));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "projectStatusCode");
+                normalized.push(("projectStatusCode".into(), filter.operator, filter.values));
             }
             _ => {
                 return Err(ApiError::invalid_query(format!(

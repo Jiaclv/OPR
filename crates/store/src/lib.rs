@@ -2115,6 +2115,114 @@ impl StatusRepository for PgStatusRepository {
                         "p.active = false".to_string()
                     });
                 }
+                ProjectListFilter::PublicEquals(value) => {
+                    if *value {
+                        conditions.push("p.public = true".to_string());
+                    } else {
+                        conditions.push("(p.public IS NULL OR p.public = false)".to_string());
+                    }
+                }
+                ProjectListFilter::TemplatedEquals(value) => {
+                    if *value {
+                        conditions.push("p.templated = true".to_string());
+                    } else {
+                        conditions.push("(p.templated IS NULL OR p.templated = false)".to_string());
+                    }
+                }
+                ProjectListFilter::FavoritedEquals(value) => {
+                    let exists = format!(
+                        "EXISTS (SELECT 1 FROM favorites f WHERE f.user_id = {viewer_ph} AND f.favorited_type = 'Project' AND f.favorited_id = p.id)"
+                    );
+                    if *value {
+                        conditions.push(exists);
+                    } else {
+                        conditions.push(format!("NOT {exists}"));
+                    }
+                }
+                ProjectListFilter::ProjectStatusIn(ids, include_null) => {
+                    if ids.is_empty() {
+                        if *include_null {
+                            conditions.push("p.status_code IS NULL".to_string());
+                        } else {
+                            conditions.push("1 = 0".to_string());
+                        }
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        if *include_null {
+                            conditions.push(format!(
+                                "(p.status_code IS NULL OR p.status_code IN ({placeholders}))"
+                            ));
+                        } else {
+                            conditions.push(format!("p.status_code IN ({placeholders})"));
+                        }
+                    }
+                }
+                ProjectListFilter::ProjectStatusNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "(p.status_code IS NULL OR p.status_code NOT IN ({placeholders}))"
+                        ));
+                    }
+                }
+                ProjectListFilter::ProjectStatusAny => {
+                    conditions.push("p.status_code IS NOT NULL".to_string());
+                }
+                ProjectListFilter::ProjectStatusNone => {
+                    conditions.push("p.status_code IS NULL".to_string());
+                }
+                ProjectListFilter::NameEquals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let lowered: Vec<String> =
+                            values.iter().map(|value| value.to_lowercase()).collect();
+                        conditions.push(format!(
+                            "LOWER(p.name) IN ({})",
+                            text_in_clause(&lowered, &mut binds)
+                        ));
+                    }
+                }
+                ProjectListFilter::NameNotEquals(values) => {
+                    if !values.is_empty() {
+                        let lowered: Vec<String> =
+                            values.iter().map(|value| value.to_lowercase()).collect();
+                        conditions.push(format!(
+                            "LOWER(p.name) NOT IN ({})",
+                            text_in_clause(&lowered, &mut binds)
+                        ));
+                    }
+                }
+                ProjectListFilter::NameContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("LOWER(p.name) LIKE {ph}"));
+                }
+                ProjectListFilter::NameNotContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("LOWER(p.name) NOT LIKE {ph}"));
+                }
+                ProjectListFilter::IdIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions
+                            .push(format!("p.id IN ({})", int_in_clause_i64(ids, &mut binds)));
+                    }
+                }
+                ProjectListFilter::IdNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "p.id NOT IN ({})",
+                            int_in_clause_i64(ids, &mut binds)
+                        ));
+                    }
+                }
                 ProjectListFilter::NameIdentifierEquals(values) => {
                     let mut clauses: Vec<String> = Vec::new();
                     for value in values {

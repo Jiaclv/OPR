@@ -1699,10 +1699,27 @@
 - 脚本 `tools/reference/record_users_list_sort_consent.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_list_sort_consent_run1/2` 共 17 用例（200 12 + 400 5），两次 18 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/users_list_sort_consent.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cp. 项目列表过滤器扩展（第九十四批）
+
+### 已实现
+
+- `GET /api/v3/projects` 新增过滤器：`public`（Public）、`templated`（Template project）、`favorited`/`favored`（Favorite）布尔单值过滤，仅支持 `=`/`!` 与 `t`/`f`；按上游错误顺序聚合 `can't be blank.`、`filter has invalid values.`、`only one value allowed`，并保留 `favored` 原键回写。
+- 新增 `name`（`=`/`!`/`~`/`!~`，小写全等/包含/不包含）、`id`（`=`/`!` 整数校验、重复允许、未知 ID 合法但 0 条）与 `projectStatusCode`（别名 `project_status_code`/`project_status`，状态码 0–5 的 `=`/`!`/`*`/`!*`、`-1` 特殊空值、NULL 包容与错误文案）。
+- 存储层按当前用户在 `favorites` 表执行 `EXISTS`/`NOT EXISTS` 收藏过滤，布尔列按 `IS NULL OR false` 语义处理；状态码/名称/ID 过滤生成对应 SQL，并支持多过滤器 AND 与既有两个过滤器组合。
+
+### 限制
+
+- 项目列表其余过滤器（`memberOf`/`ancestor`/`parent`/`projectPhase`/`customField`/`visible`/`typeahead` 等）与排序项 `projectStatus` 未实现；夹具收藏表为空、无公开/模板项目，正向路径仅验证 0 条；`public`/`templated`/`favorited` 非管理员/匿名与公开项目路径未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_list_filters_run1/2` 共 60 用例（200 34 + 400 26），两次 61 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_list_filters.rs`（2 个测试覆盖 60 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 105 个测试目标（逐一 `--list`，发现 224 个集成测试 + application 5 + web 3 = 232，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **232 passed / 0 failed / 0 ignored**（123 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 106 个测试目标（逐一 `--list`，发现 226 个集成测试 + application 5 + web 3 = 234，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **234 passed / 0 failed / 0 ignored**（124 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1791,4 +1808,5 @@
 - 第九十一批（56 用例）工作包集合关系过滤器覆盖 11 个关系键及其 `_id` 别名、HugeList 校验与错误聚合、占位值、重复值、工作区可见范围及 precedes/follows 非空结果；夹具仅有 follows 关系，其余关系类型仅验证 0 与全部路径，无向混合样本、多关系组合、语义标识符与自定义字段过滤器、timestamps/select 未实现/未验证。
 - 第九十二批（43 用例）用户列表过滤器覆盖 name/anyNameAttribute（含邮箱与 unaccent）、member/membership（项目级成员关系整数校验）、group、blocked 及未知过滤器短语文案；name/group 排序、consented_at、自定义字段、非管理员邮箱权限与用户组非空场景未实现/未验证。
 - 第九十三批（17 用例）用户列表覆盖 sortBy `name` 升降序/多键/非法方向与 `consentedAt` 的 `=d/>d/<d/<>d` 绝对日期（UTC 日界、单端开放、400 文案）；consented_at 相对操作符、group 排序、`select` 投影与自定义字段过滤器未实现/未验证。
+- 第九十四批（60 用例）项目列表新增 public/templated/favorited/favored 布尔单值、name、id、projectStatusCode 过滤器及错误聚合与组合路径；其余项目过滤器/排序、非管理员与公开/模板/收藏非空场景未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
