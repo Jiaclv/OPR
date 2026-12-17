@@ -2322,6 +2322,38 @@ impl StatusRepository for PgStatusRepository {
         Ok(exists)
     }
 
+    async fn project_exists(&self, id: i64) -> Result<bool, RepoError> {
+        let exists =
+            sqlx::query_scalar::<_, bool>("SELECT EXISTS (SELECT 1 FROM projects WHERE id = $1)")
+                .bind(id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn user_has_work_package_permission_in_project(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+        permission: &str,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let admin = viewer.active_admin();
+        let sql = "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'work_package_tracking' WHERE p.id = $1 AND p.active = true AND ($2::boolean OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = $3 WHERE m.user_id = $4 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR EXISTS (SELECT 1 FROM members m2 JOIN member_roles mr2 ON mr2.member_id = m2.id JOIN role_permissions rp2 ON rp2.role_id = mr2.role_id AND rp2.permission = $3 JOIN work_packages wp ON wp.id = m2.entity_id AND wp.project_id = p.id WHERE m2.user_id = $4 AND m2.project_id = p.id AND m2.entity_type = 'WorkPackage')))";
+        let exists = sqlx::query_scalar::<_, bool>(sql)
+            .bind(project_id)
+            .bind(admin)
+            .bind(permission)
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
     async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError> {
         let rows = sqlx::query(
             "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM project_phase_definitions ORDER BY position ASC, id DESC",

@@ -1,0 +1,508 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/schemas/3-5",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_attributeGroups\":[{\"_type\":\"WorkPackageFormChildrenQueryGroup\",\"name\":\"User stories and bugs\",\"relationType\":\"parent\",\"_embedded\":{\"query\":{\"_type\":\"Query\",\"starred\":false,\"id\":1,\"name\":\"Epic children: User stories and bugs\",\"createdAt\":\"2026-12-16T07:14:28.713Z\",\"updatedAt\":\"2026-12-16T07:14:28.713Z\",\"filters\":[{\"_type\":\"TypeQueryFilter\",\"name\":\"Type\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/type\"},\"filter\":{\"href\":\"/api/v3/queries/filters/type\",\"title\":\"Type\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/types/6\",\"title\":\"User story\"},{\"href\":\"/api/v3/types/7\",\"title\":\"Bug\"}]}},{\"_type\":\"ParentQueryFilter\",\"name\":\"Parent\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/parent\"},\"filter\":{\"href\":\"/api/v3/queries/filters/parent\",\"title\":\"Parent\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/work_packages/{id}\",\"title\":null,\"templated\":true}]}}],\"includeSubprojects\":true,\"sums\":false,\"public\":false,\"hidden\":true,\"timelineVisible\":false,\"showHierarchies\":false,\"timelineZoomLevel\":\"auto\",\"timelineLabels\":{},\"timestamps\":[\"PT0S\"],\"highlightingMode\":\"inline\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/1\",\"title\":\"Epic children: User stories and bugs\"},\"project\":{\"href\":null},\"results\":{\"href\":\"/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=false&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\"},\"schema\":{\"href\":\"/api/v3/queries/schema\"},\"update\":{\"href\":\"/api/v3/queries/1/form\",\"method\":\"post\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"sortBy\":[{\"href\":\"/api/v3/queries/sort_bys/status-desc\",\"title\":\"Status (Descending)\"},{\"href\":\"/api/v3/queries/sort_bys/position-asc\",\"title\":\"Position (Ascending)\"}],\"groupBy\":{\"href\":null,\"title\":null},\"columns\":[{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"},{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"},{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"},{\"href\":\"/api/v3/queries/columns/storyPoints\",\"title\":\"Story Points\"}],\"highlightedAttributes\":[{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"},{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}]}}},\"_links\":{\"query\":{\"href\":\"/api/v3/queries/1\",\"title\":\"Epic children: User stories and bugs\"}}},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"People\",\"attributes\":[\"assignee\",\"responsible\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Estimates and progress\",\"attributes\":[\"estimatedTime\",\"remainingTime\",\"percentageDone\",\"spentTime\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Details\",\"attributes\":[\"priority\",\"labels\",\"targetVersions\",\"category\",\"projectPhase\",\"date\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Other\",\"attributes\":[]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Costs\",\"attributes\":[]}],\"_type\":\"Schema\",\"_dependencies\":[],\"lockVersion\":{\"type\":\"Integer\",\"name\":\"Lock version\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"subject\":{\"type\":\"String\",\"name\":\"Subject\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"description\":{\"type\":\"Formattable\",\"name\":\"Description\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"duration\":{\"type\":\"Duration\",\"name\":\"Duration\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"scheduleManually\":{\"type\":\"Boolean\",\"name\":\"Manual scheduling\",\"required\":false,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"ignoreNonWorkingDays\":{\"type\":\"Boolean\",\"name\":\"Ignore non working days\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"startDate\":{\"type\":\"Date\",\"name\":\"Start date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"dueDate\":{\"type\":\"Date\",\"name\":\"Finish date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"derivedStartDate\":{\"type\":\"Date\",\"name\":\"Derived start date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"derivedDueDate\":{\"type\":\"Date\",\"name\":\"Derived finish date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"estimatedTime\":{\"type\":\"Duration\",\"name\":\"Work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedEstimatedTime\":{\"type\":\"Duration\",\"name\":\"Total work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"remainingTime\":{\"type\":\"Duration\",\"name\":\"Remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedRemainingTime\":{\"type\":\"Duration\",\"name\":\"Total remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"percentageDone\":{\"type\":\"Integer\",\"name\":\"% Complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedPercentageDone\":{\"type\":\"Integer\",\"name\":\"Total % complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"author\":{\"type\":\"User\",\"name\":\"Author\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{},\"location\":\"_links\"},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"parent\":{\"type\":\"WorkPackage\",\"name\":\"Parent\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"assignee\":{\"type\":\"User\",\"name\":\"Assignee\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"responsible\":{\"type\":\"User\",\"name\":\"Accountable\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"labels\":{\"type\":\"[]Label\",\"name\":\"Labels\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"type\":{\"type\":\"Type\",\"name\":\"Type\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"status\":{\"type\":\"Status\",\"name\":\"Status\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"category\":{\"type\":\"Category\",\"name\":\"Category\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"targetVersions\":{\"type\":\"[]Version\",\"name\":\"Target versions\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"options\":{\"multiple\":true},\"location\":\"_links\",\"_links\":{}},\"observedInVersions\":{\"type\":\"[]Version\",\"name\":\"Observed in versions\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"priority\":{\"type\":\"Priority\",\"name\":\"Priority\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas/3-5\"},\"attachments\":{\"href\":null}}}",
+  "body_json": {
+    "_attributeGroups": [
+      {
+        "_type": "WorkPackageFormChildrenQueryGroup",
+        "name": "User stories and bugs",
+        "relationType": "parent",
+        "_embedded": {
+          "query": {
+            "_type": "Query",
+            "starred": false,
+            "id": 1,
+            "name": "Epic children: User stories and bugs",
+            "createdAt": "2026-12-16T07:14:28.713Z",
+            "updatedAt": "2026-12-16T07:14:28.713Z",
+            "filters": [
+              {
+                "_type": "TypeQueryFilter",
+                "name": "Type",
+                "_links": {
+                  "schema": {
+                    "href": "/api/v3/queries/filter_instance_schemas/type"
+                  },
+                  "filter": {
+                    "href": "/api/v3/queries/filters/type",
+                    "title": "Type"
+                  },
+                  "operator": {
+                    "href": "/api/v3/queries/operators/%3D",
+                    "title": "is (OR)"
+                  },
+                  "values": [
+                    {
+                      "href": "/api/v3/types/6",
+                      "title": "User story"
+                    },
+                    {
+                      "href": "/api/v3/types/7",
+                      "title": "Bug"
+                    }
+                  ]
+                }
+              },
+              {
+                "_type": "ParentQueryFilter",
+                "name": "Parent",
+                "_links": {
+                  "schema": {
+                    "href": "/api/v3/queries/filter_instance_schemas/parent"
+                  },
+                  "filter": {
+                    "href": "/api/v3/queries/filters/parent",
+                    "title": "Parent"
+                  },
+                  "operator": {
+                    "href": "/api/v3/queries/operators/%3D",
+                    "title": "is (OR)"
+                  },
+                  "values": [
+                    {
+                      "href": "/api/v3/work_packages/{id}",
+                      "title": null,
+                      "templated": true
+                    }
+                  ]
+                }
+              }
+            ],
+            "includeSubprojects": true,
+            "sums": false,
+            "public": false,
+            "hidden": true,
+            "timelineVisible": false,
+            "showHierarchies": false,
+            "timelineZoomLevel": "auto",
+            "timelineLabels": {},
+            "timestamps": [
+              "PT0S"
+            ],
+            "highlightingMode": "inline",
+            "_links": {
+              "self": {
+                "href": "/api/v3/queries/1",
+                "title": "Epic children: User stories and bugs"
+              },
+              "project": {
+                "href": null
+              },
+              "results": {
+                "href": "/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=false&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D"
+              },
+              "schema": {
+                "href": "/api/v3/queries/schema"
+              },
+              "update": {
+                "href": "/api/v3/queries/1/form",
+                "method": "post"
+              },
+              "user": {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              },
+              "sortBy": [
+                {
+                  "href": "/api/v3/queries/sort_bys/status-desc",
+                  "title": "Status (Descending)"
+                },
+                {
+                  "href": "/api/v3/queries/sort_bys/position-asc",
+                  "title": "Position (Ascending)"
+                }
+              ],
+              "groupBy": {
+                "href": null,
+                "title": null
+              },
+              "columns": [
+                {
+                  "href": "/api/v3/queries/columns/id",
+                  "title": "ID"
+                },
+                {
+                  "href": "/api/v3/queries/columns/subject",
+                  "title": "Subject"
+                },
+                {
+                  "href": "/api/v3/queries/columns/status",
+                  "title": "Status"
+                },
+                {
+                  "href": "/api/v3/queries/columns/assignee",
+                  "title": "Assignee"
+                },
+                {
+                  "href": "/api/v3/queries/columns/storyPoints",
+                  "title": "Story Points"
+                }
+              ],
+              "highlightedAttributes": [
+                {
+                  "href": "/api/v3/queries/columns/status",
+                  "title": "Status"
+                },
+                {
+                  "href": "/api/v3/queries/columns/priority",
+                  "title": "Priority"
+                },
+                {
+                  "href": "/api/v3/queries/columns/dueDate",
+                  "title": "Finish date"
+                }
+              ]
+            }
+          }
+        },
+        "_links": {
+          "query": {
+            "href": "/api/v3/queries/1",
+            "title": "Epic children: User stories and bugs"
+          }
+        }
+      },
+      {
+        "_type": "WorkPackageFormAttributeGroup",
+        "name": "People",
+        "attributes": [
+          "assignee",
+          "responsible"
+        ]
+      },
+      {
+        "_type": "WorkPackageFormAttributeGroup",
+        "name": "Estimates and progress",
+        "attributes": [
+          "estimatedTime",
+          "remainingTime",
+          "percentageDone",
+          "spentTime"
+        ]
+      },
+      {
+        "_type": "WorkPackageFormAttributeGroup",
+        "name": "Details",
+        "attributes": [
+          "priority",
+          "labels",
+          "targetVersions",
+          "category",
+          "projectPhase",
+          "date"
+        ]
+      },
+      {
+        "_type": "WorkPackageFormAttributeGroup",
+        "name": "Other",
+        "attributes": []
+      },
+      {
+        "_type": "WorkPackageFormAttributeGroup",
+        "name": "Costs",
+        "attributes": []
+      }
+    ],
+    "_type": "Schema",
+    "_dependencies": [],
+    "lockVersion": {
+      "type": "Integer",
+      "name": "Lock version",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "id": {
+      "type": "Integer",
+      "name": "ID",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "subject": {
+      "type": "String",
+      "name": "Subject",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "description": {
+      "type": "Formattable",
+      "name": "Description",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "duration": {
+      "type": "Duration",
+      "name": "Duration",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "scheduleManually": {
+      "type": "Boolean",
+      "name": "Manual scheduling",
+      "required": false,
+      "hasDefault": true,
+      "writable": false,
+      "options": {}
+    },
+    "ignoreNonWorkingDays": {
+      "type": "Boolean",
+      "name": "Ignore non working days",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "startDate": {
+      "type": "Date",
+      "name": "Start date",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "dueDate": {
+      "type": "Date",
+      "name": "Finish date",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "derivedStartDate": {
+      "type": "Date",
+      "name": "Derived start date",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "derivedDueDate": {
+      "type": "Date",
+      "name": "Derived finish date",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "estimatedTime": {
+      "type": "Duration",
+      "name": "Work",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "Estimates and progress",
+      "options": {}
+    },
+    "derivedEstimatedTime": {
+      "type": "Duration",
+      "name": "Total work",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "remainingTime": {
+      "type": "Duration",
+      "name": "Remaining work",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "attributeGroup": "Estimates and progress",
+      "options": {}
+    },
+    "derivedRemainingTime": {
+      "type": "Duration",
+      "name": "Total remaining work",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "percentageDone": {
+      "type": "Integer",
+      "name": "% Complete",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "Estimates and progress",
+      "options": {}
+    },
+    "derivedPercentageDone": {
+      "type": "Integer",
+      "name": "Total % complete",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "name": "Created on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "name": "Updated on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "author": {
+      "type": "User",
+      "name": "Author",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {},
+      "location": "_links"
+    },
+    "project": {
+      "type": "Project",
+      "name": "Project",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "location": "_links",
+      "_links": {}
+    },
+    "parent": {
+      "type": "WorkPackage",
+      "name": "Parent",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "assignee": {
+      "type": "User",
+      "name": "Assignee",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "People",
+      "location": "_links",
+      "_links": {}
+    },
+    "responsible": {
+      "type": "User",
+      "name": "Accountable",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "People",
+      "location": "_links",
+      "_links": {}
+    },
+    "labels": {
+      "type": "[]Label",
+      "name": "Labels",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "Details",
+      "location": "_links",
+      "_links": {}
+    },
+    "type": {
+      "type": "Type",
+      "name": "Type",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "location": "_links",
+      "_links": {}
+    },
+    "status": {
+      "type": "Status",
+      "name": "Status",
+      "required": true,
+      "hasDefault": true,
+      "writable": false,
+      "location": "_links",
+      "_links": {}
+    },
+    "category": {
+      "type": "Category",
+      "name": "Category",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "Details",
+      "location": "_links",
+      "_links": {}
+    },
+    "targetVersions": {
+      "type": "[]Version",
+      "name": "Target versions",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "attributeGroup": "Details",
+      "options": {
+        "multiple": true
+      },
+      "location": "_links",
+      "_links": {}
+    },
+    "observedInVersions": {
+      "type": "[]Version",
+      "name": "Observed in versions",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "location": "_links",
+      "_links": {}
+    },
+    "priority": {
+      "type": "Priority",
+      "name": "Priority",
+      "required": true,
+      "hasDefault": true,
+      "writable": false,
+      "attributeGroup": "Details",
+      "location": "_links",
+      "_links": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/schemas/3-5"
+      },
+      "attachments": {
+        "href": null
+      }
+    }
+  },
+  "canonical_body_sha256": "cb2e5736e3251ca0254e8b0f395404e658de3de280be94b4a5ceaa82a5eda536",
+  "case": "schema_3_5_member"
+}

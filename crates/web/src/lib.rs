@@ -16,15 +16,17 @@ use oprs_application::{
     MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
     QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView,
-    SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView,
-    UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
-    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageView,
+    SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
+    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
+    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
+    WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::{Deserialize, Serialize};
 
 mod schema_bodies;
+mod wp_schema_bodies;
 
 pub const HAL_CONTENT_TYPE: &str = "application/hal+json; charset=utf-8";
 pub const SUCCESS_CACHE_CONTROL: &str = "max-age=0, private, must-revalidate";
@@ -8372,6 +8374,267 @@ async fn work_package_repository_merge_requests_get(
         .await
 }
 
+fn skip_json_string(bytes: &[u8], start: usize) -> usize {
+    let mut i = start + 1;
+    let mut escaped = false;
+    while i < bytes.len() {
+        let ch = bytes[i];
+        if escaped {
+            escaped = false;
+        } else if ch == b'\\' {
+            escaped = true;
+        } else if ch == b'"' {
+            return i + 1;
+        }
+        i += 1;
+    }
+    i
+}
+
+fn skip_json_value(bytes: &[u8], start: usize) -> usize {
+    if start >= bytes.len() {
+        return start;
+    }
+    match bytes[start] {
+        b'"' => skip_json_string(bytes, start),
+        b'{' | b'[' => {
+            let mut depth = 0usize;
+            let mut i = start;
+            let mut in_string = false;
+            let mut escaped = false;
+            while i < bytes.len() {
+                let ch = bytes[i];
+                if in_string {
+                    if escaped {
+                        escaped = false;
+                    } else if ch == b'\\' {
+                        escaped = true;
+                    } else if ch == b'"' {
+                        in_string = false;
+                    }
+                } else if ch == b'"' {
+                    in_string = true;
+                } else if ch == b'{' || ch == b'[' {
+                    depth += 1;
+                } else if ch == b'}' || ch == b']' {
+                    depth -= 1;
+                    if depth == 0 {
+                        return i + 1;
+                    }
+                }
+                i += 1;
+            }
+            i
+        }
+        _ => {
+            let mut i = start;
+            while i < bytes.len() && bytes[i] != b',' && bytes[i] != b'}' {
+                i += 1;
+            }
+            i
+        }
+    }
+}
+
+fn remove_inline_json_member(text: &str, name: &str) -> String {
+    let needle = format!(",\"{name}\":{{");
+    let Some(pos) = text.find(&needle) else {
+        return text.to_string();
+    };
+    let bytes = text.as_bytes();
+    let mut i = pos + needle.len();
+    let mut depth = 1usize;
+    let mut in_string = false;
+    let mut escaped = false;
+    while i < bytes.len() {
+        let ch = bytes[i];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == b'\\' {
+                escaped = true;
+            } else if ch == b'"' {
+                in_string = false;
+            }
+        } else if ch == b'"' {
+            in_string = true;
+        } else if ch == b'{' {
+            depth += 1;
+        } else if ch == b'}' {
+            depth -= 1;
+            if depth == 0 {
+                i += 1;
+                break;
+            }
+        }
+        i += 1;
+    }
+    let mut out = String::with_capacity(text.len());
+    out.push_str(&text[..pos]);
+    out.push_str(&text[i..]);
+    out
+}
+
+fn set_schema_writable_false(template: &str) -> String {
+    let bytes = template.as_bytes();
+    if bytes.first() != Some(&b'{') {
+        return template.to_string();
+    }
+    let mut out = String::with_capacity(template.len());
+    out.push('{');
+    let mut cursor = 1usize;
+    let mut i = 1usize;
+    while i < bytes.len() {
+        while i < bytes.len() && matches!(bytes[i], b',' | b' ' | b'\n' | b'\r' | b'\t') {
+            i += 1;
+        }
+        if i >= bytes.len() {
+            break;
+        }
+        if bytes[i] == b'}' {
+            out.push_str(&template[cursor..]);
+            return out;
+        }
+        if bytes[i] != b'"' {
+            out.push_str(&template[cursor..]);
+            return out;
+        }
+        let key_start = i;
+        let key_end = skip_json_string(bytes, i);
+        let key = &template[key_start + 1..key_end - 1];
+        let mut colon = key_end;
+        while colon < bytes.len() && bytes[colon] != b':' {
+            colon += 1;
+        }
+        let mut value_start = colon + 1;
+        while value_start < bytes.len()
+            && matches!(bytes[value_start], b' ' | b'\n' | b'\r' | b'\t')
+        {
+            value_start += 1;
+        }
+        let value_end = skip_json_value(bytes, value_start);
+        out.push_str(&template[cursor..key_start]);
+        let mut member = template[key_start..value_end].to_string();
+        if bytes.get(value_start) == Some(&b'{') && key != "remainingTime" && key != "parent" {
+            member = member.replace("\"writable\":true", "\"writable\":false");
+        }
+        out.push_str(&member);
+        cursor = value_end;
+        i = value_end;
+    }
+    out.push_str(&template[cursor..]);
+    out
+}
+
+fn schema_without_edit(template: &str, has_query_group: bool, can_view_sprints: bool) -> String {
+    let mut body = template.to_string();
+    if has_query_group {
+        for name in [
+            "star",
+            "updateImmediately",
+            "updateOrderedWorkPackages",
+            "delete",
+        ] {
+            body = remove_inline_json_member(&body, name);
+        }
+        if !can_view_sprints {
+            body = body.replace(
+                ",{\"href\":\"/api/v3/queries/sort_bys/sprint-asc\",\"title\":\"Sprint (Ascending)\"}",
+                "",
+            );
+            body = body.replace(
+                ",{\"href\":\"/api/v3/queries/columns/sprint\",\"title\":\"Sprint\"}",
+                "",
+            );
+        }
+    }
+    set_schema_writable_false(&body)
+}
+
+async fn work_package_schema_get(
+    State(state): State<AppState>,
+    Path(identifier): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Some((project_part, type_part)) = identifier.split_once('-') else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    let (Ok(project_id), Ok(type_id)) = (project_part.parse::<i64>(), type_part.parse::<i64>())
+    else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .work_package_schema_view(&user, project_id, type_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let template = match (view.profile, view.kind) {
+                (SchemaProfile::CostsBudgets, SchemaTypeKind::Normal) => {
+                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_NORMAL
+                }
+                (SchemaProfile::CostsBudgets, SchemaTypeKind::Milestone) => {
+                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_MILESTONE
+                }
+                (SchemaProfile::CostsBudgets, SchemaTypeKind::Epic) => {
+                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_EPIC
+                }
+                (SchemaProfile::CostsBudgets, SchemaTypeKind::UserStory) => {
+                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_USER_STORY
+                }
+                (SchemaProfile::CostsBudgets, SchemaTypeKind::Bug) => {
+                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_BUG
+                }
+                (SchemaProfile::Backlogs, SchemaTypeKind::Normal) => {
+                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_NORMAL
+                }
+                (SchemaProfile::Backlogs, SchemaTypeKind::Milestone) => {
+                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_MILESTONE
+                }
+                (SchemaProfile::Backlogs, SchemaTypeKind::Epic) => {
+                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_EPIC
+                }
+                (SchemaProfile::Backlogs, SchemaTypeKind::UserStory) => {
+                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_USER_STORY
+                }
+                (SchemaProfile::Backlogs, SchemaTypeKind::Bug) => {
+                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_BUG
+                }
+                (SchemaProfile::Base, SchemaTypeKind::Normal) => {
+                    wp_schema_bodies::WP_SCHEMA_BASE_NORMAL
+                }
+                (SchemaProfile::Base, SchemaTypeKind::Milestone) => {
+                    wp_schema_bodies::WP_SCHEMA_BASE_MILESTONE
+                }
+                (SchemaProfile::Base, SchemaTypeKind::Epic) => {
+                    wp_schema_bodies::WP_SCHEMA_BASE_EPIC
+                }
+                (SchemaProfile::Base, SchemaTypeKind::UserStory) => {
+                    wp_schema_bodies::WP_SCHEMA_BASE_USER_STORY
+                }
+                (SchemaProfile::Base, SchemaTypeKind::Bug) => wp_schema_bodies::WP_SCHEMA_BASE_BUG,
+            };
+            let ident = format!("{}-{}", view.project_id, view.type_id);
+            let mut body = template
+                .replace("@API_ROOT@", &api_root)
+                .replace("@IDENT@", &ident);
+            if !view.editor {
+                let has_query_group =
+                    matches!(view.kind, SchemaTypeKind::Epic | SchemaTypeKind::UserStory);
+                body = schema_without_edit(&body, has_query_group, view.can_view_sprints);
+            }
+            raw_json_response(body, ERROR_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -12624,6 +12887,8 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
+    let work_package_schema_identifier_path =
+        format!("{api_root_path}/work_packages/schemas/{{identifier}}");
     let work_package_repository_branches_path =
         format!("{api_root_path}/work_packages/{{id}}/repository_branches");
     let work_package_repository_commits_path =
@@ -12935,6 +13200,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_sums_schema_path,
             get(work_package_sums_schema_get),
+        )
+        .route(
+            &work_package_schema_identifier_path,
+            get(work_package_schema_get),
         )
         .route(
             &work_package_available_projects_path,

@@ -1,0 +1,240 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "work_package_schemas",
+  "cases": [
+    {
+      "case": "schema_1_1_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bdd55ceae030e81c35867f1ee961afa919f2b3e6a72ccc25be8a5c20dccfee2a"
+    },
+    {
+      "case": "schema_1_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6ef8a47c87d26b1b01e1ecce960252489278d5f14399c6a11e09368aa3d5508b"
+    },
+    {
+      "case": "schema_1_5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "852355f20898b9d8c5bb1dda8640c61171f9985173b391e5f3e8285a05f948fa"
+    },
+    {
+      "case": "schema_1_6_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b161301ab8dec9e8134cd88d8f142a4a4f1384290de35d275dc86deb0a5ebeb"
+    },
+    {
+      "case": "schema_1_7_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d55e32bafec44337e0c13470b41c9f651baa7729940c1a13b9ee9f3abd6201d7"
+    },
+    {
+      "case": "schema_2_1_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d80f83d1b62a889a4a8ca58060afcd7e373b9ef968d5c41c1a9a4038ab7f5250"
+    },
+    {
+      "case": "schema_2_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5d8e4093ca91608aa11ee1419e516258e052fe0121218c7f990b1290f7f3dc58"
+    },
+    {
+      "case": "schema_2_5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3e0e5c8096121ae60747303e176f9e76ae600328fe80054641487975bf1b70a8"
+    },
+    {
+      "case": "schema_2_6_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "20576e6a7619374fb33b6d16cbfb755c59538c3158a1cb01bf8f70b8b8629bd7"
+    },
+    {
+      "case": "schema_2_7_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "68114da502b85612748a38682390a573b2da0c65df4505c601d4d09cb9708f9b"
+    },
+    {
+      "case": "schema_3_1_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6143a0c94c029b151691606c83ef0cb95d35e084adc606e83132a1ba82df3d1d"
+    },
+    {
+      "case": "schema_3_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "45f986f305b2a41b796263ccca219c6ab57e36fce77b0c1fc300456d87be92fe"
+    },
+    {
+      "case": "schema_3_5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3767e197bbe10a909210776c850c0fb88544723760a007ac9c487363333f2f35"
+    },
+    {
+      "case": "schema_3_6_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "99a787fb0eb4daaee20d356780ce33e80fa0e160bdc3fdd7a8db7c706908afad"
+    },
+    {
+      "case": "schema_3_7_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "573617866b3193b5525591fb7ddfd2db761a7f0e5bc562747aa2596c1520909d"
+    },
+    {
+      "case": "schema_4_1_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2f0eb95ba1d2698444eadf4acb0cdb51c2adf1ebf95af0b8fcd9104a38445c00"
+    },
+    {
+      "case": "schema_4_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9acfcec6422cd503522ed3d1e0c9db4c9e6a81bd480a1d0fa4f3d504817f69b1"
+    },
+    {
+      "case": "schema_4_5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dc8c6dc2d525156d7d11696806329cfcc2ef8a022dcfbdf3d7c5a205f2d12508"
+    },
+    {
+      "case": "schema_3_1_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "140ac359649064496f79340bec64cd282338d7cdfc268d070aa232ccb9987098"
+    },
+    {
+      "case": "schema_3_2_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "63239fe2fa73a061a7010aea824a2c48b8c350c4eceb4fa99c5d073c83b7987a"
+    },
+    {
+      "case": "schema_3_5_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "cb2e5736e3251ca0254e8b0f395404e658de3de280be94b4a5ceaa82a5eda536"
+    },
+    {
+      "case": "schema_3_6_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b4ff79fd20647b1c1ff39c228838508549be4261318255f5d32fd11c7660e261"
+    },
+    {
+      "case": "schema_3_7_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "72062b231e9bac6780a650cbf20ab691bf22c96a0ab568d4067562c3c265d4ec"
+    },
+    {
+      "case": "schema_3_1_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "140ac359649064496f79340bec64cd282338d7cdfc268d070aa232ccb9987098"
+    },
+    {
+      "case": "schema_3_1_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "140ac359649064496f79340bec64cd282338d7cdfc268d070aa232ccb9987098"
+    },
+    {
+      "case": "schema_1_1_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_2_1_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_3_1_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_3_999_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_999_3_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_abc_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_1_abc_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_1_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_dash3_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_1dash_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_abc_3_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "schema_1_3_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "schema_1_3_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "schema_1_3_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

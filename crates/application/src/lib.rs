@@ -504,6 +504,32 @@ pub struct SimplePageView {
     pub page_size: i64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SchemaProfile {
+    CostsBudgets,
+    Backlogs,
+    Base,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SchemaTypeKind {
+    Normal,
+    Milestone,
+    Epic,
+    UserStory,
+    Bug,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageSchemaView {
+    pub project_id: i64,
+    pub type_id: i64,
+    pub profile: SchemaProfile,
+    pub kind: SchemaTypeKind,
+    pub editor: bool,
+    pub can_view_sprints: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
@@ -1826,6 +1852,13 @@ pub trait StatusRepository: Send + Sync {
     async fn user_has_global_permission(
         &self,
         viewer: &UserRecord,
+        permission: &str,
+    ) -> Result<bool, RepoError>;
+    async fn project_exists(&self, id: i64) -> Result<bool, RepoError>;
+    async fn user_has_work_package_permission_in_project(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
         permission: &str,
     ) -> Result<bool, RepoError>;
     async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
@@ -3709,6 +3742,79 @@ impl<R: StatusRepository> StatusService<R> {
             return Err(ApiError::missing_permission());
         }
         Ok(())
+    }
+
+    /// GET /api/v3/work_packages/schemas/:project-:type.
+    pub async fn work_package_schema_view(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+        type_id: i64,
+    ) -> Result<WorkPackageSchemaView, ApiError> {
+        let project_exists = self
+            .repo
+            .project_exists(project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let Some(type_view) = self
+            .repo
+            .find_type(type_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+        else {
+            return Err(ApiError::not_found());
+        };
+        if !project_exists {
+            return Err(ApiError::not_found());
+        }
+        let allowed = self
+            .repo
+            .user_has_work_package_permission_in_project(viewer, project_id, "view_work_packages")
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::not_found());
+        }
+        let modules = self
+            .repo
+            .project_enabled_modules(project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let profile = if modules.iter().any(|name| name == "backlogs") {
+            SchemaProfile::Backlogs
+        } else if modules.iter().any(|name| name == "costs")
+            && modules.iter().any(|name| name == "budgets")
+        {
+            SchemaProfile::CostsBudgets
+        } else {
+            SchemaProfile::Base
+        };
+        let kind = if type_view.is_milestone {
+            SchemaTypeKind::Milestone
+        } else {
+            match type_id {
+                5 => SchemaTypeKind::Epic,
+                6 => SchemaTypeKind::UserStory,
+                7 => SchemaTypeKind::Bug,
+                _ => SchemaTypeKind::Normal,
+            }
+        };
+        let permissions = self
+            .repo
+            .project_permissions(viewer, project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let editor = viewer.active_admin() || permissions.iter().any(|p| p == "edit_work_packages");
+        let can_view_sprints = modules.iter().any(|name| name == "backlogs")
+            && (viewer.active_admin() || permissions.iter().any(|p| p == "view_sprints"));
+        Ok(WorkPackageSchemaView {
+            project_id,
+            type_id,
+            profile,
+            kind,
+            editor,
+            can_view_sprints,
+        })
     }
 
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
@@ -9839,6 +9945,17 @@ mod tests {
         async fn user_has_global_permission(
             &self,
             _viewer: &UserRecord,
+            _permission: &str,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn project_exists(&self, _id: i64) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn user_has_work_package_permission_in_project(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: i64,
             _permission: &str,
         ) -> Result<bool, RepoError> {
             Ok(false)
