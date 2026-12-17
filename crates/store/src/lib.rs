@@ -2,11 +2,12 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, ConfigurationSettingsRecord, InstanceSettings, ListOrder,
-    NotificationSettingRecord, PasswordUser, PriorityView, ProjectListFilter, ProjectRecord,
-    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
-    UserPreferencesRecord, UserProfile,
+    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, InstanceSettings,
+    ListOrder, NotificationSettingRecord, PasswordUser, PriorityView, ProjectListFilter,
+    ProjectRecord, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter,
+    RoleUnitFilter, RoleView, SessionRecord, StatusRepository, TokenLookup, TypeView,
+    UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter,
+    VersionNameFilter, VersionRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -62,6 +63,31 @@ fn text_in_clause(values: &[String], binds: &mut Vec<SqlBind>) -> String {
         .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+fn version_visibility_clause(binds: &mut Vec<SqlBind>, viewer: &UserRecord) -> String {
+    let admin_ph = next_ph(binds, SqlBind::Bool(viewer.active_admin()));
+    let uid_ph = next_ph(binds, SqlBind::Int(viewer.id));
+    let anon_ph = next_ph(binds, SqlBind::Bool(viewer.is_anonymous()));
+    format!(
+        "(({admin_ph}::boolean AND p.active = true) OR ({anon_ph}::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_work_packages', 'manage_versions') WHERE r.builtin = 2)) OR (NOT {anon_ph}::boolean AND p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission IN ('view_work_packages', 'manage_versions') WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('view_work_packages', 'manage_versions') WHERE r.builtin = 1)))) OR v.sharing = 'system')"
+    )
+}
+
+fn version_record_from_row(row: &sqlx::postgres::PgRow) -> Result<VersionRecord, RepoError> {
+    Ok(VersionRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        project_name: row.try_get("project_name").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        description: row.try_get("description").map_err(repo_error)?,
+        start_date: row.try_get("start_date").map_err(repo_error)?,
+        end_date: row.try_get("end_date").map_err(repo_error)?,
+        status: row.try_get("status").map_err(repo_error)?,
+        sharing: row.try_get("sharing").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
 }
 
 fn escape_like(value: &str) -> String {
@@ -123,6 +149,22 @@ async fn fetch_all_bound(
         };
     }
     query.fetch_all(pool).await
+}
+
+async fn fetch_optional_bound(
+    sql: &str,
+    binds: &[SqlBind],
+    pool: &PgPool,
+) -> Result<Option<sqlx::postgres::PgRow>, sqlx::Error> {
+    let mut query = sqlx::query(sql);
+    for bind in binds {
+        query = match bind {
+            SqlBind::Int(value) => query.bind(*value),
+            SqlBind::Bool(value) => query.bind(*value),
+            SqlBind::Text(value) => query.bind(value.clone()),
+        };
+    }
+    query.fetch_optional(pool).await
 }
 
 async fn fetch_scalar_i64_bound(
@@ -1176,6 +1218,183 @@ impl StatusRepository for PgStatusRepository {
                 name: row.try_get("name").map_err(repo_error)?,
             })),
         }
+    }
+
+    async fn find_category(&self, id: i64) -> Result<Option<CategoryRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT c.id, c.name, c.project_id, p.name AS project_name, c.assigned_to_id FROM categories c JOIN projects p ON p.id = c.project_id WHERE c.id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(CategoryRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                project_name: row.try_get("project_name").map_err(repo_error)?,
+                assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn list_versions(
+        &self,
+        viewer: &UserRecord,
+        filters: &VersionFilterSet,
+        orders: &[ListOrder],
+    ) -> Result<Vec<VersionRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = version_visibility_clause(&mut binds, viewer);
+        let mut conditions: Vec<String> = vec![visibility];
+        if let Some(filter) = &filters.status {
+            match filter {
+                VersionListFilter::Equals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!("v.status IN ({})", placeholders.join(", ")));
+                    }
+                }
+                VersionListFilter::NotEquals(values) => {
+                    if !values.is_empty() {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!("v.status NOT IN ({})", placeholders.join(", ")));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.sharing {
+            match filter {
+                VersionListFilter::Equals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!("v.sharing IN ({})", placeholders.join(", ")));
+                    }
+                }
+                VersionListFilter::NotEquals(values) => {
+                    if !values.is_empty() {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!("v.sharing NOT IN ({})", placeholders.join(", ")));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.name {
+            match filter {
+                VersionNameFilter::Equals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        conditions.push(format!("LOWER(v.name) IN ({})", placeholders.join(", ")));
+                    }
+                }
+                VersionNameFilter::NotEquals(values) => {
+                    if !values.is_empty() {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        conditions.push(format!(
+                            "LOWER(v.name) NOT IN ({})",
+                            placeholders.join(", ")
+                        ));
+                    }
+                }
+                VersionNameFilter::Contains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("LOWER(v.name) LIKE {ph}"));
+                }
+                VersionNameFilter::NotContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("LOWER(v.name) NOT LIKE {ph}"));
+                }
+            }
+        }
+        let where_sql = conditions.join(" AND ");
+        let order_sql = order_by_sql(orders, "v");
+        let sql = format!(
+            "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM versions v JOIN projects p ON p.id = v.project_id WHERE {where_sql} ORDER BY {order_sql}"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(version_record_from_row).collect()
+    }
+
+    async fn find_visible_version(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<VersionRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = version_visibility_clause(&mut binds, viewer);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM versions v JOIN projects p ON p.id = v.project_id WHERE {visibility} AND v.id = {id_ph} LIMIT 1"
+        );
+        let row = fetch_optional_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(version_record_from_row).transpose()
+    }
+
+    async fn user_can_manage_versions_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects WHERE active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        if user.is_anonymous() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'manage_versions' WHERE p.active = true AND p.public = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'manage_versions' WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'manage_versions' WHERE r.builtin = 1))))",
+        )
+        .bind(user.id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

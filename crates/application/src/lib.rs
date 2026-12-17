@@ -383,6 +383,86 @@ pub enum RoleGrantableFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CategoryRecord {
+    pub id: i64,
+    pub name: String,
+    pub project_id: i64,
+    pub project_name: String,
+    pub assigned_to_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CategoryView {
+    pub id: i64,
+    pub name: String,
+    pub project_id: i64,
+    pub project_name: String,
+    pub default_assignee: Option<(i64, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionRecord {
+    pub id: i64,
+    pub project_id: i64,
+    pub project_name: String,
+    pub name: String,
+    pub description: String,
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+    pub status: Option<String>,
+    pub sharing: Option<String>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionView {
+    pub id: i64,
+    pub name: String,
+    pub description: String,
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+    pub status: Option<String>,
+    pub sharing: Option<String>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub project_id: i64,
+    pub project_name: String,
+    pub can_manage_versions: bool,
+    pub defining_project: Option<ProjectDetailView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VersionListView {
+    pub total: i64,
+    pub elements: Vec<VersionView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+    pub can_create: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct VersionFilterSet {
+    pub status: Option<VersionListFilter>,
+    pub sharing: Option<VersionListFilter>,
+    pub name: Option<VersionNameFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VersionListFilter {
+    Equals(Vec<String>),
+    NotEquals(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VersionNameFilter {
+    Equals(Vec<String>),
+    NotEquals(Vec<String>),
+    Contains(String),
+    NotContains(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -464,6 +544,22 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<(i64, Vec<ProjectRecord>), RepoError>;
     async fn list_roles(&self, filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError>;
     async fn find_role(&self, id: i64) -> Result<Option<RoleView>, RepoError>;
+    async fn find_category(&self, id: i64) -> Result<Option<CategoryRecord>, RepoError>;
+    async fn list_versions(
+        &self,
+        viewer: &UserRecord,
+        filters: &VersionFilterSet,
+        orders: &[ListOrder],
+    ) -> Result<Vec<VersionRecord>, RepoError>;
+    async fn find_visible_version(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<VersionRecord>, RepoError>;
+    async fn user_can_manage_versions_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -1551,6 +1647,162 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)
     }
 
+    /// GET /api/v3/categories/:id. Mirrors CategoriesAPI show (authorize_in_project view_project, else 404).
+    pub async fn category_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<CategoryView, ApiError> {
+        let record = self
+            .repo
+            .find_category(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "view_project")
+        {
+            return Err(ApiError::not_found());
+        }
+        let default_assignee = match record.assigned_to_id {
+            Some(user_id) => {
+                let settings = self
+                    .repo
+                    .instance_settings()
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                match self
+                    .repo
+                    .user_profile(user_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    Some(profile) => Some((
+                        user_id,
+                        Self::format_user_name(&profile, &settings.user_format),
+                    )),
+                    None => None,
+                }
+            }
+            None => None,
+        };
+        Ok(CategoryView {
+            id: record.id,
+            name: record.name,
+            project_id: record.project_id,
+            project_name: record.project_name,
+            default_assignee,
+        })
+    }
+
+    /// GET /api/v3/versions. Mirrors VersionsAPI index (UnpaginatedCollection + VersionQuery).
+    pub async fn versions_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<VersionListView, ApiError> {
+        let (filters, filters_json) = parse_version_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_version_orders(params.sort_by.as_deref())?;
+        let records = self
+            .repo
+            .list_versions(viewer, &filters, &orders)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, record.project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let can_manage_versions = viewer.active_admin()
+                || permissions
+                    .iter()
+                    .any(|permission| permission == "manage_versions");
+            elements.push(VersionView {
+                id: record.id,
+                name: record.name,
+                description: record.description,
+                start_date: record.start_date,
+                end_date: record.end_date,
+                status: record.status,
+                sharing: record.sharing,
+                created_at: record.created_at,
+                updated_at: record.updated_at,
+                project_id: record.project_id,
+                project_name: record.project_name,
+                can_manage_versions,
+                defining_project: None,
+            });
+        }
+        let total = elements.len() as i64;
+        let can_create = self
+            .repo
+            .user_can_manage_versions_in_any_project(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(VersionListView {
+            total,
+            elements,
+            filters_json,
+            sort_json,
+            can_create,
+        })
+    }
+
+    /// GET /api/v3/versions/:id. Mirrors VersionsAPI show (Version.visible.find + VersionRepresenter).
+    pub async fn version_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<VersionView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_version(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_manage_versions = viewer.active_admin()
+            || permissions
+                .iter()
+                .any(|permission| permission == "manage_versions");
+        let defining_project = match self
+            .repo
+            .visible_project_detail_record(viewer, &record.project_id.to_string())
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            Some(project_record) => Some(self.build_project_detail(viewer, project_record).await?),
+            None => None,
+        };
+        Ok(VersionView {
+            id: record.id,
+            name: record.name,
+            description: record.description,
+            start_date: record.start_date,
+            end_date: record.end_date,
+            status: record.status,
+            sharing: record.sharing,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            project_id: record.project_id,
+            project_name: record.project_name,
+            can_manage_versions,
+            defining_project,
+        })
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -2148,6 +2400,132 @@ fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiE
     Ok((set, normalized_filters_json(&normalized)))
 }
 
+fn parse_version_filters(raw: Option<&str>) -> Result<(VersionFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = VersionFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "status" => {
+                if filter.operator != "=" && filter.operator != "!" {
+                    return Err(ApiError::invalid_query(
+                        "Filters Status is not set to one of the allowed values.",
+                    ));
+                }
+                for value in &filter.values {
+                    if !matches!(value.as_str(), "open" | "locked" | "closed") {
+                        return Err(ApiError::invalid_query(
+                            "Filters Status filter has invalid values.",
+                        ));
+                    }
+                }
+                let mapped = if filter.operator == "=" {
+                    VersionListFilter::Equals(filter.values.clone())
+                } else {
+                    VersionListFilter::NotEquals(filter.values.clone())
+                };
+                set.status = Some(mapped);
+                "status"
+            }
+            "sharing" => {
+                if filter.operator != "=" && filter.operator != "!" {
+                    return Err(ApiError::invalid_query(
+                        "Filters Sharing is not set to one of the allowed values.",
+                    ));
+                }
+                for value in &filter.values {
+                    if !matches!(
+                        value.as_str(),
+                        "none" | "descendants" | "hierarchy" | "tree" | "system"
+                    ) {
+                        return Err(ApiError::invalid_query(
+                            "Filters Sharing filter has invalid values.",
+                        ));
+                    }
+                }
+                let mapped = if filter.operator == "=" {
+                    VersionListFilter::Equals(filter.values.clone())
+                } else {
+                    VersionListFilter::NotEquals(filter.values.clone())
+                };
+                set.sharing = Some(mapped);
+                "sharing"
+            }
+            "name" => {
+                let mapped = match filter.operator.as_str() {
+                    "=" => VersionNameFilter::Equals(filter.values.clone()),
+                    "!" => VersionNameFilter::NotEquals(filter.values.clone()),
+                    "~" => VersionNameFilter::Contains(
+                        filter.values.first().cloned().unwrap_or_default(),
+                    ),
+                    "!~" => VersionNameFilter::NotContains(
+                        filter.values.first().cloned().unwrap_or_default(),
+                    ),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Name is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.name = Some(mapped);
+                "name"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_version_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "name" => "name",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        normalized.push((column.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2283,6 +2661,30 @@ mod tests {
         }
         async fn find_role(&self, _id: i64) -> Result<Option<RoleView>, RepoError> {
             Ok(None)
+        }
+        async fn find_category(&self, _id: i64) -> Result<Option<CategoryRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_versions(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &VersionFilterSet,
+            _orders: &[ListOrder],
+        ) -> Result<Vec<VersionRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_visible_version(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<VersionRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn user_can_manage_versions_in_any_project(
+            &self,
+            _user: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
     }
 

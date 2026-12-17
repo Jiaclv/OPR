@@ -11,8 +11,9 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, ListQueryParams, LoginOutcome, PriorityView, ProjectDetailView,
-    RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
+    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, PriorityView,
+    ProjectDetailView, RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome,
+    TypeView, UserView, VersionView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -831,6 +832,206 @@ fn role_hal(view: RoleView, api_root: &str) -> RoleHal {
             },
         },
     }
+}
+
+#[derive(Debug, Serialize)]
+struct CategoryLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    project: HalLink,
+    #[serde(rename = "defaultAssignee", skip_serializing_if = "Option::is_none")]
+    default_assignee: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct CategoryHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "_links")]
+    links: CategoryLinks,
+}
+
+fn category_hal(view: CategoryView, api_root: &str) -> CategoryHal {
+    let self_href = format!("{api_root}/categories/{}", view.id);
+    let project_href = format!("{api_root}/projects/{}", view.project_id);
+    let default_assignee = view.default_assignee.map(|(id, name)| HalLink {
+        href: format!("{api_root}/users/{id}"),
+        title: Some(name),
+        rel_type: None,
+        method: None,
+    });
+    CategoryHal {
+        type_: "Category",
+        id: view.id,
+        name: view.name.clone(),
+        links: CategoryLinks {
+            self_link: HalLink {
+                href: self_href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+            project: HalLink {
+                href: project_href,
+                title: Some(view.project_name),
+                rel_type: None,
+                method: None,
+            },
+            default_assignee,
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedDefiningProject {
+    #[serde(rename = "definingProject")]
+    defining_project: ProjectHal,
+}
+
+#[derive(Debug, Serialize)]
+struct VersionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    schema: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<HalLink>,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    #[serde(rename = "availableInProjects")]
+    available_in_projects: HalLink,
+    #[serde(rename = "definingProject", skip_serializing_if = "Option::is_none")]
+    defining_project: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct VersionHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedDefiningProject>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    description: FormattedTextHal,
+    #[serde(rename = "startDate")]
+    start_date: Option<String>,
+    #[serde(rename = "endDate")]
+    end_date: Option<String>,
+    status: Option<String>,
+    sharing: Option<String>,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: VersionLinks,
+}
+
+fn version_hal(view: VersionView, api_root: &str) -> VersionHal {
+    let version_href = format!("{api_root}/versions/{}", view.id);
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let embedded = view
+        .defining_project
+        .map(|project| EmbeddedDefiningProject {
+            defining_project: project_hal_inner(project, api_root, false),
+        });
+    let update = view
+        .can_manage_versions
+        .then(|| method_link(format!("{version_href}/form"), "post"));
+    let update_immediately = view
+        .can_manage_versions
+        .then(|| method_link(version_href.clone(), "patch"));
+    let delete = view
+        .can_manage_versions
+        .then(|| method_link(version_href.clone(), "delete"));
+    let defining_project = Some(HalLink {
+        href: format!("{api_root}/projects/{}", view.project_id),
+        title: Some(view.project_name.clone()),
+        rel_type: None,
+        method: None,
+    });
+    let description = FormattedTextHal {
+        format: "plain",
+        raw: view.description.clone(),
+        html: view.description,
+    };
+    VersionHal {
+        embedded,
+        type_: "Version",
+        id: view.id,
+        name: view.name.clone(),
+        description,
+        start_date: view.start_date,
+        end_date: view.end_date,
+        status: view.status,
+        sharing: view.sharing,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: VersionLinks {
+            self_link: HalLink {
+                href: version_href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+            schema: HalLink::new(format!("{api_root}/versions/schema")),
+            update,
+            update_immediately,
+            delete,
+            available_in_projects: HalLink::new(format!(
+                "{api_root}/versions/{}/workspaces",
+                view.id
+            )),
+            defining_project,
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedVersions {
+    elements: Vec<VersionHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct VersionCollectionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(
+        rename = "createVersionImmediately",
+        skip_serializing_if = "Option::is_none"
+    )]
+    create_version_immediately: Option<HalLink>,
+    #[serde(rename = "createVersion", skip_serializing_if = "Option::is_none")]
+    create_version: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct VersionCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedVersions,
+    #[serde(rename = "_links")]
+    links: VersionCollectionLinks,
+}
+
+fn filters_sort_query(filters_json: &str, sort_json: Option<&str>) -> String {
+    let mut query = format!("filters={}", encode_query_component(filters_json));
+    if let Some(sort_json) = sort_json {
+        query.push_str("&sortBy=");
+        query.push_str(&encode_query_component(sort_json));
+    }
+    query
 }
 
 #[derive(Debug, Serialize)]
@@ -2101,6 +2302,104 @@ async fn projects_list_get(
     }
 }
 
+async fn category_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.category_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = category_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn versions_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .versions_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<VersionHal> = view
+                .elements
+                .into_iter()
+                .map(|element| version_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let query_string = filters_sort_query(&filters_json, sort_json.as_deref());
+            let method_link = |href: String, method: &str| HalLink {
+                href,
+                title: None,
+                rel_type: None,
+                method: Some(method.to_string()),
+            };
+            let links = VersionCollectionLinks {
+                self_link: HalLink::new(format!("{api_root}/versions?{query_string}")),
+                create_version_immediately: view
+                    .can_create
+                    .then(|| method_link(format!("{api_root}/versions"), "post")),
+                create_version: view
+                    .can_create
+                    .then(|| method_link(format!("{api_root}/versions/form"), "post")),
+            };
+            let payload = VersionCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                embedded: EmbeddedVersions { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn version_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.version_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = version_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn roles_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -2310,6 +2609,9 @@ pub fn build_router(state: AppState) -> Router {
     let projects_path = format!("{api_root_path}/projects");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
+    let category_detail_path = format!("{api_root_path}/categories/{{id}}");
+    let versions_path = format!("{api_root_path}/versions");
+    let version_detail_path = format!("{api_root_path}/versions/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -2334,6 +2636,9 @@ pub fn build_router(state: AppState) -> Router {
         .route(&projects_path, get(projects_list_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
+        .route(&category_detail_path, get(category_detail_get))
+        .route(&versions_path, get(versions_list_get))
+        .route(&version_detail_path, get(version_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

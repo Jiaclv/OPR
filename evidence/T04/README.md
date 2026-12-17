@@ -135,15 +135,40 @@
 - 脚本 `tools/reference/record_roles.py`；录制 `evidence/T04/reference/roles_run1/2` 共 32 用例，两次一致（首次录制时参照端会话已过 TTL 导致成员会话用例录成 401，刷新 `setup_session_fixtures.rb` 后重录为 403 且两次一致）。
 - 兼容测试 `crates/compat-tests/tests/roles.rs`（2 个测试分别覆盖列表 23 用例、详情 9 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2h. 分类详情与版本读取（第八批）
+
+### 已实现
+
+- `GET /api/v3/categories/{id}`：
+  - 复刻 `CategoriesAPI`：先查找分类再 `authorize_in_project(:view_project, project)`，无项目查看权限与不存在一律 404（成员/分享/无权限/成员会话对夹具分类均为 404；管理员读取项目 1、2 的分类 200；未认证 401、无效令牌 401 invalid_token、过期会话 401 plain；未知/非法 ID 404）。
+  - 输出 `_type:Category,id,name,_links.self(href,title=name),project(href,title=项目名)`；无默认负责人时省略 `defaultAssignee` 链接。
+  - 限制：夹具分类 `assigned_to_id` 均为空，`defaultAssignee` 链接未实测（代码按用户档案姓名格式输出）。
+- `GET /api/v3/versions`（无分页集合）：
+  - 可见范围复刻 `Version.visible` 的主要路径：项目需活跃且（管理员，或用户在该项目有 `view_work_packages`/`manage_versions` 角色权限，或公共项目内置角色具备该权限）或版本 `sharing='system'`；夹具中管理员看到 3 个版本（id 3、2、1，默认 `id DESC`），成员/分享/无权限用户为空集合。
+  - 无分页集合字段 `_type,total,count,_embedded.elements,_links`，忽略 `offset`/`pageSize`；self 链接带规范化 `filters` 及可选 `sortBy`；当用户在任意项目有 `manage_versions` 时追加 `createVersionImmediately` 与 `createVersion` 链接（管理员有、成员无）。
+  - 过滤（实现子集）：`status`（`=`/`!`，open/locked/closed）、`sharing`（`=`/`!`，none/descendants/hierarchy/tree/system）、`name`（`=`/`!`/`~`/`!~`，对 `LOWER(name)` 等值或 LIKE 包含）。错误文案与查询规范化同前批：未知过滤器 → `Filters Bogus filter does not exist.`，filters/sortBy 格式错误 → 对应 malformed 文案。
+  - 排序（实现子集）：`id`、`name` 的 asc/desc（VersionQuery DefaultOrder），未知排序键 → `Orders Bogus does not exist.`。
+  - 元素字段顺序：`_type,id,name,description(format=plain,raw,html),startDate,endDate,status,sharing,createdAt,updatedAt,_links`；列表元素不嵌入 `definingProject`；链接顺序 `self,schema,update?,updateImmediately?,delete?,availableInProjects,definingProject`，其中 update/updateImmediately/delete 仅在项目 `manage_versions` 时输出（夹具管理员有、成员无）。
+- `GET /api/v3/versions/{id}`：
+  - `Version.visible.find` 语义（不可见与不存在均 404；成员/分享/无权限/成员会话 404，匿名/无效令牌/过期会话 401）。
+  - 详情在最前嵌入 `_embedded.definingProject`，内容与项目列表元素（不嵌入 ProjectStatus）逐字节一致；复用项目表示器生成。
+  - 限制：`shared_via_work_packages`（通过可见工作包引用的共享版本）未实现；非空 `plain` 描述 HTML 渲染未验证（夹具版本描述均为空）；项目不可见时 `definingProject` 的 undisclosed URN 形态未实现；版本日期为空、非 open 状态、非 none 共享的夹具样本不存在，相关分支未实测。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_cat_versions.py`；录制 `evidence/T04/reference/cat_versions_run1/2` 共 43 用例（分类 12、版本列表 20、版本详情 11），两次一致。
+- 兼容测试 `crates/compat-tests/tests/cat_versions.rs`（3 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2，无跳过；`cargo test --workspace --locked` 共 **36 passed / 0 failed / 0 ignored**（auth 6、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3，无跳过；`cargo test --workspace --locked` 共 **39 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
-- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、新闻/Wiki/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
