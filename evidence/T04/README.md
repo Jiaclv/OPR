@@ -281,10 +281,29 @@
 - 脚本 `tools/reference/record_labels.py`；录制 `evidence/T04/reference/labels_run1/2` 共 25 用例（列表 15、详情 10），两次一致。
 - 兼容测试 `crates/compat-tests/tests/labels.rs`（2 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2o. 主体列表/详情与 StringObjects（第十五批）
+
+### 已实现
+
+- `GET /api/v3/principals`（偏移分页集合）：
+  - 范围复刻 `PrincipalQuery.default_scope` 的 User 路径（`Principal.visible.not_builtin`）：管理员 15 个未删除 User；普通成员 9 个（可见项目成员/自己/同组成员）；分享用户与无权限用户按同一可见性谓词（无权限用户仅自己）；匿名/无效令牌/过期会话 401。
+  - 元素复用 `UserRepresenter` 按当前用户视角输出（管理员全字段、成员看他人 5 字段+showUser、自己/分享视角一致），已与录制逐字节核对。
+  - 分页/链接复用偏移分页；排序实现 `name` 的 asc/desc（复刻 `ordered_by_name` 的 `LOWER(concat_ws(' ', firstname, lastname))` 并按 user_format 规则，尾部追加 `id DESC`），规范化 sortBy 回写链接；未知键（含 `id`）→ `Orders ID/Bogus does not exist.`；sortBy 格式错误 → malformed 文案。
+  - 过滤：本批未实现任何 PrincipalQuery 过滤器（type/name/status/member 等）；夹具仅录制空 filters、未知过滤器 `Filters Bogus filter does not exist.` 与格式错误，非空合法 filters 会返回未知过滤错误（限制，待后续补齐）。
+- `GET /api/v3/principals/{id}`：复用用户详情可见性与表示规则（管理员/成员/自己/分享视角）；不可见与未知/非法 ID 404；未认证类 401。
+  - 限制：Group、PlaceholderUser 等非 User 主体类型未纳入（夹具无此类主体）；PrincipalQuery 的已注册过滤器未实现；非 `firstname_lastname` user_format 下的 name 排序未在夹具验证。
+- `GET /api/v3/string_objects`：
+  - 必须认证（匿名/无效令牌/过期会话 401）；携带 `value` 参数恒返回 410 Gone，响应头 HAL+JSON error cache-control/service-desc/CSP 与 `"410"` 文本体；缺少 `value` 返回 400 BadRequest `Bad request: value is missing`（domain 新增 `ApiErrorKind::BadRequest` 及对应 errorIdentifier）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_principals_string_objects.py`；录制 `evidence/T04/reference/principals_so_run1/2` 共 35 用例（principals 列表 17、详情 12、string_objects 6），两次一致。
+- 兼容测试 `crates/compat-tests/tests/principals_string_objects.rs`（3 个测试覆盖 35 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2，无跳过；`cargo test --workspace --locked` 共 **54 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3，无跳过；`cargo test --workspace --locked` 共 **57 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -299,4 +318,5 @@
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
+- Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

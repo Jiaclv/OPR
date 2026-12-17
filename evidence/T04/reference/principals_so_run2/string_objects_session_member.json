@@ -1,0 +1,22 @@
+{
+  "method": "GET",
+  "path": "/api/v3/string_objects?value=abc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 410,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "410",
+  "body_json": 410,
+  "canonical_body_sha256": "612111a352a571cbed3927ec6f74948849bcc9fe8489bf4f0d6235afdc0a4ad7",
+  "case": "string_objects_session_member"
+}

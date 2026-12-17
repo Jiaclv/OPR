@@ -1,0 +1,37 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals/6",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"User\",\"id\":6,\"name\":\"Ref Share\",\"avatar\":\"http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"showUser\":{\"href\":\"/users/6\",\"type\":\"text/html\"}}}",
+  "body_json": {
+    "_type": "User",
+    "id": 6,
+    "name": "Ref Share",
+    "avatar": "http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false",
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "showUser": {
+        "href": "/users/6",
+        "type": "text/html"
+      }
+    }
+  },
+  "canonical_body_sha256": "4a516ca05d4f7043842ab881be3a85e1e5f0e79a879d701604fd639c9cd6f25d",
+  "case": "principal_member_6"
+}

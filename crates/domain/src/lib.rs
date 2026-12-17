@@ -7,6 +7,7 @@ pub enum ApiErrorKind {
     MissingPermission,
     NotFound,
     InvalidQuery,
+    BadRequest,
     Internal,
 }
 
@@ -52,6 +53,13 @@ impl ApiError {
         }
     }
 
+    pub fn bad_request(message: impl Into<String>) -> Self {
+        Self {
+            kind: ApiErrorKind::BadRequest,
+            message: message.into(),
+        }
+    }
+
     pub fn internal() -> Self {
         Self {
             kind: ApiErrorKind::Internal,
@@ -72,13 +80,16 @@ impl ApiError {
             ApiErrorKind::Unauthenticated | ApiErrorKind::InvalidCredentials => 401,
             ApiErrorKind::MissingPermission => 403,
             ApiErrorKind::NotFound => 404,
-            ApiErrorKind::InvalidQuery => 400,
+            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => 400,
             ApiErrorKind::Internal => 500,
         }
     }
 
     pub fn localized_message(&self, locale: &str) -> &str {
-        if self.kind == ApiErrorKind::InvalidQuery {
+        if matches!(
+            self.kind,
+            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest
+        ) {
             return &self.message;
         }
         let language = locale.to_ascii_lowercase();
@@ -96,7 +107,7 @@ impl ApiError {
                 ApiErrorKind::NotFound => {
                     "Die angeforderte Ressource konnte nicht gefunden werden."
                 }
-                ApiErrorKind::InvalidQuery => &self.message,
+                ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => &self.message,
                 ApiErrorKind::Internal => "Ein interner Fehler ist aufgetreten.",
             },
             "zh-cn" | "zh" => match self.kind {
@@ -104,7 +115,7 @@ impl ApiError {
                 ApiErrorKind::InvalidCredentials => "你没有提供正确的凭据。",
                 ApiErrorKind::MissingPermission => "您无权访问此资源。",
                 ApiErrorKind::NotFound => "找不到所请求的资源。",
-                ApiErrorKind::InvalidQuery => &self.message,
+                ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => &self.message,
                 ApiErrorKind::Internal => "发生内部错误。",
             },
             _ => self.message(),
@@ -121,6 +132,7 @@ impl ApiError {
             }
             ApiErrorKind::NotFound => "urn:openproject-org:api:v3:errors:NotFound",
             ApiErrorKind::InvalidQuery => "urn:openproject-org:api:v3:errors:InvalidQuery",
+            ApiErrorKind::BadRequest => "urn:openproject-org:api:v3:errors:BadRequest",
             ApiErrorKind::Internal => "urn:openproject-org:api:v3:errors:InternalServerError",
         }
     }

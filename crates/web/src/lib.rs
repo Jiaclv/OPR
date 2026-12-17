@@ -3047,6 +3047,104 @@ async fn projects_list_get(
     }
 }
 
+async fn principals_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .principals_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<UserHal> = view
+                .elements
+                .into_iter()
+                .map(|element| user_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/principals"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = UserCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedUsers { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn principal_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.principal_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = user_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn string_objects_get(
+    State(state): State<AppState>,
+    Query(query): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if !query.contains_key("value") {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: value is missing"),
+            &locale,
+            None,
+        );
+    }
+    with_common_headers(
+        Response::builder().status(StatusCode::GONE),
+        ERROR_CACHE_CONTROL,
+        true,
+    )
+    .body(Body::from("410"))
+    .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
 async fn labels_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -3826,6 +3924,9 @@ pub fn build_router(state: AppState) -> Router {
     let relations_path = format!("{api_root_path}/relations");
     let labels_path = format!("{api_root_path}/labels");
     let label_detail_path = format!("{api_root_path}/labels/{{id}}");
+    let principals_path = format!("{api_root_path}/principals");
+    let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
+    let string_objects_path = format!("{api_root_path}/string_objects");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
@@ -3873,6 +3974,9 @@ pub fn build_router(state: AppState) -> Router {
         .route(&relations_path, get(relations_list_get))
         .route(&labels_path, get(labels_list_get))
         .route(&label_detail_path, get(label_detail_get))
+        .route(&principals_path, get(principals_list_get))
+        .route(&principal_detail_path, get(principal_detail_get))
+        .route(&string_objects_path, get(string_objects_get))
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))

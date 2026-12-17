@@ -1872,6 +1872,49 @@ impl StatusRepository for PgStatusRepository {
         row.as_ref().map(project_phase_from_row).transpose()
     }
 
+    async fn list_principals_page(
+        &self,
+        viewer: &UserRecord,
+        name_order: Option<bool>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let where_sql = format!(
+            "u.\"type\" = 'User' AND u.status <> 5 AND ({admin_ph}::boolean OR u.id = {uid_ph} OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = {uid_ph} AND g2.user_id = u.id))"
+        );
+        let count_sql = format!("SELECT COUNT(*) FROM users u WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let order_sql = match name_order {
+            None => "u.id DESC".to_string(),
+            Some(descending) => format!(
+                "CASE WHEN u.\"type\" = 'User' THEN LOWER(concat_ws(' ', u.firstname, u.lastname)) ELSE LOWER(u.lastname) END {}, u.id DESC",
+                if descending { "DESC" } else { "ASC" }
+            ),
+        };
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut profiles = Vec::with_capacity(rows.len());
+        for row in &rows {
+            profiles.push(user_profile_from_row(row)?);
+        }
+        Ok((total, profiles))
+    }
+
     async fn list_labels_page(
         &self,
         limit: i64,

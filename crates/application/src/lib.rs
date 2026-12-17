@@ -720,6 +720,16 @@ pub enum RelationTypeFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrincipalListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<UserView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LabelView {
     pub id: i64,
     pub name: String,
@@ -913,6 +923,13 @@ pub trait StatusRepository: Send + Sync {
         offset: i64,
     ) -> Result<(i64, Vec<LabelView>), RepoError>;
     async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError>;
+    async fn list_principals_page(
+        &self,
+        viewer: &UserRecord,
+        name_order: Option<bool>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<UserProfile>), RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2733,6 +2750,51 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)
     }
 
+    /// GET /api/v3/principals. Mirrors PrincipalsAPI index (Principal.visible.not_builtin + UserRepresenter).
+    pub async fn principals_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<PrincipalListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        let (name_order, sort_json) = parse_principal_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, profiles) = self
+            .repo
+            .list_principals_page(viewer, name_order, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(profiles.len());
+        for profile in profiles {
+            elements.push(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            );
+        }
+        Ok(PrincipalListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    /// GET /api/v3/principals/:id. Mirrors PrincipalsAPI show (Principal.visible.find + factory representer).
+    pub async fn principal_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<UserView, ApiError> {
+        self.user_detail_view(viewer, id).await
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -3901,6 +3963,44 @@ fn parse_relation_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<St
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_principal_orders(raw: Option<&str>) -> Result<(Option<bool>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((None, None));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    if pairs.is_empty() {
+        return Ok((None, None));
+    }
+    let mut name_order: Option<bool> = None;
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        if snake != "name" {
+            let display = if snake == "id" {
+                "ID".to_string()
+            } else {
+                humanize(&key)
+            };
+            return Err(ApiError::invalid_query(format!(
+                "Orders {display} does not exist."
+            )));
+        }
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(
+                    "Orders Name is not set to one of the allowed values.",
+                ))
+            }
+        };
+        name_order = Some(descending);
+        normalized.push(("name".to_string(), direction_lower));
+    }
+    Ok((name_order, Some(normalized_sort_json(&normalized))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4173,6 +4273,15 @@ mod tests {
         }
         async fn find_label(&self, _id: i64) -> Result<Option<LabelView>, RepoError> {
             Ok(None)
+        }
+        async fn list_principals_page(
+            &self,
+            _viewer: &UserRecord,
+            _name_order: Option<bool>,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<UserProfile>), RepoError> {
+            Ok((0, Vec::new()))
         }
     }
 
