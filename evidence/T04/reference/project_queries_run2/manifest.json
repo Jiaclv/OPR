@@ -1,0 +1,228 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "project_queries",
+  "cases": [
+    {
+      "case": "query_3_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b3ac39c0434c6ca20bb0969d87f2f66fb5c0bc186835ee770ead2f4706ec4c27"
+    },
+    {
+      "case": "query_4_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0f56b27f385b8ed8be602e01eb4325be877f61654bead62837778088a430a1fb"
+    },
+    {
+      "case": "query_5_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c3d7bb096a8646d07aaaf009b2ea7710b89e2a9280cf1f87e655ee1922d4ed92"
+    },
+    {
+      "case": "query_6_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "595885ff09c23700843bf3de796105aa74e647a42b257ee4f77229ce79d2f206"
+    },
+    {
+      "case": "query_7_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dfdb1d1d057d0053e98051755009f56915e8301280aed43084f19da1b33dbf36"
+    },
+    {
+      "case": "query_8_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb4b4ae8dd90b756b61b0cb7819d98a926500be3255d081402988ab626132960"
+    },
+    {
+      "case": "query_9_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "47bc4bb028555dab9c66ea2b201b1fffa898a01915699d9b760512d2d31c6991"
+    },
+    {
+      "case": "query_10_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c0666947aada895b87f148533ad2c06734a53fce56185f163aeffcf76535e19d"
+    },
+    {
+      "case": "query_11_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5bfd42057d8232ed7118abf1cb56b99430bf1149ba4105d5993bfd7ad7735691"
+    },
+    {
+      "case": "query_12_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "85c55f6d8d5e4a743f59efa59abaff864c5dbfa8c2334c78f9d99bca2d64a8d2"
+    },
+    {
+      "case": "query_13_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5c7497ae966c0aefa5320882ca36f72ff2a78d3dcee06d03857ce36cef6f8f8c"
+    },
+    {
+      "case": "query_14_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "92f4aeedace420410c9835bb6e0f14db581b5495acc7f401ee38809d83a0dbba"
+    },
+    {
+      "case": "query_15_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0a40a550a1f09265ed3c194442444d0b63a76e86e2c5cb53c6cb19588f6e7efb"
+    },
+    {
+      "case": "query_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "414a17358a8c2512acf7aff75edfbd89bb86d66a8b5fdb858f356c9bfb98f56d"
+    },
+    {
+      "case": "query_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1aecc0f33cf087930d6d6f92c30d28d9cbce47c855760d612c7ca9a99f2c7153"
+    },
+    {
+      "case": "query_18_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2b8cb59b38cc677660a347363f9c7573acf4e9026cca7657d8e5350e8147c024"
+    },
+    {
+      "case": "query_19_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e0ad545d09e8140fb79adfb5d82089db265fa0337424f64e7790347ed76240bd"
+    },
+    {
+      "case": "query_20_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9e78cced65cf977f228ef2758391a5d2bfde185d8579dcb74fca2293e4139dde"
+    },
+    {
+      "case": "query_21_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ca20017c9a62d01887b2988deea7bb41f9e98adef3b013e2d77f19c5d35ab511"
+    },
+    {
+      "case": "query_22_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6ae3b74b0f814007e525223dd960c16a4766ab80d2169d1e270cc7b7ab3ad68d"
+    },
+    {
+      "case": "query_23_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c932f4499774ae78d0d9ca073a320ad1bbf50c06c8f83bf0d42ba36d4e3034d"
+    },
+    {
+      "case": "query_24_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6fa505b1bdc2b1aabd7c6fb229f2238fde93bc1fa5acb8ba4b117ab8e2a3f98a"
+    },
+    {
+      "case": "query_25_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "850de1e57e5e18ce9f5a63292ddae83d9e9ce6edf0461819b70792d001197eb9"
+    },
+    {
+      "case": "query_26_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "56ebd306f283a99d7d65703e3831bedbdb146abf999dce2305eaa85fbc2069a3"
+    },
+    {
+      "case": "query_27_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7e650f0b1d364e835611c48a15a5f8ecce86082bf37db1cd6e988dee1072cb96"
+    },
+    {
+      "case": "query_28_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "cc343c49798f31fe19b27929b0ec164a99ec6a98a4a5760c0e4974de923817dc"
+    },
+    {
+      "case": "query3_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query3_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query3_share",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query3_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "query3_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "query3_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "query3_session_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query17_member",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query17_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query999_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "query_abc_admin",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    }
+  ]
+}

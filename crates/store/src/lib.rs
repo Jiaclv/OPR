@@ -8,13 +8,14 @@ use oprs_application::{
     MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RecurringMeetingRecord,
-    RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError,
-    RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView,
-    SessionRecord, ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup,
-    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
-    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryExecutionFilters, QueryRecord,
+    RecurringMeetingRecord, RelationFilterSet, RelationIdFilter, RelationRecord,
+    RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
+    RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord, StatusRepository,
+    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
+    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
+    WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2354,6 +2355,142 @@ impl StatusRepository for PgStatusRepository {
         Ok(exists)
     }
 
+    #[allow(clippy::too_many_arguments)]
+    async fn query_work_package_ids(
+        &self,
+        viewer: &UserRecord,
+        query_id: i64,
+        project_id: Option<i64>,
+        include_subprojects: bool,
+        filters: &QueryExecutionFilters,
+        sort: Option<(&str, &str)>,
+        limit: i64,
+    ) -> Result<Vec<i64>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = work_package_visible_exists(&mut binds, viewer, "wp.id");
+        let mut conditions: Vec<String> = vec![visibility];
+        let needs_qid = filters.manual_sort_ow || matches!(sort, Some(("manual_sorting", _)));
+        let qid_ph = if needs_qid {
+            Some(next_ph(&mut binds, SqlBind::Int(query_id)))
+        } else {
+            None
+        };
+        let mut with_clause = String::new();
+        if let Some(project_id) = project_id {
+            let project_ph = next_ph(&mut binds, SqlBind::Int(project_id));
+            if include_subprojects {
+                with_clause = format!(
+                    "WITH RECURSIVE project_scope(id) AS (SELECT id FROM projects WHERE id = {project_ph} UNION ALL SELECT c.id FROM projects c JOIN project_scope ps ON c.parent_id = ps.id) "
+                );
+                conditions.push("wp.project_id IN (SELECT id FROM project_scope)".to_string());
+            } else {
+                conditions.push(format!("wp.project_id = {project_ph}"));
+            }
+        }
+        if filters.impossible {
+            conditions.push("1 = 0".to_string());
+        }
+        if filters.status_open {
+            conditions.push(
+                "wp.status_id IN (SELECT id FROM statuses WHERE category <> 'closed')".to_string(),
+            );
+        }
+        if !filters.status_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .status_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.status_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.type_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .type_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.type_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.assignee_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .assignee_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.assigned_to_id IN ({})",
+                placeholders.join(", ")
+            ));
+        }
+        if !filters.parent_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .parent_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.parent_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.target_version_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .target_version_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.id IN (SELECT work_package_id FROM work_package_versions WHERE kind = 'target' AND version_id IN ({}))",
+                placeholders.join(", ")
+            ));
+        }
+        if filters.manual_sort_ow {
+            let qid = qid_ph.as_deref().unwrap_or("0");
+            conditions.push(format!(
+                "wp.id IN (SELECT work_package_id FROM ordered_work_packages WHERE query_id = {qid})"
+            ));
+        }
+        let mut join = String::new();
+        let order = match sort {
+            None => "wp.id DESC".to_string(),
+            Some(("id", "asc")) => "wp.id ASC".to_string(),
+            Some(("id", "desc")) => "wp.id DESC".to_string(),
+            Some(("status", "asc")) => {
+                join = "JOIN statuses status_sort ON status_sort.id = wp.status_id".to_string();
+                "status_sort.position ASC, wp.id DESC".to_string()
+            }
+            Some(("status", "desc")) => {
+                join = "JOIN statuses status_sort ON status_sort.id = wp.status_id".to_string();
+                "status_sort.position DESC, wp.id ASC".to_string()
+            }
+            Some(("manual_sorting", "asc")) => {
+                let qid = qid_ph.as_deref().unwrap_or("0");
+                join = format!(
+                    "LEFT JOIN ordered_work_packages ordered_sort ON ordered_sort.work_package_id = wp.id AND ordered_sort.query_id = {qid}"
+                );
+                "ordered_sort.position ASC NULLS LAST, wp.id ASC".to_string()
+            }
+            Some(("manual_sorting", "desc")) => {
+                let qid = qid_ph.as_deref().unwrap_or("0");
+                join = format!(
+                    "LEFT JOIN ordered_work_packages ordered_sort ON ordered_sort.work_package_id = wp.id AND ordered_sort.query_id = {qid}"
+                );
+                "ordered_sort.position DESC NULLS LAST, wp.id DESC".to_string()
+            }
+            Some(_) => "wp.id DESC".to_string(),
+        };
+        let limit_ph = next_ph(&mut binds, SqlBind::Int(limit));
+        let sql = format!(
+            "{with_clause}SELECT wp.id FROM work_packages wp {join} WHERE {} ORDER BY {order} LIMIT {limit_ph}",
+            conditions.join(" AND ")
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError> {
         let rows = sqlx::query(
             "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM project_phase_definitions ORDER BY position ASC, id DESC",
@@ -2524,7 +2661,7 @@ impl StatusRepository for PgStatusRepository {
         let parent_ph = next_ph(&mut binds, SqlBind::Int(parent_id));
         let visible = work_package_visible_exists(&mut binds, viewer, "child.id");
         let sql = format!(
-            "SELECT child.id, child.subject FROM work_packages child WHERE child.parent_id = {parent_ph} AND {visible} ORDER BY child.id ASC"
+            "SELECT child.id, child.subject FROM work_packages child WHERE child.parent_id = {parent_ph} AND {visible} ORDER BY child.ctid ASC"
         );
         let rows = fetch_all_bound(&sql, &binds, &self.pool)
             .await

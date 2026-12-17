@@ -19,7 +19,7 @@ use oprs_application::{
     SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
     TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
     UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
-    WorkPackageView,
+    WorkPackageSchemaView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -2688,7 +2688,61 @@ struct QueryResultsLinksHal {
     create_work_package: MethodLinkHal,
     #[serde(rename = "createWorkPackageImmediate")]
     create_work_package_immediate: MethodLinkHal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    schemas: Option<HalLink>,
     representations: Vec<RepresentationLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryGroupHal {
+    value: String,
+    count: usize,
+    #[serde(rename = "_links")]
+    links: QueryGroupLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryGroupLinksHal {
+    #[serde(rename = "valueLink")]
+    value_link: Vec<HalLink>,
+    #[serde(rename = "groupBy")]
+    group_by: QueryGroupByTitleHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryGroupByTitleHal {
+    href: String,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryResultsEmbeddedHal {
+    elements: Vec<WorkPackageHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    schemas: Option<QuerySchemaCollectionHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct QuerySchemaCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: QuerySchemaElementsHal,
+    #[serde(rename = "_links")]
+    links: QuerySchemaSelfLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QuerySchemaElementsHal {
+    elements: Vec<Box<serde_json::value::RawValue>>,
+}
+
+#[derive(Debug, Serialize)]
+struct QuerySchemaSelfLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
 }
 
 #[derive(Debug, Serialize)]
@@ -2697,20 +2751,26 @@ struct QueryResultsHal {
     type_: &'static str,
     total: usize,
     count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    groups: Option<Vec<QueryGroupHal>>,
     #[serde(rename = "pageSize")]
     page_size: i64,
     offset: i64,
     #[serde(rename = "_embedded")]
-    embedded: EmptyEmbeddedElements,
+    embedded: QueryResultsEmbeddedHal,
     #[serde(rename = "_links")]
     links: QueryResultsLinksHal,
 }
 
 #[derive(Debug, Serialize)]
 struct QueryDetailEmbeddedHal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectHal>,
     user: UserHal,
     #[serde(rename = "sortBy")]
     sort_by: Vec<QuerySortByHal>,
+    #[serde(rename = "groupBy", skip_serializing_if = "Option::is_none")]
+    group_by: Option<QueryMetadataHal>,
     columns: Vec<QueryMetadataHal>,
     #[serde(rename = "highlightedAttributes")]
     highlighted_attributes: Vec<QueryMetadataHal>,
@@ -4296,10 +4356,28 @@ struct WorkPackageHal {
     updated_at: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     position: Option<Option<i32>>,
-    #[serde(rename = "storyPoints", skip_serializing_if = "Option::is_none")]
+    #[serde(
+        rename = "storyPoints",
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "serialize_optional_story_points"
+    )]
     story_points: Option<Option<f64>>,
     #[serde(rename = "_links")]
     links: WorkPackageLinks,
+}
+
+fn serialize_optional_story_points<S>(
+    value: &Option<Option<f64>>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    match value {
+        Some(Some(v)) if v.fract() == 0.0 => serializer.serialize_i64(*v as i64),
+        Some(Some(v)) => serializer.serialize_f64(*v),
+        Some(None) | None => serializer.serialize_none(),
+    }
 }
 
 fn format_iso_duration(hours: Option<f64>, _hours_per_day: i64) -> Option<String> {
@@ -8551,6 +8629,57 @@ fn schema_without_edit(template: &str, has_query_group: bool, can_view_sprints: 
     set_schema_writable_false(&body)
 }
 
+fn work_package_schema_body(view: &WorkPackageSchemaView, api_root: &str) -> String {
+    let template = match (view.profile, view.kind) {
+        (SchemaProfile::CostsBudgets, SchemaTypeKind::Normal) => {
+            wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_NORMAL
+        }
+        (SchemaProfile::CostsBudgets, SchemaTypeKind::Milestone) => {
+            wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_MILESTONE
+        }
+        (SchemaProfile::CostsBudgets, SchemaTypeKind::Epic) => {
+            wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_EPIC
+        }
+        (SchemaProfile::CostsBudgets, SchemaTypeKind::UserStory) => {
+            wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_USER_STORY
+        }
+        (SchemaProfile::CostsBudgets, SchemaTypeKind::Bug) => {
+            wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_BUG
+        }
+        (SchemaProfile::Backlogs, SchemaTypeKind::Normal) => {
+            wp_schema_bodies::WP_SCHEMA_BACKLOGS_NORMAL
+        }
+        (SchemaProfile::Backlogs, SchemaTypeKind::Milestone) => {
+            wp_schema_bodies::WP_SCHEMA_BACKLOGS_MILESTONE
+        }
+        (SchemaProfile::Backlogs, SchemaTypeKind::Epic) => {
+            wp_schema_bodies::WP_SCHEMA_BACKLOGS_EPIC
+        }
+        (SchemaProfile::Backlogs, SchemaTypeKind::UserStory) => {
+            wp_schema_bodies::WP_SCHEMA_BACKLOGS_USER_STORY
+        }
+        (SchemaProfile::Backlogs, SchemaTypeKind::Bug) => wp_schema_bodies::WP_SCHEMA_BACKLOGS_BUG,
+        (SchemaProfile::Base, SchemaTypeKind::Normal) => wp_schema_bodies::WP_SCHEMA_BASE_NORMAL,
+        (SchemaProfile::Base, SchemaTypeKind::Milestone) => {
+            wp_schema_bodies::WP_SCHEMA_BASE_MILESTONE
+        }
+        (SchemaProfile::Base, SchemaTypeKind::Epic) => wp_schema_bodies::WP_SCHEMA_BASE_EPIC,
+        (SchemaProfile::Base, SchemaTypeKind::UserStory) => {
+            wp_schema_bodies::WP_SCHEMA_BASE_USER_STORY
+        }
+        (SchemaProfile::Base, SchemaTypeKind::Bug) => wp_schema_bodies::WP_SCHEMA_BASE_BUG,
+    };
+    let ident = format!("{}-{}", view.project_id, view.type_id);
+    let mut body = template
+        .replace("@API_ROOT@", api_root)
+        .replace("@IDENT@", &ident);
+    if !view.editor {
+        let has_query_group = matches!(view.kind, SchemaTypeKind::Epic | SchemaTypeKind::UserStory);
+        body = schema_without_edit(&body, has_query_group, view.can_view_sprints);
+    }
+    body
+}
+
 async fn work_package_schema_get(
     State(state): State<AppState>,
     Path(identifier): Path<String>,
@@ -8575,61 +8704,11 @@ async fn work_package_schema_get(
     {
         Ok(view) => {
             let api_root = state.config.api_v3_root();
-            let template = match (view.profile, view.kind) {
-                (SchemaProfile::CostsBudgets, SchemaTypeKind::Normal) => {
-                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_NORMAL
-                }
-                (SchemaProfile::CostsBudgets, SchemaTypeKind::Milestone) => {
-                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_MILESTONE
-                }
-                (SchemaProfile::CostsBudgets, SchemaTypeKind::Epic) => {
-                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_EPIC
-                }
-                (SchemaProfile::CostsBudgets, SchemaTypeKind::UserStory) => {
-                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_USER_STORY
-                }
-                (SchemaProfile::CostsBudgets, SchemaTypeKind::Bug) => {
-                    wp_schema_bodies::WP_SCHEMA_COSTS_BUDGETS_BUG
-                }
-                (SchemaProfile::Backlogs, SchemaTypeKind::Normal) => {
-                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_NORMAL
-                }
-                (SchemaProfile::Backlogs, SchemaTypeKind::Milestone) => {
-                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_MILESTONE
-                }
-                (SchemaProfile::Backlogs, SchemaTypeKind::Epic) => {
-                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_EPIC
-                }
-                (SchemaProfile::Backlogs, SchemaTypeKind::UserStory) => {
-                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_USER_STORY
-                }
-                (SchemaProfile::Backlogs, SchemaTypeKind::Bug) => {
-                    wp_schema_bodies::WP_SCHEMA_BACKLOGS_BUG
-                }
-                (SchemaProfile::Base, SchemaTypeKind::Normal) => {
-                    wp_schema_bodies::WP_SCHEMA_BASE_NORMAL
-                }
-                (SchemaProfile::Base, SchemaTypeKind::Milestone) => {
-                    wp_schema_bodies::WP_SCHEMA_BASE_MILESTONE
-                }
-                (SchemaProfile::Base, SchemaTypeKind::Epic) => {
-                    wp_schema_bodies::WP_SCHEMA_BASE_EPIC
-                }
-                (SchemaProfile::Base, SchemaTypeKind::UserStory) => {
-                    wp_schema_bodies::WP_SCHEMA_BASE_USER_STORY
-                }
-                (SchemaProfile::Base, SchemaTypeKind::Bug) => wp_schema_bodies::WP_SCHEMA_BASE_BUG,
-            };
-            let ident = format!("{}-{}", view.project_id, view.type_id);
-            let mut body = template
-                .replace("@API_ROOT@", &api_root)
-                .replace("@IDENT@", &ident);
-            if !view.editor {
-                let has_query_group =
-                    matches!(view.kind, SchemaTypeKind::Epic | SchemaTypeKind::UserStory);
-                body = schema_without_edit(&body, has_query_group, view.can_view_sprints);
-            }
-            raw_json_response(body, ERROR_CACHE_CONTROL, true)
+            raw_json_response(
+                work_package_schema_body(&view, &api_root),
+                ERROR_CACHE_CONTROL,
+                true,
+            )
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -11209,6 +11288,7 @@ fn build_query_results_params(
     include_subprojects: bool,
     offset: &str,
     page_size: &str,
+    query_id: Option<&str>,
     show_hierarchies: bool,
     show_sums: bool,
     sort_param: Option<&str>,
@@ -11234,6 +11314,9 @@ fn build_query_results_params(
     ));
     parts.push(format!("offset={}", encode_query_component(offset)));
     parts.push(format!("pageSize={}", encode_query_component(page_size)));
+    if let Some(query_id) = query_id {
+        parts.push(format!("query_id={}", encode_query_component(query_id)));
+    }
     parts.push(format!(
         "showHierarchies={}",
         if show_hierarchies { "true" } else { "false" }
@@ -11283,6 +11366,13 @@ fn query_detail_hal(
         project_identifier,
         include_columns_in_results,
         include_highlighted_in_results,
+        project,
+        result_total,
+        result_elements,
+        result_schemas,
+        result_groups,
+        results_page_size,
+        results_query_id,
     } = view;
     let column_ids: Vec<String> = columns.iter().map(|column| column.id.clone()).collect();
     let highlighted_ids: Vec<String> = highlighted_columns
@@ -11309,6 +11399,23 @@ fn query_detail_hal(
         include_subprojects,
         "1",
         "20",
+        None,
+        show_hierarchies,
+        sums,
+        sort_param.as_deref(),
+    );
+    let results_page_size_str = results_page_size.to_string();
+    let results_query_id_str = results_query_id.map(|id| id.to_string());
+    let results_self_params = build_query_results_params(
+        api_root,
+        results_columns,
+        &filters_param,
+        group_by_param,
+        results_highlighted,
+        include_subprojects,
+        "1",
+        &results_page_size_str,
+        results_query_id_str.as_deref(),
         show_hierarchies,
         sums,
         sort_param.as_deref(),
@@ -11321,7 +11428,8 @@ fn query_detail_hal(
         results_highlighted,
         include_subprojects,
         "{offset}",
-        "20",
+        &results_page_size_str,
+        results_query_id_str.as_deref(),
         show_hierarchies,
         sums,
         sort_param.as_deref(),
@@ -11335,6 +11443,7 @@ fn query_detail_hal(
         include_subprojects,
         "1",
         "{size}",
+        results_query_id_str.as_deref(),
         show_hierarchies,
         sums,
         sort_param.as_deref(),
@@ -11344,13 +11453,17 @@ fn query_detail_hal(
         None => format!("{api_root}/work_packages"),
     };
     let self_href = format!("{results_base}?{base_params}");
+    let results_self_href = format!("{results_base}?{results_self_params}");
     let jump_href = format!("{results_base}?{jump_params}");
     let size_href = format!("{results_base}?{size_params}");
-    let repr_base = format!("{url_root}/work_packages");
-    let pdf_base = format!("{repr_base}.pdf?{base_params}");
-    let xls_base = format!("{repr_base}.xls?{base_params}");
-    let csv_base = format!("{repr_base}.csv?{base_params}");
-    let atom_base = format!("{repr_base}.atom?{base_params}");
+    let repr_base = match project_identifier.as_deref() {
+        Some(identifier) => format!("{url_root}/projects/{identifier}/work_packages"),
+        None => format!("{url_root}/work_packages"),
+    };
+    let pdf_base = format!("{repr_base}.pdf?{results_self_params}");
+    let xls_base = format!("{repr_base}.xls?{results_self_params}");
+    let csv_base = format!("{repr_base}.csv?{results_self_params}");
+    let atom_base = format!("{repr_base}.atom?{results_self_params}");
     let representations = vec![
         RepresentationLink {
             href: format!("{pdf_base}&pdf_export_type=table"),
@@ -11401,17 +11514,89 @@ fn query_detail_hal(
             title: "Atom",
         },
     ];
+    let schema_self_href = if result_schemas.is_empty() {
+        None
+    } else {
+        let values = result_schemas
+            .iter()
+            .map(|schema| format!("\"{}-{}\"", schema.project_id, schema.type_id))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let raw_filter = format!("[{{id: {{operator: \"=\", values: [{values}]}}}}]");
+        Some(format!(
+            "{api_root}/work_packages/schemas?filters={}",
+            encode_query_component(&raw_filter)
+        ))
+    };
+    let schemas_link = schema_self_href.clone().map(HalLink::new);
+    let schemas_embedded = schema_self_href.map(|href| {
+        let elements: Vec<Box<serde_json::value::RawValue>> = result_schemas
+            .iter()
+            .map(|schema| {
+                let body = work_package_schema_body(schema, api_root);
+                serde_json::value::RawValue::from_string(body).unwrap_or_else(|_| {
+                    serde_json::value::RawValue::from_string("{}".to_string())
+                        .expect("static empty JSON object")
+                })
+            })
+            .collect();
+        let count = elements.len();
+        QuerySchemaCollectionHal {
+            type_: "Collection",
+            total: count,
+            count,
+            embedded: QuerySchemaElementsHal { elements },
+            links: QuerySchemaSelfLinksHal {
+                self_link: HalLink::new(href),
+            },
+        }
+    });
+    let elements: Vec<WorkPackageHal> = result_elements
+        .into_iter()
+        .map(|element| work_package_hal(element, api_root, false))
+        .collect();
+    let count = elements.len();
+    let groups = if result_groups.is_empty() {
+        None
+    } else {
+        let group_href = group_by
+            .as_ref()
+            .map(|item| format!("{api_root}/queries/group_bys/{}", item.id))
+            .unwrap_or_default();
+        let group_title = group_by
+            .as_ref()
+            .map(|item| item.name.clone())
+            .unwrap_or_default();
+        Some(
+            result_groups
+                .into_iter()
+                .map(|group| QueryGroupHal {
+                    value: group.value,
+                    count: group.count,
+                    links: QueryGroupLinksHal {
+                        value_link: vec![HalLink::new(format!("{api_root}{}", group.path))],
+                        group_by: QueryGroupByTitleHal {
+                            href: group_href.clone(),
+                            title: group_title.clone(),
+                        },
+                    },
+                })
+                .collect(),
+        )
+    };
     let results = QueryResultsHal {
         type_: "WorkPackageCollection",
-        total: 0,
-        count: 0,
-        page_size: 20,
+        total: result_total,
+        count,
+        groups,
+        page_size: results_page_size,
         offset: 1,
-        embedded: EmptyEmbeddedElements {
-            elements: Vec::new(),
+        embedded: QueryResultsEmbeddedHal {
+            elements,
+            schemas: schemas_embedded,
         },
         links: QueryResultsLinksHal {
-            self_link: HalLink::new(self_href.clone()),
+            self_link: HalLink::new(results_self_href),
             jump_to: TemplatedLink {
                 href: jump_href,
                 templated: true,
@@ -11433,6 +11618,7 @@ fn query_detail_hal(
                 href: format!("{api_root}/work_packages"),
                 method: "post",
             },
+            schemas: schemas_link,
             representations,
         },
     };
@@ -11628,6 +11814,19 @@ fn query_detail_hal(
         columns: column_links,
         highlighted_attributes: highlighted_links,
     };
+    let group_by_embed = group_by.as_ref().map(|item| QueryMetadataHal {
+        type_: "QueryGroupBy",
+        id: item.id.clone(),
+        name: item.name.clone(),
+        links: QueryMetadataLinks {
+            self_link: HalLink {
+                href: format!("{api_root}/queries/group_bys/{}", item.id),
+                title: Some(item.name.clone()),
+                rel_type: None,
+                method: None,
+            },
+        },
+    });
     let timeline_labels = serde_json::from_str::<serde_json::Value>(&timeline_labels_json)
         .unwrap_or_else(|_| serde_json::json!({}));
     QueryDetailHal {
@@ -11650,8 +11849,10 @@ fn query_detail_hal(
         highlighting_mode,
         embedded: if embed_embedded {
             Some(QueryDetailEmbeddedHal {
+                project: project.map(|project| project_hal_inner(project, api_root, false)),
                 user: user_hal(user, api_root),
                 sort_by: sort_embed,
+                group_by: group_by_embed,
                 columns: column_embed,
                 highlighted_attributes: highlighted_embed,
                 results,

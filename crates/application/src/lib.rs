@@ -591,7 +591,7 @@ pub struct QueryFilterInstanceView {
     pub values: Vec<QueryFilterValueView>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct QueryDetailView {
     pub id: i64,
     pub name: String,
@@ -621,6 +621,32 @@ pub struct QueryDetailView {
     pub project_identifier: Option<String>,
     pub include_columns_in_results: bool,
     pub include_highlighted_in_results: bool,
+    pub project: Option<ProjectDetailView>,
+    pub result_total: usize,
+    pub result_elements: Vec<WorkPackageView>,
+    pub result_schemas: Vec<WorkPackageSchemaView>,
+    pub result_groups: Vec<QueryGroupView>,
+    pub results_page_size: i64,
+    pub results_query_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryGroupView {
+    pub value: String,
+    pub count: usize,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct QueryExecutionFilters {
+    pub status_open: bool,
+    pub status_ids: Vec<i64>,
+    pub type_ids: Vec<i64>,
+    pub assignee_ids: Vec<i64>,
+    pub parent_ids: Vec<i64>,
+    pub target_version_ids: Vec<i64>,
+    pub manual_sort_ow: bool,
+    pub impossible: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1861,6 +1887,17 @@ pub trait StatusRepository: Send + Sync {
         project_id: i64,
         permission: &str,
     ) -> Result<bool, RepoError>;
+    #[allow(clippy::too_many_arguments)]
+    async fn query_work_package_ids(
+        &self,
+        viewer: &UserRecord,
+        query_id: i64,
+        project_id: Option<i64>,
+        include_subprojects: bool,
+        filters: &QueryExecutionFilters,
+        sort: Option<(&str, &str)>,
+        limit: i64,
+    ) -> Result<Vec<i64>, RepoError>;
     async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
     async fn project_enabled_internal_comments(&self, id: i64) -> Result<Option<bool>, RepoError>;
     async fn list_enabled_types(&self, project_id: i64) -> Result<Vec<TypeView>, RepoError>;
@@ -4046,8 +4083,19 @@ impl<R: StatusRepository> StatusService<R> {
         if !view_wp || (!record.public && record.user_id != viewer.id) {
             return Err(ApiError::not_found());
         }
-        if record.project_id.is_some() {
-            return Err(ApiError::not_found());
+        if let Some(project_id) = record.project_id {
+            let allowed = self
+                .repo
+                .user_has_work_package_permission_in_project(
+                    viewer,
+                    project_id,
+                    "view_work_packages",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?;
+            if !allowed {
+                return Err(ApiError::not_found());
+            }
         }
         self.build_query_detail_view(viewer, record, true).await
     }
@@ -4067,6 +4115,7 @@ impl<R: StatusRepository> StatusService<R> {
         let entries = parse_query_filter_yaml(&record.filters);
         let mut filters = Vec::with_capacity(entries.len());
         let mut param_filters: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
+        let mut exec_filters = QueryExecutionFilters::default();
         for (key, operator, values) in entries {
             let (type_name, name, schema_id, filter_id, v3_key) = match key.as_str() {
                 "type_id" => ("TypeQueryFilter", "Type", "type", "type", "type"),
@@ -4086,6 +4135,13 @@ impl<R: StatusRepository> StatusService<R> {
                     "targetVersion",
                     "targetVersion",
                 ),
+                "manual_sort" => (
+                    "ManualSortQueryFilter",
+                    "Manual sort order",
+                    "manualSort",
+                    "manualSort",
+                    "manualSort",
+                ),
                 _ => return Err(ApiError::not_found()),
             };
             let operator_title = query_filter_instance_operator_title(&operator).to_string();
@@ -4094,7 +4150,11 @@ impl<R: StatusRepository> StatusService<R> {
             match key.as_str() {
                 "type_id" => {
                     for value in &values {
+                        if value.is_empty() {
+                            continue;
+                        }
                         let type_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        exec_filters.type_ids.push(type_id);
                         let type_view = self
                             .repo
                             .find_type(type_id)
@@ -4111,6 +4171,7 @@ impl<R: StatusRepository> StatusService<R> {
                 "parent" => {
                     for value in &values {
                         if value == "{id}" {
+                            exec_filters.impossible = true;
                             value_views.push(QueryFilterValueView {
                                 path: "/work_packages/{id}".to_string(),
                                 title: None,
@@ -4119,9 +4180,22 @@ impl<R: StatusRepository> StatusService<R> {
                             param_values.push(serde_json::Value::String("{id}".to_string()));
                             param_values.push(serde_json::Value::String("templated".to_string()));
                         } else {
+                            let parsed_id = value.parse::<i64>().ok();
+                            if let Some(wp_id) = parsed_id {
+                                exec_filters.parent_ids.push(wp_id);
+                            }
+                            let title = match parsed_id {
+                                Some(wp_id) => self
+                                    .repo
+                                    .find_visible_work_package(viewer, wp_id)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?
+                                    .map(|wp| wp.subject),
+                                None => None,
+                            };
                             value_views.push(QueryFilterValueView {
                                 path: format!("/work_packages/{value}"),
-                                title: None,
+                                title,
                                 templated: false,
                             });
                             param_values.push(serde_json::Value::String(value.clone()));
@@ -4129,24 +4203,34 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                 }
                 "status_id" => {
-                    for value in &values {
-                        let status_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
-                        let status = self
-                            .repo
-                            .find_status(status_id)
-                            .await
-                            .map_err(|_| ApiError::internal())?;
-                        value_views.push(QueryFilterValueView {
-                            path: format!("/statuses/{value}"),
-                            title: status.map(|item| item.name),
-                            templated: false,
-                        });
-                        param_values.push(serde_json::Value::String(value.clone()));
+                    if operator == "o" {
+                        exec_filters.status_open = true;
+                    } else {
+                        for value in &values {
+                            if value.is_empty() {
+                                continue;
+                            }
+                            let status_id =
+                                value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                            exec_filters.status_ids.push(status_id);
+                            let status = self
+                                .repo
+                                .find_status(status_id)
+                                .await
+                                .map_err(|_| ApiError::internal())?;
+                            value_views.push(QueryFilterValueView {
+                                path: format!("/statuses/{value}"),
+                                title: status.map(|item| item.name),
+                                templated: false,
+                            });
+                            param_values.push(serde_json::Value::String(value.clone()));
+                        }
                     }
                 }
                 "assigned_to_id" => {
                     for value in &values {
                         let user_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        exec_filters.assignee_ids.push(user_id);
                         let title = self
                             .repo
                             .user_profile(user_id)
@@ -4164,6 +4248,7 @@ impl<R: StatusRepository> StatusService<R> {
                 "target_version_id" => {
                     for value in &values {
                         let version_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        exec_filters.target_version_ids.push(version_id);
                         let title = self
                             .repo
                             .find_visible_version(viewer, version_id)
@@ -4176,6 +4261,11 @@ impl<R: StatusRepository> StatusService<R> {
                             templated: false,
                         });
                         param_values.push(serde_json::Value::String(value.clone()));
+                    }
+                }
+                "manual_sort" => {
+                    if operator == "ow" {
+                        exec_filters.manual_sort_ow = true;
                     }
                 }
                 _ => unreachable!(),
@@ -4241,7 +4331,7 @@ impl<R: StatusRepository> StatusService<R> {
             sort_by.push(QuerySortByView {
                 id: format!("{column_id}-{direction}"),
                 name: format!("{caption} ({direction_name})"),
-                displayable: true,
+                displayable: column_id != "manualSorting",
                 column_id: column_id.to_string(),
                 column_name: caption.to_string(),
                 direction: direction.clone(),
@@ -4325,6 +4415,89 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                 })
             });
+        let manual_sorting = sort_by.iter().any(|item| item.column_id == "manualSorting");
+        let results_page_size = if manual_sorting { 250 } else { 20 };
+        let results_query_id = manual_sorting.then_some(record.id);
+        let mut result_total = 0usize;
+        let mut result_elements = Vec::new();
+        let mut result_schemas = Vec::new();
+        let mut result_groups = Vec::new();
+        if record.project_id.is_some() {
+            let exec_sort = sort_by.first().map(|item| {
+                let column = match item.column_id.as_str() {
+                    "id" => "id",
+                    "status" => "status",
+                    "manualSorting" => "manual_sorting",
+                    _ => "id",
+                };
+                (column.to_string(), item.direction.clone())
+            });
+            let ids = self
+                .repo
+                .query_work_package_ids(
+                    viewer,
+                    record.id,
+                    record.project_id,
+                    record.include_subprojects,
+                    &exec_filters,
+                    exec_sort
+                        .as_ref()
+                        .map(|(column, direction)| (column.as_str(), direction.as_str())),
+                    results_page_size,
+                )
+                .await
+                .map_err(|_| ApiError::internal())?;
+            result_total = ids.len();
+            for work_package_id in ids {
+                result_elements.push(
+                    self.work_package_detail_view(viewer, work_package_id)
+                        .await?,
+                );
+            }
+            let mut pairs: Vec<(i64, i64)> = Vec::new();
+            for element in &result_elements {
+                let pair = (element.record.project_id, element.record.type_id);
+                if !pairs.contains(&pair) {
+                    pairs.push(pair);
+                }
+            }
+            for (project_id, type_id) in pairs {
+                result_schemas.push(
+                    self.work_package_schema_view(viewer, project_id, type_id)
+                        .await?,
+                );
+            }
+            if let Some(group_by) = group_by.as_ref() {
+                if group_by.id == "status" {
+                    let mut groups: Vec<(i64, String, usize)> = Vec::new();
+                    for element in &result_elements {
+                        let status_id = element.record.status_id;
+                        if let Some(existing) =
+                            groups.iter_mut().find(|(id, _, _)| *id == status_id)
+                        {
+                            existing.2 += 1;
+                        } else {
+                            groups.push((status_id, element.status_view.name.clone(), 1));
+                        }
+                    }
+                    result_groups = groups
+                        .into_iter()
+                        .map(|(status_id, value, count)| QueryGroupView {
+                            value,
+                            count,
+                            path: format!("/statuses/{status_id}"),
+                        })
+                        .collect();
+                }
+            }
+        }
+        let project = match record.project_id {
+            Some(project_id) => Some(
+                self.project_detail_view(viewer, &project_id.to_string())
+                    .await?,
+            ),
+            None => None,
+        };
         Ok(QueryDetailView {
             id: record.id,
             name: record.name.clone(),
@@ -4354,6 +4527,13 @@ impl<R: StatusRepository> StatusService<R> {
             project_identifier: record.project_identifier.clone(),
             include_columns_in_results,
             include_highlighted_in_results,
+            project,
+            result_total,
+            result_elements,
+            result_schemas,
+            result_groups,
+            results_page_size,
+            results_query_id,
         })
     }
 
@@ -6952,7 +7132,7 @@ impl<R: StatusRepository> StatusService<R> {
             .collect();
         let observed_versions = self
             .repo
-            .list_work_package_versions(record.id, "observed")
+            .list_work_package_versions(record.id, "observed_in")
             .await
             .map_err(|_| ApiError::internal())?
             .into_iter()
@@ -8274,6 +8454,7 @@ fn query_filter_instance_operator_title(operator: &str) -> &'static str {
         "=" => "is (OR)",
         "!" => "is not",
         "o" => "open (to-do + in progress)",
+        "ow" => "open (to-do + in progress)",
         _ => "",
     }
 }
@@ -8293,6 +8474,7 @@ fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
         "sprint" => Some(("sprint", "Sprint")),
         "position" => Some(("position", "Position")),
         "done_ratio" => Some(("percentageDone", "% Complete")),
+        "manual_sorting" => Some(("manualSorting", "Manual sort order")),
         _ => None,
     }
 }
@@ -9215,10 +9397,59 @@ fn validate_no_orders(raw: Option<&str>) -> Result<(), ApiError> {
     Ok(())
 }
 
+fn render_markdown_task_list(trimmed: &str) -> Option<String> {
+    let mut items: Vec<(bool, String)> = Vec::new();
+    for line in trimmed.split('\n') {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let rest = line
+            .strip_prefix("*   [")
+            .or_else(|| line.strip_prefix("-   ["))
+            .or_else(|| line.strip_prefix("* ["))
+            .or_else(|| line.strip_prefix("- ["))?;
+        let mut chars = rest.chars();
+        let checked = match chars.next()? {
+            ' ' => false,
+            'x' | 'X' => true,
+            _ => return None,
+        };
+        if chars.next()? != ']' {
+            return None;
+        }
+        let text = chars.as_str().strip_prefix(' ').unwrap_or(chars.as_str());
+        let escaped = text
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        items.push((checked, escaped));
+    }
+    if items.is_empty() {
+        return None;
+    }
+    let mut out = String::from("<ul class=\"op-uc-list_task-list op-uc-list\">\n");
+    for (checked, text) in items {
+        out.push_str(
+            "<li class=\"op-uc-list--item\">\n<input type=\"checkbox\" class=\"op-uc-list--task-checkbox\" disabled",
+        );
+        if checked {
+            out.push_str(" checked");
+        }
+        out.push_str("> ");
+        out.push_str(&text);
+        out.push_str("</li>\n");
+    }
+    out.push_str("</ul>");
+    Some(out)
+}
+
 fn plain_markdown_text(raw: &str) -> FormattedText {
     let trimmed = raw.trim();
     let html = if trimmed.is_empty() {
         String::new()
+    } else if let Some(list) = render_markdown_task_list(trimmed) {
+        list
     } else {
         trimmed
             .split("\n\n")
@@ -9959,6 +10190,19 @@ mod tests {
             _permission: &str,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        #[allow(clippy::too_many_arguments)]
+        async fn query_work_package_ids(
+            &self,
+            _viewer: &UserRecord,
+            _query_id: i64,
+            _project_id: Option<i64>,
+            _include_subprojects: bool,
+            _filters: &QueryExecutionFilters,
+            _sort: Option<(&str, &str)>,
+            _limit: i64,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
         }
         async fn project_workspace_type(&self, _id: i64) -> Result<Option<String>, RepoError> {
             Ok(None)

@@ -1,0 +1,490 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/10",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Query\",\"starred\":false,\"id\":10,\"name\":\"Rejected\",\"createdAt\":\"2026-12-16T07:14:32.709Z\",\"updatedAt\":\"2026-12-16T07:14:32.709Z\",\"filters\":[{\"_type\":\"StatusQueryFilter\",\"name\":\"Status\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/status\"},\"filter\":{\"href\":\"/api/v3/queries/filters/status\",\"title\":\"Status\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/statuses/14\",\"title\":\"A-14 Rejected 14\"}]}}],\"includeSubprojects\":true,\"sums\":false,\"public\":true,\"hidden\":true,\"timelineVisible\":false,\"showHierarchies\":true,\"timelineZoomLevel\":\"auto\",\"timelineLabels\":{},\"timestamps\":[\"PT0S\"],\"highlightingMode\":\"inline\",\"_embedded\":{\"project\":{\"favorited\":false,\"_type\":\"Project\",\"id\":1,\"identifier\":\"demo-project\",\"name\":\"Demo project\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"This is a short summary of the goals of this demo project.\",\"html\":\"<p class=\\\"op-uc-p\\\">This is a short summary of the goals of this demo project.</p>\"},\"createdAt\":\"2026-12-16T07:14:29.075Z\",\"updatedAt\":\"2026-12-16T07:14:29.895Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"All tasks are on schedule. The people involved know their tasks. The system is completely set up.\",\"html\":\"<p class=\\\"op-uc-p\\\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"createWorkPackage\":{\"href\":\"/api/v3/workspaces/1/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediately\":{\"href\":\"/api/v3/workspaces/1/work_packages\",\"method\":\"post\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/1/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/1/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/1/versions\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\"},\"types\":{\"href\":\"/api/v3/workspaces/1/types\"},\"update\":{\"href\":\"/api/v3/projects/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/projects/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/projects/1\",\"method\":\"delete\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/1/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":\"/api/v3/project_statuses/on_track\",\"title\":\"On track\"},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}},\"user\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"sortBy\":[{\"_type\":\"QuerySortBy\",\"id\":\"manualSorting-asc\",\"name\":\"Manual sort order (Ascending)\",\"displayable\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/manualSorting-asc\",\"title\":\"Manual sort order (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/manualSorting\",\"title\":\"Manual sort order\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}],\"columns\":[{\"_type\":\"QueryColumn::Property\",\"id\":\"id\",\"name\":\"ID\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"subject\",\"name\":\"Subject\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"type\",\"name\":\"Type\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/type\",\"title\":\"Type\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"status\",\"name\":\"Status\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"assignee\",\"name\":\"Assignee\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"priority\",\"name\":\"Priority\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"}}}],\"highlightedAttributes\":[{\"_type\":\"QueryColumn::Property\",\"id\":\"status\",\"name\":\"Status\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"priority\",\"name\":\"Priority\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"dueDate\",\"name\":\"Finish date\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}}}],\"results\":{\"_type\":\"WorkPackageCollection\",\"total\":0,\"count\":0,\"pageSize\":250,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=%7Boffset%7D&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\",\"templated\":true},\"editWorkPackage\":{\"href\":\"/api/v3/work_packages/{work_package_id}/form\",\"method\":\"post\",\"templated\":true},\"createWorkPackage\":{\"href\":\"/api/v3/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediate\":{\"href\":\"/api/v3/work_packages\",\"method\":\"post\"},\"representations\":[{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=table\",\"identifier\":\"pdf\",\"type\":\"application/pdf\",\"title\":\"PDF Table\"},{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true\",\"identifier\":\"pdf-with-descriptions\",\"type\":\"application/pdf\",\"title\":\"PDF Report with images\"},{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=report\",\"identifier\":\"pdf-descr\",\"type\":\"application/pdf\",\"title\":\"PDF Report\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&show_descriptions=true\",\"identifier\":\"xls-with-descriptions\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with descriptions\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&show_relations=true\",\"identifier\":\"xls-with-relations\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with relations\"},{\"href\":\"/projects/demo-project/work_packages.csv?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/projects/demo-project/work_packages.atom?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\",\"identifier\":\"atom\",\"type\":\"application/atom+xml\",\"title\":\"Atom\"}]}}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/10\",\"title\":\"Rejected\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"results\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D\"},\"star\":{\"href\":\"/api/v3/queries/10/star\",\"method\":\"patch\"},\"schema\":{\"href\":\"/api/v3/workspaces/demo-project/queries/schema\"},\"update\":{\"href\":\"/api/v3/queries/10/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/queries/10\",\"method\":\"patch\"},\"updateOrderedWorkPackages\":{\"href\":\"/api/v3/queries/10/order\",\"method\":\"put\"},\"delete\":{\"href\":\"/api/v3/queries/10\",\"method\":\"delete\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"sortBy\":[{\"href\":\"/api/v3/queries/sort_bys/manualSorting-asc\",\"title\":\"Manual sort order (Ascending)\"}],\"groupBy\":{\"href\":null,\"title\":null},\"columns\":[{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"},{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"},{\"href\":\"/api/v3/queries/columns/type\",\"title\":\"Type\"},{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"}],\"highlightedAttributes\":[{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"},{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}]}}",
+  "body_json": {
+    "_type": "Query",
+    "starred": false,
+    "id": 10,
+    "name": "Rejected",
+    "createdAt": "2026-12-16T07:14:32.709Z",
+    "updatedAt": "2026-12-16T07:14:32.709Z",
+    "filters": [
+      {
+        "_type": "StatusQueryFilter",
+        "name": "Status",
+        "_links": {
+          "schema": {
+            "href": "/api/v3/queries/filter_instance_schemas/status"
+          },
+          "filter": {
+            "href": "/api/v3/queries/filters/status",
+            "title": "Status"
+          },
+          "operator": {
+            "href": "/api/v3/queries/operators/%3D",
+            "title": "is (OR)"
+          },
+          "values": [
+            {
+              "href": "/api/v3/statuses/14",
+              "title": "A-14 Rejected 14"
+            }
+          ]
+        }
+      }
+    ],
+    "includeSubprojects": true,
+    "sums": false,
+    "public": true,
+    "hidden": true,
+    "timelineVisible": false,
+    "showHierarchies": true,
+    "timelineZoomLevel": "auto",
+    "timelineLabels": {},
+    "timestamps": [
+      "PT0S"
+    ],
+    "highlightingMode": "inline",
+    "_embedded": {
+      "project": {
+        "favorited": false,
+        "_type": "Project",
+        "id": 1,
+        "identifier": "demo-project",
+        "name": "Demo project",
+        "active": true,
+        "public": false,
+        "description": {
+          "format": "markdown",
+          "raw": "This is a short summary of the goals of this demo project.",
+          "html": "<p class=\"op-uc-p\">This is a short summary of the goals of this demo project.</p>"
+        },
+        "createdAt": "2026-12-16T07:14:29.075Z",
+        "updatedAt": "2026-12-16T07:14:29.895Z",
+        "statusExplanation": {
+          "format": "markdown",
+          "raw": "All tasks are on schedule. The people involved know their tasks. The system is completely set up.",
+          "html": "<p class=\"op-uc-p\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>"
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          },
+          "createWorkPackage": {
+            "href": "/api/v3/workspaces/1/work_packages/form",
+            "method": "post"
+          },
+          "createWorkPackageImmediately": {
+            "href": "/api/v3/workspaces/1/work_packages",
+            "method": "post"
+          },
+          "workPackages": {
+            "href": "/api/v3/workspaces/1/work_packages"
+          },
+          "storages": [],
+          "categories": {
+            "href": "/api/v3/workspaces/1/categories"
+          },
+          "versions": {
+            "href": "/api/v3/workspaces/1/versions"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D"
+          },
+          "types": {
+            "href": "/api/v3/workspaces/1/types"
+          },
+          "update": {
+            "href": "/api/v3/projects/1/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/projects/1",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/projects/1",
+            "method": "delete"
+          },
+          "favor": {
+            "method": "post",
+            "href": "/api/v3/workspaces/1/favorite"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/schema"
+          },
+          "status": {
+            "href": "/api/v3/project_statuses/on_track",
+            "title": "On track"
+          },
+          "ancestors": [],
+          "projectStorages": {
+            "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D"
+          },
+          "parent": {
+            "href": null
+          }
+        }
+      },
+      "user": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "sortBy": [
+        {
+          "_type": "QuerySortBy",
+          "id": "manualSorting-asc",
+          "name": "Manual sort order (Ascending)",
+          "displayable": false,
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/sort_bys/manualSorting-asc",
+              "title": "Manual sort order (Ascending)"
+            },
+            "column": {
+              "href": "/api/v3/queries/columns/manualSorting",
+              "title": "Manual sort order"
+            },
+            "direction": {
+              "href": "urn:openproject-org:api:v3:queries:directions:asc",
+              "title": "Ascending"
+            }
+          }
+        }
+      ],
+      "columns": [
+        {
+          "_type": "QueryColumn::Property",
+          "id": "id",
+          "name": "ID",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/id",
+              "title": "ID"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "subject",
+          "name": "Subject",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/subject",
+              "title": "Subject"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "type",
+          "name": "Type",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/type",
+              "title": "Type"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "status",
+          "name": "Status",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "assignee",
+          "name": "Assignee",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/assignee",
+              "title": "Assignee"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "priority",
+          "name": "Priority",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/priority",
+              "title": "Priority"
+            }
+          }
+        }
+      ],
+      "highlightedAttributes": [
+        {
+          "_type": "QueryColumn::Property",
+          "id": "status",
+          "name": "Status",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "priority",
+          "name": "Priority",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/priority",
+              "title": "Priority"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "dueDate",
+          "name": "Finish date",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/dueDate",
+              "title": "Finish date"
+            }
+          }
+        }
+      ],
+      "results": {
+        "_type": "WorkPackageCollection",
+        "total": 0,
+        "count": 0,
+        "pageSize": 250,
+        "offset": 1,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D"
+          },
+          "jumpTo": {
+            "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=%7Boffset%7D&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D",
+            "templated": true
+          },
+          "changeSize": {
+            "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D",
+            "templated": true
+          },
+          "editWorkPackage": {
+            "href": "/api/v3/work_packages/{work_package_id}/form",
+            "method": "post",
+            "templated": true
+          },
+          "createWorkPackage": {
+            "href": "/api/v3/work_packages/form",
+            "method": "post"
+          },
+          "createWorkPackageImmediate": {
+            "href": "/api/v3/work_packages",
+            "method": "post"
+          },
+          "representations": [
+            {
+              "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=table",
+              "identifier": "pdf",
+              "type": "application/pdf",
+              "title": "PDF Table"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true",
+              "identifier": "pdf-with-descriptions",
+              "type": "application/pdf",
+              "title": "PDF Report with images"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&pdf_export_type=report",
+              "identifier": "pdf-descr",
+              "type": "application/pdf",
+              "title": "PDF Report"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D",
+              "identifier": "xls",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&show_descriptions=true",
+              "identifier": "xls-with-descriptions",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS with descriptions"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D&show_relations=true",
+              "identifier": "xls-with-relations",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS with relations"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.csv?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D",
+              "identifier": "csv",
+              "type": "text/csv",
+              "title": "CSV"
+            },
+            {
+              "href": "/projects/demo-project/work_packages.atom?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=250&query_id=10&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D",
+              "identifier": "atom",
+              "type": "application/atom+xml",
+              "title": "Atom"
+            }
+          ]
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/10",
+        "title": "Rejected"
+      },
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      },
+      "results": {
+        "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22manualSorting%22%2C%22asc%22%5D%5D"
+      },
+      "star": {
+        "href": "/api/v3/queries/10/star",
+        "method": "patch"
+      },
+      "schema": {
+        "href": "/api/v3/workspaces/demo-project/queries/schema"
+      },
+      "update": {
+        "href": "/api/v3/queries/10/form",
+        "method": "post"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/queries/10",
+        "method": "patch"
+      },
+      "updateOrderedWorkPackages": {
+        "href": "/api/v3/queries/10/order",
+        "method": "put"
+      },
+      "delete": {
+        "href": "/api/v3/queries/10",
+        "method": "delete"
+      },
+      "user": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "sortBy": [
+        {
+          "href": "/api/v3/queries/sort_bys/manualSorting-asc",
+          "title": "Manual sort order (Ascending)"
+        }
+      ],
+      "groupBy": {
+        "href": null,
+        "title": null
+      },
+      "columns": [
+        {
+          "href": "/api/v3/queries/columns/id",
+          "title": "ID"
+        },
+        {
+          "href": "/api/v3/queries/columns/subject",
+          "title": "Subject"
+        },
+        {
+          "href": "/api/v3/queries/columns/type",
+          "title": "Type"
+        },
+        {
+          "href": "/api/v3/queries/columns/status",
+          "title": "Status"
+        },
+        {
+          "href": "/api/v3/queries/columns/assignee",
+          "title": "Assignee"
+        },
+        {
+          "href": "/api/v3/queries/columns/priority",
+          "title": "Priority"
+        }
+      ],
+      "highlightedAttributes": [
+        {
+          "href": "/api/v3/queries/columns/status",
+          "title": "Status"
+        },
+        {
+          "href": "/api/v3/queries/columns/priority",
+          "title": "Priority"
+        },
+        {
+          "href": "/api/v3/queries/columns/dueDate",
+          "title": "Finish date"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "c0666947aada895b87f148533ad2c06734a53fce56185f163aeffcf76535e19d",
+  "case": "query_10_admin"
+}
