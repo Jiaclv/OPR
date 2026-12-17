@@ -146,6 +146,8 @@ echo "## share_detail test discovery"
 cargo test --locked -p compat-tests --test share_detail -- --list
 echo "## view_detail test discovery"
 cargo test --locked -p compat-tests --test view_detail -- --list
+echo "## actions test discovery"
+cargo test --locked -p compat-tests --test actions -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

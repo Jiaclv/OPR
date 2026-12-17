@@ -1,0 +1,47 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?pageSize=abc&offset=abc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 0, \"total\": 89, \"_links\": {\"self\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=0&pageSize=0&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=0&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=0&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"nextByOffset\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=1&pageSize=0&select=%2A%2Celements%2F%2A\"}}, \"offset\": 0, \"pageSize\": 0, \"_embedded\": {\"elements\": []}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 0,
+    "total": 89,
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=0&pageSize=0&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=0&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=0&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=1&pageSize=0&select=%2A%2Celements%2F%2A"
+      }
+    },
+    "offset": 0,
+    "pageSize": 0,
+    "_embedded": {
+      "elements": []
+    }
+  },
+  "canonical_body_sha256": "624843980af144d199d812eb928c42348018fc2c7ee51de6b80f103262f3052d",
+  "case": "actions_page_bad"
+}

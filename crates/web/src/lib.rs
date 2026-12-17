@@ -941,6 +941,55 @@ struct CategoryHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ActionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ActionHal {
+    id: String,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "_links")]
+    links: ActionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedActions {
+    elements: Vec<ActionHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ActionCollectionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next: Option<HalLink>,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct ActionCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    count: usize,
+    total: i64,
+    #[serde(rename = "_links")]
+    links: ActionCollectionLinks,
+    offset: i64,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedActions,
+}
+
+#[derive(Debug, Serialize)]
 struct ShareLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
@@ -4544,6 +4593,42 @@ fn json_response<T: Serialize>(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+fn ruby_json_spaces(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + input.len() / 8);
+    let mut in_string = false;
+    let mut escaped = false;
+    for ch in input.chars() {
+        out.push(ch);
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_string = false;
+            }
+        } else if ch == '"' {
+            in_string = true;
+        } else if ch == ':' || ch == ',' {
+            out.push(' ');
+        }
+    }
+    out
+}
+
+fn spaced_json_response<T: Serialize>(
+    status: StatusCode,
+    payload: &T,
+    cache_control: &'static str,
+) -> Response {
+    let compact = serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string());
+    let body = ruby_json_spaces(&compact);
+    let builder = with_common_headers(Response::builder().status(status), cache_control, true);
+    builder
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
 fn error_response(
     config: &WebConfig,
     error: &ApiError,
@@ -5675,6 +5760,116 @@ async fn custom_field_item_branch_get(
         );
     }
     error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn actions_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .actions_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let base = format!("{api_root}/actions");
+            let make = |offset: &str, size: &str| {
+                format!(
+                    "{base}?filters={}&offset={}&pageSize={}&select=%2A%2Celements%2F%2A",
+                    encode_query_component(&view.filters_json),
+                    encode_query_component(offset),
+                    encode_query_component(size)
+                )
+            };
+            let page_str = view.page.to_string();
+            let page_size_str = view.page_size.to_string();
+            let next = (view.page.saturating_mul(view.page_size) < view.total).then(|| {
+                HalLink::new(make(
+                    &(view.page + 1).to_string(),
+                    &view.page_size.to_string(),
+                ))
+            });
+            let previous = (view.page > 1).then(|| {
+                HalLink::new(make(
+                    &(view.page - 1).to_string(),
+                    &view.page_size.to_string(),
+                ))
+            });
+            let elements: Vec<ActionHal> = view
+                .elements
+                .into_iter()
+                .map(|element| {
+                    let href = format!("{api_root}/actions/{}", element.id);
+                    ActionHal {
+                        id: element.id,
+                        type_: "Action",
+                        links: ActionLinks {
+                            self_link: HalLink::new(href),
+                        },
+                    }
+                })
+                .collect();
+            let payload = ActionCollectionHal {
+                type_: "Collection",
+                count: elements.len(),
+                total: view.total,
+                links: ActionCollectionLinks {
+                    self_link: HalLink::new(make(&page_str, &page_size_str)),
+                    jump_to: TemplatedLink {
+                        href: make("{offset}", &page_size_str),
+                        templated: true,
+                    },
+                    change_size: TemplatedLink {
+                        href: make(&page_str, "{size}"),
+                        templated: true,
+                    },
+                    next,
+                    previous,
+                },
+                offset: view.page,
+                page_size: view.page_size,
+                embedded: EmbeddedActions { elements },
+            };
+            spaced_json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn action_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.action_detail_view(&user, &id).await {
+        Ok(view) => {
+            let payload = ActionHal {
+                id: view.id.clone(),
+                type_: "Action",
+                links: ActionLinks {
+                    self_link: HalLink::new(format!(
+                        "{}/actions/{}",
+                        state.config.api_v3_root(),
+                        view.id
+                    )),
+                },
+            };
+            spaced_json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
 }
 
 async fn value_schema_get(
@@ -9681,6 +9876,8 @@ pub fn build_router(state: AppState) -> Router {
     let custom_field_item_path = format!("{api_root_path}/custom_field_items/{{id}}");
     let custom_field_item_branch_path = format!("{api_root_path}/custom_field_items/{{id}}/branch");
     let capability_global_context_path = format!("{api_root_path}/capabilities/contexts/global");
+    let actions_path = format!("{api_root_path}/actions");
+    let action_detail_path = format!("{api_root_path}/actions/{{*id}}");
     let ai_text_actions_path = format!("{api_root_path}/ai_text_actions");
     let revision_detail_path = format!("{api_root_path}/revisions/{{id}}");
     let custom_field_detail_path = format!("{api_root_path}/custom_fields/{{id}}");
@@ -9823,6 +10020,8 @@ pub fn build_router(state: AppState) -> Router {
             get(capability_global_context_get),
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
+        .route(&actions_path, get(actions_list_get))
+        .route(&action_detail_path, get(action_detail_get))
         .route(
             &work_package_ai_text_actions_path,
             get(work_package_ai_text_actions_get),

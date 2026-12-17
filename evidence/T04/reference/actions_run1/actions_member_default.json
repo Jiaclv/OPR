@@ -1,0 +1,228 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 20, \"total\": 89, \"_links\": {\"self\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"nextByOffset\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=2&pageSize=20&select=%2A%2Celements%2F%2A\"}}, \"offset\": 1, \"pageSize\": 20, \"_embedded\": {\"elements\": [{\"id\": \"activities/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/activities/read\"}}}, {\"id\": \"bcfs/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/bcfs/create\"}}}, {\"id\": \"bcfs/destroy\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/bcfs/destroy\"}}}, {\"id\": \"bcfs/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/bcfs/read\"}}}, {\"id\": \"bcfs/update\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/bcfs/update\"}}}, {\"id\": \"boards/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/boards/create\"}}}, {\"id\": \"boards/destroy\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/boards/destroy\"}}}, {\"id\": \"boards/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/boards/read\"}}}, {\"id\": \"boards/update\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/boards/update\"}}}, {\"id\": \"calendars/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/calendars/create\"}}}, {\"id\": \"calendars/destroy\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/calendars/destroy\"}}}, {\"id\": \"calendars/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/calendars/read\"}}}, {\"id\": \"calendars/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/calendars/read\"}}}, {\"id\": \"calendars/update\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/calendars/update\"}}}, {\"id\": \"default_hourly_rates/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/default_hourly_rates/create\"}}}, {\"id\": \"default_hourly_rates/destroy\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/default_hourly_rates/destroy\"}}}, {\"id\": \"default_hourly_rates/edit\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/default_hourly_rates/edit\"}}}, {\"id\": \"file_links/manage\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/file_links/manage\"}}}, {\"id\": \"file_links/view\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/file_links/view\"}}}, {\"id\": \"hourly_rates/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/hourly_rates/create\"}}}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 20,
+    "total": 89,
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=2&pageSize=20&select=%2A%2Celements%2F%2A"
+      }
+    },
+    "offset": 1,
+    "pageSize": 20,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "activities/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/activities/read"
+            }
+          }
+        },
+        {
+          "id": "bcfs/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/bcfs/create"
+            }
+          }
+        },
+        {
+          "id": "bcfs/destroy",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/bcfs/destroy"
+            }
+          }
+        },
+        {
+          "id": "bcfs/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/bcfs/read"
+            }
+          }
+        },
+        {
+          "id": "bcfs/update",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/bcfs/update"
+            }
+          }
+        },
+        {
+          "id": "boards/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/boards/create"
+            }
+          }
+        },
+        {
+          "id": "boards/destroy",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/boards/destroy"
+            }
+          }
+        },
+        {
+          "id": "boards/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/boards/read"
+            }
+          }
+        },
+        {
+          "id": "boards/update",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/boards/update"
+            }
+          }
+        },
+        {
+          "id": "calendars/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/calendars/create"
+            }
+          }
+        },
+        {
+          "id": "calendars/destroy",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/calendars/destroy"
+            }
+          }
+        },
+        {
+          "id": "calendars/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/calendars/read"
+            }
+          }
+        },
+        {
+          "id": "calendars/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/calendars/read"
+            }
+          }
+        },
+        {
+          "id": "calendars/update",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/calendars/update"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/default_hourly_rates/create"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/destroy",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/default_hourly_rates/destroy"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/edit",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/default_hourly_rates/edit"
+            }
+          }
+        },
+        {
+          "id": "file_links/manage",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/file_links/manage"
+            }
+          }
+        },
+        {
+          "id": "file_links/view",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/file_links/view"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/hourly_rates/create"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "9be6b594645470c349a155666e3e3c3d9a8f7d97801a964e6459775c614afdc1",
+  "case": "actions_member_default"
+}

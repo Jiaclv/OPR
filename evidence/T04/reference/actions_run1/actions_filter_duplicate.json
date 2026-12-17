@@ -1,0 +1,72 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 3, \"total\": 3, \"_links\": {\"self\": {\"href\": \"/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}}, \"offset\": 1, \"pageSize\": 20, \"_embedded\": {\"elements\": [{\"id\": \"users/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/users/read\"}}}, {\"id\": \"users/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/users/read\"}}}, {\"id\": \"users/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/users/read\"}}}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 3,
+    "total": 3,
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22users%2Fread%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      }
+    },
+    "offset": 1,
+    "pageSize": 20,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "users/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/users/read"
+            }
+          }
+        },
+        {
+          "id": "users/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/users/read"
+            }
+          }
+        },
+        {
+          "id": "users/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/users/read"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "36958219e40b46b63fb3de50d7b3e55b3d6a1ad9be7aa306c0df213bcce09eb9",
+  "case": "actions_filter_duplicate"
+}

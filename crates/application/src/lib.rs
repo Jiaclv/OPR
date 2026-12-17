@@ -1,5 +1,7 @@
 //! Application use cases and repository ports.
 
+mod actions_data;
+
 use std::fmt;
 
 use async_trait::async_trait;
@@ -312,6 +314,25 @@ pub struct ViewDetailView {
     pub project_name: Option<String>,
     pub query: QueryDetailView,
     pub project: Option<ProjectDetailView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionView {
+    pub id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionsListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub elements: Vec<ActionView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActionDetailView {
+    pub id: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -2584,6 +2605,104 @@ impl<R: StatusRepository> StatusService<R> {
             direction: direction.to_string(),
             direction_name: direction_name.to_string(),
         })
+    }
+
+    /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
+    pub async fn actions_list_view(
+        &self,
+        _viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ActionsListView, ApiError> {
+        let parsed = parse_filter_list(params.filters.as_deref())?;
+        let mut normalized = Vec::new();
+        let mut include_ids: Option<Vec<String>> = None;
+        let mut exclude_ids: Vec<String> = Vec::new();
+        for filter in parsed {
+            if filter.key != "id" {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )));
+            }
+            if filter.operator != "=" && filter.operator != "!" {
+                return Err(ApiError::invalid_query(
+                    "Filters Id is not set to one of the allowed values.",
+                ));
+            }
+            if filter.operator == "=" {
+                include_ids = Some(filter.values.clone());
+            } else {
+                exclude_ids.extend(filter.values.clone());
+            }
+            normalized.push(("id".into(), filter.operator, filter.values));
+        }
+        let filters_json = normalized_filters_json(&normalized);
+        validate_no_orders(params.sort_by.as_deref())?;
+        let settings = self
+            .repo
+            .configuration_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let max_page_size = if settings.maximum_api_v3_page_size > 0 {
+            settings.maximum_api_v3_page_size
+        } else {
+            1000
+        };
+        let default_page_size = settings.per_page_options.first().copied().unwrap_or(20);
+        let page = params.offset.as_deref().map(ruby_to_i).unwrap_or(1);
+        let requested = params
+            .page_size
+            .as_deref()
+            .map(ruby_to_i)
+            .unwrap_or(default_page_size);
+        let page_size = if requested == -1 || requested > max_page_size {
+            max_page_size
+        } else {
+            requested
+        };
+        let matched: Vec<&str> = actions_data::ACTION_IDS
+            .iter()
+            .copied()
+            .filter(|id| {
+                if let Some(include) = &include_ids {
+                    if !include.iter().any(|value| value == id) {
+                        return false;
+                    }
+                }
+                !exclude_ids.iter().any(|value| value == id)
+            })
+            .collect();
+        let total = matched.len() as i64;
+        let elements = if page_size > 0 && page >= 1 {
+            let start = ((page - 1).saturating_mul(page_size)) as usize;
+            matched
+                .into_iter()
+                .skip(start)
+                .take(page_size as usize)
+                .map(|id| ActionView { id: id.to_string() })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        Ok(ActionsListView {
+            total,
+            page,
+            page_size,
+            filters_json,
+            elements,
+        })
+    }
+
+    /// GET /api/v3/actions/:id. Mirrors ActionsAPI wildcard show.
+    pub async fn action_detail_view(
+        &self,
+        _viewer: &UserRecord,
+        id: &str,
+    ) -> Result<ActionDetailView, ApiError> {
+        if !actions_data::ACTION_IDS.contains(&id) {
+            return Err(ApiError::not_found());
+        }
+        Ok(ActionDetailView { id: id.to_string() })
     }
 
     /// GET /api/v3/shares/:id. Mirrors SharesAPI route_param show + ShareRepresenter.

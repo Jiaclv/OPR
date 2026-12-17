@@ -1,0 +1,30 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions/default_hourly_rates/create",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"id\": \"default_hourly_rates/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/default_hourly_rates/create\"}}}",
+  "body_json": {
+    "id": "default_hourly_rates/create",
+    "_type": "Action",
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions/default_hourly_rates/create"
+      }
+    }
+  },
+  "canonical_body_sha256": "0e06400b4ee809b4d8bbe62de60eb68d7084f8ce181bfb9c0b68e0d217eac6a6",
+  "case": "action_detail_multi"
+}

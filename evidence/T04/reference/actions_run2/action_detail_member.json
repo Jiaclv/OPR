@@ -1,0 +1,30 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions/activities/read",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"id\": \"activities/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/activities/read\"}}}",
+  "body_json": {
+    "id": "activities/read",
+    "_type": "Action",
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions/activities/read"
+      }
+    }
+  },
+  "canonical_body_sha256": "6da302f1b072f48fa562c004fd48492c23825fb17a197120876289cd7892d005",
+  "case": "action_detail_member"
+}
