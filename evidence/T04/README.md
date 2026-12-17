@@ -416,10 +416,27 @@
 - 脚本 `tools/reference/record_work_packages_available_watchers.py`；录制 `evidence/T04/reference/work_packages_available_watchers_run1/2` 共 17 用例（管理员成功 7（含 pageSize/offset/越界）+ 权限/缺失/非法/会话/匿名 10），两次一致。
 - 兼容测试 `crates/compat-tests/tests/work_packages_available_watchers.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2w. 工作包活动流（第二十三批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}/activities`：
+  - 工作包可见性检查（项目成员与共享成员路径），不可见/缺失/非法 ID 返回工作包专用 404，匿名/无效令牌/过期会话 401。
+  - 未分页集合 `_type=Collection, total, count, _embedded.elements, _links.self`；日志按 version/id 升序，受限日志（restricted=true）仅对具备 view_internal_comments 的查看者可见。
+  - 元素字段顺序与 `ActivityRepresenter` 一致：`details, _type, id, comment, version, internal, createdAt, updatedAt, _links`；`_type` 在无备注且有详情时为 `Activity`，否则 `Activity::Comment`；链接为 attachments、addAttachment（按日志可编辑权限：项目 edit_work_package_comments 或自身的 edit_own_work_package_comments）、self、workPackage、user、update、emojiReactions（按参考实际行为，update 对所有可访问登录用户输出）。
+  - 详情格式化：会议 cause（meeting_agenda_item_added）优先，输出 `Added to meeting <标题> – <MM/DD/YYYY hh:mm AM/PM>`，HTML 带 `<a href="/meetings/{id}#meeting-agenda-item-{agenda_id}">`；随后按 work_package_journals 列顺序比较前一日志快照输出字段：Type、Project、Subject、Description（非空，diff 链接）、Finish date、Status、Assignee、Priority、Author、% Complete、Work（小时制）、Start date、Parent、Scheduling mode（set to Automatic/Manual）、Duration（1 day / N days）、Working days（working days only / include non-working days）、Remaining work；最后输出 Labels（label_journals 按 label_id 升序名称）。
+  - 日期按 MM/DD/YYYY、时长按小时制（Nh）、百分比 %、HTML 实体转义；project/parent/user 名称按查看者可见性与 user_format 解析。
+  - 限制：仅覆盖夹具中的初始日志与会议议程新增 cause；中间变更日志（changed from/to 旧值）、非空备注/重试备注（retracted）、Description changed/deleted 文案、story_points、target_versions、custom fields、attachments/file_links、project phases、participants 等详情字段、其他 cause 类型及隐藏/取消/模板会议、非 UTC 时区与非默认 date/time_format、公开项目可见性等未实现/未录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages_activities.py`；录制 `evidence/T04/reference/work_packages_activities_run1/2` 共 17 用例（管理员成功 7：WP1/2/9/11/12/14/38，成员/共享/成员会话 3，权限/缺失/非法/会话/匿名 7），两次一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages_activities.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2，无跳过；`cargo test --workspace --locked` 共 **72 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2，无跳过；`cargo test --workspace --locked` 共 **74 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -439,4 +456,5 @@
 - Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
 - 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 未验证；附件集合在夹具中为空，非空附件元素、上传与 prepare 未实现/验证。
 - available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
+- 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

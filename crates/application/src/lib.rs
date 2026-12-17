@@ -779,6 +779,77 @@ pub struct WorkPackageAttachmentsView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct JournalWorkPackageData {
+    pub type_id: Option<i64>,
+    pub project_id: Option<i64>,
+    pub subject: Option<String>,
+    pub description: Option<String>,
+    pub due_date: Option<String>,
+    pub status_id: Option<i64>,
+    pub assigned_to_id: Option<i64>,
+    pub priority_id: Option<i64>,
+    pub author_id: Option<i64>,
+    pub done_ratio: Option<i32>,
+    pub estimated_hours: Option<f64>,
+    pub start_date: Option<String>,
+    pub parent_id: Option<i64>,
+    pub schedule_manually: Option<bool>,
+    pub duration: Option<i32>,
+    pub ignore_non_working_days: Option<bool>,
+    pub remaining_hours: Option<f64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageJournalRecord {
+    pub id: i64,
+    pub user_id: i64,
+    pub version: i32,
+    pub notes: Option<String>,
+    pub restricted: bool,
+    pub cause: Option<serde_json::Value>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub data: Option<JournalWorkPackageData>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeetingCauseRecord {
+    pub title: String,
+    pub formatted_start_time: Option<String>,
+    pub agenda_item_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityDetailView {
+    pub format: &'static str,
+    pub raw: String,
+    pub html: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityView {
+    pub id: i64,
+    pub activity_type: &'static str,
+    pub comment_raw: String,
+    pub comment_html: String,
+    pub version: i32,
+    pub internal: bool,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub details: Vec<ActivityDetailView>,
+    pub work_package_id: i64,
+    pub work_package_subject: String,
+    pub user_id: i64,
+    pub can_add_attachment: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageActivitiesView {
+    pub work_package_id: i64,
+    pub elements: Vec<ActivityView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageAvailableWatchersView {
     pub total: i64,
     pub page: i64,
@@ -1109,6 +1180,16 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError>;
+    async fn list_work_package_journals(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<WorkPackageJournalRecord>, RepoError>;
+    async fn list_journal_label_names(&self, journal_id: i64) -> Result<Vec<String>, RepoError>;
+    async fn find_meeting_cause_info(
+        &self,
+        meeting_id: i64,
+        work_package_id: i64,
+    ) -> Result<Option<MeetingCauseRecord>, RepoError>;
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -3279,6 +3360,346 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/work_packages/:id/activities. Mirrors ActivitiesByWorkPackageAPI index.
+    pub async fn work_package_activities_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+        url_root: &str,
+    ) -> Result<WorkPackageActivitiesView, ApiError> {
+        let wp = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let journals = self
+            .repo
+            .list_work_package_journals(id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, wp.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let wp_permissions = self
+            .repo
+            .work_package_permissions(viewer, wp.project_id, wp.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_see_internal = viewer.active_admin()
+            || permissions
+                .iter()
+                .any(|permission| permission == "view_internal_comments");
+        let can_edit_all = permissions
+            .iter()
+            .any(|permission| permission == "edit_work_package_comments");
+        let can_edit_own = wp_permissions
+            .iter()
+            .any(|permission| permission == "edit_own_work_package_comments")
+            || permissions
+                .iter()
+                .any(|permission| permission == "edit_own_work_package_comments");
+        let mut elements = Vec::new();
+        let mut previous: Option<JournalWorkPackageData> = None;
+        let mut previous_labels: Vec<String> = Vec::new();
+        for journal in journals {
+            let labels = self
+                .repo
+                .list_journal_label_names(journal.id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            if journal.restricted && !can_see_internal {
+                previous = journal.data.clone();
+                previous_labels = labels;
+                continue;
+            }
+            let mut details: Vec<ActivityDetailView> = Vec::new();
+            if let Some(cause) = &journal.cause {
+                if cause.get("type").and_then(|value| value.as_str())
+                    == Some("meeting_agenda_item_added")
+                {
+                    if let Some(meeting_id) =
+                        cause.get("meeting_id").and_then(|value| value.as_i64())
+                    {
+                        if let Some(info) = self
+                            .repo
+                            .find_meeting_cause_info(meeting_id, wp.id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                        {
+                            let label = format!(
+                                "{} – {}",
+                                info.title,
+                                info.formatted_start_time.unwrap_or_default()
+                            );
+                            let raw = format!("Added to meeting {label}");
+                            let mut href = format!("{url_root}/meetings/{meeting_id}");
+                            if let Some(agenda_id) = info.agenda_item_id {
+                                href.push_str(&format!("#meeting-agenda-item-{agenda_id}"));
+                            }
+                            let html = format!(
+                                "<strong>Added to meeting</strong> <a href=\"{}\">{}</a>",
+                                html_escape(&href),
+                                html_escape(&label)
+                            );
+                            details.push(ActivityDetailView {
+                                format: "custom",
+                                raw,
+                                html,
+                            });
+                        }
+                    }
+                }
+            }
+            if let Some(data) = &journal.data {
+                let prev = previous.as_ref();
+                let old_i64 = |f: fn(&JournalWorkPackageData) -> Option<i64>| prev.and_then(f);
+                let old_bool = |f: fn(&JournalWorkPackageData) -> Option<bool>| prev.and_then(f);
+                let old_i32 = |f: fn(&JournalWorkPackageData) -> Option<i32>| prev.and_then(f);
+                let old_f64 = |f: fn(&JournalWorkPackageData) -> Option<f64>| prev.and_then(f);
+                let prev_subject = prev.and_then(|data| data.subject.as_deref());
+                let prev_description = prev.and_then(|data| data.description.as_deref());
+                let prev_due_date = prev.and_then(|data| data.due_date.as_deref());
+                let prev_start_date = prev.and_then(|data| data.start_date.as_deref());
+                if data.type_id.is_some() && data.type_id != old_i64(|d| d.type_id) {
+                    let name = match data.type_id {
+                        Some(type_id) => self
+                            .repo
+                            .find_type(type_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|view| view.name)
+                            .unwrap_or_default(),
+                        None => String::new(),
+                    };
+                    details.push(set_to_detail("Type", &name, true));
+                }
+                if data.project_id.is_some() && data.project_id != old_i64(|d| d.project_id) {
+                    let name = match data.project_id {
+                        Some(project_id) => self
+                            .repo
+                            .visible_project_detail_record(viewer, &project_id.to_string())
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .and_then(|project| project.name)
+                            .unwrap_or_else(|| "a non-visible project".to_string()),
+                        None => String::new(),
+                    };
+                    details.push(set_to_detail("Project", &name, true));
+                }
+                if let Some(subject) = data.subject.as_deref() {
+                    if Some(subject) != prev_subject {
+                        details.push(set_to_detail("Subject", subject, true));
+                    }
+                }
+                let description = data.description.as_deref().unwrap_or("").trim();
+                if !description.is_empty() && Some(description) != prev_description {
+                    details.push(description_detail(journal.id, wp.id, url_root));
+                }
+                if let Some(due_date) = data.due_date.as_deref() {
+                    if Some(due_date) != prev_due_date {
+                        details.push(set_to_detail(
+                            "Finish date",
+                            &format_date_us(due_date),
+                            true,
+                        ));
+                    }
+                }
+                if data.status_id.is_some() && data.status_id != old_i64(|d| d.status_id) {
+                    let name = match data.status_id {
+                        Some(status_id) => self
+                            .repo
+                            .find_status(status_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|status| status.name)
+                            .unwrap_or_default(),
+                        None => String::new(),
+                    };
+                    details.push(set_to_detail("Status", &name, true));
+                }
+                if data.assigned_to_id.is_some()
+                    && data.assigned_to_id != old_i64(|d| d.assigned_to_id)
+                {
+                    if let Some(user_id) = data.assigned_to_id {
+                        let name = self
+                            .activity_user_name(user_id, &settings.user_format)
+                            .await?;
+                        details.push(set_to_detail("Assignee", &name, true));
+                    }
+                }
+                if data.priority_id.is_some() && data.priority_id != old_i64(|d| d.priority_id) {
+                    let name = match data.priority_id {
+                        Some(priority_id) => self
+                            .repo
+                            .find_priority(priority_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|priority| priority.name)
+                            .unwrap_or_default(),
+                        None => String::new(),
+                    };
+                    details.push(set_to_detail("Priority", &name, true));
+                }
+                if data.author_id.is_some() && data.author_id != old_i64(|d| d.author_id) {
+                    if let Some(user_id) = data.author_id {
+                        let name = self
+                            .activity_user_name(user_id, &settings.user_format)
+                            .await?;
+                        details.push(set_to_detail("Author", &name, true));
+                    }
+                }
+                if data.done_ratio.is_some() && data.done_ratio != old_i32(|d| d.done_ratio) {
+                    if let Some(done_ratio) = data.done_ratio {
+                        details.push(set_to_detail("% Complete", &format!("{done_ratio}%"), true));
+                    }
+                }
+                if data.estimated_hours.is_some()
+                    && data.estimated_hours != old_f64(|d| d.estimated_hours)
+                {
+                    if let Some(hours) = data.estimated_hours {
+                        details.push(set_to_detail("Work", &format_hours_chronic(hours), true));
+                    }
+                }
+                if let Some(start_date) = data.start_date.as_deref() {
+                    if Some(start_date) != prev_start_date {
+                        details.push(set_to_detail(
+                            "Start date",
+                            &format_date_us(start_date),
+                            true,
+                        ));
+                    }
+                }
+                if data.parent_id.is_some() && data.parent_id != old_i64(|d| d.parent_id) {
+                    if let Some(parent_id) = data.parent_id {
+                        let subject = self
+                            .repo
+                            .find_visible_work_package(viewer, parent_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|parent| parent.subject)
+                            .unwrap_or_else(|| "a non-visible work package".to_string());
+                        details.push(set_to_detail("Parent", &subject, true));
+                    }
+                }
+                if data.schedule_manually.is_some()
+                    && data.schedule_manually != old_bool(|d| d.schedule_manually)
+                {
+                    let value = if data.schedule_manually.unwrap_or(false) {
+                        "set to Manual"
+                    } else {
+                        "set to Automatic"
+                    };
+                    details.push(ActivityDetailView {
+                        format: "custom",
+                        raw: format!("Scheduling mode {value}"),
+                        html: format!("<strong>Scheduling mode</strong> {value}"),
+                    });
+                }
+                if data.duration.is_some() && data.duration != old_i32(|d| d.duration) {
+                    if let Some(duration) = data.duration {
+                        details.push(set_to_detail("Duration", &days_label(duration), true));
+                    }
+                }
+                if data.ignore_non_working_days.is_some()
+                    && data.ignore_non_working_days != old_bool(|d| d.ignore_non_working_days)
+                {
+                    let value = if data.ignore_non_working_days.unwrap_or(false) {
+                        "include non-working days"
+                    } else {
+                        "working days only"
+                    };
+                    details.push(set_to_detail("Working days", value, true));
+                }
+                if data.remaining_hours.is_some()
+                    && data.remaining_hours != old_f64(|d| d.remaining_hours)
+                {
+                    if let Some(hours) = data.remaining_hours {
+                        details.push(set_to_detail(
+                            "Remaining work",
+                            &format_hours_chronic(hours),
+                            true,
+                        ));
+                    }
+                }
+                if previous_labels.is_empty() && !labels.is_empty() {
+                    details.push(set_to_detail("Labels", &labels.join(", "), true));
+                }
+            }
+            let notes = journal.notes.as_deref().unwrap_or("");
+            let activity_type = if notes.is_empty() && !details.is_empty() {
+                "Activity"
+            } else {
+                "Activity::Comment"
+            };
+            let (comment_raw, comment_html) = if notes.is_empty() {
+                (String::new(), String::new())
+            } else {
+                let formatted = Self::format_plain_markdown(notes);
+                (formatted.raw, formatted.html)
+            };
+            let can_add_attachment = if journal.restricted {
+                permissions
+                    .iter()
+                    .any(|permission| permission == "edit_others_internal_comments")
+                    || (permissions
+                        .iter()
+                        .any(|permission| permission == "edit_own_internal_comments")
+                        && journal.user_id == viewer.id)
+            } else {
+                can_edit_all || (can_edit_own && journal.user_id == viewer.id)
+            };
+            elements.push(ActivityView {
+                id: journal.id,
+                activity_type,
+                comment_raw,
+                comment_html,
+                version: journal.version,
+                internal: journal.restricted,
+                created_at: journal.created_at,
+                updated_at: journal.updated_at,
+                details,
+                work_package_id: wp.id,
+                work_package_subject: wp.subject.clone(),
+                user_id: journal.user_id,
+                can_add_attachment,
+            });
+            previous = journal.data.clone();
+            previous_labels = labels;
+        }
+        Ok(WorkPackageActivitiesView {
+            work_package_id: id,
+            elements,
+        })
+    }
+
+    async fn activity_user_name(
+        &self,
+        user_id: i64,
+        user_format: &str,
+    ) -> Result<String, ApiError> {
+        let Some(profile) = self
+            .repo
+            .user_profile(user_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+        else {
+            return Ok(String::new());
+        };
+        Ok(Self::format_user_name(&profile, user_format))
+    }
+
     /// Shared visibility check for work package sub-resources (404 with work package specific message).
     pub async fn ensure_visible_work_package(
         &self,
@@ -3611,6 +4032,78 @@ impl<R: StatusRepository> StatusService<R> {
             .map_err(|_| ApiError::internal())?
             .ok_or_else(ApiError::not_found)?;
         Ok(row.into_view(self.entitlements))
+    }
+}
+
+fn html_escape(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
+fn format_date_us(raw: &str) -> String {
+    let parts: Vec<&str> = raw.split('-').collect();
+    if parts.len() == 3 {
+        format!("{}/{}/{}", parts[1], parts[2], parts[0])
+    } else {
+        raw.to_string()
+    }
+}
+
+fn format_hours_chronic(hours: f64) -> String {
+    let total_minutes = (hours * 60.0).round() as i64;
+    let whole_hours = total_minutes / 60;
+    let minutes = total_minutes % 60;
+    if minutes == 0 {
+        format!("{whole_hours}h")
+    } else {
+        format!("{whole_hours}h {minutes}m")
+    }
+}
+
+fn days_label(days: i32) -> String {
+    if days == 1 {
+        "1 day".to_string()
+    } else {
+        format!("{days} days")
+    }
+}
+
+fn set_to_detail(label: &str, value: &str, italic_html: bool) -> ActivityDetailView {
+    let raw = format!("{label} set to {value}");
+    let html = if italic_html {
+        format!(
+            "<strong>{}</strong> set to <i>{}</i>",
+            html_escape(label),
+            html_escape(value)
+        )
+    } else {
+        format!(
+            "<strong>{}</strong> set to {}",
+            html_escape(label),
+            html_escape(value)
+        )
+    };
+    ActivityDetailView {
+        format: "custom",
+        raw,
+        html,
+    }
+}
+
+fn description_detail(journal_id: i64, work_package_id: i64, url_root: &str) -> ActivityDetailView {
+    let url = format!("{url_root}/journals/{journal_id}/diff/description");
+    let html_url = format!("{url}?activity_page=work_packages%2F{work_package_id}");
+    ActivityDetailView {
+        format: "custom",
+        raw: format!("Description set ({url})"),
+        html: format!(
+            "<strong>Description</strong> set (<a target=\"_top\" class=\"diff-details\" href=\"{}\">Details</a>)",
+            html_escape(&html_url)
+        ),
     }
 }
 
@@ -5092,6 +5585,25 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<UserProfile>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn list_work_package_journals(
+            &self,
+            _work_package_id: i64,
+        ) -> Result<Vec<WorkPackageJournalRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_journal_label_names(
+            &self,
+            _journal_id: i64,
+        ) -> Result<Vec<String>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_meeting_cause_info(
+            &self,
+            _meeting_id: i64,
+            _work_package_id: i64,
+        ) -> Result<Option<MeetingCauseRecord>, RepoError> {
+            Ok(None)
         }
         async fn project_enabled_modules(
             &self,

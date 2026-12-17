@@ -1,0 +1,366 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/2/activities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":6,\"count\":6,\"_embedded\":{\"elements\":[{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Summary task\",\"html\":\"<strong>Type</strong> set to <i>Summary task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Organize open source conference\",\"html\":\"<strong>Subject</strong> set to <i>Organize open source conference</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 12/28/2026\",\"html\":\"<strong>Finish date</strong> set to <i>12/28/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-07 Closed rejected moved\",\"html\":\"<strong>Status</strong> set to <i>B-07 Closed rejected moved</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 12/14/2026\",\"html\":\"<strong>Start date</strong> set to <i>12/14/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Automatic\",\"html\":\"<strong>Scheduling mode</strong> set to Automatic\"},{\"format\":\"custom\",\"raw\":\"Duration set to 11 days\",\"html\":\"<strong>Duration</strong> set to <i>11 days</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"}],\"_type\":\"Activity\",\"id\":6,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:30.440Z\",\"updatedAt\":\"2026-12-16T07:14:30.440Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/6/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/6/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/6\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/6\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/6/emoji_reactions\"}}},{\"details\":[{\"format\":\"custom\",\"raw\":\"Added to meeting Weekly – 12/17/2026 05:14 PM\",\"html\":\"<strong>Added to meeting</strong> <a href=\\\"/meetings/2#meeting-agenda-item-9\\\">Weekly – 12/17/2026 05:14 PM</a>\"}],\"_type\":\"Activity\",\"id\":21,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":2,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:33.560Z\",\"updatedAt\":\"2026-12-16T07:14:33.560Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/21/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/21/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/21\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/4\"},\"update\":{\"href\":\"/api/v3/activities/21\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/21/emoji_reactions\"}}},{\"details\":[{\"format\":\"custom\",\"raw\":\"Added to meeting Weekly – 12/24/2026 05:14 PM\",\"html\":\"<strong>Added to meeting</strong> <a href=\\\"/meetings/3#meeting-agenda-item-15\\\">Weekly – 12/24/2026 05:14 PM</a>\"}],\"_type\":\"Activity\",\"id\":23,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":3,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:33.916Z\",\"updatedAt\":\"2026-12-16T07:14:33.916Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/23/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/23/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/23\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/4\"},\"update\":{\"href\":\"/api/v3/activities/23\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/23/emoji_reactions\"}}},{\"details\":[{\"format\":\"custom\",\"raw\":\"Added to meeting Weekly – 12/31/2026 05:14 PM\",\"html\":\"<strong>Added to meeting</strong> <a href=\\\"/meetings/4#meeting-agenda-item-21\\\">Weekly – 12/31/2026 05:14 PM</a>\"}],\"_type\":\"Activity\",\"id\":25,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":4,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:34.094Z\",\"updatedAt\":\"2026-12-16T07:14:34.094Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/25/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/25/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/25\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/4\"},\"update\":{\"href\":\"/api/v3/activities/25\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/25/emoji_reactions\"}}},{\"details\":[{\"format\":\"custom\",\"raw\":\"Added to meeting Weekly – 01/07/2027 05:14 PM\",\"html\":\"<strong>Added to meeting</strong> <a href=\\\"/meetings/5#meeting-agenda-item-27\\\">Weekly – 01/07/2027 05:14 PM</a>\"}],\"_type\":\"Activity\",\"id\":27,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":5,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:34.268Z\",\"updatedAt\":\"2026-12-16T07:14:34.268Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/27/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/27/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/27\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/4\"},\"update\":{\"href\":\"/api/v3/activities/27\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/27/emoji_reactions\"}}},{\"details\":[{\"format\":\"custom\",\"raw\":\"Added to meeting Weekly – 01/14/2027 05:14 PM\",\"html\":\"<strong>Added to meeting</strong> <a href=\\\"/meetings/6#meeting-agenda-item-33\\\">Weekly – 01/14/2027 05:14 PM</a>\"}],\"_type\":\"Activity\",\"id\":29,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":6,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:34.419Z\",\"updatedAt\":\"2026-12-16T07:14:34.419Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/29/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/29/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/29\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"user\":{\"href\":\"/api/v3/users/4\"},\"update\":{\"href\":\"/api/v3/activities/29\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/29/emoji_reactions\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/2/activities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 6,
+    "count": 6,
+    "_embedded": {
+      "elements": [
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Type set to Summary task",
+              "html": "<strong>Type</strong> set to <i>Summary task</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Project set to Demo project",
+              "html": "<strong>Project</strong> set to <i>Demo project</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Subject set to Organize open source conference",
+              "html": "<strong>Subject</strong> set to <i>Organize open source conference</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Finish date set to 12/28/2026",
+              "html": "<strong>Finish date</strong> set to <i>12/28/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Status set to B-07 Closed rejected moved",
+              "html": "<strong>Status</strong> set to <i>B-07 Closed rejected moved</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Assignee set to OpenProject Admin",
+              "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Priority set to Normal",
+              "html": "<strong>Priority</strong> set to <i>Normal</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Author set to OpenProject Admin",
+              "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Start date set to 12/14/2026",
+              "html": "<strong>Start date</strong> set to <i>12/14/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Scheduling mode set to Automatic",
+              "html": "<strong>Scheduling mode</strong> set to Automatic"
+            },
+            {
+              "format": "custom",
+              "raw": "Duration set to 11 days",
+              "html": "<strong>Duration</strong> set to <i>11 days</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Working days set to working days only",
+              "html": "<strong>Working days</strong> set to <i>working days only</i>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 6,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 1,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:30.440Z",
+          "updatedAt": "2026-12-16T07:14:30.440Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/6/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/6/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/6"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/2"
+            },
+            "update": {
+              "href": "/api/v3/activities/6",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/6/emoji_reactions"
+            }
+          }
+        },
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Added to meeting Weekly – 12/17/2026 05:14 PM",
+              "html": "<strong>Added to meeting</strong> <a href=\"/meetings/2#meeting-agenda-item-9\">Weekly – 12/17/2026 05:14 PM</a>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 21,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 2,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:33.560Z",
+          "updatedAt": "2026-12-16T07:14:33.560Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/21/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/21/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/21"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/4"
+            },
+            "update": {
+              "href": "/api/v3/activities/21",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/21/emoji_reactions"
+            }
+          }
+        },
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Added to meeting Weekly – 12/24/2026 05:14 PM",
+              "html": "<strong>Added to meeting</strong> <a href=\"/meetings/3#meeting-agenda-item-15\">Weekly – 12/24/2026 05:14 PM</a>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 23,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 3,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:33.916Z",
+          "updatedAt": "2026-12-16T07:14:33.916Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/23/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/23/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/23"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/4"
+            },
+            "update": {
+              "href": "/api/v3/activities/23",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/23/emoji_reactions"
+            }
+          }
+        },
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Added to meeting Weekly – 12/31/2026 05:14 PM",
+              "html": "<strong>Added to meeting</strong> <a href=\"/meetings/4#meeting-agenda-item-21\">Weekly – 12/31/2026 05:14 PM</a>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 25,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 4,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:34.094Z",
+          "updatedAt": "2026-12-16T07:14:34.094Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/25/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/25/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/25"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/4"
+            },
+            "update": {
+              "href": "/api/v3/activities/25",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/25/emoji_reactions"
+            }
+          }
+        },
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Added to meeting Weekly – 01/07/2027 05:14 PM",
+              "html": "<strong>Added to meeting</strong> <a href=\"/meetings/5#meeting-agenda-item-27\">Weekly – 01/07/2027 05:14 PM</a>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 27,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 5,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:34.268Z",
+          "updatedAt": "2026-12-16T07:14:34.268Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/27/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/27/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/27"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/4"
+            },
+            "update": {
+              "href": "/api/v3/activities/27",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/27/emoji_reactions"
+            }
+          }
+        },
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Added to meeting Weekly – 01/14/2027 05:14 PM",
+              "html": "<strong>Added to meeting</strong> <a href=\"/meetings/6#meeting-agenda-item-33\">Weekly – 01/14/2027 05:14 PM</a>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 29,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 6,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:34.419Z",
+          "updatedAt": "2026-12-16T07:14:34.419Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/29/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/29/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/29"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "user": {
+              "href": "/api/v3/users/4"
+            },
+            "update": {
+              "href": "/api/v3/activities/29",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/29/emoji_reactions"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/2/activities"
+      }
+    }
+  },
+  "canonical_body_sha256": "f9ac64dca5ae198ea972a5a06c90fc2275aa7acd2cad31a07d53d1dff907ee7a",
+  "case": "act_admin_2"
+}

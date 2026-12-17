@@ -1658,6 +1658,69 @@ struct HelpTextCollectionHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ActivityDetailHal {
+    format: &'static str,
+    raw: String,
+    html: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivityCommentHal {
+    format: &'static str,
+    raw: String,
+    html: String,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivityLinksHal {
+    attachments: HalLink,
+    #[serde(rename = "addAttachment", skip_serializing_if = "Option::is_none")]
+    add_attachment: Option<HalLink>,
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "workPackage")]
+    work_package: HalLink,
+    user: HalLink,
+    update: HalLink,
+    #[serde(rename = "emojiReactions")]
+    emoji_reactions: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivityHal {
+    details: Vec<ActivityDetailHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    comment: ActivityCommentHal,
+    version: i32,
+    internal: bool,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: ActivityLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedActivities {
+    elements: Vec<ActivityHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivityCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedActivities,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct RelationDeleteLink {
     href: String,
     method: String,
@@ -4201,6 +4264,104 @@ async fn work_package_relations_get(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn work_package_activities_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_activities_view(&user, parsed_id, &state.config.url_root)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let mut elements = Vec::with_capacity(view.elements.len());
+            for activity in view.elements {
+                let href = format!("{api_root}/activities/{}", activity.id);
+                let links = ActivityLinksHal {
+                    attachments: HalLink::new(format!("{href}/attachments")),
+                    add_attachment: activity.can_add_attachment.then(|| HalLink {
+                        href: format!("{href}/attachments"),
+                        title: None,
+                        rel_type: None,
+                        method: Some("post".to_string()),
+                    }),
+                    self_link: HalLink::new(href.clone()),
+                    work_package: HalLink {
+                        href: format!("{api_root}/work_packages/{}", activity.work_package_id),
+                        title: Some(activity.work_package_subject),
+                        rel_type: None,
+                        method: None,
+                    },
+                    user: HalLink::new(format!("{api_root}/users/{}", activity.user_id)),
+                    update: HalLink {
+                        href: href.clone(),
+                        title: None,
+                        rel_type: None,
+                        method: Some("patch".to_string()),
+                    },
+                    emoji_reactions: HalLink::new(format!("{href}/emoji_reactions")),
+                };
+                let details = activity
+                    .details
+                    .into_iter()
+                    .map(|detail| ActivityDetailHal {
+                        format: detail.format,
+                        raw: detail.raw,
+                        html: detail.html,
+                    })
+                    .collect();
+                elements.push(ActivityHal {
+                    details,
+                    type_: activity.activity_type,
+                    id: activity.id,
+                    comment: ActivityCommentHal {
+                        format: "markdown",
+                        raw: activity.comment_raw,
+                        html: activity.comment_html,
+                    },
+                    version: activity.version,
+                    internal: activity.internal,
+                    created_at: activity.created_at,
+                    updated_at: activity.updated_at,
+                    links,
+                });
+            }
+            let count = elements.len();
+            let payload = ActivityCollectionHal {
+                type_: "Collection",
+                total: count,
+                count,
+                embedded: EmbeddedActivities { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{}/activities",
+                        view.work_package_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_available_watchers_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -5266,6 +5427,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
     let work_package_available_watchers_path =
         format!("{api_root_path}/work_packages/{{id}}/available_watchers");
+    let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5334,6 +5496,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_available_watchers_path,
             get(work_package_available_watchers_get),
+        )
+        .route(
+            &work_package_activities_path,
+            get(work_package_activities_get),
         )
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))

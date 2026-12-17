@@ -1,0 +1,161 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/12/activities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Task\",\"html\":\"<strong>Type</strong> set to <i>Task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Upload presentations to website\",\"html\":\"<strong>Subject</strong> set to <i>Upload presentations to website</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 01/13/2027\",\"html\":\"<strong>Finish date</strong> set to <i>01/13/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-01 To do default renamed\",\"html\":\"<strong>Status</strong> set to <i>B-01 To do default renamed</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"% Complete set to 0%\",\"html\":\"<strong>% Complete</strong> set to <i>0%</i>\"},{\"format\":\"custom\",\"raw\":\"Work set to 80h\",\"html\":\"<strong>Work</strong> set to <i>80h</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 01/04/2027\",\"html\":\"<strong>Start date</strong> set to <i>01/04/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Parent set to Follow-up tasks\",\"html\":\"<strong>Parent</strong> set to <i>Follow-up tasks</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Manual\",\"html\":\"<strong>Scheduling mode</strong> set to Manual\"},{\"format\":\"custom\",\"raw\":\"Duration set to 8 days\",\"html\":\"<strong>Duration</strong> set to <i>8 days</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"},{\"format\":\"custom\",\"raw\":\"Remaining work set to 80h\",\"html\":\"<strong>Remaining work</strong> set to <i>80h</i>\"},{\"format\":\"custom\",\"raw\":\"Labels set to Website, Speakers\",\"html\":\"<strong>Labels</strong> set to <i>Website, Speakers</i>\"}],\"_type\":\"Activity\",\"id\":16,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:32.311Z\",\"updatedAt\":\"2026-12-16T07:14:32.376Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/16/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/16/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/16\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/12\",\"title\":\"Upload presentations to website\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/16\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/16/emoji_reactions\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/12/activities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Type set to Task",
+              "html": "<strong>Type</strong> set to <i>Task</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Project set to Demo project",
+              "html": "<strong>Project</strong> set to <i>Demo project</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Subject set to Upload presentations to website",
+              "html": "<strong>Subject</strong> set to <i>Upload presentations to website</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Finish date set to 01/13/2027",
+              "html": "<strong>Finish date</strong> set to <i>01/13/2027</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Status set to B-01 To do default renamed",
+              "html": "<strong>Status</strong> set to <i>B-01 To do default renamed</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Assignee set to OpenProject Admin",
+              "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Priority set to Normal",
+              "html": "<strong>Priority</strong> set to <i>Normal</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Author set to OpenProject Admin",
+              "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "% Complete set to 0%",
+              "html": "<strong>% Complete</strong> set to <i>0%</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Work set to 80h",
+              "html": "<strong>Work</strong> set to <i>80h</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Start date set to 01/04/2027",
+              "html": "<strong>Start date</strong> set to <i>01/04/2027</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Parent set to Follow-up tasks",
+              "html": "<strong>Parent</strong> set to <i>Follow-up tasks</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Scheduling mode set to Manual",
+              "html": "<strong>Scheduling mode</strong> set to Manual"
+            },
+            {
+              "format": "custom",
+              "raw": "Duration set to 8 days",
+              "html": "<strong>Duration</strong> set to <i>8 days</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Working days set to working days only",
+              "html": "<strong>Working days</strong> set to <i>working days only</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Remaining work set to 80h",
+              "html": "<strong>Remaining work</strong> set to <i>80h</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Labels set to Website, Speakers",
+              "html": "<strong>Labels</strong> set to <i>Website, Speakers</i>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 16,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 1,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:32.311Z",
+          "updatedAt": "2026-12-16T07:14:32.376Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/16/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/16/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/16"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/12",
+              "title": "Upload presentations to website"
+            },
+            "user": {
+              "href": "/api/v3/users/2"
+            },
+            "update": {
+              "href": "/api/v3/activities/16",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/16/emoji_reactions"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/12/activities"
+      }
+    }
+  },
+  "canonical_body_sha256": "eb88359d250c79ee743a8e8d053822cd9be049c13e4dbfcaa986388ad9ceb6a9",
+  "case": "act_admin_12"
+}

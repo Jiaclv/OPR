@@ -1,0 +1,156 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/9/activities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Task\",\"html\":\"<strong>Type</strong> set to <i>Task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Test and quality-check the conference website\",\"html\":\"<strong>Subject</strong> set to <i>Test and quality-check the conference website</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 12/31/2026\",\"html\":\"<strong>Finish date</strong> set to <i>12/31/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-01 To do default renamed\",\"html\":\"<strong>Status</strong> set to <i>B-01 To do default renamed</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"% Complete set to 0%\",\"html\":\"<strong>% Complete</strong> set to <i>0%</i>\"},{\"format\":\"custom\",\"raw\":\"Work set to 24h\",\"html\":\"<strong>Work</strong> set to <i>24h</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 12/29/2026\",\"html\":\"<strong>Start date</strong> set to <i>12/29/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Automatic\",\"html\":\"<strong>Scheduling mode</strong> set to Automatic\"},{\"format\":\"custom\",\"raw\":\"Duration set to 3 days\",\"html\":\"<strong>Duration</strong> set to <i>3 days</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"},{\"format\":\"custom\",\"raw\":\"Remaining work set to 24h\",\"html\":\"<strong>Remaining work</strong> set to <i>24h</i>\"},{\"format\":\"custom\",\"raw\":\"Labels set to Website\",\"html\":\"<strong>Labels</strong> set to <i>Website</i>\"}],\"_type\":\"Activity\",\"id\":13,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:32.107Z\",\"updatedAt\":\"2026-12-16T07:14:32.107Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/13/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/13/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/13\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/9\",\"title\":\"Test and quality-check the conference website\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/13\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/13/emoji_reactions\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/9/activities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Type set to Task",
+              "html": "<strong>Type</strong> set to <i>Task</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Project set to Demo project",
+              "html": "<strong>Project</strong> set to <i>Demo project</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Subject set to Test and quality-check the conference website",
+              "html": "<strong>Subject</strong> set to <i>Test and quality-check the conference website</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Finish date set to 12/31/2026",
+              "html": "<strong>Finish date</strong> set to <i>12/31/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Status set to B-01 To do default renamed",
+              "html": "<strong>Status</strong> set to <i>B-01 To do default renamed</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Assignee set to OpenProject Admin",
+              "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Priority set to Normal",
+              "html": "<strong>Priority</strong> set to <i>Normal</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Author set to OpenProject Admin",
+              "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "% Complete set to 0%",
+              "html": "<strong>% Complete</strong> set to <i>0%</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Work set to 24h",
+              "html": "<strong>Work</strong> set to <i>24h</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Start date set to 12/29/2026",
+              "html": "<strong>Start date</strong> set to <i>12/29/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Scheduling mode set to Automatic",
+              "html": "<strong>Scheduling mode</strong> set to Automatic"
+            },
+            {
+              "format": "custom",
+              "raw": "Duration set to 3 days",
+              "html": "<strong>Duration</strong> set to <i>3 days</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Working days set to working days only",
+              "html": "<strong>Working days</strong> set to <i>working days only</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Remaining work set to 24h",
+              "html": "<strong>Remaining work</strong> set to <i>24h</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Labels set to Website",
+              "html": "<strong>Labels</strong> set to <i>Website</i>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 13,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 1,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:32.107Z",
+          "updatedAt": "2026-12-16T07:14:32.107Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/13/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/13/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/13"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/9",
+              "title": "Test and quality-check the conference website"
+            },
+            "user": {
+              "href": "/api/v3/users/2"
+            },
+            "update": {
+              "href": "/api/v3/activities/13",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/13/emoji_reactions"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/9/activities"
+      }
+    }
+  },
+  "canonical_body_sha256": "843b3da45bbfd1b7ae7dbe0e56029cdf29b0068c5e52acaf3f70fa53c0dfe096",
+  "case": "act_admin_9"
+}

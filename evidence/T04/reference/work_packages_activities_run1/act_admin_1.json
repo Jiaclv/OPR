@@ -1,0 +1,136 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/1/activities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Milestone\",\"html\":\"<strong>Type</strong> set to <i>Milestone</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Start of project\",\"html\":\"<strong>Subject</strong> set to <i>Start of project</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 12/13/2026\",\"html\":\"<strong>Finish date</strong> set to <i>12/13/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-12 Closed renamed\",\"html\":\"<strong>Status</strong> set to <i>B-12 Closed renamed</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 12/13/2026\",\"html\":\"<strong>Start date</strong> set to <i>12/13/2026</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Manual\",\"html\":\"<strong>Scheduling mode</strong> set to Manual\"},{\"format\":\"custom\",\"raw\":\"Duration set to 1 day\",\"html\":\"<strong>Duration</strong> set to <i>1 day</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to include non-working days\",\"html\":\"<strong>Working days</strong> set to <i>include non-working days</i>\"}],\"_type\":\"Activity\",\"id\":5,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:30.181Z\",\"updatedAt\":\"2026-12-16T07:14:30.181Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/5/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/5/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/5\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/1\",\"title\":\"Start of project\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/5\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/5/emoji_reactions\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/1/activities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Type set to Milestone",
+              "html": "<strong>Type</strong> set to <i>Milestone</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Project set to Demo project",
+              "html": "<strong>Project</strong> set to <i>Demo project</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Subject set to Start of project",
+              "html": "<strong>Subject</strong> set to <i>Start of project</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Finish date set to 12/13/2026",
+              "html": "<strong>Finish date</strong> set to <i>12/13/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Status set to B-12 Closed renamed",
+              "html": "<strong>Status</strong> set to <i>B-12 Closed renamed</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Assignee set to OpenProject Admin",
+              "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Priority set to Normal",
+              "html": "<strong>Priority</strong> set to <i>Normal</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Author set to OpenProject Admin",
+              "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Start date set to 12/13/2026",
+              "html": "<strong>Start date</strong> set to <i>12/13/2026</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Scheduling mode set to Manual",
+              "html": "<strong>Scheduling mode</strong> set to Manual"
+            },
+            {
+              "format": "custom",
+              "raw": "Duration set to 1 day",
+              "html": "<strong>Duration</strong> set to <i>1 day</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Working days set to include non-working days",
+              "html": "<strong>Working days</strong> set to <i>include non-working days</i>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 5,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 1,
+          "internal": false,
+          "createdAt": "2026-12-16T07:14:30.181Z",
+          "updatedAt": "2026-12-16T07:14:30.181Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/5/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/activities/5/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/activities/5"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/1",
+              "title": "Start of project"
+            },
+            "user": {
+              "href": "/api/v3/users/2"
+            },
+            "update": {
+              "href": "/api/v3/activities/5",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/5/emoji_reactions"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/1/activities"
+      }
+    }
+  },
+  "canonical_body_sha256": "b031742e6489e34fcdc0101a72ab79e79d2da894a3f0d2f5e0ed426b82c78efa",
+  "case": "act_admin_1"
+}

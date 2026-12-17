@@ -1,0 +1,112 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38/activities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Task\",\"html\":\"<strong>Type</strong> set to <i>Task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Reference P1\",\"html\":\"<strong>Project</strong> set to <i>Reference P1</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Ref share target WP\",\"html\":\"<strong>Subject</strong> set to <i>Ref share target WP</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-01 To do default renamed\",\"html\":\"<strong>Status</strong> set to <i>B-01 To do default renamed</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Low\",\"html\":\"<strong>Priority</strong> set to <i>Low</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Manual\",\"html\":\"<strong>Scheduling mode</strong> set to Manual\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"}],\"_type\":\"Activity\",\"id\":61,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:19:54.124Z\",\"updatedAt\":\"2026-12-16T07:19:54.124Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/61/attachments\"},\"self\":{\"href\":\"/api/v3/activities/61\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/38\",\"title\":\"Ref share target WP\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/61\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/61/emoji_reactions\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/38/activities\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "details": [
+            {
+              "format": "custom",
+              "raw": "Type set to Task",
+              "html": "<strong>Type</strong> set to <i>Task</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Project set to Reference P1",
+              "html": "<strong>Project</strong> set to <i>Reference P1</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Subject set to Ref share target WP",
+              "html": "<strong>Subject</strong> set to <i>Ref share target WP</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Status set to B-01 To do default renamed",
+              "html": "<strong>Status</strong> set to <i>B-01 To do default renamed</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Priority set to Low",
+              "html": "<strong>Priority</strong> set to <i>Low</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Author set to OpenProject Admin",
+              "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+            },
+            {
+              "format": "custom",
+              "raw": "Scheduling mode set to Manual",
+              "html": "<strong>Scheduling mode</strong> set to Manual"
+            },
+            {
+              "format": "custom",
+              "raw": "Working days set to working days only",
+              "html": "<strong>Working days</strong> set to <i>working days only</i>"
+            }
+          ],
+          "_type": "Activity",
+          "id": 61,
+          "comment": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "version": 1,
+          "internal": false,
+          "createdAt": "2026-12-16T07:19:54.124Z",
+          "updatedAt": "2026-12-16T07:19:54.124Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/activities/61/attachments"
+            },
+            "self": {
+              "href": "/api/v3/activities/61"
+            },
+            "workPackage": {
+              "href": "/api/v3/work_packages/38",
+              "title": "Ref share target WP"
+            },
+            "user": {
+              "href": "/api/v3/users/2"
+            },
+            "update": {
+              "href": "/api/v3/activities/61",
+              "method": "patch"
+            },
+            "emojiReactions": {
+              "href": "/api/v3/activities/61/emoji_reactions"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/38/activities"
+      }
+    }
+  },
+  "canonical_body_sha256": "d8fadf296fc8bcbd1fd468c1760d8434378c843116a3d3e32b06468201dcd5ae",
+  "case": "act_share_38"
+}

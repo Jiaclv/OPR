@@ -3,15 +3,15 @@
 use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, GroupView,
-    HelpTextRecord, InstanceSettings, LabelView, ListOrder, MemberFilterSet, MemberIntegerFilter,
-    MembershipRecord, NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
-    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectListFilter, ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter,
-    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
-    TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageChild,
-    WorkPackageRecord,
+    HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
+    MeetingCauseRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
+    NewsProjectFilter, NewsRecord, NotificationSettingRecord, OAuthApplicationRecord, PasswordUser,
+    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView,
+    ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
+    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
+    RoleView, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
+    UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter,
+    VersionRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -432,6 +432,11 @@ const PROJECT_PERMISSION_NAMES: &[&str] = &[
     "change_work_package_status",
     "view_file_links",
     "manage_file_links",
+    "view_internal_comments",
+    "edit_work_package_comments",
+    "edit_own_work_package_comments",
+    "edit_others_internal_comments",
+    "edit_own_internal_comments",
     "view_news",
     "manage_news",
     "view_wiki_pages",
@@ -461,7 +466,12 @@ fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool 
         | "assign_versions"
         | "change_work_package_status"
         | "view_file_links"
-        | "manage_file_links" => has("work_package_tracking"),
+        | "manage_file_links"
+        | "view_internal_comments"
+        | "edit_work_package_comments"
+        | "edit_own_work_package_comments"
+        | "edit_others_internal_comments"
+        | "edit_own_internal_comments" => has("work_package_tracking"),
         "view_news" | "manage_news" => has("news"),
         "view_wiki_pages" | "edit_wiki_pages" => has("wiki"),
         "view_changesets" => has("repository"),
@@ -2191,6 +2201,100 @@ impl StatusRepository for PgStatusRepository {
         .await
         .map_err(repo_error)?;
         rows.iter().map(user_profile_from_row).collect()
+    }
+
+    async fn list_work_package_journals(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<WorkPackageJournalRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT j.id, j.user_id, j.version::int4 AS version, j.notes, j.restricted, j.cause::text AS cause_text, to_char(j.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(j.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, wj.id AS data_id, wj.type_id, wj.project_id, wj.subject, wj.description, to_char(wj.due_date, 'YYYY-MM-DD') AS due_date, wj.status_id, wj.assigned_to_id, wj.priority_id, wj.author_id, wj.done_ratio::int4 AS done_ratio, wj.estimated_hours::float8 AS estimated_hours, to_char(wj.start_date, 'YYYY-MM-DD') AS start_date, wj.parent_id, wj.schedule_manually, wj.duration::int4 AS duration, wj.ignore_non_working_days, wj.remaining_hours::float8 AS remaining_hours FROM journals j LEFT JOIN work_package_journals wj ON wj.id = j.data_id AND j.data_type = 'Journal::WorkPackageJournal' WHERE j.journable_type = 'WorkPackage' AND j.journable_id = $1 ORDER BY j.version ASC, j.id ASC",
+        )
+        .bind(work_package_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut journals = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let cause_text: Option<String> = row.try_get("cause_text").map_err(repo_error)?;
+            let cause = cause_text
+                .as_deref()
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok());
+            let data_id: Option<i64> = row.try_get("data_id").map_err(repo_error)?;
+            let data = if data_id.is_some() {
+                Some(JournalWorkPackageData {
+                    type_id: row.try_get("type_id").map_err(repo_error)?,
+                    project_id: row.try_get("project_id").map_err(repo_error)?,
+                    subject: row.try_get("subject").map_err(repo_error)?,
+                    description: row.try_get("description").map_err(repo_error)?,
+                    due_date: row.try_get("due_date").map_err(repo_error)?,
+                    status_id: row.try_get("status_id").map_err(repo_error)?,
+                    assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
+                    priority_id: row.try_get("priority_id").map_err(repo_error)?,
+                    author_id: row.try_get("author_id").map_err(repo_error)?,
+                    done_ratio: row.try_get("done_ratio").map_err(repo_error)?,
+                    estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
+                    start_date: row.try_get("start_date").map_err(repo_error)?,
+                    parent_id: row.try_get("parent_id").map_err(repo_error)?,
+                    schedule_manually: row.try_get("schedule_manually").map_err(repo_error)?,
+                    duration: row.try_get("duration").map_err(repo_error)?,
+                    ignore_non_working_days: row
+                        .try_get("ignore_non_working_days")
+                        .map_err(repo_error)?,
+                    remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
+                })
+            } else {
+                None
+            };
+            journals.push(WorkPackageJournalRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                version: row.try_get("version").map_err(repo_error)?,
+                notes: row.try_get("notes").map_err(repo_error)?,
+                restricted: row.try_get("restricted").map_err(repo_error)?,
+                cause,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+                data,
+            });
+        }
+        Ok(journals)
+    }
+
+    async fn list_journal_label_names(&self, journal_id: i64) -> Result<Vec<String>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT l.name FROM label_journals lj JOIN labels l ON l.id = lj.label_id WHERE lj.journal_id = $1 ORDER BY lj.label_id ASC",
+        )
+        .bind(journal_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| row.try_get::<String, _>("name").map_err(repo_error))
+            .collect()
+    }
+
+    async fn find_meeting_cause_info(
+        &self,
+        meeting_id: i64,
+        work_package_id: i64,
+    ) -> Result<Option<MeetingCauseRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT m.title, to_char(m.start_time, 'MM/DD/YYYY HH12:MI AM') AS start_time_label, (SELECT mai.id FROM meeting_agenda_items mai WHERE mai.meeting_id = m.id AND mai.work_package_id = $2 ORDER BY mai.id LIMIT 1) AS agenda_item_id FROM meetings m WHERE m.id = $1 LIMIT 1",
+        )
+        .bind(meeting_id)
+        .bind(work_package_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        row.map(|row| {
+            Ok(MeetingCauseRecord {
+                title: row.try_get("title").map_err(repo_error)?,
+                formatted_start_time: row.try_get("start_time_label").map_err(repo_error)?,
+                agenda_item_id: row.try_get("agenda_item_id").map_err(repo_error)?,
+            })
+        })
+        .transpose()
     }
 
     async fn list_available_watcher_profiles(
