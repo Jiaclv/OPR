@@ -1753,10 +1753,27 @@
 - 脚本 `tools/reference/record_work_package_ancestor_group_role.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_ancestor_group_role_run1/2` 共 44 用例（200 26 + 400 18），两次 45 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_ancestor_group_role.rs`（2 个测试覆盖 44 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cs. 工作包集合标签与日期区间过滤器（第九十七批）
+
+### 已实现
+
+- 新增 `label`（别名 `label_id`，标签 `Labels`）：按全部标签列表校验，支持 `=`/`!`/`*`/`!*` 与重复/空白/非法值错误；`=`/`!` 通过 `labelings` 的 `labelable_type='WorkPackage'` 子查询过滤（`-1` 作为无匹配标签 ID），`*`/`!*` 按是否存在任意标签过滤。
+- 新增 `datesInterval`（别名 `dates_interval`，标签 `Date range`）：仅支持 `<>d`，校验空白、非 ISO 日期与操作符；下界存在时按上游三段 OR 语义过滤：跨越下界（`start_date <= from AND due_date > from`）、开始日期区间、结束日期区间；支持单端（上界为空）与单日区间。
+- 复现上游下界为空的 500 内部错误（空字符串加 to 值），保持上界为空 200 与两端空白 400 的边界行为；支持工作区路径与组合过滤。
+
+### 限制
+
+- 标签夹具 5 个标签与 WorkPackage 关联已覆盖，但非管理员可见标签范围、标签组与删除态未验证；`datesInterval` 仅绝对日期 `<>d` 子集（无相对操作符），非法下界空值的 500 为上游缺陷复现；自定义字段过滤器、成员共享过滤器与 `timestamps`/`select` 仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_label_dates.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_label_dates_run1/2` 共 29 用例（200 16 + 400 12 + 500 1），两次 30 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_label_dates.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 108 个测试目标（逐一 `--list`，发现 230 个集成测试 + application 5 + web 3 = 238，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **238 passed / 0 failed / 0 ignored**（126 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 109 个测试目标（逐一 `--list`，发现 232 个集成测试 + application 5 + web 3 = 240，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **240 passed / 0 failed / 0 ignored**（127 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1848,4 +1865,5 @@
 - 第九十四批（60 用例）项目列表新增 public/templated/favorited/favored 布尔单值、name、id、projectStatusCode 过滤器及错误聚合与组合路径；其余项目过滤器/排序、非管理员与公开/模板/收藏非空场景未实现/未验证。
 - 第九十五批（29 用例）工作包集合文本/附件过滤器覆盖 subjectOr（`**` 分词+ID OR）、comment（`~`/`!~` 审计备注）、search（`**` subject/description/comment OR）与 attachmentFileName/attachmentContent（`~`/`!~`）；TSV 分词、内部备注权限分支、自定义字段与附件非空样本未实现/未验证。
 - 第九十六批（44 用例）工作包集合覆盖 ancestor/ancestor_id 层级后代、memberOfGroup 组成员映射与 assignedToRole 角色成员映射（`=`/`!`/`*`/`!*`、项目上下文、NULL 包容与错误聚合）；空用户组、非管理员角色范围、实体成员角色与语义标识符未验证。
+- 第九十七批（29 用例）工作包集合覆盖 `label`（标签子查询与 `-1`）、`datesInterval`（`<>d` 三段区间/单端/单日、下界空白 500 复现）；非管理员标签范围、相对日期操作符、自定义字段与共享过滤器未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

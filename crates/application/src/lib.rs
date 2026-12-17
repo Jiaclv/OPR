@@ -826,6 +826,12 @@ pub struct QueryExecutionFilters {
     pub group_assignee_not_in: Option<Vec<i64>>,
     pub role_assignee_in: Option<Vec<i64>>,
     pub role_assignee_not_in: Option<Vec<i64>>,
+    pub label_ids: Vec<i64>,
+    pub label_not_ids: Vec<i64>,
+    pub label_any: bool,
+    pub label_none: bool,
+    pub dates_interval_from: Option<String>,
+    pub dates_interval_to: Option<String>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -1005,6 +1011,8 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "ancestor" | "ancestor_id" => "ancestor",
         "memberOfGroup" | "member_of_group" => "memberOfGroup",
         "assignedToRole" | "assigned_to_role" => "assignedToRole",
+        "label" | "label_id" => "label",
+        "datesInterval" | "dates_interval" => "datesInterval",
         "attachmentFileName" | "attachment_file_name" => "attachmentFileName",
         "attachmentContent" | "attachment_content" => "attachmentContent",
         "subject" => "subject",
@@ -6576,6 +6584,56 @@ impl<R: StatusRepository> StatusService<R> {
                                 "Watcher Operator is not set to one of the allowed values.",
                             ))
                         }
+                    }
+                }
+                "label" => {
+                    let (_, labels) = self
+                        .repo
+                        .list_labels_page(10_000, 0)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let allowed: Vec<i64> = labels.into_iter().map(|label| label.id).collect();
+                    match parse_list_optional_filter("Labels", filter, &allowed)? {
+                        CollectionListFilterMode::Any => exec_filters.label_any = true,
+                        CollectionListFilterMode::None => exec_filters.label_none = true,
+                        CollectionListFilterMode::In(mut ids, include_null) => {
+                            if include_null {
+                                ids.push(-1);
+                            }
+                            exec_filters.label_ids.extend(ids);
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.label_not_ids.extend(ids);
+                        }
+                    }
+                }
+                "datesInterval" => {
+                    if filter.operator != "<>d" {
+                        return Err(ApiError::invalid_query(
+                            "Date range Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let from_raw = filter
+                        .values
+                        .first()
+                        .map(|value| value.trim())
+                        .unwrap_or("");
+                    let to_raw = filter.values.get(1).map(|value| value.trim()).unwrap_or("");
+                    if from_raw.is_empty() && to_raw.is_empty() {
+                        return Err(ApiError::invalid_query("Date range can't be blank."));
+                    }
+                    if !from_raw.is_empty() && !is_iso_date(from_raw) {
+                        return Err(ApiError::invalid_query("Date range is not a valid date."));
+                    }
+                    if !to_raw.is_empty() && !is_iso_date(to_raw) {
+                        return Err(ApiError::invalid_query("Date range is not a valid date."));
+                    }
+                    if from_raw.is_empty() {
+                        return Err(ApiError::internal());
+                    }
+                    exec_filters.dates_interval_from = Some(from_raw.to_string());
+                    if !to_raw.is_empty() {
+                        exec_filters.dates_interval_to = Some(to_raw.to_string());
                     }
                 }
                 "ancestor" => {

@@ -3534,6 +3534,50 @@ impl StatusRepository for PgStatusRepository {
                 ));
             }
         }
+        if !filters.label_ids.is_empty() {
+            conditions.push(format!(
+                "wp.id IN (SELECT labelable_id FROM labelings WHERE labelable_type = 'WorkPackage' AND label_id IN ({}))",
+                int_in_clause_i64(&filters.label_ids, &mut binds)
+            ));
+        }
+        if !filters.label_not_ids.is_empty() {
+            conditions.push(format!(
+                "wp.id NOT IN (SELECT labelable_id FROM labelings WHERE labelable_type = 'WorkPackage' AND label_id IN ({}))",
+                int_in_clause_i64(&filters.label_not_ids, &mut binds)
+            ));
+        }
+        if filters.label_any {
+            conditions.push(
+                "wp.id IN (SELECT labelable_id FROM labelings WHERE labelable_type = 'WorkPackage')"
+                    .to_string(),
+            );
+        }
+        if filters.label_none {
+            conditions.push(
+                "wp.id NOT IN (SELECT labelable_id FROM labelings WHERE labelable_type = 'WorkPackage')"
+                    .to_string(),
+            );
+        }
+        if let Some(from) = filters.dates_interval_from.as_deref() {
+            let from_ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
+            let mut parts: Vec<String> = Vec::new();
+            parts.push(format!(
+                "(wp.start_date <= {from_ph}::date AND wp.due_date > {from_ph}::date)"
+            ));
+            if let Some(to) = filters.dates_interval_to.as_deref() {
+                let to_ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
+                parts.push(format!(
+                    "(wp.start_date >= {from_ph}::date AND wp.start_date <= {to_ph}::date)"
+                ));
+                parts.push(format!(
+                    "(wp.due_date >= {from_ph}::date AND wp.due_date <= {to_ph}::date)"
+                ));
+            } else {
+                parts.push(format!("wp.start_date >= {from_ph}::date"));
+                parts.push(format!("wp.due_date >= {from_ph}::date"));
+            }
+            conditions.push(format!("({})", parts.join(" OR ")));
+        }
         if let Some(subject_or) = &filters.subject_or {
             let mut parts: Vec<String> = Vec::new();
             let tokens = token_like_clauses("wp.subject", &subject_or.text, &mut binds);
