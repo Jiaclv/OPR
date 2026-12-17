@@ -335,6 +335,7 @@ pub enum ProjectListFilter {
     NameIdentifierContains(Vec<String>),
     NameIdentifierNotContains(Vec<String>),
     TimeEntryAvailable,
+    AllowedToProjectPermission(&'static str),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2448,6 +2449,63 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let total = elements.len() as i64;
         Ok(QueryAvailableProjectsView { total, elements })
+    }
+
+    async fn available_projects_for_permission_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+        permission: &'static str,
+    ) -> Result<ProjectListView, ApiError> {
+        if !self
+            .repo
+            .user_has_project_permission_in_any_project(viewer, &[permission])
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let (mut filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        filters.push(ProjectListFilter::AllowedToProjectPermission(permission));
+        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_projects_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_project_detail(viewer, record).await?);
+        }
+        Ok(ProjectListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    /// GET /api/v3/memberships/available_projects. Mirrors Memberships::AvailableProjectsAPI.
+    pub async fn memberships_available_projects_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        self.available_projects_for_permission_view(viewer, params, "manage_members")
+            .await
+    }
+
+    /// GET /api/v3/versions/available_projects. Mirrors Versions::AvailableProjectsAPI.
+    pub async fn versions_available_projects_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        self.available_projects_for_permission_view(viewer, params, "manage_versions")
+            .await
     }
 
     /// GET /api/v3/time_entries/available_projects. Mirrors AvailableProjectsAPI + ProjectCollectionRepresenter.

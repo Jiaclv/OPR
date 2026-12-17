@@ -1501,6 +1501,23 @@ impl StatusRepository for PgStatusRepository {
                         "(p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'costs') AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND ((EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = p.id) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('log_own_time', 'edit_own_time_entries') WHERE r.builtin = 2)) OR EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('log_time', 'edit_time_entries') WHERE r.builtin = 2))) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN ('log_time', 'edit_time_entries')) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ('log_time', 'edit_time_entries') WHERE r.builtin = 1)) OR (EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = p.id) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN ('log_own_time', 'edit_own_time_entries')) OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type = 'WorkPackage' AND rp.permission IN ('log_own_time', 'edit_own_time_entries') AND EXISTS (SELECT 1 FROM work_packages wp2 WHERE wp2.id = m.entity_id AND wp2.project_id = p.id))))))))"
                     ));
                 }
+                ProjectListFilter::AllowedToProjectPermission(permission) => {
+                    let perm = match *permission {
+                        "manage_members" => "manage_members",
+                        "manage_versions" => "manage_versions",
+                        _ => "",
+                    };
+                    if perm.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+                        let anon_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
+                        let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+                        conditions.push(format!(
+                            "(p.active = true AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = '{perm}') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 1))))))"
+                        ));
+                    }
+                }
             }
         }
         let where_sql = conditions.join(" AND ");

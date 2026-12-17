@@ -4518,6 +4518,106 @@ async fn projects_list_get(
     }
 }
 
+async fn memberships_available_projects_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .memberships_available_projects_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn versions_available_projects_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .versions_available_projects_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn groups_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -6131,11 +6231,14 @@ pub fn build_router(state: AppState) -> Router {
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
     let versions_path = format!("{api_root_path}/versions");
+    let versions_available_projects_path = format!("{api_root_path}/versions/available_projects");
     let version_detail_path = format!("{api_root_path}/versions/{{id}}");
     let wiki_page_detail_path = format!("{api_root_path}/wiki_pages/{{id}}");
     let news_path = format!("{api_root_path}/news");
     let news_detail_path = format!("{api_root_path}/news/{{id}}");
     let memberships_path = format!("{api_root_path}/memberships");
+    let memberships_available_projects_path =
+        format!("{api_root_path}/memberships/available_projects");
     let membership_detail_path = format!("{api_root_path}/memberships/{{id}}");
     let project_phase_definitions_path = format!("{api_root_path}/project_phase_definitions");
     let project_phase_definition_detail_path =
@@ -6210,11 +6313,19 @@ pub fn build_router(state: AppState) -> Router {
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))
         .route(&versions_path, get(versions_list_get))
+        .route(
+            &versions_available_projects_path,
+            get(versions_available_projects_get),
+        )
         .route(&version_detail_path, get(version_detail_get))
         .route(&wiki_page_detail_path, get(wiki_page_detail_get))
         .route(&news_path, get(news_list_get))
         .route(&news_detail_path, get(news_detail_get))
         .route(&memberships_path, get(memberships_list_get))
+        .route(
+            &memberships_available_projects_path,
+            get(memberships_available_projects_get),
+        )
         .route(&membership_detail_path, get(membership_detail_get))
         .route(
             &project_phase_definitions_path,
