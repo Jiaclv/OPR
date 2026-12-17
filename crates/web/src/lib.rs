@@ -939,6 +939,21 @@ struct CategoryHal {
 }
 
 #[derive(Debug, Serialize)]
+struct WorkPackageReminderCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct ViewProjectLink {
     href: Option<String>,
     title: Option<String>,
@@ -5672,6 +5687,67 @@ async fn work_package_available_watchers_get(
     }
 }
 
+async fn work_package_reminders_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_reminders_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let base = format!(
+                "{api_root}/work_packages/{}/reminders",
+                view.work_package_id
+            );
+            let payload = WorkPackageReminderCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                page_size: 30,
+                offset: 1,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: OffsetCollectionLinks {
+                    self_link: HalLink::new(format!("{base}?offset=1&pageSize=30")),
+                    jump_to: TemplatedLink {
+                        href: format!("{base}?offset=%7Boffset%7D&pageSize=30"),
+                        templated: true,
+                    },
+                    change_size: TemplatedLink {
+                        href: format!("{base}?offset=1&pageSize=%7Bsize%7D"),
+                        templated: true,
+                    },
+                    previous: None,
+                    next: None,
+                    representations: None,
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_revisions_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7109,6 +7185,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
     let work_package_revisions_path = format!("{api_root_path}/work_packages/{{id}}/revisions");
+    let work_package_reminders_path = format!("{api_root_path}/work_packages/{{id}}/reminders");
     let work_package_available_watchers_path =
         format!("{api_root_path}/work_packages/{{id}}/available_watchers");
     let work_package_available_assignees_path =
@@ -7236,6 +7313,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_revisions_path,
             get(work_package_revisions_get),
+        )
+        .route(
+            &work_package_reminders_path,
+            get(work_package_reminders_get),
         )
         .route(
             &work_package_available_watchers_path,

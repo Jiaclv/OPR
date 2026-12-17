@@ -276,6 +276,11 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageRemindersView {
+    pub work_package_id: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WikiPageAttachmentsView {
     pub wiki_page_id: i64,
     pub total: i64,
@@ -2172,6 +2177,38 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/work_packages/:id/reminders. Mirrors RemindersByWorkPackageAPI index.
+    pub async fn work_package_reminders_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WorkPackageRemindersView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "view_work_packages")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(WorkPackageRemindersView {
+            work_package_id: record.id,
         })
     }
 

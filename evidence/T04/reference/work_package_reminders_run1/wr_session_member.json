@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38/reminders",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":30,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/38/reminders?offset=1&pageSize=30\"},\"jumpTo\":{\"href\":\"/api/v3/work_packages/38/reminders?offset=%7Boffset%7D&pageSize=30\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/work_packages/38/reminders?offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 30,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/38/reminders?offset=1&pageSize=30"
+      },
+      "jumpTo": {
+        "href": "/api/v3/work_packages/38/reminders?offset=%7Boffset%7D&pageSize=30",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/work_packages/38/reminders?offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "4961fcd34f6b91551bd638ccb5642a7433e3ce31dcdfde846f43541d8c3c23eb",
+  "case": "wr_session_member"
+}
