@@ -1,0 +1,147 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Grid\",\"id\":2,\"name\":\"Basic board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":5,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":11,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":6,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":12,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":7,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":13,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":8,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":14,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.819Z\",\"updatedAt\":\"2026-12-16T07:14:32.819Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/2/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/2\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/2\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/2/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/2\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}",
+  "body_json": {
+    "_type": "Grid",
+    "id": 2,
+    "name": "Basic board",
+    "rowCount": 1,
+    "columnCount": 4,
+    "options": {
+      "highlightingMode": "priority"
+    },
+    "widgets": [
+      {
+        "_type": "GridWidget",
+        "id": 5,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 1,
+        "endColumn": 2,
+        "options": {
+          "queryId": 11,
+          "filters": [
+            {
+              "manualSort": {
+                "operator": "ow",
+                "values": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 6,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 2,
+        "endColumn": 3,
+        "options": {
+          "queryId": 12,
+          "filters": [
+            {
+              "manualSort": {
+                "operator": "ow",
+                "values": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 7,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 3,
+        "endColumn": 4,
+        "options": {
+          "queryId": 13,
+          "filters": [
+            {
+              "manualSort": {
+                "operator": "ow",
+                "values": []
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 8,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 4,
+        "endColumn": 5,
+        "options": {
+          "queryId": 14,
+          "filters": [
+            {
+              "manualSort": {
+                "operator": "ow",
+                "values": []
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "createdAt": "2026-12-16T07:14:32.819Z",
+    "updatedAt": "2026-12-16T07:14:32.819Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/grids/2/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/grids/2/attachments",
+        "method": "post"
+      },
+      "scope": {
+        "href": "/projects/demo-project/boards",
+        "type": "text/html"
+      },
+      "self": {
+        "href": "/api/v3/grids/2"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/grids/2",
+        "method": "patch"
+      },
+      "update": {
+        "href": "/api/v3/grids/2/form",
+        "method": "post"
+      },
+      "delete": {
+        "href": "/api/v3/grids/2",
+        "method": "delete"
+      },
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      }
+    }
+  },
+  "canonical_body_sha256": "1fd1800680dbb37313d52d295d7ec6829d22dd7ca4cc5289a25b4dab6b9a2b92",
+  "case": "grids_detail_2_admin"
+}

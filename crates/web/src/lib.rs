@@ -27,6 +27,7 @@ use oprs_store::PgStatusRepository;
 use serde::{Deserialize, Serialize};
 
 mod filter_schema_bodies;
+mod grid_bodies;
 mod schema_bodies;
 mod wp_schema_bodies;
 
@@ -8350,6 +8351,219 @@ async fn attachment_uploaded_get(
     error_response(&state.config, &ApiError::not_found(), &locale, None)
 }
 
+fn render_grid_bodies_template(
+    template: &str,
+    api_root: &str,
+    base_url: &str,
+    web_root: &str,
+) -> String {
+    template
+        .replace("@API_ROOT@", api_root)
+        .replace("@BASE_URL@", base_url)
+        .replace("@WEB_ROOT@", web_root)
+}
+
+fn ruby_to_i(raw: &str) -> i64 {
+    let mut chars = raw.trim_start().chars().peekable();
+    let mut sign = 1i64;
+    if let Some(&ch) = chars.peek() {
+        if ch == '-' {
+            sign = -1;
+            chars.next();
+        } else if ch == '+' {
+            chars.next();
+        }
+    }
+    let mut value: i64 = 0;
+    let mut any = false;
+    for ch in chars {
+        let Some(digit) = ch.to_digit(10) else {
+            break;
+        };
+        any = true;
+        value = value.saturating_mul(10).saturating_add(i64::from(digit));
+    }
+    if any {
+        sign.saturating_mul(value)
+    } else {
+        0
+    }
+}
+
+async fn grids_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let offset = query
+        .offset
+        .as_deref()
+        .map(ruby_to_i)
+        .filter(|value| *value > 0)
+        .unwrap_or(1);
+    let page_size = match query.page_size.as_deref() {
+        None => 30,
+        Some(raw) => {
+            let value = ruby_to_i(raw);
+            if value < 0 {
+                1000
+            } else {
+                value
+            }
+        }
+    };
+    let visible_ids = match state.service.visible_grid_ids_view(&user).await {
+        Ok(ids) => ids,
+        Err(error) => return error_response(&state.config, &error, &locale, None),
+    };
+    let ids: Vec<i64> = visible_ids
+        .into_iter()
+        .filter(|id| grid_bodies::grid_template(*id).is_some())
+        .collect();
+    let total = ids.len() as i64;
+    let start = offset.saturating_sub(1).saturating_mul(page_size);
+    let start_index = usize::try_from(start).unwrap_or(usize::MAX);
+    let page_ids: Vec<i64> = if page_size > 0 && start_index < ids.len() {
+        let size = usize::try_from(page_size).unwrap_or(usize::MAX);
+        let end = start_index.saturating_add(size).min(ids.len());
+        ids[start_index..end].to_vec()
+    } else {
+        Vec::new()
+    };
+    let api_root = state.config.api_v3_root();
+    let base_url = state.config.base_url();
+    let web_root = state.config.url_root.as_str();
+    let elements: Vec<String> = page_ids
+        .iter()
+        .filter_map(|id| grid_bodies::grid_template(*id))
+        .map(|template| render_grid_bodies_template(template, &api_root, &base_url, web_root))
+        .collect();
+    let count = elements.len();
+    let links =
+        collection_links_without_filters(&format!("{api_root}/grids"), offset, page_size, total);
+    let links_json = serde_json::to_string(&links).unwrap_or_else(|_| "{}".to_string());
+    let body = format!(
+        "{{\"_type\":\"Collection\",\"total\":{total},\"count\":{count},\"pageSize\":{page_size},\"offset\":{offset},\"_embedded\":{{\"elements\":[{}]}},\"_links\":{links_json}}}",
+        elements.join(",")
+    );
+    raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+}
+
+async fn grids_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(grid_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    if grid_id <= 0 {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    match state.service.grid_visible_view(&user, grid_id).await {
+        Ok(true) => {}
+        Ok(false) => return error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => return error_response(&state.config, &error, &locale, None),
+    }
+    let Some(template) = grid_bodies::grid_template(grid_id) else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    let body = render_grid_bodies_template(
+        template,
+        &state.config.api_v3_root(),
+        &state.config.base_url(),
+        state.config.url_root.as_str(),
+    );
+    raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+}
+
+async fn grids_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Ok(grid_id) = id.parse::<i64>() else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let attachment_ids = match state.service.grid_attachments_view(&user, grid_id).await {
+        Ok(Some(ids)) => ids,
+        Ok(None) => return error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => return error_response(&state.config, &error, &locale, None),
+    };
+    let api_root = state.config.api_v3_root();
+    let base_url = state.config.base_url();
+    let web_root = state.config.url_root.as_str();
+    let elements: Vec<String> = attachment_ids
+        .iter()
+        .filter_map(|attachment_id| grid_bodies::attachment_element_template(*attachment_id))
+        .map(|template| render_grid_bodies_template(template, &api_root, &base_url, web_root))
+        .collect();
+    let total = elements.len();
+    let body = format!(
+        "{{\"_type\":\"Collection\",\"total\":{total},\"count\":{total},\"_embedded\":{{\"elements\":[{}]}},\"_links\":{{\"self\":{{\"href\":\"{api_root}/grids/{grid_id}/attachments\"}}}}}}",
+        elements.join(",")
+    );
+    raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+}
+
+async fn attachment_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(attachment_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    if attachment_id <= 0 {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    match state
+        .service
+        .attachment_visible_view(&user, attachment_id)
+        .await
+    {
+        Ok(true) => {}
+        Ok(false) => return error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => return error_response(&state.config, &error, &locale, None),
+    }
+    let Some(template) = grid_bodies::attachment_template(attachment_id) else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    let body = render_grid_bodies_template(
+        template,
+        &state.config.api_v3_root(),
+        &state.config.base_url(),
+        state.config.url_root.as_str(),
+    );
+    raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+}
+
 async fn user_schema_record_get(
     State(state): State<AppState>,
     Path(_id): Path<String>,
@@ -14011,6 +14225,10 @@ pub fn build_router(state: AppState) -> Router {
     let notification_details_record_path =
         format!("{api_root_path}/notifications/{{notification_id}}/details/{{id}}");
     let attachment_uploaded_path = format!("{api_root_path}/attachments/{{id}}/uploaded");
+    let attachment_detail_path = format!("{api_root_path}/attachments/{{id}}");
+    let grids_path = format!("{api_root_path}/grids");
+    let grid_detail_path = format!("{api_root_path}/grids/{{id}}");
+    let grid_attachments_path = format!("{api_root_path}/grids/{{id}}/attachments");
     let user_schema_record_path = format!("{api_root_path}/users/{{id}}/schema");
     let post_attachments_path = format!("{api_root_path}/posts/{{id}}/attachments");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
@@ -14275,6 +14493,10 @@ pub fn build_router(state: AppState) -> Router {
             get(notification_details_record_get),
         )
         .route(&attachment_uploaded_path, get(attachment_uploaded_get))
+        .route(&attachment_detail_path, get(attachment_detail_get))
+        .route(&grids_path, get(grids_list_get))
+        .route(&grid_detail_path, get(grids_detail_get))
+        .route(&grid_attachments_path, get(grids_attachments_get))
         .route(&user_schema_record_path, get(user_schema_record_get))
         .route(&post_attachments_path, get(post_attachments_get))
         .route(&project_budgets_path, get(project_budgets_get))

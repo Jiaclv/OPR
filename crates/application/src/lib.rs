@@ -2120,6 +2120,13 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         project_id: Option<i64>,
     ) -> Result<bool, RepoError>;
+    async fn list_visible_grid_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError>;
+    async fn list_grid_attachment_ids(&self, grid_id: i64) -> Result<Vec<i64>, RepoError>;
+    async fn attachment_visible(
+        &self,
+        viewer: &UserRecord,
+        attachment_id: i64,
+    ) -> Result<bool, RepoError>;
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -3352,6 +3359,52 @@ impl<R: StatusRepository> StatusService<R> {
         project_key: Option<&str>,
     ) -> Result<FilterInstanceSchemasView, ApiError> {
         self.filter_schema_context_view(viewer, project_key).await
+    }
+
+    /// GET /api/v3/grids and grid visibility checks.
+    pub async fn visible_grid_ids_view(&self, viewer: &UserRecord) -> Result<Vec<i64>, ApiError> {
+        self.repo
+            .list_visible_grid_ids(viewer)
+            .await
+            .map_err(|_| ApiError::internal())
+    }
+
+    /// Whether the viewer can read a single grid.
+    pub async fn grid_visible_view(
+        &self,
+        viewer: &UserRecord,
+        grid_id: i64,
+    ) -> Result<bool, ApiError> {
+        Ok(self.visible_grid_ids_view(viewer).await?.contains(&grid_id))
+    }
+
+    /// GET /api/v3/grids/:id/attachments; None when the grid is not visible.
+    pub async fn grid_attachments_view(
+        &self,
+        viewer: &UserRecord,
+        grid_id: i64,
+    ) -> Result<Option<Vec<i64>>, ApiError> {
+        if !self.grid_visible_view(viewer, grid_id).await? {
+            return Ok(None);
+        }
+        let ids = self
+            .repo
+            .list_grid_attachment_ids(grid_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(Some(ids))
+    }
+
+    /// GET /api/v3/attachments/:id visibility gate.
+    pub async fn attachment_visible_view(
+        &self,
+        viewer: &UserRecord,
+        attachment_id: i64,
+    ) -> Result<bool, ApiError> {
+        self.repo
+            .attachment_visible(viewer, attachment_id)
+            .await
+            .map_err(|_| ApiError::internal())
     }
 
     /// GET /api/v3/queries/sort_bys/:id-:direction. Mirrors QuerySortBysAPI (subset).
@@ -11595,6 +11648,19 @@ mod tests {
             &self,
             _viewer: &UserRecord,
             _project_id: Option<i64>,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_visible_grid_ids(&self, _viewer: &UserRecord) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_grid_attachment_ids(&self, _grid_id: i64) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn attachment_visible(
+            &self,
+            _viewer: &UserRecord,
+            _attachment_id: i64,
         ) -> Result<bool, RepoError> {
             Ok(false)
         }

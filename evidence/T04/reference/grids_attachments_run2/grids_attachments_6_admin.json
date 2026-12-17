@@ -1,0 +1,76 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/6/attachments",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Attachment\",\"id\":1,\"fileName\":\"demo_project_teaser.png\",\"fileSize\":455768,\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"status\":\"uploaded\",\"contentType\":\"image/png\",\"digest\":{\"algorithm\":\"md5\",\"hash\":\"2a53ddc815206499a480d08e38272b8a\"},\"createdAt\":\"2026-12-16T07:14:38.024Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/attachments/1\",\"title\":\"demo_project_teaser.png\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"container\":{\"href\":\"/api/v3/grids/6\"},\"staticDownloadLocation\":{\"href\":\"/api/v3/attachments/1/content\"},\"downloadLocation\":{\"href\":\"/api/v3/attachments/1/content\"},\"delete\":{\"href\":\"/api/v3/attachments/1\",\"method\":\"delete\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/grids/6/attachments\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Attachment",
+          "id": 1,
+          "fileName": "demo_project_teaser.png",
+          "fileSize": 455768,
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "status": "uploaded",
+          "contentType": "image/png",
+          "digest": {
+            "algorithm": "md5",
+            "hash": "2a53ddc815206499a480d08e38272b8a"
+          },
+          "createdAt": "2026-12-16T07:14:38.024Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/attachments/1",
+              "title": "demo_project_teaser.png"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "container": {
+              "href": "/api/v3/grids/6"
+            },
+            "staticDownloadLocation": {
+              "href": "/api/v3/attachments/1/content"
+            },
+            "downloadLocation": {
+              "href": "/api/v3/attachments/1/content"
+            },
+            "delete": {
+              "href": "/api/v3/attachments/1",
+              "method": "delete"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/grids/6/attachments"
+      }
+    }
+  },
+  "canonical_body_sha256": "5b31af6761f207848a2043de71570bc33d34417f0cc29e21411447933c433bf0",
+  "case": "grids_attachments_6_admin"
+}

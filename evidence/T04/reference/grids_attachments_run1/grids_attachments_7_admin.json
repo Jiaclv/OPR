@@ -1,0 +1,76 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/7/attachments",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Attachment\",\"id\":2,\"fileName\":\"scrum_project_teaser.png\",\"fileSize\":442579,\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"status\":\"uploaded\",\"contentType\":\"image/png\",\"digest\":{\"algorithm\":\"md5\",\"hash\":\"7b7d591a8dfdaf2900ceecdb9755f39f\"},\"createdAt\":\"2026-12-16T07:14:38.088Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/attachments/2\",\"title\":\"scrum_project_teaser.png\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"container\":{\"href\":\"/api/v3/grids/7\"},\"staticDownloadLocation\":{\"href\":\"/api/v3/attachments/2/content\"},\"downloadLocation\":{\"href\":\"/api/v3/attachments/2/content\"},\"delete\":{\"href\":\"/api/v3/attachments/2\",\"method\":\"delete\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/grids/7/attachments\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Attachment",
+          "id": 2,
+          "fileName": "scrum_project_teaser.png",
+          "fileSize": 442579,
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "status": "uploaded",
+          "contentType": "image/png",
+          "digest": {
+            "algorithm": "md5",
+            "hash": "7b7d591a8dfdaf2900ceecdb9755f39f"
+          },
+          "createdAt": "2026-12-16T07:14:38.088Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/attachments/2",
+              "title": "scrum_project_teaser.png"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "container": {
+              "href": "/api/v3/grids/7"
+            },
+            "staticDownloadLocation": {
+              "href": "/api/v3/attachments/2/content"
+            },
+            "downloadLocation": {
+              "href": "/api/v3/attachments/2/content"
+            },
+            "delete": {
+              "href": "/api/v3/attachments/2",
+              "method": "delete"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/grids/7/attachments"
+      }
+    }
+  },
+  "canonical_body_sha256": "2ef57529bda62f43d272cd3c593da47358f6ffcf64ef9857b3f8840434912dfc",
+  "case": "grids_attachments_7_admin"
+}

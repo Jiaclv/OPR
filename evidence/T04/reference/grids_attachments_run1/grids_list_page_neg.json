@@ -1,0 +1,930 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids?pageSize=-1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":7,\"count\":7,\"pageSize\":1000,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Grid\",\"id\":7,\"rowCount\":6,\"columnCount\":2,\"options\":{},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":26,\"identifier\":\"custom_text\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Welcome\",\"text\":{\"format\":\"markdown\",\"raw\":\"![Teaser](/api/v3/attachments/2/content)\",\"html\":\"<p class=\\\"op-uc-p\\\"><figure class=\\\"op-uc-figure\\\"><div class=\\\"op-uc-figure--content\\\"><img src=\\\"/api/v3/attachments/2/content\\\" alt=\\\"Teaser\\\" class=\\\"op-uc-image\\\"></div></figure></p>\"}}},{\"_type\":\"GridWidget\",\"id\":27,\"identifier\":\"custom_text\",\"startRow\":2,\"endRow\":5,\"startColumn\":1,\"endColumn\":2,\"options\":{\"name\":\"Getting started\",\"text\":{\"format\":\"markdown\",\"raw\":\"We are glad you joined! We suggest to try a few things to get started in OpenProject.\\n\\n_Try the following steps:_\\n\\n1. *Invite new members to your project*: &rightarrow; Go to [Members]({{opSetting:base_url}}/projects/your-scrum-project/members) in the project navigation.\\n2. *View your Product backlog and Sprint backlogs*: &rightarrow; Go to [Backlogs]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) in the project navigation.\\n3. *Create a sprint*: &rightarrow; Go to [Backlogs]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) and click \\\"+ Sprint\\\" to create a new sprint. Move work packages from the backlog to the sprint to plan the work to be done. When ready, click \\\"Start sprint\\\".\\n4. *View your Sprint board*: &rightarrow; Go to [Boards]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) &rightarrow; Open the sprint's board by clicking on the sprint's name.\\n5. *Create a new work package*: &rightarrow; Go to [Work packages &rightarrow; Create]({{opSetting:base_url}}/projects/your-scrum-project/work_packages/new).\\n6. *Create and update a project plan*: &rightarrow; Go to [Project plan](/projects/your-scrum-project/work_packages?query_id=17) in the project navigation.\\n7. *Activate further modules*: &rightarrow; Go to [Project settings &rightarrow; Modules]({{opSetting:base_url}}/projects/your-scrum-project/settings/modules).\\n\\n\\nHere you will find our [User Guides](https://www.openproject.org/docs/user-guide/).\\nPlease let us know if you have any questions or need support. Contact us: [support[at]openproject.com](mailto:support@openproject.com).\\n\",\"html\":\"<p class=\\\"op-uc-p\\\">We are glad you joined! We suggest to try a few things to get started in OpenProject.</p>\\n<p class=\\\"op-uc-p\\\"><em>Try the following steps:</em></p>\\n<ol class=\\\"op-uc-list\\\">\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Invite new members to your project</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/members\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Members</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>View your Product backlog and Sprint backlogs</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/backlogs\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Backlogs</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Create a sprint</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/backlogs\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Backlogs</a> and click \\\"+ Sprint\\\" to create a new sprint. Move work packages from the backlog to the sprint to plan the work to be done. When ready, click \\\"Start sprint\\\".</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>View your Sprint board</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/backlogs\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Boards</a> → Open the sprint's board by clicking on the sprint's name.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Create a new work package</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/work_packages/new\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Work packages → Create</a>.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Create and update a project plan</em>: → Go to <a href=\\\"/projects/your-scrum-project/work_packages?query_id=17\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Project plan</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Activate further modules</em>: → Go to <a href=\\\"http://localhost:18081/projects/your-scrum-project/settings/modules\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Project settings → Modules</a>.</li>\\n</ol>\\n<p class=\\\"op-uc-p\\\">Here you will find our <a href=\\\"https://www.openproject.org/docs/user-guide/\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">User Guides</a>.<br>\\nPlease let us know if you have any questions or need support. Contact us: <a href=\\\"mailto:support@openproject.com\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">support[at]openproject.com</a>.</p>\"}}},{\"_type\":\"GridWidget\",\"id\":28,\"identifier\":\"project_status\",\"startRow\":2,\"endRow\":3,\"startColumn\":2,\"endColumn\":3,\"options\":{}},{\"_type\":\"GridWidget\",\"id\":29,\"identifier\":\"project_description\",\"startRow\":3,\"endRow\":4,\"startColumn\":2,\"endColumn\":3,\"options\":{}},{\"_type\":\"GridWidget\",\"id\":30,\"identifier\":\"members\",\"startRow\":4,\"endRow\":5,\"startColumn\":2,\"endColumn\":3,\"options\":{\"name\":\"Members\"}},{\"_type\":\"GridWidget\",\"id\":31,\"identifier\":\"work_packages_overview\",\"startRow\":5,\"endRow\":6,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Work packages\"}},{\"_type\":\"GridWidget\",\"id\":32,\"identifier\":\"work_packages_table\",\"startRow\":6,\"endRow\":7,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Project plan\",\"queryId\":\"17\"}}],\"createdAt\":\"2026-12-16T07:14:38.078Z\",\"updatedAt\":\"2026-12-16T07:14:38.078Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/7/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/7/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/your-scrum-project\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/7\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/7\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/7/form\",\"method\":\"post\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Grid\",\"id\":6,\"rowCount\":6,\"columnCount\":2,\"options\":{},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":19,\"identifier\":\"custom_text\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Welcome\",\"text\":{\"format\":\"markdown\",\"raw\":\"![Teaser](/api/v3/attachments/1/content)\",\"html\":\"<p class=\\\"op-uc-p\\\"><figure class=\\\"op-uc-figure\\\"><div class=\\\"op-uc-figure--content\\\"><img src=\\\"/api/v3/attachments/1/content\\\" alt=\\\"Teaser\\\" class=\\\"op-uc-image\\\"></div></figure></p>\"}}},{\"_type\":\"GridWidget\",\"id\":20,\"identifier\":\"custom_text\",\"startRow\":2,\"endRow\":5,\"startColumn\":1,\"endColumn\":2,\"options\":{\"name\":\"Getting started\",\"text\":{\"format\":\"markdown\",\"raw\":\"We are glad you joined! We suggest to try a few things to get started in OpenProject.\\n\\nDiscover the most important features with our [Guided Tour]({{opSetting:base_url}}/projects/demo-project/work_packages/?start_onboarding_tour=true).\\n\\n_Try the following steps:_\\n\\n1. *Invite new members to your project*: &rightarrow; Go to [Members]({{opSetting:base_url}}/projects/demo-project/members) in the project navigation.\\n2. *View the work in your project*: &rightarrow; Go to [Work packages]({{opSetting:base_url}}/projects/demo-project/work_packages) in the project navigation.\\n3. *Create a new work package*: &rightarrow; Go to [Work packages &rightarrow; Create]({{opSetting:base_url}}/projects/demo-project/work_packages/new).\\n4. *Create and update a project plan*: &rightarrow; Go to [Project plan]({{opSetting:base_url}}/projects/demo-project/work_packages?query_id=3) in the project navigation.\\n5. *Activate further modules*: &rightarrow; Go to [Project settings &rightarrow; Modules]({{opSetting:base_url}}/projects/demo-project/settings/modules).\\n6. *Complete your tasks in the project*: &rightarrow; Go to [Work packages &rightarrow; Tasks]({{opSetting:base_url}}/projects/demo-project/work_packages/details/3/overview?query_id=5).\\n\\nHere you will find our [User Guides](https://www.openproject.org/docs/user-guide/).\\nPlease let us know if you have any questions or need support. Contact us: [support[at]openproject.com](mailto:support@openproject.com).\\n\",\"html\":\"<p class=\\\"op-uc-p\\\">We are glad you joined! We suggest to try a few things to get started in OpenProject.</p>\\n<p class=\\\"op-uc-p\\\">Discover the most important features with our <a href=\\\"http://localhost:18081/projects/demo-project/work_packages/?start_onboarding_tour=true\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Guided Tour</a>.</p>\\n<p class=\\\"op-uc-p\\\"><em>Try the following steps:</em></p>\\n<ol class=\\\"op-uc-list\\\">\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Invite new members to your project</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/members\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Members</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>View the work in your project</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/work_packages\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Work packages</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Create a new work package</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/work_packages/new\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Work packages → Create</a>.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Create and update a project plan</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/work_packages?query_id=3\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Project plan</a> in the project navigation.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Activate further modules</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/settings/modules\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Project settings → Modules</a>.</li>\\n<li class=\\\"op-uc-list--item\\\">\\n<em>Complete your tasks in the project</em>: → Go to <a href=\\\"http://localhost:18081/projects/demo-project/work_packages/details/3/overview?query_id=5\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">Work packages → Tasks</a>.</li>\\n</ol>\\n<p class=\\\"op-uc-p\\\">Here you will find our <a href=\\\"https://www.openproject.org/docs/user-guide/\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">User Guides</a>.<br>\\nPlease let us know if you have any questions or need support. Contact us: <a href=\\\"mailto:support@openproject.com\\\" rel=\\\"noopener noreferrer nofollow\\\" target=\\\"_top\\\" class=\\\"op-uc-link\\\">support[at]openproject.com</a>.</p>\"}}},{\"_type\":\"GridWidget\",\"id\":21,\"identifier\":\"project_status\",\"startRow\":2,\"endRow\":3,\"startColumn\":2,\"endColumn\":3,\"options\":{}},{\"_type\":\"GridWidget\",\"id\":22,\"identifier\":\"project_description\",\"startRow\":3,\"endRow\":4,\"startColumn\":2,\"endColumn\":3,\"options\":{}},{\"_type\":\"GridWidget\",\"id\":23,\"identifier\":\"members\",\"startRow\":4,\"endRow\":5,\"startColumn\":2,\"endColumn\":3,\"options\":{\"name\":\"Members\"}},{\"_type\":\"GridWidget\",\"id\":24,\"identifier\":\"work_packages_overview\",\"startRow\":5,\"endRow\":6,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Work packages\"}},{\"_type\":\"GridWidget\",\"id\":25,\"identifier\":\"work_packages_table\",\"startRow\":6,\"endRow\":7,\"startColumn\":1,\"endColumn\":3,\"options\":{\"name\":\"Milestones\",\"queryId\":\"4\"}}],\"createdAt\":\"2026-12-16T07:14:37.924Z\",\"updatedAt\":\"2026-12-16T07:14:37.924Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/6/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/6/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/6\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/6\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/6/form\",\"method\":\"post\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Grid\",\"id\":5,\"name\":\"Task board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":15,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":25,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":16,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":26,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":17,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":27,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":18,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":28,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}}],\"createdAt\":\"2026-12-16T07:14:37.503Z\",\"updatedAt\":\"2026-12-16T07:14:37.503Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/5/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/5/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/your-scrum-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/5\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/5\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/5/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/5\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Grid\",\"id\":4,\"name\":\"Kanban board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"type\":\"action\",\"attribute\":\"status\",\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":11,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":21,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"1\"]}}]}},{\"_type\":\"GridWidget\",\"id\":12,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":22,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"7\"]}}]}},{\"_type\":\"GridWidget\",\"id\":13,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":23,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"12\"]}}]}},{\"_type\":\"GridWidget\",\"id\":14,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":24,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"14\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:37.322Z\",\"updatedAt\":\"2026-12-16T07:14:37.322Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/4/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/4/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/your-scrum-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/4\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/4\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/4/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/4\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Grid\",\"id\":3,\"name\":\"Work breakdown structure\",\"rowCount\":1,\"columnCount\":2,\"options\":{\"type\":\"action\",\"attribute\":\"subtasks\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":9,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":15,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"2\"]}}]}},{\"_type\":\"GridWidget\",\"id\":10,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":16,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"11\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.858Z\",\"updatedAt\":\"2026-12-16T07:14:32.858Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/3/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/3/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/3\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/3\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/3/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/3\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Grid\",\"id\":2,\"name\":\"Basic board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":5,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":11,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":6,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":12,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":7,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":13,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":8,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":14,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.819Z\",\"updatedAt\":\"2026-12-16T07:14:32.819Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/2/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/2\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/2\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/2/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/2\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Grid\",\"id\":1,\"name\":\"Kanban board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"type\":\"action\",\"attribute\":\"status\",\"highlightingMode\":\"priority\",\"filters\":[{\"type\":{\"operator\":\"=\",\"values\":[\"1\"]}}]},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":1,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":7,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"1\"]}}]}},{\"_type\":\"GridWidget\",\"id\":2,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":8,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"7\"]}}]}},{\"_type\":\"GridWidget\",\"id\":3,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":9,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"12\"]}}]}},{\"_type\":\"GridWidget\",\"id\":4,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":10,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"14\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.754Z\",\"updatedAt\":\"2026-12-16T07:14:32.754Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/1/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/1\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/1\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/1/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/1\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/grids?offset=1&pageSize=1000\"},\"jumpTo\":{\"href\":\"/api/v3/grids?offset=%7Boffset%7D&pageSize=1000\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/grids?offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 7,
+    "count": 7,
+    "pageSize": 1000,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Grid",
+          "id": 7,
+          "rowCount": 6,
+          "columnCount": 2,
+          "options": {},
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 26,
+              "identifier": "custom_text",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Welcome",
+                "text": {
+                  "format": "markdown",
+                  "raw": "![Teaser](/api/v3/attachments/2/content)",
+                  "html": "<p class=\"op-uc-p\"><figure class=\"op-uc-figure\"><div class=\"op-uc-figure--content\"><img src=\"/api/v3/attachments/2/content\" alt=\"Teaser\" class=\"op-uc-image\"></div></figure></p>"
+                }
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 27,
+              "identifier": "custom_text",
+              "startRow": 2,
+              "endRow": 5,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "name": "Getting started",
+                "text": {
+                  "format": "markdown",
+                  "raw": "We are glad you joined! We suggest to try a few things to get started in OpenProject.\n\n_Try the following steps:_\n\n1. *Invite new members to your project*: &rightarrow; Go to [Members]({{opSetting:base_url}}/projects/your-scrum-project/members) in the project navigation.\n2. *View your Product backlog and Sprint backlogs*: &rightarrow; Go to [Backlogs]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) in the project navigation.\n3. *Create a sprint*: &rightarrow; Go to [Backlogs]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) and click \"+ Sprint\" to create a new sprint. Move work packages from the backlog to the sprint to plan the work to be done. When ready, click \"Start sprint\".\n4. *View your Sprint board*: &rightarrow; Go to [Boards]({{opSetting:base_url}}/projects/your-scrum-project/backlogs) &rightarrow; Open the sprint's board by clicking on the sprint's name.\n5. *Create a new work package*: &rightarrow; Go to [Work packages &rightarrow; Create]({{opSetting:base_url}}/projects/your-scrum-project/work_packages/new).\n6. *Create and update a project plan*: &rightarrow; Go to [Project plan](/projects/your-scrum-project/work_packages?query_id=17) in the project navigation.\n7. *Activate further modules*: &rightarrow; Go to [Project settings &rightarrow; Modules]({{opSetting:base_url}}/projects/your-scrum-project/settings/modules).\n\n\nHere you will find our [User Guides](https://www.openproject.org/docs/user-guide/).\nPlease let us know if you have any questions or need support. Contact us: [support[at]openproject.com](mailto:support@openproject.com).\n",
+                  "html": "<p class=\"op-uc-p\">We are glad you joined! We suggest to try a few things to get started in OpenProject.</p>\n<p class=\"op-uc-p\"><em>Try the following steps:</em></p>\n<ol class=\"op-uc-list\">\n<li class=\"op-uc-list--item\">\n<em>Invite new members to your project</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/members\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Members</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>View your Product backlog and Sprint backlogs</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/backlogs\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Backlogs</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>Create a sprint</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/backlogs\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Backlogs</a> and click \"+ Sprint\" to create a new sprint. Move work packages from the backlog to the sprint to plan the work to be done. When ready, click \"Start sprint\".</li>\n<li class=\"op-uc-list--item\">\n<em>View your Sprint board</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/backlogs\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Boards</a> → Open the sprint's board by clicking on the sprint's name.</li>\n<li class=\"op-uc-list--item\">\n<em>Create a new work package</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/work_packages/new\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Work packages → Create</a>.</li>\n<li class=\"op-uc-list--item\">\n<em>Create and update a project plan</em>: → Go to <a href=\"/projects/your-scrum-project/work_packages?query_id=17\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Project plan</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>Activate further modules</em>: → Go to <a href=\"http://localhost:18081/projects/your-scrum-project/settings/modules\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Project settings → Modules</a>.</li>\n</ol>\n<p class=\"op-uc-p\">Here you will find our <a href=\"https://www.openproject.org/docs/user-guide/\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">User Guides</a>.<br>\nPlease let us know if you have any questions or need support. Contact us: <a href=\"mailto:support@openproject.com\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">support[at]openproject.com</a>.</p>"
+                }
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 28,
+              "identifier": "project_status",
+              "startRow": 2,
+              "endRow": 3,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {}
+            },
+            {
+              "_type": "GridWidget",
+              "id": 29,
+              "identifier": "project_description",
+              "startRow": 3,
+              "endRow": 4,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {}
+            },
+            {
+              "_type": "GridWidget",
+              "id": 30,
+              "identifier": "members",
+              "startRow": 4,
+              "endRow": 5,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "name": "Members"
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 31,
+              "identifier": "work_packages_overview",
+              "startRow": 5,
+              "endRow": 6,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Work packages"
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 32,
+              "identifier": "work_packages_table",
+              "startRow": 6,
+              "endRow": 7,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Project plan",
+                "queryId": "17"
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:38.078Z",
+          "updatedAt": "2026-12-16T07:14:38.078Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/7/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/7/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/your-scrum-project",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/7"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/7",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/7/form",
+              "method": "post"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 6,
+          "rowCount": 6,
+          "columnCount": 2,
+          "options": {},
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 19,
+              "identifier": "custom_text",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Welcome",
+                "text": {
+                  "format": "markdown",
+                  "raw": "![Teaser](/api/v3/attachments/1/content)",
+                  "html": "<p class=\"op-uc-p\"><figure class=\"op-uc-figure\"><div class=\"op-uc-figure--content\"><img src=\"/api/v3/attachments/1/content\" alt=\"Teaser\" class=\"op-uc-image\"></div></figure></p>"
+                }
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 20,
+              "identifier": "custom_text",
+              "startRow": 2,
+              "endRow": 5,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "name": "Getting started",
+                "text": {
+                  "format": "markdown",
+                  "raw": "We are glad you joined! We suggest to try a few things to get started in OpenProject.\n\nDiscover the most important features with our [Guided Tour]({{opSetting:base_url}}/projects/demo-project/work_packages/?start_onboarding_tour=true).\n\n_Try the following steps:_\n\n1. *Invite new members to your project*: &rightarrow; Go to [Members]({{opSetting:base_url}}/projects/demo-project/members) in the project navigation.\n2. *View the work in your project*: &rightarrow; Go to [Work packages]({{opSetting:base_url}}/projects/demo-project/work_packages) in the project navigation.\n3. *Create a new work package*: &rightarrow; Go to [Work packages &rightarrow; Create]({{opSetting:base_url}}/projects/demo-project/work_packages/new).\n4. *Create and update a project plan*: &rightarrow; Go to [Project plan]({{opSetting:base_url}}/projects/demo-project/work_packages?query_id=3) in the project navigation.\n5. *Activate further modules*: &rightarrow; Go to [Project settings &rightarrow; Modules]({{opSetting:base_url}}/projects/demo-project/settings/modules).\n6. *Complete your tasks in the project*: &rightarrow; Go to [Work packages &rightarrow; Tasks]({{opSetting:base_url}}/projects/demo-project/work_packages/details/3/overview?query_id=5).\n\nHere you will find our [User Guides](https://www.openproject.org/docs/user-guide/).\nPlease let us know if you have any questions or need support. Contact us: [support[at]openproject.com](mailto:support@openproject.com).\n",
+                  "html": "<p class=\"op-uc-p\">We are glad you joined! We suggest to try a few things to get started in OpenProject.</p>\n<p class=\"op-uc-p\">Discover the most important features with our <a href=\"http://localhost:18081/projects/demo-project/work_packages/?start_onboarding_tour=true\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Guided Tour</a>.</p>\n<p class=\"op-uc-p\"><em>Try the following steps:</em></p>\n<ol class=\"op-uc-list\">\n<li class=\"op-uc-list--item\">\n<em>Invite new members to your project</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/members\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Members</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>View the work in your project</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/work_packages\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Work packages</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>Create a new work package</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/work_packages/new\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Work packages → Create</a>.</li>\n<li class=\"op-uc-list--item\">\n<em>Create and update a project plan</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/work_packages?query_id=3\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Project plan</a> in the project navigation.</li>\n<li class=\"op-uc-list--item\">\n<em>Activate further modules</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/settings/modules\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Project settings → Modules</a>.</li>\n<li class=\"op-uc-list--item\">\n<em>Complete your tasks in the project</em>: → Go to <a href=\"http://localhost:18081/projects/demo-project/work_packages/details/3/overview?query_id=5\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">Work packages → Tasks</a>.</li>\n</ol>\n<p class=\"op-uc-p\">Here you will find our <a href=\"https://www.openproject.org/docs/user-guide/\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">User Guides</a>.<br>\nPlease let us know if you have any questions or need support. Contact us: <a href=\"mailto:support@openproject.com\" rel=\"noopener noreferrer nofollow\" target=\"_top\" class=\"op-uc-link\">support[at]openproject.com</a>.</p>"
+                }
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 21,
+              "identifier": "project_status",
+              "startRow": 2,
+              "endRow": 3,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {}
+            },
+            {
+              "_type": "GridWidget",
+              "id": 22,
+              "identifier": "project_description",
+              "startRow": 3,
+              "endRow": 4,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {}
+            },
+            {
+              "_type": "GridWidget",
+              "id": 23,
+              "identifier": "members",
+              "startRow": 4,
+              "endRow": 5,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "name": "Members"
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 24,
+              "identifier": "work_packages_overview",
+              "startRow": 5,
+              "endRow": 6,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Work packages"
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 25,
+              "identifier": "work_packages_table",
+              "startRow": 6,
+              "endRow": 7,
+              "startColumn": 1,
+              "endColumn": 3,
+              "options": {
+                "name": "Milestones",
+                "queryId": "4"
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:37.924Z",
+          "updatedAt": "2026-12-16T07:14:37.924Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/6/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/6/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/6"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/6",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/6/form",
+              "method": "post"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 5,
+          "name": "Task board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "highlightingMode": "priority"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 15,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 25,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 16,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 26,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 17,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 27,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 18,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 28,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:37.503Z",
+          "updatedAt": "2026-12-16T07:14:37.503Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/5/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/5/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/your-scrum-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/5"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/5",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/5/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/5",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 4,
+          "name": "Kanban board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "type": "action",
+            "attribute": "status",
+            "highlightingMode": "priority"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 11,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 21,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "1"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 12,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 22,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "7"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 13,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 23,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "12"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 14,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 24,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "14"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:37.322Z",
+          "updatedAt": "2026-12-16T07:14:37.322Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/4/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/4/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/your-scrum-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/4"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/4",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/4/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/4",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 3,
+          "name": "Work breakdown structure",
+          "rowCount": 1,
+          "columnCount": 2,
+          "options": {
+            "type": "action",
+            "attribute": "subtasks"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 9,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 15,
+                "filters": [
+                  {
+                    "parent": {
+                      "operator": "=",
+                      "values": [
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 10,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 16,
+                "filters": [
+                  {
+                    "parent": {
+                      "operator": "=",
+                      "values": [
+                        "11"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:32.858Z",
+          "updatedAt": "2026-12-16T07:14:32.858Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/3/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/3/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/3"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/3",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/3/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/3",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 2,
+          "name": "Basic board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "highlightingMode": "priority"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 5,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 11,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 6,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 12,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 7,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 13,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 8,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 14,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:32.819Z",
+          "updatedAt": "2026-12-16T07:14:32.819Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/2/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/2/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/2"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/2",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/2/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/2",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 1,
+          "name": "Kanban board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "type": "action",
+            "attribute": "status",
+            "highlightingMode": "priority",
+            "filters": [
+              {
+                "type": {
+                  "operator": "=",
+                  "values": [
+                    "1"
+                  ]
+                }
+              }
+            ]
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 1,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 7,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "1"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 2,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 8,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "7"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 3,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 9,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "12"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 4,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 10,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "14"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:32.754Z",
+          "updatedAt": "2026-12-16T07:14:32.754Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/1/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/1/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/1"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/1",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/1/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/1",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/grids?offset=1&pageSize=1000"
+      },
+      "jumpTo": {
+        "href": "/api/v3/grids?offset=%7Boffset%7D&pageSize=1000",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/grids?offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "df119e25ea40730796e83362736854353907c1402cd463b1b786e30ae440db07",
+  "case": "grids_list_page_neg"
+}

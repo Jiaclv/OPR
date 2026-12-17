@@ -1,5 +1,7 @@
 //! PostgreSQL repository implementation compatible with the v18.0.2 schema.
 
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
@@ -496,6 +498,8 @@ const PROJECT_PERMISSION_NAMES: &[&str] = &[
     "save_queries",
     "view_shared_work_packages",
     "manage_public_queries",
+    "show_board_views",
+    "manage_board_views",
 ];
 
 fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool {
@@ -526,6 +530,7 @@ fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool 
         | "edit_own_work_package_comments"
         | "edit_others_internal_comments"
         | "edit_own_internal_comments" => has("work_package_tracking"),
+        "show_board_views" | "manage_board_views" => has("board_view"),
         "view_news" | "manage_news" => has("news"),
         "view_wiki_pages" | "edit_wiki_pages" => has("wiki"),
         "view_changesets" => has("repository"),
@@ -2429,6 +2434,102 @@ impl StatusRepository for PgStatusRepository {
             .map_err(repo_error)?,
         };
         Ok(exists)
+    }
+
+    async fn list_visible_grid_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(Vec::new());
+        }
+        let rows = sqlx::query("SELECT id, type, user_id, project_id FROM grids ORDER BY id DESC")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        if viewer.active_admin() {
+            return rows
+                .iter()
+                .map(|row| row.try_get("id").map_err(repo_error))
+                .collect();
+        }
+        let mut permissions_by_project: HashMap<i64, Vec<String>> = HashMap::new();
+        let mut visible = Vec::new();
+        for row in &rows {
+            let id: i64 = row.try_get("id").map_err(repo_error)?;
+            let grid_type: Option<String> = row.try_get("type").map_err(repo_error)?;
+            let user_id: Option<i64> = row.try_get("user_id").map_err(repo_error)?;
+            let project_id: Option<i64> = row.try_get("project_id").map_err(repo_error)?;
+            let grid_type = grid_type.as_deref().unwrap_or("");
+            let is_visible = match grid_type {
+                "Grids::MyPage" => user_id == Some(viewer.id),
+                "Grids::Overview" | "Boards::Grid" => match project_id {
+                    Some(project_id) => {
+                        let permissions =
+                            if let Some(cached) = permissions_by_project.get(&project_id) {
+                                cached.clone()
+                            } else {
+                                let loaded = self.project_permissions(viewer, project_id).await?;
+                                permissions_by_project.insert(project_id, loaded.clone());
+                                loaded
+                            };
+                        if grid_type == "Grids::Overview" {
+                            permissions.iter().any(|item| item == "view_project")
+                        } else {
+                            permissions.iter().any(|item| {
+                                item == "show_board_views" || item == "manage_board_views"
+                            })
+                        }
+                    }
+                    None => false,
+                },
+                _ => false,
+            };
+            if is_visible {
+                visible.push(id);
+            }
+        }
+        Ok(visible)
+    }
+
+    async fn list_grid_attachment_ids(&self, grid_id: i64) -> Result<Vec<i64>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT id FROM attachments WHERE container_type = 'Grids::Grid' AND container_id = $1 ORDER BY id ASC",
+        )
+        .bind(grid_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| row.try_get("id").map_err(repo_error))
+            .collect()
+    }
+
+    async fn attachment_visible(
+        &self,
+        viewer: &UserRecord,
+        attachment_id: i64,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let row = sqlx::query(
+            "SELECT container_type, container_id, author_id FROM attachments WHERE id = $1 LIMIT 1",
+        )
+        .bind(attachment_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let Some(row) = row else {
+            return Ok(false);
+        };
+        let container_type: Option<String> = row.try_get("container_type").map_err(repo_error)?;
+        let container_id: Option<i64> = row.try_get("container_id").map_err(repo_error)?;
+        let author_id: i64 = row.try_get("author_id").map_err(repo_error)?;
+        match (container_type.as_deref(), container_id) {
+            (Some("Grids::Grid"), Some(grid_id)) => {
+                Ok(self.list_visible_grid_ids(viewer).await?.contains(&grid_id))
+            }
+            (None, _) => Ok(author_id == viewer.id),
+            _ => Ok(false),
+        }
     }
 
     async fn work_package_sums(&self, ids: &[i64]) -> Result<WorkPackageAggregate, RepoError> {

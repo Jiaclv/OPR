@@ -1,0 +1,404 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids?offset=2&pageSize=3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":7,\"count\":3,\"pageSize\":3,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Grid\",\"id\":4,\"name\":\"Kanban board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"type\":\"action\",\"attribute\":\"status\",\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":11,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":21,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"1\"]}}]}},{\"_type\":\"GridWidget\",\"id\":12,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":22,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"7\"]}}]}},{\"_type\":\"GridWidget\",\"id\":13,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":23,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"12\"]}}]}},{\"_type\":\"GridWidget\",\"id\":14,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":24,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"14\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:37.322Z\",\"updatedAt\":\"2026-12-16T07:14:37.322Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/4/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/4/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/your-scrum-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/4\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/4\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/4/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/4\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Grid\",\"id\":3,\"name\":\"Work breakdown structure\",\"rowCount\":1,\"columnCount\":2,\"options\":{\"type\":\"action\",\"attribute\":\"subtasks\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":9,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":15,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"2\"]}}]}},{\"_type\":\"GridWidget\",\"id\":10,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":16,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"11\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.858Z\",\"updatedAt\":\"2026-12-16T07:14:32.858Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/3/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/3/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/3\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/3\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/3/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/3\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Grid\",\"id\":2,\"name\":\"Basic board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":5,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":11,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":6,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":12,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":7,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":13,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}},{\"_type\":\"GridWidget\",\"id\":8,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":14,\"filters\":[{\"manualSort\":{\"operator\":\"ow\",\"values\":[]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.819Z\",\"updatedAt\":\"2026-12-16T07:14:32.819Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/2/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/2\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/2\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/2/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/2\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/grids?offset=2&pageSize=3\"},\"jumpTo\":{\"href\":\"/api/v3/grids?offset=%7Boffset%7D&pageSize=3\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/grids?offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/grids?offset=1&pageSize=3\"},\"nextByOffset\":{\"href\":\"/api/v3/grids?offset=3&pageSize=3\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 7,
+    "count": 3,
+    "pageSize": 3,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Grid",
+          "id": 4,
+          "name": "Kanban board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "type": "action",
+            "attribute": "status",
+            "highlightingMode": "priority"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 11,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 21,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "1"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 12,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 22,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "7"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 13,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 23,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "12"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 14,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 24,
+                "filters": [
+                  {
+                    "status": {
+                      "operator": "=",
+                      "values": [
+                        "14"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:37.322Z",
+          "updatedAt": "2026-12-16T07:14:37.322Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/4/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/4/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/your-scrum-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/4"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/4",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/4/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/4",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 3,
+          "name": "Work breakdown structure",
+          "rowCount": 1,
+          "columnCount": 2,
+          "options": {
+            "type": "action",
+            "attribute": "subtasks"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 9,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 15,
+                "filters": [
+                  {
+                    "parent": {
+                      "operator": "=",
+                      "values": [
+                        "2"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 10,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 16,
+                "filters": [
+                  {
+                    "parent": {
+                      "operator": "=",
+                      "values": [
+                        "11"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:32.858Z",
+          "updatedAt": "2026-12-16T07:14:32.858Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/3/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/3/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/3"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/3",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/3/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/3",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Grid",
+          "id": 2,
+          "name": "Basic board",
+          "rowCount": 1,
+          "columnCount": 4,
+          "options": {
+            "highlightingMode": "priority"
+          },
+          "widgets": [
+            {
+              "_type": "GridWidget",
+              "id": 5,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 1,
+              "endColumn": 2,
+              "options": {
+                "queryId": 11,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 6,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 2,
+              "endColumn": 3,
+              "options": {
+                "queryId": 12,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 7,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 3,
+              "endColumn": 4,
+              "options": {
+                "queryId": 13,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "_type": "GridWidget",
+              "id": 8,
+              "identifier": "work_package_query",
+              "startRow": 1,
+              "endRow": 2,
+              "startColumn": 4,
+              "endColumn": 5,
+              "options": {
+                "queryId": 14,
+                "filters": [
+                  {
+                    "manualSort": {
+                      "operator": "ow",
+                      "values": []
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "createdAt": "2026-12-16T07:14:32.819Z",
+          "updatedAt": "2026-12-16T07:14:32.819Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/grids/2/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/grids/2/attachments",
+              "method": "post"
+            },
+            "scope": {
+              "href": "/projects/demo-project/boards",
+              "type": "text/html"
+            },
+            "self": {
+              "href": "/api/v3/grids/2"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/grids/2",
+              "method": "patch"
+            },
+            "update": {
+              "href": "/api/v3/grids/2/form",
+              "method": "post"
+            },
+            "delete": {
+              "href": "/api/v3/grids/2",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/grids?offset=2&pageSize=3"
+      },
+      "jumpTo": {
+        "href": "/api/v3/grids?offset=%7Boffset%7D&pageSize=3",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/grids?offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/grids?offset=1&pageSize=3"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/grids?offset=3&pageSize=3"
+      }
+    }
+  },
+  "canonical_body_sha256": "f3b11b3e1415f5a095e08fa30aa3baa49a1a0a00b7734860fa68a72d643c9fee",
+  "case": "grids_list_page2"
+}

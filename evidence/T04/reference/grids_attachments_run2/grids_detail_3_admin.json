@@ -1,0 +1,112 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Grid\",\"id\":3,\"name\":\"Work breakdown structure\",\"rowCount\":1,\"columnCount\":2,\"options\":{\"type\":\"action\",\"attribute\":\"subtasks\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":9,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":15,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"2\"]}}]}},{\"_type\":\"GridWidget\",\"id\":10,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":16,\"filters\":[{\"parent\":{\"operator\":\"=\",\"values\":[\"11\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.858Z\",\"updatedAt\":\"2026-12-16T07:14:32.858Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/3/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/3/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/3\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/3\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/3/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/3\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}",
+  "body_json": {
+    "_type": "Grid",
+    "id": 3,
+    "name": "Work breakdown structure",
+    "rowCount": 1,
+    "columnCount": 2,
+    "options": {
+      "type": "action",
+      "attribute": "subtasks"
+    },
+    "widgets": [
+      {
+        "_type": "GridWidget",
+        "id": 9,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 1,
+        "endColumn": 2,
+        "options": {
+          "queryId": 15,
+          "filters": [
+            {
+              "parent": {
+                "operator": "=",
+                "values": [
+                  "2"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 10,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 2,
+        "endColumn": 3,
+        "options": {
+          "queryId": 16,
+          "filters": [
+            {
+              "parent": {
+                "operator": "=",
+                "values": [
+                  "11"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "createdAt": "2026-12-16T07:14:32.858Z",
+    "updatedAt": "2026-12-16T07:14:32.858Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/grids/3/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/grids/3/attachments",
+        "method": "post"
+      },
+      "scope": {
+        "href": "/projects/demo-project/boards",
+        "type": "text/html"
+      },
+      "self": {
+        "href": "/api/v3/grids/3"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/grids/3",
+        "method": "patch"
+      },
+      "update": {
+        "href": "/api/v3/grids/3/form",
+        "method": "post"
+      },
+      "delete": {
+        "href": "/api/v3/grids/3",
+        "method": "delete"
+      },
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      }
+    }
+  },
+  "canonical_body_sha256": "25d6e65e60c140750f94631555b8f9ab67b5c3f7498afec94b9003c81c6a3283",
+  "case": "grids_detail_3_admin"
+}

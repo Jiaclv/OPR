@@ -1,0 +1,157 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/4",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Grid\",\"id\":4,\"name\":\"Kanban board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"type\":\"action\",\"attribute\":\"status\",\"highlightingMode\":\"priority\"},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":11,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":21,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"1\"]}}]}},{\"_type\":\"GridWidget\",\"id\":12,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":22,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"7\"]}}]}},{\"_type\":\"GridWidget\",\"id\":13,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":23,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"12\"]}}]}},{\"_type\":\"GridWidget\",\"id\":14,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":24,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"14\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:37.322Z\",\"updatedAt\":\"2026-12-16T07:14:37.322Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/4/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/4/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/your-scrum-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/4\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/4\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/4/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/4\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}",
+  "body_json": {
+    "_type": "Grid",
+    "id": 4,
+    "name": "Kanban board",
+    "rowCount": 1,
+    "columnCount": 4,
+    "options": {
+      "type": "action",
+      "attribute": "status",
+      "highlightingMode": "priority"
+    },
+    "widgets": [
+      {
+        "_type": "GridWidget",
+        "id": 11,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 1,
+        "endColumn": 2,
+        "options": {
+          "queryId": 21,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "1"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 12,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 2,
+        "endColumn": 3,
+        "options": {
+          "queryId": 22,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "7"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 13,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 3,
+        "endColumn": 4,
+        "options": {
+          "queryId": 23,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "12"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 14,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 4,
+        "endColumn": 5,
+        "options": {
+          "queryId": 24,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "14"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "createdAt": "2026-12-16T07:14:37.322Z",
+    "updatedAt": "2026-12-16T07:14:37.322Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/grids/4/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/grids/4/attachments",
+        "method": "post"
+      },
+      "scope": {
+        "href": "/projects/your-scrum-project/boards",
+        "type": "text/html"
+      },
+      "self": {
+        "href": "/api/v3/grids/4"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/grids/4",
+        "method": "patch"
+      },
+      "update": {
+        "href": "/api/v3/grids/4/form",
+        "method": "post"
+      },
+      "delete": {
+        "href": "/api/v3/grids/4",
+        "method": "delete"
+      },
+      "project": {
+        "href": "/api/v3/projects/2",
+        "title": "Scrum project"
+      }
+    }
+  },
+  "canonical_body_sha256": "d54b2f4819f30f062bffde2a448a4050a10a6d6e84ea9a032870d33e1aa504d2",
+  "case": "grids_detail_4_admin"
+}

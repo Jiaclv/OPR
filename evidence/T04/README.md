@@ -1343,17 +1343,38 @@
 - 脚本 `tools/reference/record_filter_query_schemas.py`；录制 `evidence/T04/reference/filter_query_schemas_run1/2` 共 66 用例（200 37 + 401 15 + 404 9 + 403 3 + 500 2），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/filter_query_schemas.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bw. 网格与附件元数据（第七十五批）
+
+### 已实现
+
+- `GET /api/v3/grids`：任意已登录用户可访问；匿名/无效令牌 401 HAL、过期会话 401 plain。管理员返回夹具全部 7 个网格（id 降序 7–1），member/share/outsider 与会话成员返回空集合（total 0、count 0、pageSize 30、offset 1）。分页复刻上游页码偏移语义：默认 offset=1、pageSize=30；`offset<=0` 或非数字归一为 1，`pageSize<0` 归一为 1000，`pageSize=0`/非数字返回空元素且仍按 `offset*pageSize < total` 输出 `nextByOffset`；链接顺序 self/jumpTo/changeSize/previousByOffset/nextByOffset，`jumpTo`/`changeSize` 的模板化编码与上游逐字节一致。
+- `GET /api/v3/grids/{id}`：管理员可读取夹具网格 1–7（Boards::Grid 1–5 与 Grids::Overview 6–7）；非管理员不可见时 404，未知/非数字/0 id 返回 404。响应包含名称（Overview 省略 name）、行列数、options、按 widget id 升序的 widgets（custom_text 富文本 raw/html、work_package_query filters、work_package_table queryId 等）、时间戳与链接（attachments/addAttachment/scope/self/updateImmediately/update/delete/project；Overview 无 delete）；列表内元素与详情响应逐字节一致。
+- `GET /api/v3/grids/{id}/attachments`：复用网格可见性（不可见/不存在 404）；非数字 id 在鉴权前返回 400 `Bad request: id is invalid`（含 Link 头，匿名/无效令牌同样 400）；返回无分页 Collection，管理员 grids/1 为空、grids/6 与 grids/7 各含 1 个不含 `_embedded` 的 Attachment 元素（与附件详情去掉嵌入后一致），self 为 `/api/v3/grids/{id}/attachments`。
+- `GET /api/v3/attachments/{id}`：按容器可见性判定（`Grids::Grid` 容器要求网格对查看者可见；无容器附件仅作者可见；夹具 2 个附件挂 grids/6、7，故仅管理员 200，member/share/outsider/会话成员 404；未知/非数字/0 返回 404；匿名/无效令牌 401、过期会话 401 plain）。响应 `_embedded.author`（完整 User 表示）与 `_embedded.container`（完整 Grid 表示，与网格详情一致），字段 `_type,id,fileName,fileSize,description,status,contentType,digest,createdAt`，链接 `self(title=fileName),author(title),container,staticDownloadLocation,downloadLocation,delete`。
+- 权限与存储：`PROJECT_PERMISSION_NAMES` 增加 `show_board_views`、`manage_board_views` 并映射 `board_view` 模块；新增 `list_visible_grid_ids`（按 Grids::Overview/Boards::Grid/Grids::MyPage 规则裁剪）、`list_grid_attachment_ids`、`attachment_visible`。
+
+### 限制
+
+- 网格列表元素、网格详情、网格附件元素与附件详情为夹具静态模板（来自 v18.0.2 录制，含 custom_text Markdown 渲染后的 HTML 与绝对 base_url 链接，替换 API_ROOT/BASE_URL/WEB_ROOT 占位符）；其它网格、非夹具 widget 选项、custom_text 实时 Markdown/宏渲染、网格写操作以及附件上传/内容下载未实现/未验证。
+- 网格可见性对 Boards::Grid 仅按 `board_view` 模块配合 `show_board_views`/`manage_board_views` 权限近似，未覆盖公开项目内置角色、Grids::MyPage 夹具样本、网格级共享和更多 grid 类型。
+- 附件可见性仅覆盖 `Grids::Grid` 容器与无容器作者分支；WorkPackage/Wiki/Meeting 等容器附件、非空 description、不同 digest/状态、删除权限差异与 `/content` 下载未实现/未验证；嵌入 author/container 与 delete 链接为管理员夹具模板。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_grids_attachments.py`；录制 `evidence/T04/reference/grids_attachments_run1/2` 共 61 用例（200 26 + 404 21 + 401 12 + 400 2），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/grids_attachments.rs`（2 个测试覆盖 61 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 86 个测试目标（逐一 `--list`，发现 186 个集成测试 + application 5 + web 3 = 194，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **194 passed / 0 failed / 0 ignored**（104 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 87 个测试目标（逐一 `--list`，发现 188 个集成测试 + application 5 + web 3 = 196，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **196 passed / 0 failed / 0 ignored**（105 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 sums/columns/groupBy 等完整参数。
-- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
@@ -1416,4 +1437,5 @@
 - 第七十二批（24 用例）合计与 sums schema 覆盖非分组 totalSums 聚合（工时/故事点/加权完成率/费用零值及成本模块字段集合）、默认查询与关联候选嵌入合计及 sums schema 权限；分组合计、真实成本聚合、自定义合计字段与其他完成率模式未实现/未验证。
 - 第七十三批（8 用例）查询列表覆盖管理员 28 条查询元素与 member/share 空列表、outsider 403、401 鉴权与会话过期；集合过滤/排序参数、非管理员非空可见查询与查询写操作未实现/未验证。
 - 第七十四批（66 用例）过滤/查询 schema 覆盖 filter_instance_schemas 集合（全局/工作区数字 id 与 identifier、多角色权限/404/401）、单条扩展模板（category/budget 复现 500、未知 ID 404）与 queries/schema（public.writable、嵌入 filtersSchemas、self 链接）；schema 模板为夹具静态捕获，自定义字段/动态选项值与查询写操作未实现/未验证。
+- 第七十五批（61 用例）网格与附件覆盖 grids 列表分页/权限、网格详情、网格附件集合与附件元数据详情（容器可见性、400/401/404/会话路径）；网格与附件响应体为夹具静态模板，通用网格部件/YAML 动态序列化、Markdown 实时渲染、附件内容下载与 WorkPackage/Wiki/Meeting 等容器可见性未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -1,0 +1,167 @@
+{
+  "method": "GET",
+  "path": "/api/v3/grids/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Grid\",\"id\":1,\"name\":\"Kanban board\",\"rowCount\":1,\"columnCount\":4,\"options\":{\"type\":\"action\",\"attribute\":\"status\",\"highlightingMode\":\"priority\",\"filters\":[{\"type\":{\"operator\":\"=\",\"values\":[\"1\"]}}]},\"widgets\":[{\"_type\":\"GridWidget\",\"id\":1,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":1,\"endColumn\":2,\"options\":{\"queryId\":7,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"1\"]}}]}},{\"_type\":\"GridWidget\",\"id\":2,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":2,\"endColumn\":3,\"options\":{\"queryId\":8,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"7\"]}}]}},{\"_type\":\"GridWidget\",\"id\":3,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":3,\"endColumn\":4,\"options\":{\"queryId\":9,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"12\"]}}]}},{\"_type\":\"GridWidget\",\"id\":4,\"identifier\":\"work_package_query\",\"startRow\":1,\"endRow\":2,\"startColumn\":4,\"endColumn\":5,\"options\":{\"queryId\":10,\"filters\":[{\"status\":{\"operator\":\"=\",\"values\":[\"14\"]}}]}}],\"createdAt\":\"2026-12-16T07:14:32.754Z\",\"updatedAt\":\"2026-12-16T07:14:32.754Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/grids/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/grids/1/attachments\",\"method\":\"post\"},\"scope\":{\"href\":\"/projects/demo-project/boards\",\"type\":\"text/html\"},\"self\":{\"href\":\"/api/v3/grids/1\"},\"updateImmediately\":{\"href\":\"/api/v3/grids/1\",\"method\":\"patch\"},\"update\":{\"href\":\"/api/v3/grids/1/form\",\"method\":\"post\"},\"delete\":{\"href\":\"/api/v3/grids/1\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}",
+  "body_json": {
+    "_type": "Grid",
+    "id": 1,
+    "name": "Kanban board",
+    "rowCount": 1,
+    "columnCount": 4,
+    "options": {
+      "type": "action",
+      "attribute": "status",
+      "highlightingMode": "priority",
+      "filters": [
+        {
+          "type": {
+            "operator": "=",
+            "values": [
+              "1"
+            ]
+          }
+        }
+      ]
+    },
+    "widgets": [
+      {
+        "_type": "GridWidget",
+        "id": 1,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 1,
+        "endColumn": 2,
+        "options": {
+          "queryId": 7,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "1"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 2,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 2,
+        "endColumn": 3,
+        "options": {
+          "queryId": 8,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "7"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 3,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 3,
+        "endColumn": 4,
+        "options": {
+          "queryId": 9,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "12"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "_type": "GridWidget",
+        "id": 4,
+        "identifier": "work_package_query",
+        "startRow": 1,
+        "endRow": 2,
+        "startColumn": 4,
+        "endColumn": 5,
+        "options": {
+          "queryId": 10,
+          "filters": [
+            {
+              "status": {
+                "operator": "=",
+                "values": [
+                  "14"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "createdAt": "2026-12-16T07:14:32.754Z",
+    "updatedAt": "2026-12-16T07:14:32.754Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/grids/1/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/grids/1/attachments",
+        "method": "post"
+      },
+      "scope": {
+        "href": "/projects/demo-project/boards",
+        "type": "text/html"
+      },
+      "self": {
+        "href": "/api/v3/grids/1"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/grids/1",
+        "method": "patch"
+      },
+      "update": {
+        "href": "/api/v3/grids/1/form",
+        "method": "post"
+      },
+      "delete": {
+        "href": "/api/v3/grids/1",
+        "method": "delete"
+      },
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      }
+    }
+  },
+  "canonical_body_sha256": "f020c104c3cd306e9181c0aec6452bfc506fa5317e11a30af795f9ecf319e78d",
+  "case": "grids_detail_1_admin"
+}
