@@ -1507,6 +1507,7 @@ impl StatusRepository for PgStatusRepository {
                         "manage_versions" => ("manage_versions", ""),
                         "add_work_packages" => ("add_work_packages", "work_package_tracking"),
                         "move_work_packages" => ("move_work_packages", "work_package_tracking"),
+                        "add_subprojects" => ("add_subprojects", ""),
                         _ => ("", ""),
                     };
                     if perm.is_empty() {
@@ -1525,6 +1526,28 @@ impl StatusRepository for PgStatusRepository {
                         conditions.push(format!(
                             "(p.active = true AND {module_clause}({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = '{perm}') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 1))))))"
                         ));
+                    }
+                }
+                ProjectListFilter::AvailableParent {
+                    exclude_id,
+                    workspace_types,
+                } => {
+                    if workspace_types.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = workspace_types
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        let mut clause =
+                            format!("p.workspace_type IN ({})", placeholders.join(", "));
+                        if let Some(exclude) = exclude_id {
+                            let exclude_ph = next_ph(&mut binds, SqlBind::Int(*exclude));
+                            clause.push_str(&format!(
+                                " AND p.id NOT IN (WITH RECURSIVE descendants AS (SELECT id FROM projects WHERE id = {exclude_ph} UNION ALL SELECT c.id FROM projects c JOIN descendants d ON c.parent_id = d.id) SELECT id FROM descendants)"
+                            ));
+                        }
+                        conditions.push(format!("({clause})"));
                     }
                 }
             }
@@ -2653,6 +2676,42 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         Ok(exists)
+    }
+
+    async fn user_has_global_permission(
+        &self,
+        viewer: &UserRecord,
+        permission: &str,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        if viewer.active_admin() {
+            return Ok(true);
+        }
+        if viewer.is_anonymous() {
+            return Ok(false);
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id IS NULL AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = $2) OR EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id WHERE r.builtin = 8 AND rp.permission = $2)",
+        )
+        .bind(viewer.id)
+        .bind(permission)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError> {
+        let value = sqlx::query_scalar::<_, String>(
+            "SELECT workspace_type FROM projects WHERE id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(value)
     }
 
     async fn list_projects_visible_with_activated_time_activity(

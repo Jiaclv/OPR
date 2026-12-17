@@ -336,6 +336,10 @@ pub enum ProjectListFilter {
     NameIdentifierNotContains(Vec<String>),
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
+    AvailableParent {
+        exclude_id: Option<i64>,
+        workspace_types: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1271,6 +1275,12 @@ pub trait StatusRepository: Send + Sync {
         permissions: &[&str],
         module: &str,
     ) -> Result<bool, RepoError>;
+    async fn user_has_global_permission(
+        &self,
+        viewer: &UserRecord,
+        permission: &str,
+    ) -> Result<bool, RepoError>;
+    async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2529,6 +2539,85 @@ impl<R: StatusRepository> StatusService<R> {
     ) -> Result<ProjectListView, ApiError> {
         self.available_projects_for_permission_view(viewer, params, "manage_versions", None)
             .await
+    }
+
+    /// GET /api/v3/projects/available_parent_projects. Mirrors Projects::AvailableParentsAPI.
+    pub async fn projects_available_parent_projects_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+        of: Option<&str>,
+        workspace_type: Option<&str>,
+    ) -> Result<ProjectListView, ApiError> {
+        let global_allowed = self
+            .repo
+            .user_has_global_permission(viewer, "add_project")
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let project_allowed = if global_allowed {
+            true
+        } else {
+            self.repo
+                .user_has_project_permission_in_any_project(
+                    viewer,
+                    &["add_subprojects", "edit_project"],
+                )
+                .await
+                .map_err(|_| ApiError::internal())?
+        };
+        if !project_allowed {
+            return Err(ApiError::missing_permission());
+        }
+        let mut exclude_id: Option<i64> = None;
+        let mut target_type = workspace_type.unwrap_or("project").to_string();
+        if let Some(raw) = of {
+            let project_id = raw.parse::<i64>().map_err(|_| ApiError::not_found())?;
+            let found_type = self
+                .repo
+                .project_workspace_type(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::not_found)?;
+            exclude_id = Some(project_id);
+            target_type = found_type;
+        }
+        let allowed_types: Vec<String> = match target_type.as_str() {
+            "project" => vec![
+                "project".to_string(),
+                "program".to_string(),
+                "portfolio".to_string(),
+            ],
+            "program" => vec!["portfolio".to_string()],
+            "portfolio" => Vec::new(),
+            _ => Vec::new(),
+        };
+        let (mut filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        filters.push(ProjectListFilter::AllowedToProjectPermission(
+            "add_subprojects",
+        ));
+        filters.push(ProjectListFilter::AvailableParent {
+            exclude_id,
+            workspace_types: allowed_types,
+        });
+        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_projects_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_project_detail(viewer, record).await?);
+        }
+        Ok(ProjectListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
     }
 
     /// GET /api/v3/work_packages/available_projects. Mirrors WorkPackages::AvailableProjectsOnCreateAPI.
@@ -6421,6 +6510,16 @@ mod tests {
             _module: &str,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        async fn user_has_global_permission(
+            &self,
+            _viewer: &UserRecord,
+            _permission: &str,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn project_workspace_type(&self, _id: i64) -> Result<Option<String>, RepoError> {
+            Ok(None)
         }
         async fn list_projects_visible_with_activated_time_activity(
             &self,

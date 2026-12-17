@@ -847,6 +847,34 @@ impl ListQueryRaw {
     }
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct AvailableParentsQueryRaw {
+    offset: Option<String>,
+    #[serde(rename = "pageSize")]
+    page_size: Option<String>,
+    filters: Option<String>,
+    #[serde(rename = "sortBy")]
+    sort_by: Option<String>,
+    of: Option<String>,
+    #[serde(rename = "workspace_type")]
+    workspace_type: Option<String>,
+}
+
+impl AvailableParentsQueryRaw {
+    fn into_parts(self) -> (ListQueryParams, Option<String>, Option<String>) {
+        (
+            ListQueryParams {
+                offset: self.offset,
+                page_size: self.page_size,
+                filters: self.filters,
+                sort_by: self.sort_by,
+            },
+            self.of,
+            self.workspace_type,
+        )
+    }
+}
+
 #[derive(Debug, Serialize)]
 struct RoleHal {
     #[serde(rename = "_type")]
@@ -4732,6 +4760,62 @@ async fn versions_available_projects_get(
     }
 }
 
+async fn projects_available_parent_projects_get(
+    State(state): State<AppState>,
+    Query(query): Query<AvailableParentsQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let (params, of, workspace_type) = query.into_parts();
+    match state
+        .service
+        .projects_available_parent_projects_view(
+            &user,
+            params,
+            of.as_deref(),
+            workspace_type.as_deref(),
+        )
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn groups_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -6399,6 +6483,8 @@ pub fn build_router(state: AppState) -> Router {
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
+    let projects_available_parent_projects_path =
+        format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
     let time_entries_available_projects_path =
         format!("{api_root_path}/time_entries/available_projects");
@@ -6482,6 +6568,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(&user_preferences_path, get(user_preferences_get))
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
+        .route(
+            &projects_available_parent_projects_path,
+            get(projects_available_parent_projects_get),
+        )
         .route(&time_entries_path, get(time_entries_list_get))
         .route(
             &time_entries_available_projects_path,
