@@ -2355,6 +2355,26 @@ impl StatusRepository for PgStatusRepository {
         Ok(exists)
     }
 
+    async fn user_has_work_package_permission_in_any_project(
+        &self,
+        viewer: &UserRecord,
+        permission: &str,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let admin = viewer.active_admin();
+        let sql = "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'work_package_tracking' WHERE p.active = true AND ($1::boolean OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = $2 WHERE m.user_id = $3 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR EXISTS (SELECT 1 FROM members m2 JOIN member_roles mr2 ON mr2.member_id = m2.id JOIN role_permissions rp2 ON rp2.role_id = mr2.role_id AND rp2.permission = $2 JOIN work_packages wp ON wp.id = m2.entity_id AND wp.project_id = p.id WHERE m2.user_id = $3 AND m2.project_id = p.id AND m2.entity_type = 'WorkPackage')))";
+        let exists = sqlx::query_scalar::<_, bool>(sql)
+            .bind(admin)
+            .bind(permission)
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -2363,13 +2383,14 @@ impl StatusRepository for PgStatusRepository {
         project_id: Option<i64>,
         include_subprojects: bool,
         filters: &QueryExecutionFilters,
-        sort: Option<(&str, &str)>,
-        limit: i64,
+        sorts: &[(String, String)],
+        limit: Option<i64>,
     ) -> Result<Vec<i64>, RepoError> {
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = work_package_visible_exists(&mut binds, viewer, "wp.id");
         let mut conditions: Vec<String> = vec![visibility];
-        let needs_qid = filters.manual_sort_ow || matches!(sort, Some(("manual_sorting", _)));
+        let needs_qid =
+            filters.manual_sort_ow || sorts.iter().any(|(column, _)| column == "manual_sorting");
         let qid_ph = if needs_qid {
             Some(next_ph(&mut binds, SqlBind::Int(query_id)))
         } else {
@@ -2447,38 +2468,107 @@ impl StatusRepository for PgStatusRepository {
                 "wp.id IN (SELECT work_package_id FROM ordered_work_packages WHERE query_id = {qid})"
             ));
         }
+        if let Some(wp_id) = filters.relatable_wp_id {
+            let id_ph = next_ph(&mut binds, SqlBind::Int(wp_id));
+            conditions.push(format!("wp.id <> {id_ph}"));
+            conditions.push(format!(
+                "wp.id NOT IN (SELECT r.to_id FROM relations r WHERE r.from_id = {id_ph} UNION SELECT r.from_id FROM relations r WHERE r.to_id = {id_ph})"
+            ));
+            conditions.push(format!(
+                "wp.id NOT IN (SELECT w.id FROM work_packages w WHERE w.id = (SELECT parent_id FROM work_packages WHERE id = {id_ph}) OR w.parent_id = {id_ph})"
+            ));
+        }
+        for term in &filters.typeahead_terms {
+            let lower = term.to_lowercase();
+            let escaped = lower
+                .replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_");
+            let pattern = format!("%{escaped}%");
+            let mut ors: Vec<String> = Vec::new();
+            let subject_ph = next_ph(&mut binds, SqlBind::Text(pattern.clone()));
+            ors.push(format!("wp.subject ILIKE {subject_ph}"));
+            let project_ph = next_ph(&mut binds, SqlBind::Text(pattern.clone()));
+            ors.push(format!(
+                "EXISTS (SELECT 1 FROM projects p_ta WHERE p_ta.id = wp.project_id AND p_ta.name ILIKE {project_ph})"
+            ));
+            let type_ph = next_ph(&mut binds, SqlBind::Text(pattern.clone()));
+            ors.push(format!(
+                "EXISTS (SELECT 1 FROM types t_ta WHERE t_ta.id = wp.type_id AND t_ta.name ILIKE {type_ph})"
+            ));
+            let status_ph = next_ph(&mut binds, SqlBind::Text(pattern.clone()));
+            ors.push(format!(
+                "EXISTS (SELECT 1 FROM statuses s_ta WHERE s_ta.id = wp.status_id AND s_ta.name ILIKE {status_ph})"
+            ));
+            let category = if "to do".contains(&lower) {
+                Some("to_do")
+            } else if "in progress".contains(&lower) {
+                Some("in_progress")
+            } else if "closed".contains(&lower) {
+                Some("closed")
+            } else {
+                None
+            };
+            if let Some(category) = category {
+                let category_ph = next_ph(&mut binds, SqlBind::Text(category.to_string()));
+                ors.push(format!(
+                    "wp.status_id IN (SELECT id FROM statuses WHERE category = {category_ph})"
+                ));
+            }
+            if !lower.is_empty() && lower.chars().all(|ch| ch.is_ascii_digit()) {
+                let id_ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                ors.push(format!("wp.id::varchar(20) LIKE {id_ph}"));
+            }
+            conditions.push(format!("({})", ors.join(" OR ")));
+        }
         let mut join = String::new();
-        let order = match sort {
-            None => "wp.id DESC".to_string(),
-            Some(("id", "asc")) => "wp.id ASC".to_string(),
-            Some(("id", "desc")) => "wp.id DESC".to_string(),
-            Some(("status", "asc")) => {
-                join = "JOIN statuses status_sort ON status_sort.id = wp.status_id".to_string();
-                "status_sort.position ASC, wp.id DESC".to_string()
+        let mut needs_status_join = false;
+        let mut needs_ordered_join = false;
+        let mut order_parts: Vec<String> = Vec::new();
+        for (column, direction) in sorts.iter().take(3) {
+            let asc = direction != "desc";
+            match column.as_str() {
+                "id" => order_parts.push(format!("wp.id {}", if asc { "ASC" } else { "DESC" })),
+                "status" => {
+                    needs_status_join = true;
+                    order_parts.push(format!(
+                        "status_sort.position {}",
+                        if asc { "ASC" } else { "DESC" }
+                    ));
+                }
+                "manual_sorting" => {
+                    needs_ordered_join = true;
+                    order_parts.push(format!(
+                        "ordered_sort.position {} NULLS LAST",
+                        if asc { "ASC" } else { "DESC" }
+                    ));
+                }
+                _ => order_parts.push("wp.id DESC".to_string()),
             }
-            Some(("status", "desc")) => {
-                join = "JOIN statuses status_sort ON status_sort.id = wp.status_id".to_string();
-                "status_sort.position DESC, wp.id ASC".to_string()
-            }
-            Some(("manual_sorting", "asc")) => {
-                let qid = qid_ph.as_deref().unwrap_or("0");
-                join = format!(
-                    "LEFT JOIN ordered_work_packages ordered_sort ON ordered_sort.work_package_id = wp.id AND ordered_sort.query_id = {qid}"
-                );
-                "ordered_sort.position ASC NULLS LAST, wp.id ASC".to_string()
-            }
-            Some(("manual_sorting", "desc")) => {
-                let qid = qid_ph.as_deref().unwrap_or("0");
-                join = format!(
-                    "LEFT JOIN ordered_work_packages ordered_sort ON ordered_sort.work_package_id = wp.id AND ordered_sort.query_id = {qid}"
-                );
-                "ordered_sort.position DESC NULLS LAST, wp.id DESC".to_string()
-            }
-            Some(_) => "wp.id DESC".to_string(),
+        }
+        if needs_status_join {
+            join.push_str(" JOIN statuses status_sort ON status_sort.id = wp.status_id");
+        }
+        if needs_ordered_join {
+            let qid = qid_ph.as_deref().unwrap_or("0");
+            join.push_str(&format!(
+                " LEFT JOIN ordered_work_packages ordered_sort ON ordered_sort.work_package_id = wp.id AND ordered_sort.query_id = {qid}"
+            ));
+        }
+        let order = if order_parts.is_empty() {
+            "wp.id DESC".to_string()
+        } else {
+            order_parts.join(", ")
         };
-        let limit_ph = next_ph(&mut binds, SqlBind::Int(limit));
+        let limit_clause = match limit {
+            Some(limit) => {
+                let limit_ph = next_ph(&mut binds, SqlBind::Int(limit));
+                format!(" LIMIT {limit_ph}")
+            }
+            None => String::new(),
+        };
         let sql = format!(
-            "{with_clause}SELECT wp.id FROM work_packages wp {join} WHERE {} ORDER BY {order} LIMIT {limit_ph}",
+            "{with_clause}SELECT wp.id FROM work_packages wp{join} WHERE {} ORDER BY {order}{limit_clause}",
             conditions.join(" AND ")
         );
         let rows = fetch_all_bound(&sql, &binds, &self.pool)

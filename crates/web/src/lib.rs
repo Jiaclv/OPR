@@ -19,7 +19,7 @@ use oprs_application::{
     SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
     TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
     UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
-    WorkPackageSchemaView, WorkPackageView,
+    WorkPackageCollectionParams, WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -888,6 +888,56 @@ impl ListQueryRaw {
             filters: self.filters,
             sort_by: self.sort_by,
         }
+    }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct WorkPackageCollectionQueryRaw {
+    offset: Option<String>,
+    #[serde(rename = "pageSize")]
+    page_size: Option<String>,
+    filters: Option<String>,
+    #[serde(rename = "sortBy")]
+    sort_by: Option<String>,
+    #[serde(rename = "showSums")]
+    show_sums: Option<String>,
+    #[serde(rename = "showHierarchies")]
+    show_hierarchies: Option<String>,
+    #[serde(rename = "includeSubprojects")]
+    include_subprojects: Option<String>,
+    query: Option<String>,
+    #[serde(rename = "type")]
+    relation_type: Option<String>,
+}
+
+impl WorkPackageCollectionQueryRaw {
+    fn into_params(self, default_page_size: i64) -> WorkPackageCollectionParams {
+        WorkPackageCollectionParams {
+            filters: self.filters,
+            sort_by: self.sort_by,
+            offset: self.offset,
+            page_size: self.page_size,
+            show_sums: self.show_sums,
+            show_hierarchies: self.show_hierarchies,
+            include_subprojects: self.include_subprojects,
+            typeahead: None,
+            relatable_operator: None,
+            relatable_wp_id: None,
+            default_page_size,
+        }
+    }
+
+    fn into_candidate_params(mut self, wp_id: i64) -> WorkPackageCollectionParams {
+        let typeahead = self.query.take();
+        let relation_type = self
+            .relation_type
+            .take()
+            .unwrap_or_else(|| "relates".to_string());
+        let mut params = self.into_params(10);
+        params.typeahead = typeahead;
+        params.relatable_operator = Some(relation_type);
+        params.relatable_wp_id = Some(wp_id);
+        params
     }
 }
 
@@ -2775,6 +2825,50 @@ struct QueryDetailEmbeddedHal {
     #[serde(rename = "highlightedAttributes")]
     highlighted_attributes: Vec<QueryMetadataHal>,
     results: QueryResultsHal,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageCollectionLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous_by_offset: Option<HalLink>,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next_by_offset: Option<HalLink>,
+    #[serde(rename = "sumsSchema", skip_serializing_if = "Option::is_none")]
+    sums_schema: Option<HalLink>,
+    #[serde(rename = "editWorkPackage", skip_serializing_if = "Option::is_none")]
+    edit_work_package: Option<MethodTemplatedLinkHal>,
+    #[serde(rename = "createWorkPackage", skip_serializing_if = "Option::is_none")]
+    create_work_package: Option<MethodLinkHal>,
+    #[serde(
+        rename = "createWorkPackageImmediate",
+        skip_serializing_if = "Option::is_none"
+    )]
+    create_work_package_immediate: Option<MethodLinkHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    schemas: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    representations: Option<Vec<RepresentationLink>>,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: QueryResultsEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: WorkPackageCollectionLinksHal,
 }
 
 #[derive(Debug, Serialize)]
@@ -9711,6 +9805,103 @@ async fn placeholder_user_detail_get(
     }
 }
 
+async fn work_packages_collection_get(
+    State(state): State<AppState>,
+    Query(query): Query<WorkPackageCollectionQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .work_package_collection_view(&user, None, query.into_params(20))
+        .await
+    {
+        Ok(view) => {
+            let payload = work_package_collection_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn workspace_work_packages_get(
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<WorkPackageCollectionQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .work_package_collection_view(&user, Some(&workspace_id), query.into_params(20))
+        .await
+    {
+        Ok(view) => {
+            let payload = work_package_collection_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_available_relation_candidates_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<WorkPackageCollectionQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .available_relation_candidates_view(
+            &user,
+            parsed_id,
+            query.into_candidate_params(parsed_id),
+        )
+        .await
+    {
+        Ok(view) => {
+            let payload = work_package_collection_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -11331,6 +11522,281 @@ fn build_query_results_params(
     parts.join("&")
 }
 
+fn collection_representations(repr_base: &str, params: &str) -> Vec<RepresentationLink> {
+    let pdf_base = format!("{repr_base}.pdf?{params}");
+    let xls_base = format!("{repr_base}.xls?{params}");
+    let csv_base = format!("{repr_base}.csv?{params}");
+    let atom_base = format!("{repr_base}.atom?{params}");
+    vec![
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=table"),
+            identifier: "pdf",
+            rel_type: "application/pdf",
+            title: "PDF Table",
+        },
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=report&show_images=true"),
+            identifier: "pdf-with-descriptions",
+            rel_type: "application/pdf",
+            title: "PDF Report with images",
+        },
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=report"),
+            identifier: "pdf-descr",
+            rel_type: "application/pdf",
+            title: "PDF Report",
+        },
+        RepresentationLink {
+            href: xls_base.clone(),
+            identifier: "xls",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS",
+        },
+        RepresentationLink {
+            href: format!("{xls_base}&show_descriptions=true"),
+            identifier: "xls-with-descriptions",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS with descriptions",
+        },
+        RepresentationLink {
+            href: format!("{xls_base}&show_relations=true"),
+            identifier: "xls-with-relations",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS with relations",
+        },
+        RepresentationLink {
+            href: csv_base,
+            identifier: "csv",
+            rel_type: "text/csv",
+            title: "CSV",
+        },
+        RepresentationLink {
+            href: atom_base,
+            identifier: "atom",
+            rel_type: "application/atom+xml",
+            title: "Atom",
+        },
+    ]
+}
+
+fn schema_link_and_collection(
+    api_root: &str,
+    schemas: &[WorkPackageSchemaView],
+) -> (Option<HalLink>, Option<QuerySchemaCollectionHal>) {
+    let schema_self_href = if schemas.is_empty() {
+        None
+    } else {
+        let values = schemas
+            .iter()
+            .map(|schema| format!("\"{}-{}\"", schema.project_id, schema.type_id))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let raw_filter = format!("[{{id: {{operator: \"=\", values: [{values}]}}}}]");
+        Some(format!(
+            "{api_root}/work_packages/schemas?filters={}",
+            encode_query_component(&raw_filter)
+        ))
+    };
+    let schemas_link = schema_self_href.clone().map(HalLink::new);
+    let schemas_embedded = schema_self_href.map(|href| {
+        let elements: Vec<Box<serde_json::value::RawValue>> = schemas
+            .iter()
+            .map(|schema| {
+                let body = work_package_schema_body(schema, api_root);
+                serde_json::value::RawValue::from_string(body).unwrap_or_else(|_| {
+                    serde_json::value::RawValue::from_string("{}".to_string())
+                        .expect("static empty JSON object")
+                })
+            })
+            .collect();
+        let count = elements.len();
+        QuerySchemaCollectionHal {
+            type_: "Collection",
+            total: count,
+            count,
+            embedded: QuerySchemaElementsHal { elements },
+            links: QuerySchemaSelfLinksHal {
+                self_link: HalLink::new(href),
+            },
+        }
+    });
+    (schemas_link, schemas_embedded)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_work_package_collection_params(
+    filters_json: &str,
+    sort_json: Option<&str>,
+    include_subprojects: bool,
+    offset: &str,
+    page_size: &str,
+    show_hierarchies: bool,
+    show_sums: bool,
+) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    parts.push(format!("filters={}", encode_query_component(filters_json)));
+    parts.push(format!(
+        "includeSubprojects={}",
+        if include_subprojects { "true" } else { "false" }
+    ));
+    parts.push(format!("offset={}", encode_query_component(offset)));
+    parts.push(format!("pageSize={}", encode_query_component(page_size)));
+    parts.push(format!(
+        "showHierarchies={}",
+        if show_hierarchies { "true" } else { "false" }
+    ));
+    parts.push(format!(
+        "showSums={}",
+        if show_sums { "true" } else { "false" }
+    ));
+    if let Some(sort_json) = sort_json {
+        parts.push(format!("sortBy={}", encode_query_component(sort_json)));
+    }
+    parts.join("&")
+}
+
+fn work_package_collection_hal(
+    view: WorkPackageCollectionView,
+    api_root: &str,
+    url_root: &str,
+) -> WorkPackageCollectionHal {
+    let WorkPackageCollectionView {
+        total,
+        page,
+        page_size,
+        elements,
+        schemas,
+        filters_param,
+        sort_param,
+        include_subprojects,
+        show_hierarchies,
+        show_sums,
+        project_id,
+        project_identifier,
+        can_edit_work_packages,
+        can_add_work_packages,
+        can_export_work_packages,
+    } = view;
+    let base = match project_id {
+        Some(project_id) => format!("{api_root}/workspaces/{project_id}/work_packages"),
+        None => format!("{api_root}/work_packages"),
+    };
+    let page_str = page.to_string();
+    let page_size_str = page_size.to_string();
+    let self_params = build_work_package_collection_params(
+        &filters_param,
+        sort_param.as_deref(),
+        include_subprojects,
+        &page_str,
+        &page_size_str,
+        show_hierarchies,
+        show_sums,
+    );
+    let jump_params = build_work_package_collection_params(
+        &filters_param,
+        sort_param.as_deref(),
+        include_subprojects,
+        "{offset}",
+        &page_size_str,
+        show_hierarchies,
+        show_sums,
+    );
+    let size_params = build_work_package_collection_params(
+        &filters_param,
+        sort_param.as_deref(),
+        include_subprojects,
+        &page_str,
+        "{size}",
+        show_hierarchies,
+        show_sums,
+    );
+    let previous_by_offset = (page > 1).then(|| {
+        let prev = (page - 1).to_string();
+        HalLink::new(format!(
+            "{base}?{}",
+            build_work_package_collection_params(
+                &filters_param,
+                sort_param.as_deref(),
+                include_subprojects,
+                &prev,
+                &page_size_str,
+                show_hierarchies,
+                show_sums,
+            )
+        ))
+    });
+    let next_by_offset = ((page as i128 * page_size as i128) < total as i128).then(|| {
+        let next = (page + 1).to_string();
+        HalLink::new(format!(
+            "{base}?{}",
+            build_work_package_collection_params(
+                &filters_param,
+                sort_param.as_deref(),
+                include_subprojects,
+                &next,
+                &page_size_str,
+                show_hierarchies,
+                show_sums,
+            )
+        ))
+    });
+    let (schemas_link, schemas_embedded) = schema_link_and_collection(api_root, &schemas);
+    let element_hals: Vec<WorkPackageHal> = elements
+        .into_iter()
+        .map(|element| work_package_hal(element, api_root, false))
+        .collect();
+    let count = element_hals.len();
+    let representations = can_export_work_packages.then(|| {
+        let repr_base = match project_identifier.as_deref() {
+            Some(identifier) => format!("{url_root}/projects/{identifier}/work_packages"),
+            None => format!("{url_root}/work_packages"),
+        };
+        collection_representations(&repr_base, &self_params)
+    });
+    let links = WorkPackageCollectionLinksHal {
+        self_link: HalLink::new(format!("{base}?{self_params}")),
+        jump_to: TemplatedLink {
+            href: format!("{base}?{jump_params}"),
+            templated: true,
+        },
+        change_size: TemplatedLink {
+            href: format!("{base}?{size_params}"),
+            templated: true,
+        },
+        previous_by_offset,
+        next_by_offset,
+        sums_schema: show_sums
+            .then(|| HalLink::new(format!("{api_root}/work_packages/schemas/sums"))),
+        edit_work_package: can_edit_work_packages.then(|| MethodTemplatedLinkHal {
+            href: format!("{api_root}/work_packages/{{work_package_id}}/form"),
+            method: "post",
+            templated: true,
+        }),
+        create_work_package: can_add_work_packages.then(|| MethodLinkHal {
+            href: format!("{api_root}/work_packages/form"),
+            method: "post",
+        }),
+        create_work_package_immediate: can_add_work_packages.then(|| MethodLinkHal {
+            href: format!("{api_root}/work_packages"),
+            method: "post",
+        }),
+        schemas: schemas_link,
+        representations,
+    };
+    WorkPackageCollectionHal {
+        type_: "WorkPackageCollection",
+        total,
+        count,
+        page_size,
+        offset: page,
+        embedded: QueryResultsEmbeddedHal {
+            elements: element_hals,
+            schemas: schemas_embedded,
+        },
+        links,
+    }
+}
+
 fn query_detail_hal(
     view: QueryDetailView,
     api_root: &str,
@@ -11460,97 +11926,8 @@ fn query_detail_hal(
         Some(identifier) => format!("{url_root}/projects/{identifier}/work_packages"),
         None => format!("{url_root}/work_packages"),
     };
-    let pdf_base = format!("{repr_base}.pdf?{results_self_params}");
-    let xls_base = format!("{repr_base}.xls?{results_self_params}");
-    let csv_base = format!("{repr_base}.csv?{results_self_params}");
-    let atom_base = format!("{repr_base}.atom?{results_self_params}");
-    let representations = vec![
-        RepresentationLink {
-            href: format!("{pdf_base}&pdf_export_type=table"),
-            identifier: "pdf",
-            rel_type: "application/pdf",
-            title: "PDF Table",
-        },
-        RepresentationLink {
-            href: format!("{pdf_base}&pdf_export_type=report&show_images=true"),
-            identifier: "pdf-with-descriptions",
-            rel_type: "application/pdf",
-            title: "PDF Report with images",
-        },
-        RepresentationLink {
-            href: format!("{pdf_base}&pdf_export_type=report"),
-            identifier: "pdf-descr",
-            rel_type: "application/pdf",
-            title: "PDF Report",
-        },
-        RepresentationLink {
-            href: xls_base.clone(),
-            identifier: "xls",
-            rel_type: "application/vnd.ms-excel",
-            title: "XLS",
-        },
-        RepresentationLink {
-            href: format!("{xls_base}&show_descriptions=true"),
-            identifier: "xls-with-descriptions",
-            rel_type: "application/vnd.ms-excel",
-            title: "XLS with descriptions",
-        },
-        RepresentationLink {
-            href: format!("{xls_base}&show_relations=true"),
-            identifier: "xls-with-relations",
-            rel_type: "application/vnd.ms-excel",
-            title: "XLS with relations",
-        },
-        RepresentationLink {
-            href: csv_base,
-            identifier: "csv",
-            rel_type: "text/csv",
-            title: "CSV",
-        },
-        RepresentationLink {
-            href: atom_base,
-            identifier: "atom",
-            rel_type: "application/atom+xml",
-            title: "Atom",
-        },
-    ];
-    let schema_self_href = if result_schemas.is_empty() {
-        None
-    } else {
-        let values = result_schemas
-            .iter()
-            .map(|schema| format!("\"{}-{}\"", schema.project_id, schema.type_id))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let raw_filter = format!("[{{id: {{operator: \"=\", values: [{values}]}}}}]");
-        Some(format!(
-            "{api_root}/work_packages/schemas?filters={}",
-            encode_query_component(&raw_filter)
-        ))
-    };
-    let schemas_link = schema_self_href.clone().map(HalLink::new);
-    let schemas_embedded = schema_self_href.map(|href| {
-        let elements: Vec<Box<serde_json::value::RawValue>> = result_schemas
-            .iter()
-            .map(|schema| {
-                let body = work_package_schema_body(schema, api_root);
-                serde_json::value::RawValue::from_string(body).unwrap_or_else(|_| {
-                    serde_json::value::RawValue::from_string("{}".to_string())
-                        .expect("static empty JSON object")
-                })
-            })
-            .collect();
-        let count = elements.len();
-        QuerySchemaCollectionHal {
-            type_: "Collection",
-            total: count,
-            count,
-            embedded: QuerySchemaElementsHal { elements },
-            links: QuerySchemaSelfLinksHal {
-                self_link: HalLink::new(href),
-            },
-        }
-    });
+    let representations = collection_representations(&repr_base, &results_self_params);
+    let (schemas_link, schemas_embedded) = schema_link_and_collection(api_root, &result_schemas);
     let elements: Vec<WorkPackageHal> = result_elements
         .into_iter()
         .map(|element| work_package_hal(element, api_root, false))
@@ -13086,6 +13463,9 @@ pub fn build_router(state: AppState) -> Router {
     let string_objects_path = format!("{api_root_path}/string_objects");
     let work_packages_available_projects_path =
         format!("{api_root_path}/work_packages/available_projects");
+    let work_packages_collection_path = format!("{api_root_path}/work_packages");
+    let work_package_available_relation_candidates_path =
+        format!("{api_root_path}/work_packages/{{id}}/available_relation_candidates");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
     let work_package_schema_identifier_path =
@@ -13114,6 +13494,7 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/work_packages/{{id}}/available_assignees");
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
+    let workspace_work_packages_path = format!("{api_root_path}/workspaces/{{id}}/work_packages");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
     let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
@@ -13395,6 +13776,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(&principal_detail_path, get(principal_detail_get))
         .route(&string_objects_path, get(string_objects_get))
         .route(
+            &work_packages_collection_path,
+            get(work_packages_collection_get),
+        )
+        .route(
             &work_packages_available_projects_path,
             get(work_packages_available_projects_get),
         )
@@ -13409,6 +13794,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_package_available_projects_path,
             get(work_package_available_projects_get),
+        )
+        .route(
+            &work_package_available_relation_candidates_path,
+            get(work_package_available_relation_candidates_get),
         )
         .route(&work_package_detail_path, get(work_package_detail_get))
         .route(
@@ -13475,6 +13864,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &workspace_available_assignees_path,
             get(project_available_assignees_get),
+        )
+        .route(
+            &workspace_work_packages_path,
+            get(workspace_work_packages_get),
         )
         .route(&workspace_detail_path, get(project_detail_get))
         .route(&workspaces_schema_path, get(projects_schema_get))

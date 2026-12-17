@@ -27,9 +27,17 @@ struct RecordedCase {
 
 fn database_url() -> String {
     if let Ok(value) = std::env::var("OPRS_TEST_DATABASE_T04") {
-        return value;
+        return value.trim().to_string();
     }
-    "postgres://rust_reader:RustReader_2026_ro!@db:5432/oprs_fixture_t04".to_string()
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("..")
+        .join(".data")
+        .join("fixture_database_url");
+    std::fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("read {} failed: {error}", path.display()))
+        .trim()
+        .to_string()
 }
 
 fn reference_dir(record_dir: &str) -> PathBuf {
@@ -52,7 +60,7 @@ async fn router() -> Router {
         .max_connections(2)
         .connect(&url)
         .await
-        .unwrap_or_else(|error| panic!("connect {url} failed: {error}"));
+        .unwrap_or_else(|error| panic!("connect fixture database failed: {error}"));
     let repo = PgStatusRepository::new(pool);
     let service = Arc::new(StatusService::new(
         repo.clone(),

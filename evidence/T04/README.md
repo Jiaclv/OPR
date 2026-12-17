@@ -1235,16 +1235,41 @@
 - 脚本 `tools/reference/record_project_queries.py`；录制 `evidence/T04/reference/project_queries_run1/2` 共 37 用例（200 26 + 404 8 + 401 3），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/project_queries.rs`（2 个测试覆盖 37 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2br. 工作包列表与关联候选（第七十批）
+
+### 已实现
+
+- `GET /api/v3/work_packages`、`GET /api/v3/workspaces/{id}/work_packages`（支持数字 id 与项目 identifier；不可见项目/项目权限不足返回通用 404 或 MissingPermission）与 `GET /api/v3/work_packages/{id}/available_relation_candidates`。
+- 默认查询语义：默认过滤器 `status o values [""]`、默认排序 `[["id","asc"]]`、`includeSubprojects=true`、`showHierarchies=true`、`showSums=false`；显式 `filters` 参数（含 `[]`）替代默认过滤器；`filters` 支持 `status`（`o`/`=`）、`type`（`=`）、`assignee`（`=`）、`targetVersion`（`=`）、`parent`（`=`）、`relatable`（`relates`）、`typeahead`（`**`）；`sortBy` 支持最多 3 列排序（`id`、`status`，另识别 `manualSorting` 列名）；分页支持 `offset`（页码）、`pageSize`（默认 20；关联候选默认 10；`0` 返回空元素、`-1` 与超过 1000 截断为 1000）。
+- 结果表示 `WorkPackageCollection`：先按完整可见结果集计算 `total` 再分页；元素复用 `work_package_hal(..., false)`；非空结果按 `(project_id,type_id)` 首次出现顺序嵌入 `schemas` 原始 JSON 集合及结果 `schemas` 链接（空结果省略）；链接顺序为 `self,jumpTo,changeSize,[previousByOffset],[nextByOffset],[sumsSchema],editWorkPackage,createWorkPackage,createWorkPackageImmediate,schemas,representations`；`self` 使用请求解析后的页码与页大小，`jumpTo`/`changeSize` 为模板链接，导出链接按项目/全局使用 `/projects/{identifier}/work_packages.{pdf|xls|csv|atom}` 或 `/work_packages...`，仅在用户具备 `export_work_packages` 权限时输出。
+- 权限与链接裁剪：全局列表要求用户有任意可见工作包（无权限 403 MissingPermission，匿名/无效令牌 401，过期会话 401 plain）；工作区列表先按可见项目解析（不可见/不存在/非法 id 404），再校验项目内 `view_work_packages`；`editWorkPackage`/`createWorkPackage`/`representations` 分别按工作包编辑权限、项目/任意项目 `add_work_packages`（模块 work_package_tracking）与工作包导出权限（含实体工作包分享角色）输出，已验证 admin、Reader 成员、Work package viewer 分享用户与无权限用户差异。
+- `available_relation_candidates`：先按工作包可见性解析目标 WP（不存在/不可见/非数字均为 WP NotFound 文案 404）；固定追加 `relatable` 过滤器（默认 `type=relates`，值目标 WP id），`query` 参数追加 `typeahead`（`**`）过滤器，按用户过滤器→typeahead→relatable 顺序输出；空白 `query` 返回 400 InvalidQuery `Autocomplete can't be blank.`。`relates` 语义排除自身、直接关系两端、父工作包与子工作包（夹具跨项目关系开启）；`typeahead` 按空白分词，对 subject、项目名、类型名、状态名、状态类别英文名与数字 id 子串做大小写不敏感匹配。
+- 查询引擎扩展：存储层 `query_work_package_ids` 支持多列排序、无 limit 全量 ID、relatable 与 typeahead 条件；新增 `user_has_work_package_permission_in_any_project`；应用层新增 `WorkPackageCollectionView/Params` 与 `work_package_collection_view`/`available_relation_candidates_view`，查询详情复用同一存储查询。
+- 验证脚本修正：`tools/verify_t04.sh` 的测试发现由手写 72 个目标改为遍历 `crates/compat-tests/tests/*.rs` 全部测试文件（覆盖此前遗漏的 9 个目标），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`project_queries.rs` 与本批测试不再内嵌或打印数据库口令。
+
+### 限制
+
+- `showSums=true` 未实现 `totalSums` 计算（仅输出 `sumsSchema` 链接占位，未录制）；`columns`/`groupBy`/`highlightedAttributes`/`timestamps`/`select`/`valid_subset` 等查询参数未实现；`sortBy` 仅支持 `id`/`status`（及查询详情使用的 `manualSorting`），其他排序列返回 400；除 status 非法操作符与空 typeahead 外，其他查询参数错误文案未逐字节验证。
+- `relatable` 仅实现 `relates` 操作符；`blocks`/`blocked`/`follows`/`precedes`/`parent`/`children`/`duplicates` 等递归 CTE 关系候选语义未实现（当前返回 400 并登记限制），跨项目关系按夹具设置 `cross_project_work_package_relations=true` 处理。
+- `typeahead` 为 Contains 风格近似实现：未实现语义标识符别名/`#` 前缀/sequence_number 分支与本地化状态类别名；非管理员/公开项目内置角色组合、更多状态类别文案未验证。
+- 项目层级 `include_subprojects` 的递归项目树未在夹具（无父子项目）中实测；`workspaces/{id}` 仅验证数字 id 与 identifier 的 GET 列表；项目可见但缺少 view_work_packages 的 403 分支未录制。
+- 关联候选端点未录制用户自定义 `filters` 参数，未实现/未验证除 `relates` 外的 `type` 值；列表/候选端点写操作（创建、导出内容字节）不在本批范围。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_collections.py`；录制 `evidence/T04/reference/work_package_collections_run1/2` 共 62 用例（200 43 + 404 10 + 401 6 + 400 2 + 403 1），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_collections.rs`（2 个测试覆盖 62 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2、work_package_reminders 2、shares_list 2、query_columns 2、query_group_bys 2、query_operators 2、query_sort_bys 2、query_filters 2、query_filter_schemas 2、help_text_attachments 2、time_entry_schema 2、workspace_detail 2、working_times 2、values_reminders_notifications 2、days_range 2、detail_paths 2、static_empty_details 2、query_detail 2、ai_hierarchy_details 2、share_detail 2、view_detail 2、actions 2、meetings 2、meeting_subresources 2、schemas 2、recurring_versions 2、empty_misc 2、portfolios_misc 2、storages_misc 2、repositories 2、work_package_schemas 2、project_queries 2，无跳过；`cargo test --workspace --locked` 共 **184 passed / 0 failed / 0 ignored**（actions 2、activity_detail 2、activity_subresources 2、ai_hierarchy_details 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_range 2、days_week 2、detail_paths 2、groups_placeholder 3、help_text_attachments 2、labels 2、lists 2、login 2、meetings 2、meeting_subresources 2、schemas 2、recurring_versions 2、empty_misc 2、portfolios_misc 2、storages_misc 2、repositories 2、work_package_schemas 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_queries 2、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、query_columns 2、query_detail 2、query_filter_schemas 2、query_filters 2、query_group_bys 2、query_operators 2、query_sort_bys 2、relations 2、relations_detail 2、roles 2、root_me 2、share_detail 2、shares_list 2、static_empty_details 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、time_entry_schema 2、types_priorities 2、user_detail 1、user_preferences 2、values_reminders_notifications 2、versions_available_projects 2、view_detail 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_package_reminders 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、working_times 2、workspace_detail 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现改为遍历 `crates/compat-tests/tests/*.rs` 全部 82 个测试目标（逐一 `--list`，发现 178 个集成测试 + application 5 + web 3 = 186，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **186 passed / 0 failed / 0 ignored**（100 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 sums/columns/groupBy 等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1260,7 +1285,7 @@
 - available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
 - 单个活动详情仅支持 WorkPackage 日志；News/Meeting/Wiki 等日志、非空备注与变更日志未实现/未录制；活动附件与表情回应子资源仅覆盖空集合，非空元素与写操作未实现/未验证。
-- available_assignees（工作包级与项目级）仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序与 query filters/sort 未实现/未录制；工作包列表（GET /api/v3/work_packages）因需内嵌完整工作包 schema 集合仍未实现。
+- available_assignees（工作包级与项目级）仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序与 query filters/sort 未实现/未录制。
 - 用户偏好读取覆盖默认设置与单条通知，非管理员全局 manage_user、用户自定义 settings 行与 PATCH 更新未验证/未实现。
 - 时间条目仅覆盖空集合与分页/错误路径，非空元素表示、已注册过滤器/排序、详情/活动类型与写操作未实现/未录制。
 - 查询可用项目仅覆盖夹具中的管理员固定顺序（4 项目）与非管理员单项目可见性（1 项目），分页参数被忽略；筛选/排序、非管理员多项目、CSV/XLS 导出与自定义字段未验证。
@@ -1303,4 +1328,5 @@
 - 第六十七批（84 用例）覆盖 repository_branches/commits/issues/merge_requests/pipelines 详情 404/400/鉴权与工作包四个仓库子资源的 403/404 路径；夹具仓库为空、项目未启用 repository 模块，非空表示与成功集合未验证。
 - 第六十八批（39 用例）单个工作包 schema 使用 15 套录制模板与按权限/模块选择的非编辑者转换；自定义字段、类型变体配置变更、模块组合、ETag 与 schema 集合端点未实现/未验证。
 - 第六十九批（37 用例）项目查询 3–28 覆盖夹具查询使用的过滤器（status open/=/type/assignee/parent/targetVersion/manualSort ow）、排序（id/status/manualSorting）与 status 分组、结果 WorkPackageCollection/schemas 嵌入与导出链接；其余查询过滤器/排序/分组、查询 URL 参数覆盖、非管理员成功路径、分页与查询写路径未实现/未验证；children 顺序按 PostgreSQL 物理堆顺序匹配上游无序关联。
+- 第七十批（62 用例）工作包列表与关联候选覆盖默认/显式 filters、id/status 多列排序、分页（含 pageSize 0/-1 与越界页）、schemas/representations 链接权限与 relatable relates/typeahead；sums、columns/groupBy 等参数、其他 relate 关系类型、公开项目角色、项目层级与候选自定义 filters 未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

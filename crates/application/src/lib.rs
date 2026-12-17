@@ -647,6 +647,97 @@ pub struct QueryExecutionFilters {
     pub target_version_ids: Vec<i64>,
     pub manual_sort_ow: bool,
     pub impossible: bool,
+    pub relatable_wp_id: Option<i64>,
+    pub typeahead_terms: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageCollectionView {
+    pub total: usize,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<WorkPackageView>,
+    pub schemas: Vec<WorkPackageSchemaView>,
+    pub filters_param: String,
+    pub sort_param: Option<String>,
+    pub include_subprojects: bool,
+    pub show_hierarchies: bool,
+    pub show_sums: bool,
+    pub project_id: Option<i64>,
+    pub project_identifier: Option<String>,
+    pub can_edit_work_packages: bool,
+    pub can_add_work_packages: bool,
+    pub can_export_work_packages: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WorkPackageCollectionParams {
+    pub filters: Option<String>,
+    pub sort_by: Option<String>,
+    pub offset: Option<String>,
+    pub page_size: Option<String>,
+    pub show_sums: Option<String>,
+    pub show_hierarchies: Option<String>,
+    pub include_subprojects: Option<String>,
+    pub typeahead: Option<String>,
+    pub relatable_operator: Option<String>,
+    pub relatable_wp_id: Option<i64>,
+    pub default_page_size: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CollectionFilterSpec {
+    key: String,
+    operator: String,
+    values: Vec<String>,
+}
+
+fn normalize_collection_filter_key(key: &str) -> String {
+    match key {
+        "status" | "status_id" => "status",
+        "type" | "type_id" => "type",
+        "assignee" | "assigned_to" | "assigned_to_id" => "assignee",
+        "targetVersion" | "target_version" | "target_version_id" => "targetVersion",
+        "parent" | "parent_id" => "parent",
+        "manualSort" | "manual_sort" => "manualSort",
+        "relatable" => "relatable",
+        "typeahead" => "typeahead",
+        other => other,
+    }
+    .to_string()
+}
+
+fn serialize_collection_filters(filters: &[CollectionFilterSpec]) -> String {
+    let mut out = String::from("[");
+    for (index, filter) in filters.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        let operator =
+            serde_json::to_string(&filter.operator).unwrap_or_else(|_| "\"\"".to_string());
+        let values = serde_json::to_string(&filter.values).unwrap_or_else(|_| "[]".to_string());
+        out.push_str(&format!(
+            "{{\"{}\":{{\"operator\":{},\"values\":{}}}}}",
+            filter.key, operator, values
+        ));
+    }
+    out.push(']');
+    out
+}
+
+fn v3_sort_column(column: &str) -> &str {
+    match column {
+        "manual_sorting" => "manualSorting",
+        other => other,
+    }
+}
+
+fn parse_collection_bool(value: Option<&str>, default: bool) -> bool {
+    match value {
+        Some("true") => true,
+        Some("false") => false,
+        _ => default,
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1887,6 +1978,11 @@ pub trait StatusRepository: Send + Sync {
         project_id: i64,
         permission: &str,
     ) -> Result<bool, RepoError>;
+    async fn user_has_work_package_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+        permission: &str,
+    ) -> Result<bool, RepoError>;
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -1895,8 +1991,8 @@ pub trait StatusRepository: Send + Sync {
         project_id: Option<i64>,
         include_subprojects: bool,
         filters: &QueryExecutionFilters,
-        sort: Option<(&str, &str)>,
-        limit: i64,
+        sorts: &[(String, String)],
+        limit: Option<i64>,
     ) -> Result<Vec<i64>, RepoError>;
     async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
     async fn project_enabled_internal_comments(&self, id: i64) -> Result<Option<bool>, RepoError>;
@@ -4423,15 +4519,28 @@ impl<R: StatusRepository> StatusService<R> {
         let mut result_schemas = Vec::new();
         let mut result_groups = Vec::new();
         if record.project_id.is_some() {
-            let exec_sort = sort_by.first().map(|item| {
+            let mut exec_sorts: Vec<(String, String)> = Vec::new();
+            if let Some(item) = sort_by.first() {
                 let column = match item.column_id.as_str() {
                     "id" => "id",
                     "status" => "status",
                     "manualSorting" => "manual_sorting",
                     _ => "id",
                 };
-                (column.to_string(), item.direction.clone())
-            });
+                exec_sorts.push((column.to_string(), item.direction.clone()));
+                if column == "status" {
+                    exec_sorts.push((
+                        "id".to_string(),
+                        if item.direction == "asc" {
+                            "desc".to_string()
+                        } else {
+                            "asc".to_string()
+                        },
+                    ));
+                } else if column == "manual_sorting" {
+                    exec_sorts.push(("id".to_string(), item.direction.clone()));
+                }
+            }
             let ids = self
                 .repo
                 .query_work_package_ids(
@@ -4440,10 +4549,8 @@ impl<R: StatusRepository> StatusService<R> {
                     record.project_id,
                     record.include_subprojects,
                     &exec_filters,
-                    exec_sort
-                        .as_ref()
-                        .map(|(column, direction)| (column.as_str(), direction.as_str())),
-                    results_page_size,
+                    &exec_sorts,
+                    Some(results_page_size),
                 )
                 .await
                 .map_err(|_| ApiError::internal())?;
@@ -4534,6 +4641,485 @@ impl<R: StatusRepository> StatusService<R> {
             result_groups,
             results_page_size,
             results_query_id,
+        })
+    }
+
+    /// GET /api/v3/work_packages and /api/v3/workspaces/:id/work_packages.
+    pub async fn work_package_collection_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: Option<&str>,
+        params: WorkPackageCollectionParams,
+    ) -> Result<WorkPackageCollectionView, ApiError> {
+        let (project_id, project_identifier) = match project_key {
+            Some(key) => {
+                let project = self.project_detail_view(viewer, key).await?;
+                if !self
+                    .repo
+                    .user_has_work_package_permission_in_project(
+                        viewer,
+                        project.id,
+                        "view_work_packages",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                (Some(project.id), project.identifier.clone())
+            }
+            None => {
+                if !self
+                    .repo
+                    .user_has_any_visible_work_package(viewer)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                (None, None)
+            }
+        };
+        self.build_work_package_collection_view(viewer, project_id, project_identifier, params)
+            .await
+    }
+
+    /// GET /api/v3/work_packages/:id/available_relation_candidates.
+    pub async fn available_relation_candidates_view(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+        params: WorkPackageCollectionParams,
+    ) -> Result<WorkPackageCollectionView, ApiError> {
+        self.work_package_detail_view(viewer, work_package_id)
+            .await?;
+        self.build_work_package_collection_view(viewer, None, None, params)
+            .await
+    }
+
+    async fn build_work_package_collection_view(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+        project_identifier: Option<String>,
+        params: WorkPackageCollectionParams,
+    ) -> Result<WorkPackageCollectionView, ApiError> {
+        let had_filters_param = params.filters.is_some()
+            || params.typeahead.is_some()
+            || params.relatable_wp_id.is_some();
+        let mut deduped: Vec<CollectionFilterSpec> = Vec::new();
+        if let Some(raw) = params.filters.as_deref() {
+            let parsed: serde_json::Value = serde_json::from_str(raw)
+                .map_err(|error| ApiError::invalid_query(error.to_string()))?;
+            let entries = parsed
+                .as_array()
+                .ok_or_else(|| ApiError::invalid_query("Filters must be a JSON array."))?;
+            for entry in entries {
+                let object = entry
+                    .as_object()
+                    .ok_or_else(|| ApiError::invalid_query("Filter must be a JSON object."))?;
+                let Some((key, spec)) = object.iter().next() else {
+                    return Err(ApiError::invalid_query("Filter must be a JSON object."));
+                };
+                let spec_object = spec
+                    .as_object()
+                    .ok_or_else(|| ApiError::invalid_query("Filter must be a JSON object."))?;
+                let operator = spec_object
+                    .get("operator")
+                    .and_then(|value| value.as_str())
+                    .unwrap_or_default()
+                    .to_string();
+                let mut values = Vec::new();
+                match spec_object.get("values") {
+                    Some(serde_json::Value::Array(items)) => {
+                        for item in items {
+                            match item {
+                                serde_json::Value::String(value) => values.push(value.clone()),
+                                serde_json::Value::Number(value) => values.push(value.to_string()),
+                                serde_json::Value::Bool(value) => values.push(value.to_string()),
+                                serde_json::Value::Null => {}
+                                other => values.push(other.to_string()),
+                            }
+                        }
+                    }
+                    Some(serde_json::Value::String(value)) => values.push(value.clone()),
+                    Some(serde_json::Value::Number(value)) => values.push(value.to_string()),
+                    _ => {}
+                }
+                let key = normalize_collection_filter_key(key);
+                if let Some(existing) = deduped.iter_mut().find(|item| item.key == key) {
+                    existing.operator = operator;
+                    existing.values = values;
+                } else {
+                    deduped.push(CollectionFilterSpec {
+                        key,
+                        operator,
+                        values,
+                    });
+                }
+            }
+        }
+        if let Some(query) = params.typeahead.clone() {
+            deduped.push(CollectionFilterSpec {
+                key: "typeahead".to_string(),
+                operator: "**".to_string(),
+                values: vec![query],
+            });
+        }
+        if let Some(wp_id) = params.relatable_wp_id {
+            deduped.push(CollectionFilterSpec {
+                key: "relatable".to_string(),
+                operator: params
+                    .relatable_operator
+                    .clone()
+                    .unwrap_or_else(|| "relates".to_string()),
+                values: vec![wp_id.to_string()],
+            });
+        }
+        if !had_filters_param {
+            deduped.push(CollectionFilterSpec {
+                key: "status".to_string(),
+                operator: "o".to_string(),
+                values: vec![String::new()],
+            });
+        }
+        let mut exec_filters = QueryExecutionFilters::default();
+        for filter in &deduped {
+            match filter.key.as_str() {
+                "status" => match filter.operator.as_str() {
+                    "o" => exec_filters.status_open = true,
+                    "=" => {
+                        for value in &filter.values {
+                            if value.is_empty() {
+                                continue;
+                            }
+                            let id = value.parse::<i64>().map_err(|_| {
+                                ApiError::invalid_query("Status is not set to a valid value.")
+                            })?;
+                            exec_filters.status_ids.push(id);
+                        }
+                    }
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Status Operator is not set to one of the allowed values.",
+                        ))
+                    }
+                },
+                "type" => {
+                    if filter.operator != "=" {
+                        return Err(ApiError::invalid_query(
+                            "Type Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Type is not set to a valid value.")
+                        })?;
+                        exec_filters.type_ids.push(id);
+                    }
+                }
+                "assignee" => {
+                    if filter.operator != "=" {
+                        return Err(ApiError::invalid_query(
+                            "Assignee Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Assignee is not set to a valid value.")
+                        })?;
+                        exec_filters.assignee_ids.push(id);
+                    }
+                }
+                "targetVersion" => {
+                    if filter.operator != "=" {
+                        return Err(ApiError::invalid_query(
+                            "Target versions Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Target versions is not set to a valid value.")
+                        })?;
+                        exec_filters.target_version_ids.push(id);
+                    }
+                }
+                "parent" => {
+                    if filter.operator != "=" {
+                        return Err(ApiError::invalid_query(
+                            "Parent Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    for value in &filter.values {
+                        if value == "{id}" {
+                            exec_filters.impossible = true;
+                            continue;
+                        }
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Parent is not set to a valid value.")
+                        })?;
+                        exec_filters.parent_ids.push(id);
+                    }
+                }
+                "manualSort" => {
+                    if filter.operator == "ow" {
+                        exec_filters.manual_sort_ow = true;
+                    } else {
+                        return Err(ApiError::invalid_query(
+                            "Manual sort order Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                }
+                "relatable" => {
+                    if filter.operator != "relates" {
+                        return Err(ApiError::invalid_query(
+                            "Relatable Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    if let Some(value) = filter.values.first() {
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Relatable is not set to a valid value.")
+                        })?;
+                        exec_filters.relatable_wp_id = Some(id);
+                    }
+                }
+                "typeahead" => {
+                    if filter.operator != "**" {
+                        return Err(ApiError::invalid_query(
+                            "Autocomplete Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let mut terms = Vec::new();
+                    for value in &filter.values {
+                        for part in value.split_whitespace() {
+                            terms.push(part.to_string());
+                        }
+                    }
+                    if terms.is_empty() {
+                        return Err(ApiError::invalid_query("Autocomplete can't be blank."));
+                    }
+                    exec_filters.typeahead_terms.extend(terms);
+                }
+                other => {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {other} does not exist."
+                    )))
+                }
+            }
+        }
+        let filters_param = serialize_collection_filters(&deduped);
+
+        let mut sort_criteria: Vec<(String, String)> = vec![("id".to_string(), "asc".to_string())];
+        if let Some(raw) = params.sort_by.as_deref() {
+            let parsed: serde_json::Value = serde_json::from_str(raw)
+                .map_err(|error| ApiError::invalid_query(error.to_string()))?;
+            let entries = parsed
+                .as_array()
+                .ok_or_else(|| ApiError::invalid_query("SortBy must be a JSON array."))?;
+            let mut parsed_sorts: Vec<(String, String)> = Vec::new();
+            for entry in entries {
+                let (attribute, direction) = match entry {
+                    serde_json::Value::Array(pair) => {
+                        let attribute = pair
+                            .first()
+                            .and_then(|value| value.as_str())
+                            .unwrap_or_default()
+                            .to_string();
+                        let direction = pair
+                            .get(1)
+                            .and_then(|value| value.as_str())
+                            .unwrap_or("asc");
+                        (
+                            attribute,
+                            if direction == "desc" { "desc" } else { "asc" }.to_string(),
+                        )
+                    }
+                    serde_json::Value::String(value) => {
+                        let mut parts = value.split(':');
+                        let attribute = parts.next().unwrap_or_default().to_string();
+                        let direction = parts.next().unwrap_or("asc");
+                        (
+                            attribute,
+                            if direction == "desc" { "desc" } else { "asc" }.to_string(),
+                        )
+                    }
+                    _ => continue,
+                };
+                let internal = match attribute.as_str() {
+                    "id" => "id".to_string(),
+                    "status" => "status".to_string(),
+                    "manualSorting" => "manual_sorting".to_string(),
+                    _ => {
+                        return Err(ApiError::invalid_query(format!(
+                            "Orders {attribute} does not exist."
+                        )))
+                    }
+                };
+                parsed_sorts.push((internal, direction));
+                if parsed_sorts.len() == 3 {
+                    break;
+                }
+            }
+            sort_criteria = parsed_sorts;
+        }
+        let sort_param = if sort_criteria.is_empty() {
+            None
+        } else {
+            let pairs: Vec<Vec<String>> = sort_criteria
+                .iter()
+                .map(|(column, direction)| {
+                    vec![v3_sort_column(column).to_string(), direction.clone()]
+                })
+                .collect();
+            Some(serde_json::to_string(&pairs).unwrap_or_default())
+        };
+
+        let show_sums = parse_collection_bool(params.show_sums.as_deref(), false);
+        let show_hierarchies = parse_collection_bool(params.show_hierarchies.as_deref(), true);
+        let include_subprojects =
+            parse_collection_bool(params.include_subprojects.as_deref(), true);
+        let page = params
+            .offset
+            .as_deref()
+            .and_then(|value| value.parse::<i64>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(1);
+        let maximum_page_size = 1000_i64;
+        let resolved_page_size = match params
+            .page_size
+            .as_deref()
+            .and_then(|value| value.parse::<i64>().ok())
+        {
+            Some(value) if value == -1 || value > maximum_page_size => maximum_page_size,
+            Some(value) => value.min(maximum_page_size),
+            None => {
+                let default = if params.default_page_size > 0 {
+                    params.default_page_size
+                } else {
+                    20
+                };
+                default.min(maximum_page_size)
+            }
+        };
+        let ids = self
+            .repo
+            .query_work_package_ids(
+                viewer,
+                0,
+                project_id,
+                include_subprojects,
+                &exec_filters,
+                &sort_criteria,
+                None,
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let total = ids.len();
+        let selected_ids: Vec<i64> = if resolved_page_size <= 0 {
+            Vec::new()
+        } else {
+            let per_page = resolved_page_size as usize;
+            let start = (page.saturating_sub(1) as usize).saturating_mul(per_page);
+            ids.into_iter().skip(start).take(per_page).collect()
+        };
+        let mut elements = Vec::with_capacity(selected_ids.len());
+        for work_package_id in selected_ids {
+            elements.push(
+                self.work_package_detail_view(viewer, work_package_id)
+                    .await?,
+            );
+        }
+        let mut pairs: Vec<(i64, i64)> = Vec::new();
+        for element in &elements {
+            let pair = (element.record.project_id, element.record.type_id);
+            if !pairs.contains(&pair) {
+                pairs.push(pair);
+            }
+        }
+        let mut schemas = Vec::with_capacity(pairs.len());
+        for (schema_project_id, type_id) in pairs {
+            schemas.push(
+                self.work_package_schema_view(viewer, schema_project_id, type_id)
+                    .await?,
+            );
+        }
+        let (can_edit_work_packages, can_add_work_packages, can_export_work_packages) =
+            if let Some(project_id) = project_id {
+                let permissions = self
+                    .repo
+                    .project_permissions(viewer, project_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                let can_edit = self
+                    .repo
+                    .user_has_work_package_permission_in_project(
+                        viewer,
+                        project_id,
+                        "edit_work_packages",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                let can_add = permissions.iter().any(|item| item == "add_work_packages");
+                let can_export = self
+                    .repo
+                    .user_has_work_package_permission_in_project(
+                        viewer,
+                        project_id,
+                        "export_work_packages",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                (can_edit, can_add, can_export)
+            } else {
+                let can_edit = self
+                    .repo
+                    .user_has_work_package_permission_in_any_project(viewer, "edit_work_packages")
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                let can_add = self
+                    .repo
+                    .user_has_project_permission_with_module_in_any_project(
+                        viewer,
+                        &["add_work_packages"],
+                        "work_package_tracking",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                let can_export = self
+                    .repo
+                    .user_has_work_package_permission_in_any_project(viewer, "export_work_packages")
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                (can_edit, can_add, can_export)
+            };
+        Ok(WorkPackageCollectionView {
+            total,
+            page,
+            page_size: resolved_page_size,
+            elements,
+            schemas,
+            filters_param,
+            sort_param,
+            include_subprojects,
+            show_hierarchies,
+            show_sums,
+            project_id,
+            project_identifier,
+            can_edit_work_packages,
+            can_add_work_packages,
+            can_export_work_packages,
         })
     }
 
@@ -10191,6 +10777,13 @@ mod tests {
         ) -> Result<bool, RepoError> {
             Ok(false)
         }
+        async fn user_has_work_package_permission_in_any_project(
+            &self,
+            _user: &UserRecord,
+            _permission: &str,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
         #[allow(clippy::too_many_arguments)]
         async fn query_work_package_ids(
             &self,
@@ -10199,8 +10792,8 @@ mod tests {
             _project_id: Option<i64>,
             _include_subprojects: bool,
             _filters: &QueryExecutionFilters,
-            _sort: Option<(&str, &str)>,
-            _limit: i64,
+            _sorts: &[(String, String)],
+            _limit: Option<i64>,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
