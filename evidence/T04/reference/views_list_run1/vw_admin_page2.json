@@ -1,0 +1,95 @@
+{
+  "method": "GET",
+  "path": "/api/v3/views?pageSize=2&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":8,\"count\":2,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Views::WorkPackagesTable\",\"id\":6,\"public\":true,\"starred\":false,\"name\":\"Version 1.1\",\"createdAt\":\"2026-12-16T07:14:34.972Z\",\"updatedAt\":\"2026-12-16T07:14:34.972Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/6\"},\"query\":{\"href\":\"/api/v3/queries/18\",\"title\":\"Version 1.1\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Views::Gantt\",\"id\":5,\"public\":true,\"starred\":false,\"name\":\"Project plan\",\"createdAt\":\"2026-12-16T07:14:34.953Z\",\"updatedAt\":\"2026-12-16T07:14:34.953Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/5\"},\"query\":{\"href\":\"/api/v3/queries/17\",\"title\":\"Project plan\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=1&pageSize=2\"},\"nextByOffset\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=3&pageSize=2\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 8,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Views::WorkPackagesTable",
+          "id": 6,
+          "public": true,
+          "starred": false,
+          "name": "Version 1.1",
+          "createdAt": "2026-12-16T07:14:34.972Z",
+          "updatedAt": "2026-12-16T07:14:34.972Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/6"
+            },
+            "query": {
+              "href": "/api/v3/queries/18",
+              "title": "Version 1.1"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Views::Gantt",
+          "id": 5,
+          "public": true,
+          "starred": false,
+          "name": "Project plan",
+          "createdAt": "2026-12-16T07:14:34.953Z",
+          "updatedAt": "2026-12-16T07:14:34.953Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/5"
+            },
+            "query": {
+              "href": "/api/v3/queries/17",
+              "title": "Project plan"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=1&pageSize=2"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=3&pageSize=2"
+      }
+    }
+  },
+  "canonical_body_sha256": "01bc5bb19d11f739de26eab70df144a3a1c41ff470923ca3da65fa47a59c2199",
+  "case": "vw_admin_page2"
+}

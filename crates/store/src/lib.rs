@@ -12,7 +12,7 @@ use oprs_application::{
     RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
     TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord,
     UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2832,6 +2832,66 @@ impl StatusRepository for PgStatusRepository {
                 date: row.try_get("date").map_err(repo_error)?,
             })),
         }
+    }
+
+    async fn list_visible_views_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ViewListRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let anon_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
+        let project_allowed = format!(
+            "(p2.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p2.id AND em.name = 'work_package_tracking') AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p2.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_work_packages' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p2.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_work_packages') OR (p2.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p2.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_work_packages' WHERE r.builtin = 1))))))"
+        );
+        let any_allowed = self
+            .user_has_project_permission_with_module_in_any_project(
+                viewer,
+                &["view_work_packages"],
+                "work_package_tracking",
+            )
+            .await?;
+        let any_ph = next_ph(&mut binds, SqlBind::Bool(any_allowed));
+        let visibility = format!(
+            "(((q.user_id = {uid_ph} OR q.public = true) AND q.project_id IN (SELECT p2.id FROM projects p2 WHERE {project_allowed})) OR ({any_ph}::boolean AND q.project_id IS NULL AND (q.public = true OR q.user_id = {uid_ph})))"
+        );
+        let count_sql = format!(
+            "SELECT COUNT(*) FROM views v JOIN queries q ON q.id = v.query_id WHERE {visibility}"
+        );
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT v.id, v.type AS view_type, v.query_id, q.name AS query_name, q.public, q.starred, q.project_id, p.name AS project_name, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM views v JOIN queries q ON q.id = v.query_id LEFT JOIN projects p ON p.id = q.project_id WHERE {visibility} ORDER BY v.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(ViewListRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                view_type: row.try_get("view_type").map_err(repo_error)?,
+                query_id: row.try_get("query_id").map_err(repo_error)?,
+                name: row.try_get("query_name").map_err(repo_error)?,
+                public: row.try_get("public").map_err(repo_error)?,
+                starred: row.try_get("starred").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                project_name: row.try_get("project_name").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            });
+        }
+        Ok((total, records))
     }
 
     async fn list_projects_visible_with_activated_time_activity(

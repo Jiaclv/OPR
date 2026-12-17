@@ -693,10 +693,25 @@
 - 脚本 `tools/reference/record_days.py`；录制 `evidence/T04/reference/days_run1/2` 共 30 用例（week 17 + non_working 13），两次一致。
 - 兼容测试 `crates/compat-tests/tests/days_week.rs`、`crates/compat-tests/tests/days_non_working.rs`（各 2 个测试覆盖相应用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2an. 视图列表（第四十批）
+
+### 已实现
+
+- `GET /api/v3/views`：
+  - 任意已登录用户可访问（匿名/无效令牌/过期会话 401）；可见性复刻 `ViewQuery` 的 `Query.visible(user)`：查询需 `(user_id=当前用户 OR public)` 且所属项目满足 `Project.allowed_to(user, :view_work_packages)`，或在用户任意项目有该权限时补充全局 public/自有查询。
+  - 管理员返回 8 个视图（id 降序 8→1）；成员（项目 3）、仅共享成员与无权限用户返回空集合；偏移分页默认 `pageSize=20, offset=1, filters=[]`，`pageSize=2&offset=2` 返回 `[6, 5]` 与 previous/next 链接。
+  - 元素复用 ViewRepresenter 字段：`_type` 由 `views.type` 按 snake→Pascal 生成（`Views::Gantt`/`Views::WorkPackagesTable`/`Views::TeamPlanner`），含 id/public/starred/name/createdAt/updatedAt，以及 self/query（标题为查询名）/project（href/title）链接。
+  - 限制：未实现 `GET /api/v3/views/{id}`（详情嵌入完整 Query 表示器，依赖 queries 端点）；视图列表的 filters/sortBy 未实现（仅接受空 `filters=[]`）；夹具查询全部为项目 1/2 的 public 查询，非管理员自有/全局/私有查询可见性与非标准 view type 未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_views_list.py`；录制 `evidence/T04/reference/views_list_run1/2` 共 10 用例（管理员成功 3 + 角色空集合/鉴权 7），两次一致。
+- 兼容测试 `crates/compat-tests/tests/views_list.rs`（2 个测试覆盖 10 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2，无跳过；`cargo test --workspace --locked` 共 **118 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2，无跳过；`cargo test --workspace --locked` 共 **120 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -731,4 +746,5 @@
 - 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
 - 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
 - 星期/非工作日仅覆盖 week 列表/详情与空 non_working 集合/404 详情；日期范围依赖的 `/days` 与 `/days/{date}`、非法日期 400、本地化星期名、非空非工作日元素与 filters 未验证/未实现。
+- 视图列表仅覆盖默认空过滤与分页；`views/{id}` 详情（嵌入 Query）未实现；非管理员自有/全局/私有查询可见性与 filters/sortBy 未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

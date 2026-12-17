@@ -1,0 +1,66 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "views_list",
+  "cases": [
+    {
+      "case": "vw_admin_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a5815a1d29a9a8bbc8c7d19c977b5224b9604558e9bee7df598cdb7a41d098fe"
+    },
+    {
+      "case": "vw_admin_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "01bc5bb19d11f739de26eab70df144a3a1c41ff470923ca3da65fa47a59c2199"
+    },
+    {
+      "case": "vw_admin_filters_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a5815a1d29a9a8bbc8c7d19c977b5224b9604558e9bee7df598cdb7a41d098fe"
+    },
+    {
+      "case": "vw_member_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac6083506e053326f8bf131b50a7fe0b7dbfb7b4cf7d505b75e341bf4086a2e2"
+    },
+    {
+      "case": "vw_share_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac6083506e053326f8bf131b50a7fe0b7dbfb7b4cf7d505b75e341bf4086a2e2"
+    },
+    {
+      "case": "vw_outsider_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac6083506e053326f8bf131b50a7fe0b7dbfb7b4cf7d505b75e341bf4086a2e2"
+    },
+    {
+      "case": "vw_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "vw_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "vw_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac6083506e053326f8bf131b50a7fe0b7dbfb7b4cf7d505b75e341bf4086a2e2"
+    },
+    {
+      "case": "vw_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

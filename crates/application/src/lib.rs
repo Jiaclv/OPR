@@ -276,6 +276,29 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewListRecord {
+    pub id: i64,
+    pub view_type: String,
+    pub query_id: i64,
+    pub name: String,
+    pub public: bool,
+    pub starred: bool,
+    pub project_id: Option<i64>,
+    pub project_name: Option<String>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewsListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub elements: Vec<ViewListRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WeekDayView {
     pub day: i64,
     pub name: String,
@@ -1345,6 +1368,12 @@ pub trait StatusRepository: Send + Sync {
         &self,
         date: &str,
     ) -> Result<Option<NonWorkingDayRecord>, RepoError>;
+    async fn list_visible_views_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<ViewListRecord>), RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2137,6 +2166,29 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/views. Mirrors ViewsAPI index + ViewQuery (Query.visible).
+    pub async fn views_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ViewsListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, elements) = self
+            .repo
+            .list_visible_views_page(viewer, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(ViewsListView {
+            total,
+            page,
+            page_size,
+            filters_json,
+            elements,
         })
     }
 
@@ -6915,6 +6967,14 @@ mod tests {
             _date: &str,
         ) -> Result<Option<NonWorkingDayRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_visible_views_page(
+            &self,
+            _viewer: &UserRecord,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<ViewListRecord>), RepoError> {
+            Ok((0, Vec::new()))
         }
         async fn list_projects_visible_with_activated_time_activity(
             &self,

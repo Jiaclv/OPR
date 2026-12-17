@@ -939,6 +939,68 @@ struct CategoryHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ViewProjectLink {
+    href: Option<String>,
+    title: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct ViewLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    query: HalLink,
+    project: ViewProjectLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ViewHal {
+    #[serde(rename = "_type")]
+    type_: String,
+    id: i64,
+    public: bool,
+    starred: bool,
+    name: String,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: ViewLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedViews {
+    elements: Vec<ViewHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ViewCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedViews,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+fn view_type_name(raw: &str) -> String {
+    let mut out = String::from("Views::");
+    for part in raw.split('_') {
+        let mut chars = part.chars();
+        if let Some(first) = chars.next() {
+            out.extend(first.to_uppercase());
+            out.extend(chars);
+        }
+    }
+    out
+}
+
+#[derive(Debug, Serialize)]
 struct WeekDayLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
@@ -6347,6 +6409,83 @@ async fn news_detail_get(
     }
 }
 
+async fn views_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .views_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<ViewHal> = view
+                .elements
+                .into_iter()
+                .map(|record| {
+                    let project = match record.project_id {
+                        Some(project_id) => ViewProjectLink {
+                            href: Some(format!("{api_root}/projects/{project_id}")),
+                            title: record.project_name.clone(),
+                        },
+                        None => ViewProjectLink {
+                            href: None,
+                            title: None,
+                        },
+                    };
+                    ViewHal {
+                        type_: view_type_name(&record.view_type),
+                        id: record.id,
+                        public: record.public,
+                        starred: record.starred,
+                        name: record.name.clone(),
+                        created_at: record.created_at,
+                        updated_at: record.updated_at,
+                        links: ViewLinks {
+                            self_link: HalLink::new(format!("{api_root}/views/{}", record.id)),
+                            query: HalLink {
+                                href: format!("{api_root}/queries/{}", record.query_id),
+                                title: Some(record.name),
+                                rel_type: None,
+                                method: None,
+                            },
+                            project,
+                        },
+                    }
+                })
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/views"),
+                &view.filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = ViewCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedViews { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn days_week_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
@@ -6880,6 +7019,7 @@ pub fn build_router(state: AppState) -> Router {
     let projects_available_parent_projects_path =
         format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
+    let views_path = format!("{api_root_path}/views");
     let days_week_path = format!("{api_root_path}/days/week");
     let days_week_day_path = format!("{api_root_path}/days/week/{{day}}");
     let days_non_working_path = format!("{api_root_path}/days/non_working");
@@ -6978,6 +7118,7 @@ pub fn build_router(state: AppState) -> Router {
             get(projects_available_parent_projects_get),
         )
         .route(&time_entries_path, get(time_entries_list_get))
+        .route(&views_path, get(views_list_get))
         .route(&days_week_path, get(days_week_get))
         .route(&days_week_day_path, get(days_week_day_get))
         .route(&days_non_working_path, get(days_non_working_get))
