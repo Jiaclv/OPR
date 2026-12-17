@@ -1692,6 +1692,75 @@ impl StatusRepository for PgStatusRepository {
         Ok(ids)
     }
 
+    async fn user_group_ids(&self, user_ids: &[i64]) -> Result<Vec<i64>, RepoError> {
+        if user_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = sqlx::query(
+            "SELECT DISTINCT group_id FROM group_users WHERE user_id = ANY($1) ORDER BY group_id ASC",
+        )
+        .bind(user_ids)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("group_id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn shareable_principal_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError> {
+        let rows = if viewer.active_admin() {
+            sqlx::query(
+                "SELECT id FROM users WHERE \"type\" IN ('User', 'Group') AND status IN (1, 4) ORDER BY id ASC",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        } else {
+            sqlx::query(
+                "SELECT DISTINCT u.id FROM users u WHERE u.\"type\" IN ('User', 'Group') AND u.status IN (1, 4) AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = $1 AND gg.group_id = u.id)) ORDER BY u.id ASC",
+            )
+            .bind(viewer.id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn projects_allowed_to_permission(
+        &self,
+        viewer: &UserRecord,
+        permission: &str,
+    ) -> Result<Vec<i64>, RepoError> {
+        let rows = if viewer.active_admin() {
+            sqlx::query("SELECT id FROM projects WHERE active = true ORDER BY id ASC")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+        } else {
+            sqlx::query(
+                "SELECT DISTINCT p.id FROM projects p WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = $2) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id WHERE r.builtin = 1 AND rp.permission = $2))) ORDER BY p.id ASC",
+            )
+            .bind(viewer.id)
+            .bind(permission)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError> {
         let sql = "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t LEFT JOIN colors c ON c.id = t.color_id WHERE t.id = $1 LIMIT 1";
         let row = sqlx::query(sql)
@@ -3577,6 +3646,71 @@ impl StatusRepository for PgStatusRepository {
                 parts.push(format!("wp.due_date >= {from_ph}::date"));
             }
             conditions.push(format!("({})", parts.join(" OR ")));
+        }
+        if let Some(users) = &filters.assignee_or_group_in {
+            if users.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!(
+                    "wp.assigned_to_id IN ({})",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
+        }
+        if let Some(users) = &filters.assignee_or_group_not_in {
+            if users.is_empty() {
+                conditions.push("1 = 1".to_string());
+            } else {
+                conditions.push(format!(
+                    "(wp.assigned_to_id IS NULL OR wp.assigned_to_id NOT IN ({}))",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
+        }
+        if let Some(filtering_for_true) = filters.shared_with_me {
+            let viewer_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+            let subquery = format!(
+                "SELECT entity_id FROM members WHERE entity_type = 'WorkPackage' AND user_id = {viewer_ph}"
+            );
+            if filtering_for_true {
+                conditions.push(format!("wp.id IN ({subquery})"));
+            } else {
+                conditions.push(format!("wp.id NOT IN ({subquery})"));
+            }
+        }
+        if let Some(project_ids) = &filters.shared_with_user_scope_project_ids {
+            if project_ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!(
+                    "wp.project_id IN ({})",
+                    int_in_clause_i64(project_ids, &mut binds)
+                ));
+            }
+        }
+        if let Some(user_ids) = &filters.shared_with_user_any {
+            if user_ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!(
+                    "wp.id IN (SELECT entity_id FROM members WHERE entity_type = 'WorkPackage' AND user_id IN ({}))",
+                    int_in_clause_i64(user_ids, &mut binds)
+                ));
+            }
+        }
+        if !filters.shared_with_user_all.is_empty() {
+            for user_id in &filters.shared_with_user_all {
+                let ph = next_ph(&mut binds, SqlBind::Int(*user_id));
+                conditions.push(format!(
+                    "EXISTS (SELECT 1 FROM members sm WHERE sm.entity_type = 'WorkPackage' AND sm.entity_id = wp.id AND sm.user_id = {ph})"
+                ));
+            }
+        }
+        if filters.shared_with_user_any_share {
+            conditions.push(
+                "EXISTS (SELECT 1 FROM members sm WHERE sm.entity_type = 'WorkPackage' AND sm.entity_id = wp.id)"
+                    .to_string(),
+            );
         }
         if let Some(subject_or) = &filters.subject_or {
             let mut parts: Vec<String> = Vec::new();

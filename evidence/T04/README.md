@@ -1770,10 +1770,28 @@
 - 脚本 `tools/reference/record_work_package_label_dates.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_label_dates_run1/2` 共 29 用例（200 16 + 400 12 + 500 1），两次 30 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_label_dates.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ct. 工作包集合共享与指派组过滤器（第九十八批）
+
+### 已实现
+
+- 新增 `sharedWithMe`（别名 `shared_with_me`）：布尔单值过滤（`=`/`!` + `t`/`f`，错误聚合含重复/多值），按当前用户的工作包共享成员记录（`members.entity_type='WorkPackage'`）IN/NOT IN 过滤；支持 share/member 角色差异。
+- 新增 `assigneeOrGroup`（别名 `assignee_or_group`，标签 `Assignee or belonging group`）：按可见主体 + `me` 校验，支持 `=`/`!`；将取值的组成员（`group_member_user_ids`）与用户所属组（`user_group_ids`）扩张后按 `assigned_to_id` 的 IN/NOT IN（NULL 包容、空集合）过滤；`*`/`!*` 复现上游 500 内部错误。
+- 新增 `sharedWithUser`（别名 `shared_with_user`，标签 `Shared with users`）：支持 `=`（任一共享）、`&=`（全部共享）与 `*`（存在共享），按可分享主体（active/invited 的 User/Group，排除锁定/删除/builtin 与不可见主体）校验唯一值并允许重复；按 `view_shared_work_packages` 角色权限计算可见项目范围（仅共享给当前用户本人时不限制项目），非本人查询附加项目范围条件与每用户 `EXISTS` 检查。
+- 新增仓储方法 `user_group_ids`、`shareable_principal_ids`、`projects_allowed_to_permission`。
+
+### 限制
+
+- 夹具仅一条 WorkPackage 共享（用户 6→WP38）与一个共享角色账号，`sharedWithUser` 的 `&=` 多用户全命中/分组主体/非管理员权限边界仅部分验证；`sharedWithMe` 共享角色响应元素裁剪未逐项核对；`assigneeOrGroup` 的 `*`/`!*` 为上游 500 缺陷复现，组扩张依赖夹具空 `group_users`；自定义字段过滤器与 `timestamps`/`select` 未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_shared_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_shared_filters_run1/2` 共 46 用例（200 27 + 400 17 + 500 2），两次 47 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_shared_filters.rs`（2 个测试覆盖 46 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 109 个测试目标（逐一 `--list`，发现 232 个集成测试 + application 5 + web 3 = 240，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **240 passed / 0 failed / 0 ignored**（127 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 110 个测试目标（逐一 `--list`，发现 234 个集成测试 + application 5 + web 3 = 242，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **242 passed / 0 failed / 0 ignored**（128 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1866,4 +1884,5 @@
 - 第九十五批（29 用例）工作包集合文本/附件过滤器覆盖 subjectOr（`**` 分词+ID OR）、comment（`~`/`!~` 审计备注）、search（`**` subject/description/comment OR）与 attachmentFileName/attachmentContent（`~`/`!~`）；TSV 分词、内部备注权限分支、自定义字段与附件非空样本未实现/未验证。
 - 第九十六批（44 用例）工作包集合覆盖 ancestor/ancestor_id 层级后代、memberOfGroup 组成员映射与 assignedToRole 角色成员映射（`=`/`!`/`*`/`!*`、项目上下文、NULL 包容与错误聚合）；空用户组、非管理员角色范围、实体成员角色与语义标识符未验证。
 - 第九十七批（29 用例）工作包集合覆盖 `label`（标签子查询与 `-1`）、`datesInterval`（`<>d` 三段区间/单端/单日、下界空白 500 复现）；非管理员标签范围、相对日期操作符、自定义字段与共享过滤器未实现/未验证。
+- 第九十八批（46 用例）工作包集合覆盖 `sharedWithMe`、`assigneeOrGroup`（组扩张与 `*`/`!*` 500 复现）、`sharedWithUser`（可见项目范围、`=`/`&=`/`*`、`me`、可分享主体校验）；多共享场景/分组主体/非管理员权限边界自定义字段与 timestamps/select 未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

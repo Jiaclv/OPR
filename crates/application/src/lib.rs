@@ -832,6 +832,13 @@ pub struct QueryExecutionFilters {
     pub label_none: bool,
     pub dates_interval_from: Option<String>,
     pub dates_interval_to: Option<String>,
+    pub assignee_or_group_in: Option<Vec<i64>>,
+    pub assignee_or_group_not_in: Option<Vec<i64>>,
+    pub shared_with_me: Option<bool>,
+    pub shared_with_user_any: Option<Vec<i64>>,
+    pub shared_with_user_all: Vec<i64>,
+    pub shared_with_user_any_share: bool,
+    pub shared_with_user_scope_project_ids: Option<Vec<i64>>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -1013,6 +1020,9 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "assignedToRole" | "assigned_to_role" => "assignedToRole",
         "label" | "label_id" => "label",
         "datesInterval" | "dates_interval" => "datesInterval",
+        "sharedWithMe" | "shared_with_me" => "sharedWithMe",
+        "sharedWithUser" | "shared_with_user" => "sharedWithUser",
+        "assigneeOrGroup" | "assignee_or_group" => "assigneeOrGroup",
         "attachmentFileName" | "attachment_file_name" => "attachmentFileName",
         "attachmentContent" | "attachment_content" => "attachmentContent",
         "subject" => "subject",
@@ -2150,6 +2160,13 @@ pub trait StatusRepository: Send + Sync {
         &self,
         role_ids: &[i64],
         project_id: Option<i64>,
+    ) -> Result<Vec<i64>, RepoError>;
+    async fn user_group_ids(&self, user_ids: &[i64]) -> Result<Vec<i64>, RepoError>;
+    async fn shareable_principal_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError>;
+    async fn projects_allowed_to_permission(
+        &self,
+        viewer: &UserRecord,
+        permission: &str,
     ) -> Result<Vec<i64>, RepoError>;
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
@@ -6584,6 +6601,182 @@ impl<R: StatusRepository> StatusService<R> {
                                 "Watcher Operator is not set to one of the allowed values.",
                             ))
                         }
+                    }
+                }
+                "sharedWithMe" => {
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
+                    }
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    if operator_valid && present.is_empty() {
+                        errors.push("can't be blank.");
+                    }
+                    let mut unique_present: Vec<&str> = Vec::new();
+                    for value in &present {
+                        if !unique_present.contains(value) {
+                            unique_present.push(value);
+                        }
+                    }
+                    let values_valid = present.iter().all(|value| *value == "t" || *value == "f")
+                        && unique_present.len() == present.len();
+                    if !values_valid {
+                        errors.push("filter has invalid values.");
+                    }
+                    if present.len() > 1 {
+                        errors.push("only one value allowed");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Shared with me {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    let filtering_for_true = (filter.operator == "=" && present == ["t"])
+                        || (filter.operator == "!" && present == ["f"]);
+                    exec_filters.shared_with_me = Some(filtering_for_true);
+                }
+                "assigneeOrGroup" => {
+                    let allowed = self
+                        .repo
+                        .filter_principal_ids(viewer, project_id, false)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    match parse_list_filter_condition(
+                        "Assignee or belonging group",
+                        filter,
+                        &allowed,
+                        true,
+                        viewer.id,
+                    )? {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::None => {
+                            return Err(ApiError::internal());
+                        }
+                        CollectionListFilterMode::In(ids, _) => {
+                            let mut expanded = ids.clone();
+                            expanded.extend(
+                                self.repo
+                                    .group_member_user_ids(&ids)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?,
+                            );
+                            expanded.extend(
+                                self.repo
+                                    .user_group_ids(&ids)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?,
+                            );
+                            expanded.sort_unstable();
+                            expanded.dedup();
+                            exec_filters.assignee_or_group_in = Some(expanded);
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            let mut expanded = ids.clone();
+                            expanded.extend(
+                                self.repo
+                                    .group_member_user_ids(&ids)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?,
+                            );
+                            expanded.extend(
+                                self.repo
+                                    .user_group_ids(&ids)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?,
+                            );
+                            expanded.sort_unstable();
+                            expanded.dedup();
+                            exec_filters.assignee_or_group_not_in = Some(expanded);
+                        }
+                    }
+                }
+                "sharedWithUser" => {
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "&=" | "*");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
+                    }
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    if operator_valid
+                        && matches!(filter.operator.as_str(), "=" | "&=")
+                        && present.is_empty()
+                    {
+                        errors.push("can't be blank.");
+                    }
+                    let allowed = self
+                        .repo
+                        .shareable_principal_ids(viewer)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let mut unique_raw: Vec<&str> = Vec::new();
+                    for value in &filter.values {
+                        let raw = value.as_str();
+                        if !unique_raw.contains(&raw) {
+                            unique_raw.push(raw);
+                        }
+                    }
+                    let values_valid = unique_raw.iter().all(|value| {
+                        *value == "me"
+                            || value
+                                .parse::<i64>()
+                                .map(|id| allowed.contains(&id))
+                                .unwrap_or(false)
+                    });
+                    if !values_valid {
+                        errors.push("filter has invalid values.");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Shared with users {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    let mut replaced_ids: Vec<i64> = Vec::new();
+                    let mut has_me = false;
+                    for value in &filter.values {
+                        if value == "me" {
+                            has_me = true;
+                        } else if let Ok(id) = value.parse::<i64>() {
+                            replaced_ids.push(id);
+                        }
+                    }
+                    if has_me {
+                        replaced_ids.push(viewer.id);
+                    }
+                    let querying_for_self = replaced_ids.len() == 1 && replaced_ids[0] == viewer.id;
+                    let scope_project_ids = if querying_for_self {
+                        None
+                    } else {
+                        Some(
+                            self.repo
+                                .projects_allowed_to_permission(viewer, "view_shared_work_packages")
+                                .await
+                                .map_err(|_| ApiError::internal())?,
+                        )
+                    };
+                    exec_filters.shared_with_user_scope_project_ids = scope_project_ids;
+                    match filter.operator.as_str() {
+                        "=" => {
+                            exec_filters.shared_with_user_any = Some(replaced_ids);
+                        }
+                        "&=" => {
+                            exec_filters.shared_with_user_all = replaced_ids;
+                        }
+                        "*" => {
+                            exec_filters.shared_with_user_any_share = true;
+                        }
+                        _ => {}
                     }
                 }
                 "label" => {
@@ -13817,6 +14010,22 @@ mod tests {
             &self,
             _role_ids: &[i64],
             _project_id: Option<i64>,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn user_group_ids(&self, _user_ids: &[i64]) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn shareable_principal_ids(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn projects_allowed_to_permission(
+            &self,
+            _viewer: &UserRecord,
+            _permission: &str,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
