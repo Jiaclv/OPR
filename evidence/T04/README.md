@@ -1383,16 +1383,37 @@
 - 脚本 `tools/reference/record_work_package_schema_collection.py`；录制 `evidence/T04/reference/work_package_schema_collection_run1/2` 共 33 用例（200 18 + 400 6 + 500 3 + 403 2 + 401 4），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_schema_collection.rs`（2 个测试覆盖 33 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2by. 工作包集合扩展过滤器（第七十七批）
+
+### 已实现
+
+- `GET /api/v3/work_packages`（及 `/api/v3/workspaces/{id}/work_packages`）：在既有 status/type/assignee/targetVersion/parent/manualSort/relatable/typeahead 基础上新增：
+  - `id`（`=`/`!`）、`project`（`=`/`!`，值必须为查看者可见项目 ID）、`priority`（`=`/`!`）、`author`（`=`/`!`）；
+  - `subject`、`description`（`~` 包含 / `!~` 不包含，ILIKE 大小写不敏感并转义 `%`/`_`/`\`）；
+  - `version` 别名归一化为 `targetVersion` 并回写规范化 filters 到自链接；多个过滤器按 AND 组合。
+- 错误语义：id/project/priority/author 非法值分别返回 400 `Id|Project|Priority|Author filter has invalid values.`；subject 非法操作符返回 400 `Subject Operator is not set to one of the allowed values.`；member 请求不可见项目（如 project 1）同样返回 400 `Project filter has invalid values.`；均为标准 InvalidQuery HAL 并携带 service-desc Link 头。
+- 存储层 `QueryExecutionFilters` 增加 id/project/priority/author 包含与排除集合、subject/description 文本词项，并在 `query_work_package_ids` SQL 中追加条件；应用层归一化/解析与工作区、成员可见性路径复用既有链路。
+
+### 限制
+
+- 仅支持上述操作符：未实现列表空值操作符（`*`/`!*`）、subject/description 多值语义、`startDate`/`dueDate`/`createdAt`/`updatedAt` 日期区间过滤、responsible/category 等可选关系过滤与自定义字段过滤；错误文案仅覆盖录制分支；组合过滤仅覆盖 project+subject。
+- 其余工作包集合参数（columns/groupBy/highlightedAttributes/timestamps 等）仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_filters.py`；录制 `evidence/T04/reference/work_package_filters_run1/2` 共 27 用例（200 21 + 400 6），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_filters.rs`（2 个测试覆盖 27 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 88 个测试目标（逐一 `--list`，发现 190 个集成测试 + application 5 + web 3 = 198，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **198 passed / 0 failed / 0 ignored**（106 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 89 个测试目标（逐一 `--list`，发现 192 个集成测试 + application 5 + web 3 = 200，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **200 passed / 0 failed / 0 ignored**（107 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 sums/columns/groupBy 等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 columns/groupBy/highlightedAttributes/timestamps 等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1458,4 +1479,5 @@
 - 第七十四批（66 用例）过滤/查询 schema 覆盖 filter_instance_schemas 集合（全局/工作区数字 id 与 identifier、多角色权限/404/401）、单条扩展模板（category/budget 复现 500、未知 ID 404）与 queries/schema（public.writable、嵌入 filtersSchemas、self 链接）；schema 模板为夹具静态捕获，自定义字段/动态选项值与查询写操作未实现/未验证。
 - 第七十五批（61 用例）网格与附件覆盖 grids 列表分页/权限、网格详情、网格附件集合与附件元数据详情（容器可见性、400/401/404/会话路径）；网格与附件响应体为夹具静态模板，通用网格部件/YAML 动态序列化、Markdown 实时渲染、附件内容下载与 WorkPackage/Wiki/Meeting 等容器可见性未实现/未验证。
 - 第七十六批（33 用例）工作包 schema 集合覆盖 filters 校验（400/500/空集合）、项目-类型对顺序/重复/缺失过滤、各角色项目可见性与会话路径；元素复用现有静态 schema 模板，动态 schema 依赖与项目可见但无 view_work_packages 权限分支未实现/未验证。
+- 第七十七批（27 用例）工作包集合过滤新增 id/project/priority/author/subject/description 与 version 别名归一化，覆盖多角色可见项目校验、组合过滤、工作区路径与 400 错误分支；日期/可选关系/自定义字段过滤及 columns/groupBy 等参数未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

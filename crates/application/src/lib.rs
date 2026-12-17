@@ -706,6 +706,18 @@ pub struct QueryExecutionFilters {
     pub assignee_ids: Vec<i64>,
     pub parent_ids: Vec<i64>,
     pub target_version_ids: Vec<i64>,
+    pub id_in: Vec<i64>,
+    pub id_not_in: Vec<i64>,
+    pub project_in: Vec<i64>,
+    pub project_not_in: Vec<i64>,
+    pub priority_in: Vec<i64>,
+    pub priority_not_in: Vec<i64>,
+    pub author_in: Vec<i64>,
+    pub author_not_in: Vec<i64>,
+    pub subject_terms: Vec<String>,
+    pub subject_not_terms: Vec<String>,
+    pub description_terms: Vec<String>,
+    pub description_not_terms: Vec<String>,
     pub manual_sort_ow: bool,
     pub impossible: bool,
     pub relatable_wp_id: Option<i64>,
@@ -796,7 +808,14 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "status" | "status_id" => "status",
         "type" | "type_id" => "type",
         "assignee" | "assigned_to" | "assigned_to_id" => "assignee",
-        "targetVersion" | "target_version" | "target_version_id" => "targetVersion",
+        "targetVersion" | "target_version" | "target_version_id" | "version" | "version_id"
+        | "versionId" => "targetVersion",
+        "id" | "id_id" => "id",
+        "project" | "project_id" => "project",
+        "priority" | "priority_id" => "priority",
+        "author" | "author_id" => "author",
+        "subject" => "subject",
+        "description" => "description",
         "parent" | "parent_id" => "parent",
         "manualSort" | "manual_sort" => "manualSort",
         "relatable" => "relatable",
@@ -5703,6 +5722,145 @@ impl<R: StatusRepository> StatusService<R> {
                             ApiError::invalid_query("Target versions is not set to a valid value.")
                         })?;
                         exec_filters.target_version_ids.push(id);
+                    }
+                }
+                "id" => {
+                    let target = match filter.operator.as_str() {
+                        "=" => &mut exec_filters.id_in,
+                        "!" => &mut exec_filters.id_not_in,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Id Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Id filter has invalid values.")
+                        })?;
+                        target.push(id);
+                    }
+                }
+                "project" => {
+                    let negated = match filter.operator.as_str() {
+                        "=" => false,
+                        "!" => true,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Project Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Project filter has invalid values.")
+                        })?;
+                        let visible = self
+                            .repo
+                            .visible_project_detail_record(viewer, &id.to_string())
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .is_some();
+                        if !visible {
+                            return Err(ApiError::invalid_query(
+                                "Project filter has invalid values.",
+                            ));
+                        }
+                        if negated {
+                            exec_filters.project_not_in.push(id);
+                        } else {
+                            exec_filters.project_in.push(id);
+                        }
+                    }
+                }
+                "priority" => {
+                    let target = match filter.operator.as_str() {
+                        "=" => &mut exec_filters.priority_in,
+                        "!" => &mut exec_filters.priority_not_in,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Priority Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Priority filter has invalid values.")
+                        })?;
+                        target.push(id);
+                    }
+                }
+                "author" => {
+                    let target = match filter.operator.as_str() {
+                        "=" => &mut exec_filters.author_in,
+                        "!" => &mut exec_filters.author_not_in,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Author Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let id = value.parse::<i64>().map_err(|_| {
+                            ApiError::invalid_query("Author filter has invalid values.")
+                        })?;
+                        target.push(id);
+                    }
+                }
+                "subject" => {
+                    let negated = match filter.operator.as_str() {
+                        "~" => false,
+                        "!~" => true,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Subject Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        let value = value.trim();
+                        if value.is_empty() {
+                            continue;
+                        }
+                        if negated {
+                            exec_filters.subject_not_terms.push(value.to_string());
+                        } else {
+                            exec_filters.subject_terms.push(value.to_string());
+                        }
+                    }
+                }
+                "description" => {
+                    let negated = match filter.operator.as_str() {
+                        "~" => false,
+                        "!~" => true,
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Description Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    };
+                    for value in &filter.values {
+                        let value = value.trim();
+                        if value.is_empty() {
+                            continue;
+                        }
+                        if negated {
+                            exec_filters.description_not_terms.push(value.to_string());
+                        } else {
+                            exec_filters.description_terms.push(value.to_string());
+                        }
                     }
                 }
                 "parent" => {

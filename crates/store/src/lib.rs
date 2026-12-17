@@ -41,6 +41,12 @@ fn repo_error(error: sqlx::Error) -> RepoError {
     RepoError::new(error.to_string())
 }
 
+fn escape_like_term(term: &str) -> String {
+    term.replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
+}
+
 #[derive(Clone)]
 enum SqlBind {
     Int(i64),
@@ -2656,6 +2662,96 @@ impl StatusRepository for PgStatusRepository {
                 "wp.id IN (SELECT work_package_id FROM work_package_versions WHERE kind = 'target' AND version_id IN ({}))",
                 placeholders.join(", ")
             ));
+        }
+        if !filters.id_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .id_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.id_not_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .id_not_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.id NOT IN ({})", placeholders.join(", ")));
+        }
+        if !filters.project_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .project_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.project_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.project_not_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .project_not_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.project_id NOT IN ({})",
+                placeholders.join(", ")
+            ));
+        }
+        if !filters.priority_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .priority_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.priority_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.priority_not_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .priority_not_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.priority_id NOT IN ({})",
+                placeholders.join(", ")
+            ));
+        }
+        if !filters.author_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .author_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.author_id IN ({})", placeholders.join(", ")));
+        }
+        if !filters.author_not_in.is_empty() {
+            let placeholders: Vec<String> = filters
+                .author_not_in
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!("wp.author_id NOT IN ({})", placeholders.join(", ")));
+        }
+        for term in &filters.subject_terms {
+            let pattern = format!("%{}%", escape_like_term(term));
+            let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+            conditions.push(format!("wp.subject ILIKE {ph}"));
+        }
+        for term in &filters.subject_not_terms {
+            let pattern = format!("%{}%", escape_like_term(term));
+            let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+            conditions.push(format!("wp.subject NOT ILIKE {ph}"));
+        }
+        for term in &filters.description_terms {
+            let pattern = format!("%{}%", escape_like_term(term));
+            let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+            conditions.push(format!("wp.description ILIKE {ph}"));
+        }
+        for term in &filters.description_not_terms {
+            let pattern = format!("%{}%", escape_like_term(term));
+            let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+            conditions.push(format!("COALESCE(wp.description, '') NOT ILIKE {ph}"));
         }
         if filters.manual_sort_ow {
             let qid = qid_ph.as_deref().unwrap_or("0");
