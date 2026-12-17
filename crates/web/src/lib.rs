@@ -803,6 +803,8 @@ fn percent_decode_form(raw: &str) -> String {
 fn parse_collection_column_params(raw: Option<&str>) -> (Option<Vec<String>>, Option<Vec<String>>) {
     let mut columns = Vec::new();
     let mut highlighted = Vec::new();
+    let mut columns_alias: Option<String> = None;
+    let mut highlighted_bracket: Option<bool> = None;
     let mut has_columns = false;
     let mut has_highlighted = false;
     for pair in raw.unwrap_or("").split('&').filter(|part| !part.is_empty()) {
@@ -810,13 +812,33 @@ fn parse_collection_column_params(raw: Option<&str>) -> (Option<Vec<String>>, Op
         let key = percent_decode_form(key);
         let value = percent_decode_form(value);
         match key.as_str() {
-            "columns[]" => {
-                has_columns = true;
-                columns.push(value);
+            "columns[]" | "c[]" | "column_names[]" => {
+                if columns_alias.is_none() {
+                    columns_alias = Some(key.clone());
+                }
+                if columns_alias.as_deref() == Some(key.as_str()) {
+                    has_columns = true;
+                    columns.push(value);
+                }
             }
             "highlightedAttributes[]" => {
-                has_highlighted = true;
-                highlighted.push(value);
+                if highlighted_bracket.is_none() {
+                    highlighted_bracket = Some(true);
+                }
+                if highlighted_bracket == Some(true) {
+                    has_highlighted = true;
+                    highlighted.push(value);
+                }
+            }
+            "highlightedAttributes" => {
+                if highlighted_bracket.is_none() {
+                    highlighted_bracket = Some(false);
+                }
+                if highlighted_bracket == Some(false) {
+                    has_highlighted = true;
+                    highlighted.clear();
+                    highlighted.push(value);
+                }
             }
             _ => {}
         }

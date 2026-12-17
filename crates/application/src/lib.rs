@@ -5732,20 +5732,45 @@ impl<R: StatusRepository> StatusService<R> {
             _ => None,
         };
         let group_by_param = group_by.map(|(param, _, _)| param.to_string());
+        let needs_relation_type_ids = params
+            .columns
+            .as_deref()
+            .map(|values| {
+                values.iter().any(|value| {
+                    collection_column_ar_name(value.trim()).starts_with("relations_to_type_")
+                })
+            })
+            .unwrap_or(false);
+        let relation_type_ids: Vec<i64> = if needs_relation_type_ids {
+            self.repo
+                .list_types()
+                .await
+                .map_err(|_| ApiError::internal())?
+                .into_iter()
+                .map(|type_view| type_view.id)
+                .collect()
+        } else {
+            Vec::new()
+        };
         let columns_param = match params.columns.as_deref() {
             Some(values) => {
-                let mut normalized = Vec::with_capacity(values.len());
+                let mut normalized: Vec<String> = Vec::with_capacity(values.len());
                 for value in values {
                     let raw = value.trim();
                     if raw.is_empty() {
                         continue;
                     }
-                    let Some(canonical) = normalize_query_column_value(raw) else {
+                    let ar_name = collection_column_ar_name(raw);
+                    let Some(canonical) =
+                        collection_column_canonical_from_ar(&ar_name, &relation_type_ids)
+                    else {
                         return Err(ApiError::invalid_query(format!(
-                            "Invalid query column: {raw}"
+                            "Invalid query column: {ar_name}"
                         )));
                     };
-                    normalized.push(canonical.to_string());
+                    if !normalized.iter().any(|existing| existing == &canonical) {
+                        normalized.push(canonical);
+                    }
                 }
                 Some(normalized)
             }
@@ -10744,29 +10769,85 @@ fn query_filter_instance_operator_title(operator: &str) -> &'static str {
     }
 }
 
-fn query_column_ar_from_v3(raw: &str) -> Option<&'static str> {
-    match raw {
-        "id" | "id_id" => Some("id"),
-        "type" | "type_id" => Some("type"),
-        "subject" => Some("subject"),
-        "status" | "status_id" => Some("status"),
-        "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => Some("assigned_to"),
-        "priority" | "priority_id" => Some("priority"),
-        "startDate" | "start_date" => Some("start_date"),
-        "dueDate" | "due_date" => Some("due_date"),
-        "duration" => Some("duration"),
-        "storyPoints" | "story_points" => Some("story_points"),
-        "sprint" => Some("sprint"),
-        "position" => Some("position"),
-        "percentageDone" | "done_ratio" => Some("done_ratio"),
-        "manualSorting" | "manual_sorting" => Some("manual_sorting"),
-        _ => None,
+fn collection_column_ar_name(raw: &str) -> String {
+    let replaced: Vec<char> = raw
+        .chars()
+        .map(|ch| if ch == '-' { '_' } else { ch })
+        .collect();
+    let mut separated = String::with_capacity(replaced.len() + 4);
+    for (index, &ch) in replaced.iter().enumerate() {
+        if index > 0 {
+            let prev = replaced[index - 1];
+            let next = replaced.get(index + 1).copied();
+            let acronym_boundary = prev.is_ascii_uppercase()
+                && ch.is_ascii_uppercase()
+                && next.is_some_and(|value| value.is_ascii_lowercase());
+            let camel_boundary =
+                (prev.is_ascii_lowercase() || prev.is_ascii_digit()) && ch.is_ascii_uppercase();
+            if acronym_boundary || camel_boundary {
+                separated.push('_');
+            }
+        }
+        separated.push(ch);
     }
+    let lowered = separated.to_ascii_lowercase();
+    let lowered_chars: Vec<char> = lowered.chars().collect();
+    let mut out = String::with_capacity(lowered.len() + 2);
+    for (index, &ch) in lowered_chars.iter().enumerate() {
+        if index > 0 && ch.is_ascii_digit() && lowered_chars[index - 1].is_ascii_lowercase() {
+            out.push('_');
+        }
+        out.push(ch);
+    }
+    out
 }
 
-fn normalize_query_column_value(raw: &str) -> Option<&'static str> {
-    let ar = query_column_ar_from_v3(raw)?;
-    query_column_from_ar(ar).map(|(v3, _)| v3)
+fn collection_column_canonical_from_ar(ar: &str, relation_type_ids: &[i64]) -> Option<String> {
+    if let Some(rest) = ar.strip_prefix("relations_to_type_") {
+        let type_id = rest.parse::<i64>().ok()?;
+        if relation_type_ids.contains(&type_id) {
+            return Some(format!("relationsToType{type_id}"));
+        }
+        return None;
+    }
+    let special = match ar {
+        "assigned_to" => Some("assignee"),
+        "estimated_hours" => Some("estimatedTime"),
+        "remaining_hours" => Some("remainingTime"),
+        "spent_hours" => Some("spentTime"),
+        "done_ratio" => Some("percentageDone"),
+        "created_on" => Some("createdAt"),
+        "updated_on" => Some("updatedAt"),
+        _ => None,
+    };
+    if let Some(canonical) = special {
+        return Some(canonical.to_string());
+    }
+    const NON_COLUMN_SELECTS: &[&str] = &[
+        "manualSorting",
+        "typeahead",
+        "exactMatch",
+        "semanticSimilarity",
+    ];
+    for &(column_id, _) in query_metadata_data::QUERY_PROPERTY_COLUMNS {
+        if NON_COLUMN_SELECTS.contains(&column_id) {
+            continue;
+        }
+        if collection_column_ar_name(column_id) == ar {
+            return Some(column_id.to_string());
+        }
+    }
+    for &(column_id, _, _) in query_metadata_data::QUERY_RELATION_OF_TYPE_COLUMNS {
+        if collection_column_ar_name(column_id) == ar {
+            return Some(column_id.to_string());
+        }
+    }
+    for &(column_id, _) in query_metadata_data::QUERY_RELATION_CHILD_COLUMNS {
+        if collection_column_ar_name(column_id) == ar {
+            return Some(column_id.to_string());
+        }
+    }
+    None
 }
 
 fn normalize_highlighted_attribute(raw: &str) -> Option<&'static str> {

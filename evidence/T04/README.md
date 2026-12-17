@@ -1524,16 +1524,34 @@
 - 脚本 `tools/reference/record_work_package_date_filters.py`；录制 `evidence/T04/reference/work_package_date_filters_run1/2` 共 20 用例（200 18 + 400 2），两次 21 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_date_filters.rs`（2 个测试覆盖 20 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cf. 工作包集合列参数扩展与别名（第八十四批）
+
+### 已实现
+
+- `columns[]` 校验改为基于完整查询元数据注册表：49 个有效列可用（30 个属性列 + 11 个 relationsOfType 关系列 + relationChild + 7 个按 types 表校验存在性的动态 relationsToType{id} 列）；排除虽出现在元数据端点但不能作为查询列的 manualSorting/typeahead/exactMatch/semanticSimilarity。
+- 列名规范化：支持 v3 驼峰名、下划线名与特殊别名（assigned_to/estimated_hours/remaining_hours/spent_hours/done_ratio/created_on/updated_on）以及连字符/字母数字切分（如 relationsToType-1 → relationsToType1）；输出始终使用规范 v3 列名。重复规范列按首次出现去重，空值跳过；非法列返回 400 `Invalid query column: {下划线列名}`（不存在的 relationsToType 类型同样拒绝）。
+- 参数别名：列参数支持 `columns[]`、`c[]`、`column_names[]`（首个出现的别名键生效）；高亮参数同时支持 `highlightedAttributes[]`（保留重复项）与非括号 `highlightedAttributes`（重复时末值生效），值可为属性名、路径或下划线名（due_date→dueDate），可高亮列仍为 status/priority/dueDate；非法高亮错误文案保持既有行为。
+
+### 限制
+
+- 非括号单值 `columns`/`c`/`column_names` 在上游触发 500 内部错误，本批未复现该缺陷（Rust 忽略该参数）；多个非法列同时出现时上游返回 422 MultipleErrors 聚合（单个非法列 400 已对齐），本批未实现聚合错误；空数组 `highlightedAttributes[]=` 的上游 400 行为未实现/未验证。
+- 非括号与括号高亮/列别名混用时的优先级、自定义字段列（cf_*）、运行期类型/插件列变化、大小写与非 ASCII 列名未实现/未验证；列参数仍只影响查询参数链接回写，不改变元素/内嵌 schema 内容。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_columns_full.py`；录制 `evidence/T04/reference/work_package_columns_full_run1/2` 共 30 用例（200 18 + 400 12），两次 31 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_columns_full.rs`（2 个测试覆盖 30 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 95 个测试目标（逐一 `--list`，发现 204 个集成测试 + application 5 + web 3 = 212，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **212 passed / 0 failed / 0 ignored**（113 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 96 个测试目标（逐一 `--list`，发现 206 个集成测试 + application 5 + web 3 = 214，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **214 passed / 0 failed / 0 ignored**（114 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1606,4 +1624,5 @@
 - 第八十一批（236 用例）查询元数据全量覆盖 53 列（含特殊关系列）、12 分组键、51 操作符、66 过滤器与 54 排序项；自定义字段元数据、运行期注册变化与本地化未实现/未验证。
 - 第八十二批（14 用例）工作包集合多值分组覆盖 targetVersions/observedInVersions/labels/percentageDone 与组内合计、排序、工作区和成员路径；自定义字段分组、groupBy=version 单版本模式与非 ASCII 排序未实现/未验证。
 - 第八十三批（20 用例）工作包集合日期过滤器覆盖 startDate/dueDate 的 =d/>d/<d/<>d/!* 与 createdAt/updatedAt 的 =d/>d/<d/<>d（UTC 日界、datetime_past 语义、400 操作符/非法日期）；相对日期操作符（t/w/t+/t- 等）、datetime !*、非 ISO 日期格式、时区/本地化与边界组合未实现/未验证。
+- 第八十四批（30 用例）工作包集合列/高亮参数覆盖 49 个有效列（30 属性列、11 关系类型列、relationChild、7 个动态 relationsToType 类型列）、驼峰/下划线/特殊别名规范化、重复列去重、c[]/column_names[] 别名、非括号 highlightedAttributes 末值生效与 12 个非法列/高亮路径；非括号 columns/c/column_names 单值参数上游 500 行为、多个非法列 422 MultipleErrors 聚合、空数组 highlightedAttributes[]= 与自定义字段列未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
