@@ -727,8 +727,16 @@ pub enum NumericFilterCondition {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct QueryExecutionFilters {
     pub status_open: bool,
+    pub status_to_do: bool,
+    pub status_in_progress: bool,
+    pub status_closed: bool,
+    pub status_any: bool,
     pub status_ids: Vec<i64>,
+    pub status_not_ids: Vec<i64>,
+    pub status_in_null: bool,
     pub type_ids: Vec<i64>,
+    pub type_not_ids: Vec<i64>,
+    pub type_in_null: bool,
     pub assignee_ids: Vec<i64>,
     pub assignee_not_ids: Vec<i64>,
     pub assignee_any: bool,
@@ -756,8 +764,10 @@ pub struct QueryExecutionFilters {
     pub project_not_in: Vec<i64>,
     pub priority_in: Vec<i64>,
     pub priority_not_in: Vec<i64>,
+    pub priority_in_null: bool,
     pub author_in: Vec<i64>,
     pub author_not_in: Vec<i64>,
+    pub author_in_null: bool,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -2012,6 +2022,7 @@ pub trait StatusRepository: Send + Sync {
         &self,
         viewer: &UserRecord,
         project_id: Option<i64>,
+        user_only: bool,
     ) -> Result<Vec<i64>, RepoError>;
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
@@ -5923,45 +5934,101 @@ impl<R: StatusRepository> StatusService<R> {
         };
         for filter in &deduped {
             match filter.key.as_str() {
-                "status" => match filter.operator.as_str() {
-                    "o" => exec_filters.status_open = true,
-                    "=" => {
-                        for value in &filter.values {
-                            if value.is_empty() {
-                                continue;
+                "status" => {
+                    let allowed_status_ids: Vec<i64> = self
+                        .repo
+                        .list_statuses()
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .into_iter()
+                        .map(|status| status.id)
+                        .collect();
+                    match filter.operator.as_str() {
+                        "o" => {
+                            validate_optional_list_values("Status", filter, &allowed_status_ids)?;
+                            exec_filters.status_open = true;
+                        }
+                        "to_do" => {
+                            validate_optional_list_values("Status", filter, &allowed_status_ids)?;
+                            exec_filters.status_to_do = true;
+                        }
+                        "in_progress" => {
+                            validate_optional_list_values("Status", filter, &allowed_status_ids)?;
+                            exec_filters.status_in_progress = true;
+                        }
+                        "c" => {
+                            validate_optional_list_values("Status", filter, &allowed_status_ids)?;
+                            exec_filters.status_closed = true;
+                        }
+                        "*" => {
+                            validate_optional_list_values("Status", filter, &allowed_status_ids)?;
+                            exec_filters.status_any = true;
+                        }
+                        "=" | "!" => {
+                            match parse_list_filter_condition(
+                                "Status",
+                                filter,
+                                &allowed_status_ids,
+                                false,
+                                viewer.id,
+                            )? {
+                                CollectionListFilterMode::In(ids, include_null) => {
+                                    exec_filters.status_ids.extend(ids);
+                                    exec_filters.status_in_null |= include_null;
+                                }
+                                CollectionListFilterMode::NotIn(ids) => {
+                                    exec_filters.status_not_ids.extend(ids);
+                                }
+                                CollectionListFilterMode::Any => exec_filters.status_any = true,
+                                CollectionListFilterMode::None => {}
                             }
-                            let id = value.parse::<i64>().map_err(|_| {
-                                ApiError::invalid_query("Status is not set to a valid value.")
-                            })?;
-                            exec_filters.status_ids.push(id);
+                        }
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Status Operator is not set to one of the allowed values.",
+                            ))
                         }
                     }
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Status Operator is not set to one of the allowed values.",
-                        ))
-                    }
-                },
+                }
                 "type" => {
-                    if filter.operator != "=" {
+                    if !matches!(filter.operator.as_str(), "=" | "!") {
                         return Err(ApiError::invalid_query(
                             "Type Operator is not set to one of the allowed values.",
                         ));
                     }
-                    for value in &filter.values {
-                        if value.is_empty() {
-                            continue;
+                    let allowed_type_ids: Vec<i64> = self
+                        .repo
+                        .list_types()
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .into_iter()
+                        .map(|type_view| type_view.id)
+                        .collect();
+                    match parse_list_filter_condition(
+                        "Type",
+                        filter,
+                        &allowed_type_ids,
+                        false,
+                        viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.type_ids.extend(ids);
+                            exec_filters.type_in_null |= include_null;
                         }
-                        let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Type is not set to a valid value.")
-                        })?;
-                        exec_filters.type_ids.push(id);
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.type_not_ids.extend(ids);
+                        }
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Type Operator is not set to one of the allowed values.",
+                            ))
+                        }
                     }
                 }
                 "assignee" => {
                     let allowed = self
                         .repo
-                        .filter_principal_ids(viewer, project_id)
+                        .filter_principal_ids(viewer, project_id, false)
                         .await
                         .map_err(|_| ApiError::internal())?;
                     match parse_list_filter_condition(
@@ -5981,7 +6048,7 @@ impl<R: StatusRepository> StatusService<R> {
                 "responsible" => {
                     let allowed = self
                         .repo
-                        .filter_principal_ids(viewer, project_id)
+                        .filter_principal_ids(viewer, project_id, false)
                         .await
                         .map_err(|_| ApiError::internal())?;
                     match parse_list_filter_condition(
@@ -6100,43 +6167,71 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                 }
                 "priority" => {
-                    let target = match filter.operator.as_str() {
-                        "=" => &mut exec_filters.priority_in,
-                        "!" => &mut exec_filters.priority_not_in,
+                    if !matches!(filter.operator.as_str(), "=" | "!") {
+                        return Err(ApiError::invalid_query(
+                            "Priority Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let allowed_priority_ids: Vec<i64> = self
+                        .repo
+                        .list_priorities()
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .into_iter()
+                        .filter(|priority| priority.is_active)
+                        .map(|priority| priority.id)
+                        .collect();
+                    match parse_list_filter_condition(
+                        "Priority",
+                        filter,
+                        &allowed_priority_ids,
+                        false,
+                        viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.priority_in.extend(ids);
+                            exec_filters.priority_in_null |= include_null;
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.priority_not_in.extend(ids);
+                        }
                         _ => {
                             return Err(ApiError::invalid_query(
                                 "Priority Operator is not set to one of the allowed values.",
                             ))
                         }
-                    };
-                    for value in &filter.values {
-                        if value.is_empty() {
-                            continue;
-                        }
-                        let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Priority filter has invalid values.")
-                        })?;
-                        target.push(id);
                     }
                 }
                 "author" => {
-                    let target = match filter.operator.as_str() {
-                        "=" => &mut exec_filters.author_in,
-                        "!" => &mut exec_filters.author_not_in,
+                    if !matches!(filter.operator.as_str(), "=" | "!") {
+                        return Err(ApiError::invalid_query(
+                            "Author Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let allowed_author_ids = self
+                        .repo
+                        .filter_principal_ids(viewer, project_id, true)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    match parse_list_filter_condition(
+                        "Author",
+                        filter,
+                        &allowed_author_ids,
+                        true,
+                        viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.author_in.extend(ids);
+                            exec_filters.author_in_null |= include_null;
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.author_not_in.extend(ids);
+                        }
                         _ => {
                             return Err(ApiError::invalid_query(
                                 "Author Operator is not set to one of the allowed values.",
                             ))
                         }
-                    };
-                    for value in &filter.values {
-                        if value.is_empty() {
-                            continue;
-                        }
-                        let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Author filter has invalid values.")
-                        })?;
-                        target.push(id);
                     }
                 }
                 "subject" => {
@@ -10743,11 +10838,16 @@ fn parse_list_filter_condition(
             let mut ids: Vec<i64> = Vec::new();
             let mut include_null = false;
             let mut has_value = false;
+            let mut seen: Vec<&str> = Vec::new();
             for value in &filter.values {
                 let raw = value.trim();
                 if raw.is_empty() {
                     continue;
                 }
+                if seen.contains(&raw) {
+                    return Err(invalid_values());
+                }
+                seen.push(raw);
                 has_value = true;
                 if raw == "-1" {
                     if filter.operator == "=" {
@@ -10778,6 +10878,33 @@ fn parse_list_filter_condition(
         }
         _ => Err(invalid_operator()),
     }
+}
+
+fn validate_optional_list_values(
+    label: &str,
+    filter: &CollectionFilterSpec,
+    allowed_ids: &[i64],
+) -> Result<(), ApiError> {
+    let invalid_values = || ApiError::invalid_query(format!("{label} filter has invalid values."));
+    let mut seen: Vec<&str> = Vec::new();
+    for value in &filter.values {
+        let raw = value.trim();
+        if raw.is_empty() {
+            continue;
+        }
+        if seen.contains(&raw) {
+            return Err(invalid_values());
+        }
+        seen.push(raw);
+        if raw == "-1" {
+            continue;
+        }
+        let id = raw.parse::<i64>().map_err(|_| invalid_values())?;
+        if !allowed_ids.contains(&id) {
+            return Err(invalid_values());
+        }
+    }
+    Ok(())
 }
 
 fn parse_numeric_filter_condition(
@@ -12481,6 +12608,7 @@ mod tests {
             &self,
             _viewer: &UserRecord,
             _project_id: Option<i64>,
+            _user_only: bool,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }

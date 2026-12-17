@@ -1578,10 +1578,28 @@
 - 脚本 `tools/reference/record_work_package_numeric_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_numeric_filters_run1/2` 共 49 用例（200 34 + 400 15），两次 50 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_numeric_filters.rs`（2 个测试覆盖 49 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ci. 扩展列表类过滤器（第八十七批）
+
+### 已实现
+
+- `type`（别名 `type_id`）、`priority`（别名 `priority_id`）、`author`（别名 `author_id`）按上游 List 策略仅支持 `=`/`!`：校验允许值集合（全部类型、启用中的优先级、仅 User 类型且当前用户可见的主体并支持 `me`）、允许 `-1` 特殊值、拒绝空白/非法值/重复值，错误文案对应 `Type`/`Priority`/`Author`；`NOT IN` 语义为 `(field IS NULL OR field NOT IN (...))`。
+- `author` 复用主数据可见性查询并新增 `user_only` 参数，只返回 User 主体（非管理员按可见项目成员/自身/同组/所属组计算，项目上下文取项目成员中的 User）；新增 `author` 与 `type` 的 `!` 与 NULL 包容 SQL、`priority` 的 NULL 包容与 `in_null` 支持。
+- `status` 补齐操作符 `o`、`to_do`、`in_progress`、`c`、`*`、`=`、`!`：`o` 使用 `category IS DISTINCT FROM 'closed'`，其余类别分别按 `to_do`/`in_progress`/`closed` 过滤，`*` 为 `status_id IS NOT NULL`；`=`/`!` 校验全部状态 ID 与 `-1`/重复/空白；无值操作符校验非空附加 values；`!` 保留空值行；`status_id` 别名归一化为 `status`。
+- 补充 `parse_list_filter_condition` 重复值拒绝，并统一 `status`/`type`/`priority`/`author` 的查询参数回写（保留操作符与 values，含无值操作符附加 values）。
+
+### 限制
+
+- `type` 允许值使用全部类型列表，未按项目 `rolled_up_types` 对项目类型层级/共享类型做差异化校验（夹具工作区路径未触发差异）；`parent`（HugeList/语义标识符/可见工作包范围）、`watcher`、`version`/`targetVersion` 其余操作符、关系过滤器与自定义字段过滤器未实现/未验证；无值状态操作符携带非法附加值的错误路径未单独录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_list_filters_ext.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_list_filters_ext_run1/2` 共 60 用例（200 32 + 400 28），两次 61 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_list_filters_ext.rs`（2 个测试覆盖 60 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 98 个测试目标（逐一 `--list`，发现 210 个集成测试 + application 5 + web 3 = 218，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **218 passed / 0 failed / 0 ignored**（116 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 99 个测试目标（逐一 `--list`，发现 212 个集成测试 + application 5 + web 3 = 220，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **220 passed / 0 failed / 0 ignored**（117 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1663,4 +1681,5 @@
 - 第八十四批（30 用例）工作包集合列/高亮参数覆盖 49 个有效列（30 属性列、11 关系类型列、relationChild、7 个动态 relationsToType 类型列）、驼峰/下划线/特殊别名规范化、重复列去重、c[]/column_names[] 别名、非括号 highlightedAttributes 末值生效与 12 个非法列/高亮路径；非括号 columns/c/column_names 单值参数上游 500 行为、多个非法列 422 MultipleErrors 聚合、空数组 highlightedAttributes[]= 与自定义字段列未实现/未验证。
 - 第八十五批（44 用例）工作包集合列表类过滤器覆盖 assignee/responsible/category 的 `=`/`!`/`*`/`!*`、角色化主体可见范围校验、me 值、别名归一化、空值/非法值/操作符 400 与 category 无项目上下文 500；其他列表过滤器操作符扩展、-1 特殊值、Group/PlaceholderUser 主体与全局角色非管理员路径未实现/未验证。
 - 第八十六批（49 用例）工作包集合数值/布尔过滤器覆盖 percentageDone/estimatedTime/duration 的 `=`/`!`/`>=`/`<=`/`*`/`!*` 与 isMilestone 的 `=`/`!` + `t`/`f`、别名归一化、整数/空白/多值校验、estimated/duration 特殊空值与里程碑排除语义及工作区/成员组合路径；storyPoints/remainingTime/budget/自定义字段等其余过滤器、特殊整数字面量与多值排序边界未实现/未验证。
+- 第八十七批（60 用例）工作包集合扩展列表过滤器覆盖 type/priority/author 的 `=`/`!`/允许值/空白/重复/`-1`/`me` 与仅 User 主体范围、status 的 `o`/`to_do`/`in_progress`/`c`/`*`/`=`/`!` 及状态类别 SQL、NULL 包容与别名归一化；project rolled_up_types 差异化、parent/watcher/version/关系/自定义字段过滤器未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

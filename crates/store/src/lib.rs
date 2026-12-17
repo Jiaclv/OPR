@@ -1409,15 +1409,22 @@ impl StatusRepository for PgStatusRepository {
         &self,
         viewer: &UserRecord,
         project_id: Option<i64>,
+        user_only: bool,
     ) -> Result<Vec<i64>, RepoError> {
+        let type_clause = if user_only {
+            "u.\"type\" = 'User'"
+        } else {
+            "u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount')"
+        };
         let rows = if let Some(project_id) = project_id {
-            sqlx::query(
-                "SELECT DISTINCT u.id FROM members m JOIN users u ON u.id = m.user_id WHERE m.project_id = $1 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') AND u.status NOT IN (3, 5) ORDER BY u.id ASC",
-            )
-            .bind(project_id)
-            .fetch_all(&self.pool)
-            .await
-            .map_err(repo_error)?
+            let sql = format!(
+                "SELECT DISTINCT u.id FROM members m JOIN users u ON u.id = m.user_id WHERE m.project_id = $1 AND {type_clause} AND u.status NOT IN (3, 5) ORDER BY u.id ASC"
+            );
+            sqlx::query(&sql)
+                .bind(project_id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
         } else {
             let can_view_all = if viewer.active_admin() {
                 true
@@ -1431,20 +1438,22 @@ impl StatusRepository for PgStatusRepository {
                 .map_err(repo_error)?
             };
             if can_view_all {
-                sqlx::query(
-                    "SELECT u.id FROM users u WHERE u.status <> 5 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') ORDER BY u.id ASC",
-                )
-                .fetch_all(&self.pool)
-                .await
-                .map_err(repo_error)?
+                let sql = format!(
+                    "SELECT u.id FROM users u WHERE u.status <> 5 AND {type_clause} ORDER BY u.id ASC"
+                );
+                sqlx::query(&sql)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(repo_error)?
             } else {
-                sqlx::query(
-                    "SELECT DISTINCT u.id FROM users u WHERE u.status <> 5 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = $1 AND gg.group_id = u.id)) ORDER BY u.id ASC",
-                )
-                .bind(viewer.id)
-                .fetch_all(&self.pool)
-                .await
-                .map_err(repo_error)?
+                let sql = format!(
+                    "SELECT DISTINCT u.id FROM users u WHERE u.status <> 5 AND {type_clause} AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = $1 AND gg.group_id = u.id)) ORDER BY u.id ASC"
+                );
+                sqlx::query(&sql)
+                    .bind(viewer.id)
+                    .fetch_all(&self.pool)
+                    .await
+                    .map_err(repo_error)?
             }
         };
         let mut ids = Vec::with_capacity(rows.len());
@@ -2791,25 +2800,49 @@ impl StatusRepository for PgStatusRepository {
         }
         if filters.status_open {
             conditions.push(
-                "wp.status_id IN (SELECT id FROM statuses WHERE category <> 'closed')".to_string(),
+                "wp.status_id IN (SELECT id FROM statuses WHERE category IS DISTINCT FROM 'closed')"
+                    .to_string(),
             );
         }
-        if !filters.status_ids.is_empty() {
-            let placeholders: Vec<String> = filters
-                .status_ids
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.status_id IN ({})", placeholders.join(", ")));
+        if filters.status_to_do {
+            conditions.push(
+                "wp.status_id IN (SELECT id FROM statuses WHERE category = 'to_do')".to_string(),
+            );
         }
-        if !filters.type_ids.is_empty() {
-            let placeholders: Vec<String> = filters
-                .type_ids
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.type_id IN ({})", placeholders.join(", ")));
+        if filters.status_in_progress {
+            conditions.push(
+                "wp.status_id IN (SELECT id FROM statuses WHERE category = 'in_progress')"
+                    .to_string(),
+            );
         }
+        if filters.status_closed {
+            conditions.push(
+                "wp.status_id IN (SELECT id FROM statuses WHERE category = 'closed')".to_string(),
+            );
+        }
+        if filters.status_any {
+            conditions.push("wp.status_id IS NOT NULL".to_string());
+        }
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.status_id",
+            &filters.status_ids,
+            filters.status_in_null,
+            &filters.status_not_ids,
+            false,
+            false,
+        );
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.type_id",
+            &filters.type_ids,
+            filters.type_in_null,
+            &filters.type_not_ids,
+            false,
+            false,
+        );
         push_nullable_id_conditions(
             &mut conditions,
             &mut binds,
@@ -2944,41 +2977,26 @@ impl StatusRepository for PgStatusRepository {
                 placeholders.join(", ")
             ));
         }
-        if !filters.priority_in.is_empty() {
-            let placeholders: Vec<String> = filters
-                .priority_in
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.priority_id IN ({})", placeholders.join(", ")));
-        }
-        if !filters.priority_not_in.is_empty() {
-            let placeholders: Vec<String> = filters
-                .priority_not_in
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!(
-                "wp.priority_id NOT IN ({})",
-                placeholders.join(", ")
-            ));
-        }
-        if !filters.author_in.is_empty() {
-            let placeholders: Vec<String> = filters
-                .author_in
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.author_id IN ({})", placeholders.join(", ")));
-        }
-        if !filters.author_not_in.is_empty() {
-            let placeholders: Vec<String> = filters
-                .author_not_in
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.author_id NOT IN ({})", placeholders.join(", ")));
-        }
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.priority_id",
+            &filters.priority_in,
+            filters.priority_in_null,
+            &filters.priority_not_in,
+            false,
+            false,
+        );
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.author_id",
+            &filters.author_in,
+            filters.author_in_null,
+            &filters.author_not_in,
+            false,
+            false,
+        );
         for term in &filters.subject_terms {
             let pattern = format!("%{}%", escape_like_term(term));
             let ph = next_ph(&mut binds, SqlBind::Text(pattern));
