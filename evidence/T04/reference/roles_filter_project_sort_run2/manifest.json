@@ -1,0 +1,108 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "roles_filter_project_sort",
+  "cases": [
+    {
+      "case": "roles_f_aba_key_camel_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "05c820d6da657371b300b90fcce3bb29a40a97a3d0210f64623a298cf750aaeb"
+    },
+    {
+      "case": "roles_f_aba_key_snake_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "05c820d6da657371b300b90fcce3bb29a40a97a3d0210f64623a298cf750aaeb"
+    },
+    {
+      "case": "roles_f_aba_eq_t_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "05c820d6da657371b300b90fcce3bb29a40a97a3d0210f64623a298cf750aaeb"
+    },
+    {
+      "case": "roles_f_aba_eq_f_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e48b9da421f9e1ec21fd31116b3de679a58146a75fff0f391ef9f8896f833f91"
+    },
+    {
+      "case": "roles_f_aba_not_t_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d38b58cc0618ceac69e3422706eaf5a6947749935c5b9261123d062ae5038d4"
+    },
+    {
+      "case": "roles_f_aba_not_f_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b1fcf793568a45a0c9fc25c383d31bc49430138ef3d8c66c304374070180f9fe"
+    },
+    {
+      "case": "roles_f_aba_invalid_value_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "76673920be23cbfaa0912a38f3b25de1cefc273a002ef71e9541cfd755269155"
+    },
+    {
+      "case": "roles_f_aba_blank_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b6c677518e420edb19e7be397a732dbe297e45b3ef7b518e4167bac2b23df5d"
+    },
+    {
+      "case": "roles_f_aba_blank_not_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b6c677518e420edb19e7be397a732dbe297e45b3ef7b518e4167bac2b23df5d"
+    },
+    {
+      "case": "roles_f_aba_bad_op_any_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fd72fa07d689da381c0307371a54cd4a7b4efd43eb4e12eed42e1c0a27570601"
+    },
+    {
+      "case": "roles_f_aba_bad_op_tilde_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fd72fa07d689da381c0307371a54cd4a7b4efd43eb4e12eed42e1c0a27570601"
+    },
+    {
+      "case": "roles_f_aba_multi_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1470f6b6f49f004e3a180e79d466ce8487b1af735be478f4c892db8194f257ee"
+    },
+    {
+      "case": "roles_f_aba_dup_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "76673920be23cbfaa0912a38f3b25de1cefc273a002ef71e9541cfd755269155"
+    },
+    {
+      "case": "proj_s_status_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7664da2db539a72befd2b1cf5df2e41dcbf7904642dd44dc9844c7c19fe7adc3"
+    },
+    {
+      "case": "proj_s_status_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "51e8a9b0e99edbf9e8553576f202a87fbeecb825ca5998ba14148bc84c8ee985"
+    },
+    {
+      "case": "proj_s_status_asc_filter_public_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4c8656cae716f3c57888f366ccb45d68c68ade1862bd281ace53230b5b8ac142"
+    },
+    {
+      "case": "proj_s_name_asc_status_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1c04c51393ef4d4d4ffb893338c4a50b290d09c810e7300259ce7561ef9c66e8"
+    }
+  ]
+}

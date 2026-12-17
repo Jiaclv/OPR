@@ -2590,6 +2590,19 @@ impl StatusRepository for PgStatusRepository {
                 }
             }
         }
+        if let Some(allows) = filters.allows_becoming_assignee {
+            if allows {
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = roles.id AND rp.permission = 'work_package_assigned')"
+                        .to_string(),
+                );
+            } else {
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM role_permissions rp WHERE rp.role_id = roles.id AND rp.permission <> 'work_package_assigned')"
+                        .to_string(),
+                );
+            }
+        }
         let where_sql = if conditions.is_empty() {
             String::new()
         } else {

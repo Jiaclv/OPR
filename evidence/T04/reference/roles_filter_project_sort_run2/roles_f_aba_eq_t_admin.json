@@ -1,0 +1,79 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?pageSize=50&filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22t%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":4,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":7,\"name\":\"Work package commenter\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/7\",\"title\":\"Work package commenter\"}}},{\"_type\":\"Role\",\"id\":6,\"name\":\"Work package editor\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/6\",\"title\":\"Work package editor\"}}},{\"_type\":\"Role\",\"id\":5,\"name\":\"Project admin\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}}},{\"_type\":\"Role\",\"id\":3,\"name\":\"Member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/3\",\"title\":\"Member\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22t%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 4,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 7,
+          "name": "Work package commenter",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/7",
+              "title": "Work package commenter"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 6,
+          "name": "Work package editor",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/6",
+              "title": "Work package editor"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 5,
+          "name": "Project admin",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/5",
+              "title": "Project admin"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 3,
+          "name": "Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/3",
+              "title": "Member"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22t%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "05c820d6da657371b300b90fcce3bb29a40a97a3d0210f64623a298cf750aaeb",
+  "case": "roles_f_aba_eq_t_admin"
+}

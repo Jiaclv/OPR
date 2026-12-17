@@ -1788,17 +1788,33 @@
 - 脚本 `tools/reference/record_work_package_shared_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_shared_filters_run1/2` 共 46 用例（200 27 + 400 17 + 500 2），两次 47 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_shared_filters.rs`（2 个测试覆盖 46 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cu. 角色过滤与项目排序（第九十九批）
+
+### 已实现
+
+- 角色过滤器新增 `allowsBecomingAssignee`（别名 `allows_becoming_assignee`）：支持 `=`/`!` 与 `t`/`f` 布尔单值（`=t`/`!f` 为 true，`=f`/`!t` 为 false），错误聚合含空白、非法值、非法操作符与多值/重复，响应过滤器键回写 `allowsBecomingAssignee`；数据库按角色权限 EXISTS（`work_package_assigned`）与 NOT EXISTS（其他权限存在）过滤。
+- 项目列表 `sortBy` 新增 `projectStatus`（映射 `p.status_code`）及 v3 名 `status_code` 映射；按 PostgreSQL 排序语义与上游录制逐字节一致。
+
+### 限制
+
+- 角色过滤器仅 `allowsBecomingAssignee` 布尔语义，其他角色过滤器（grantNewRoles 等）与错误文案细节未覆盖；项目排序仅 `projectStatus` 与 `name` 组合，其余项目过滤器（memberOf/ancestor/parent/projectPhase/customField/visible/typeahead）与 `select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_roles_filter_project_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/roles_filter_project_sort_run1/2` 共 17 用例（200 11 + 400 6），两次 18 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/roles_filter_project_sort.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 110 个测试目标（逐一 `--list`，发现 234 个集成测试 + application 5 + web 3 = 242，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **242 passed / 0 failed / 0 ignored**（128 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 111 个测试目标（逐一 `--list`，发现 236 个集成测试 + application 5 + web 3 = 244，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **244 passed / 0 failed / 0 ignored**（129 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
-- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。

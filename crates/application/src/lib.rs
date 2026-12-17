@@ -1441,6 +1441,7 @@ pub struct RoleFilterSet {
     pub type_filter: Option<RoleTypeFilter>,
     pub unit: Option<RoleUnitFilter>,
     pub grantable: Option<RoleGrantableFilter>,
+    pub allows_becoming_assignee: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12985,6 +12986,7 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             "name" => "name",
             "created_at" => "created_at",
             "updated_at" => "updated_at",
+            "project_status" => "status_code",
             "public" => "public",
             "lft" => "lft",
             _ => {
@@ -13009,6 +13011,7 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
         let v3_name = match column {
             "created_at" => "createdAt",
             "updated_at" => "updatedAt",
+            "status_code" => "projectStatus",
             other => other,
         };
         normalized.push((v3_name.to_string(), direction_lower));
@@ -13108,6 +13111,44 @@ fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiE
                 };
                 set.grantable = Some(mapped);
                 "grantable"
+            }
+            "allows_becoming_assignee" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(|value| value.trim())
+                    .filter(|value| !value.is_empty())
+                    .collect();
+                if operator_valid && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                let mut unique_present: Vec<&str> = Vec::new();
+                for value in &present {
+                    if !unique_present.contains(value) {
+                        unique_present.push(value);
+                    }
+                }
+                let values_valid = present.iter().all(|value| *value == "t" || *value == "f")
+                    && unique_present.len() == present.len();
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Allows becoming assignee {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let first = present.first().copied().unwrap_or("t");
+                let filtering_for_true = (filter.operator == "=" && first == "t")
+                    || (filter.operator == "!" && first == "f");
+                set.allows_becoming_assignee = Some(filtering_for_true);
+                "allowsBecomingAssignee"
             }
             _ => {
                 return Err(ApiError::invalid_query(format!(

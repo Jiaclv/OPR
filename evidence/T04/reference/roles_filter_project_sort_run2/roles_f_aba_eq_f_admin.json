@@ -1,0 +1,156 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?pageSize=50&filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22f%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":11,\"count\":11,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":11,\"name\":\"Staff and projects manager\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/11\",\"title\":\"Staff and projects manager\"}}},{\"_type\":\"Role\",\"id\":10,\"name\":\"Project query editor\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/10\",\"title\":\"Project query editor\"}}},{\"_type\":\"Role\",\"id\":9,\"name\":\"Project query viewer\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/9\",\"title\":\"Project query viewer\"}}},{\"_type\":\"Role\",\"id\":8,\"name\":\"Work package viewer\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}}},{\"_type\":\"Role\",\"id\":7,\"name\":\"Work package commenter\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/7\",\"title\":\"Work package commenter\"}}},{\"_type\":\"Role\",\"id\":6,\"name\":\"Work package editor\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/6\",\"title\":\"Work package editor\"}}},{\"_type\":\"Role\",\"id\":5,\"name\":\"Project admin\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}}},{\"_type\":\"Role\",\"id\":4,\"name\":\"Reader\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}}},{\"_type\":\"Role\",\"id\":3,\"name\":\"Member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/3\",\"title\":\"Member\"}}},{\"_type\":\"Role\",\"id\":2,\"name\":\"Anonymous\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/2\",\"title\":\"Anonymous\"}}},{\"_type\":\"Role\",\"id\":1,\"name\":\"Non member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/1\",\"title\":\"Non member\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22f%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 11,
+    "count": 11,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 11,
+          "name": "Staff and projects manager",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/11",
+              "title": "Staff and projects manager"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 10,
+          "name": "Project query editor",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/10",
+              "title": "Project query editor"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 9,
+          "name": "Project query viewer",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/9",
+              "title": "Project query viewer"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 8,
+          "name": "Work package viewer",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/8",
+              "title": "Work package viewer"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 7,
+          "name": "Work package commenter",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/7",
+              "title": "Work package commenter"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 6,
+          "name": "Work package editor",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/6",
+              "title": "Work package editor"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 5,
+          "name": "Project admin",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/5",
+              "title": "Project admin"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 4,
+          "name": "Reader",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/4",
+              "title": "Reader"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 3,
+          "name": "Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/3",
+              "title": "Member"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 2,
+          "name": "Anonymous",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/2",
+              "title": "Anonymous"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 1,
+          "name": "Non member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/1",
+              "title": "Non member"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22allowsBecomingAssignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22f%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "e48b9da421f9e1ec21fd31116b3de679a58146a75fff0f391ef9f8896f833f91",
+  "case": "roles_f_aba_eq_f_admin"
+}
