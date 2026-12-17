@@ -48,6 +48,18 @@ fn escape_like_term(term: &str) -> String {
         .replace('_', "\\_")
 }
 
+fn user_name_expr(alias: &str, user_format: &str) -> String {
+    match user_format {
+        "firstname" => format!("{alias}.firstname"),
+        "lastname_firstname" | "lastname_comma_firstname" => {
+            format!("CONCAT({alias}.lastname, ' ', {alias}.firstname)")
+        }
+        "lastname_n_firstname" => format!("CONCAT({alias}.lastname, {alias}.firstname)"),
+        "username" => format!("{alias}.login"),
+        _ => format!("CONCAT({alias}.firstname, ' ', {alias}.lastname)"),
+    }
+}
+
 #[derive(Clone)]
 enum SqlBind {
     Int(i64),
@@ -67,6 +79,17 @@ fn int_in_clause(values: &[i32], binds: &mut Vec<SqlBind>) -> String {
     values
         .iter()
         .map(|value| next_ph(binds, SqlBind::Int(i64::from(*value))))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+fn int_in_clause_i64(values: &[i64], binds: &mut Vec<SqlBind>) -> String {
+    if values.is_empty() {
+        return "NULL".to_string();
+    }
+    values
+        .iter()
+        .map(|value| next_ph(binds, SqlBind::Int(*value)))
         .collect::<Vec<_>>()
         .join(", ")
 }
@@ -1783,6 +1806,7 @@ impl StatusRepository for PgStatusRepository {
         &self,
         filters: &[UserListFilter],
         orders: &[ListOrder],
+        user_format: &str,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError> {
@@ -1791,6 +1815,34 @@ impl StatusRepository for PgStatusRepository {
             "u.\"type\" = 'User'".to_string(),
             "u.status <> 5".to_string(),
         ];
+        let mut block_threshold = 0i64;
+        let mut block_minutes = 0i64;
+        if filters
+            .iter()
+            .any(|filter| matches!(filter, UserListFilter::BlockedEquals(_)))
+        {
+            let rows = sqlx::query(
+                "SELECT name, value FROM settings WHERE name IN ('brute_force_block_after_failed_logins', 'brute_force_block_minutes')",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            for row in &rows {
+                let name: String = row.try_get("name").map_err(repo_error)?;
+                let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+                let parsed = value
+                    .as_deref()
+                    .and_then(|text| text.trim().parse::<i64>().ok())
+                    .unwrap_or(0);
+                if name == "brute_force_block_after_failed_logins" {
+                    block_threshold = parsed;
+                } else if name == "brute_force_block_minutes" {
+                    block_minutes = parsed;
+                }
+            }
+        }
+        let name_expr = user_name_expr("u", user_format);
+        let any_name_expr = "LOWER(CONCAT(u.firstname, ' ', u.lastname, ' ', u.lastname, ' ', u.firstname, ' ', u.login, ' ', u.mail))";
         for filter in filters {
             match filter {
                 UserListFilter::StatusIn(ids) => {
@@ -1833,6 +1885,136 @@ impl StatusRepository for PgStatusRepository {
                 UserListFilter::LoginNotContains(values) => {
                     let inner = contains_all_clause("u.login", values, &mut binds);
                     conditions.push(format!("(NOT ({inner}) OR u.login IS NULL)"));
+                }
+                UserListFilter::NameEquals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let lowered = format!("LOWER({name_expr})");
+                        let left: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        let right: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        conditions.push(format!(
+                            "({lowered} IN ({}) OR unaccent({lowered}) IN ({}))",
+                            left.join(", "),
+                            right.join(", ")
+                        ));
+                    }
+                }
+                UserListFilter::NameNotEquals(values) => {
+                    if !values.is_empty() {
+                        let lowered = format!("LOWER({name_expr})");
+                        let left: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        let right: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.to_lowercase())))
+                            .collect();
+                        conditions.push(format!(
+                            "({lowered} NOT IN ({}) AND unaccent({lowered}) NOT IN ({}))",
+                            left.join(", "),
+                            right.join(", ")
+                        ));
+                    }
+                }
+                UserListFilter::NameContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("unaccent(LOWER({name_expr})) LIKE unaccent({ph})"));
+                }
+                UserListFilter::NameNotContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!(
+                        "unaccent(LOWER({name_expr})) NOT LIKE unaccent({ph})"
+                    ));
+                }
+                UserListFilter::AnyNameContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("unaccent({any_name_expr}) LIKE unaccent({ph})"));
+                }
+                UserListFilter::AnyNameNotContains(value) => {
+                    let pattern = format!("%{}%", value.to_lowercase());
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("unaccent({any_name_expr}) NOT LIKE unaccent({ph})"));
+                }
+                UserListFilter::MemberIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "u.id IN (SELECT user_id FROM members WHERE project_id IN ({}) AND entity_type IS NULL AND entity_id IS NULL)",
+                            int_in_clause_i64(ids, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::MemberNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "u.id NOT IN (SELECT user_id FROM members WHERE project_id IN ({}) AND entity_type IS NULL AND entity_id IS NULL)",
+                            int_in_clause_i64(ids, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::MemberAny => {
+                    conditions.push(
+                        "u.id IN (SELECT user_id FROM members WHERE project_id IS NOT NULL AND entity_type IS NULL AND entity_id IS NULL)"
+                            .to_string(),
+                    );
+                }
+                UserListFilter::MemberNone => {
+                    conditions.push(
+                        "u.id NOT IN (SELECT user_id FROM members WHERE project_id IS NOT NULL AND entity_type IS NULL AND entity_id IS NULL)"
+                            .to_string(),
+                    );
+                }
+                UserListFilter::GroupIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "u.id IN (SELECT user_id FROM group_users WHERE group_id IN ({}))",
+                            int_in_clause_i64(ids, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::GroupNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        conditions.push(format!(
+                            "u.id NOT IN (SELECT user_id FROM group_users WHERE group_id IN ({}))",
+                            int_in_clause_i64(ids, &mut binds)
+                        ));
+                    }
+                }
+                UserListFilter::GroupAny => {
+                    conditions.push("u.id IN (SELECT user_id FROM group_users)".to_string());
+                }
+                UserListFilter::GroupNone => {
+                    conditions.push("u.id NOT IN (SELECT user_id FROM group_users)".to_string());
+                }
+                UserListFilter::BlockedEquals(blocked) => {
+                    let threshold = next_ph(&mut binds, SqlBind::Int(block_threshold));
+                    let minutes = next_ph(&mut binds, SqlBind::Int(block_minutes));
+                    let clause = format!(
+                        "(u.failed_login_count >= {threshold} AND u.last_failed_login_on > NOW() - ({minutes} * INTERVAL '1 minute'))"
+                    );
+                    if *blocked {
+                        conditions.push(clause);
+                    } else {
+                        conditions.push(format!("NOT {clause}"));
+                    }
                 }
             }
         }

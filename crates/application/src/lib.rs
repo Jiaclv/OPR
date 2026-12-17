@@ -1321,6 +1321,21 @@ pub enum UserListFilter {
     LoginNotEquals(Vec<String>),
     LoginContains(Vec<String>),
     LoginNotContains(Vec<String>),
+    NameEquals(Vec<String>),
+    NameNotEquals(Vec<String>),
+    NameContains(String),
+    NameNotContains(String),
+    AnyNameContains(String),
+    AnyNameNotContains(String),
+    MemberIn(Vec<i64>),
+    MemberNotIn(Vec<i64>),
+    MemberAny,
+    MemberNone,
+    GroupIn(Vec<i64>),
+    GroupNotIn(Vec<i64>),
+    GroupAny,
+    GroupNone,
+    BlockedEquals(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2109,6 +2124,7 @@ pub trait StatusRepository: Send + Sync {
         &self,
         filters: &[UserListFilter],
         orders: &[ListOrder],
+        user_format: &str,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError>;
@@ -8641,7 +8657,14 @@ impl<R: StatusRepository> StatusService<R> {
         if !viewer.active_admin() {
             return Err(ApiError::missing_permission());
         }
-        let (filters, filters_json) = parse_user_filters(params.filters.as_deref())?;
+        let (_, groups) = self
+            .repo
+            .list_groups_page(10_000, 0)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let allowed_group_ids: Vec<i64> = groups.into_iter().map(|group| group.id).collect();
+        let (filters, filters_json) =
+            parse_user_filters(params.filters.as_deref(), &allowed_group_ids)?;
         let (orders, sort_json) = parse_user_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let settings = self
@@ -8651,7 +8674,7 @@ impl<R: StatusRepository> StatusService<R> {
             .map_err(|_| ApiError::internal())?;
         let (total, profiles) = self
             .repo
-            .list_users_page(&filters, &orders, limit, offset)
+            .list_users_page(&filters, &orders, &settings.user_format, limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(profiles.len());
@@ -10903,6 +10926,15 @@ fn humanize(name: &str) -> String {
         .join("")
 }
 
+fn humanize_phrase(name: &str) -> String {
+    let spaced = camel_to_snake(name).replace('_', " ");
+    let mut chars = spaced.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
+}
+
 fn contains_schema_pair_pattern(text: &str) -> bool {
     let chars: Vec<char> = text.chars().collect();
     let mut index = 0;
@@ -11403,7 +11435,10 @@ fn normalized_filters_json(entries: &[(String, String, Vec<String>)]) -> String 
     serde_json::to_string(&serde_json::Value::Array(items)).unwrap_or_else(|_| "[]".into())
 }
 
-fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String), ApiError> {
+fn parse_user_filters(
+    raw: Option<&str>,
+    allowed_group_ids: &[i64],
+) -> Result<(Vec<UserListFilter>, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut applied: Vec<UserListFilter> = Vec::new();
     let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
@@ -11456,10 +11491,196 @@ fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String)
                 normalized.retain(|(key, _, _)| key != "login");
                 normalized.push(("login".into(), filter.operator, filter.values));
             }
+            "name" => {
+                let blank = || ApiError::invalid_query("Filters Name can't be blank.");
+                let invalid_op = || {
+                    ApiError::invalid_query("Filters Name is not set to one of the allowed values.")
+                };
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                match filter.operator.as_str() {
+                    "=" | "!" => {
+                        if !has_present {
+                            return Err(blank());
+                        }
+                        if filter.operator == "=" {
+                            applied.push(UserListFilter::NameEquals(filter.values.clone()));
+                        } else {
+                            applied.push(UserListFilter::NameNotEquals(filter.values.clone()));
+                        }
+                    }
+                    "~" | "!~" => {
+                        if !has_present {
+                            return Err(blank());
+                        }
+                        let value = filter.values.first().cloned().unwrap_or_default();
+                        if filter.operator == "~" {
+                            applied.push(UserListFilter::NameContains(value));
+                        } else {
+                            applied.push(UserListFilter::NameNotContains(value));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "name");
+                normalized.push(("name".into(), filter.operator, filter.values));
+            }
+            "any_name_attribute" => {
+                let blank = || ApiError::invalid_query("Filters Name attributes can't be blank.");
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Name attributes is not set to one of the allowed values.",
+                    )
+                };
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                match filter.operator.as_str() {
+                    "~" | "**" | "!~" => {
+                        if !has_present {
+                            return Err(blank());
+                        }
+                        let value = filter.values.first().cloned().unwrap_or_default();
+                        if filter.operator == "!~" {
+                            applied.push(UserListFilter::AnyNameNotContains(value));
+                        } else {
+                            applied.push(UserListFilter::AnyNameContains(value));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "anyNameAttribute");
+                normalized.push(("anyNameAttribute".into(), filter.operator, filter.values));
+            }
+            "member" | "membership" => {
+                let blank = || ApiError::invalid_query("Filters Member of project can't be blank.");
+                let not_integer =
+                    || ApiError::invalid_query("Filters Member of project is not an integer.");
+                let blank_and_not_integer = || {
+                    ApiError::invalid_query(
+                        "Filters Member of project can't be blank. and is not an integer.",
+                    )
+                };
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Member of project is not set to one of the allowed values.",
+                    )
+                };
+                match filter.operator.as_str() {
+                    "*" => applied.push(UserListFilter::MemberAny),
+                    "!*" => applied.push(UserListFilter::MemberNone),
+                    "=" | "!" => {
+                        if filter.values.is_empty() {
+                            return Err(blank());
+                        }
+                        let has_present =
+                            filter.values.iter().any(|value| !value.trim().is_empty());
+                        if !has_present {
+                            return Err(blank_and_not_integer());
+                        }
+                        let mut ids = Vec::with_capacity(filter.values.len());
+                        for value in &filter.values {
+                            let id = value.trim().parse::<i64>().map_err(|_| not_integer())?;
+                            ids.push(id);
+                        }
+                        if filter.operator == "=" {
+                            applied.push(UserListFilter::MemberIn(ids));
+                        } else {
+                            applied.push(UserListFilter::MemberNotIn(ids));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "membership");
+                normalized.push(("membership".into(), filter.operator, filter.values));
+            }
+            "group" => {
+                let blank = || ApiError::invalid_query("Filters Group can't be blank.");
+                let invalid_values =
+                    || ApiError::invalid_query("Filters Group filter has invalid values.");
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Group is not set to one of the allowed values.",
+                    )
+                };
+                match filter.operator.as_str() {
+                    "*" => applied.push(UserListFilter::GroupAny),
+                    "!*" => applied.push(UserListFilter::GroupNone),
+                    "=" | "!" => {
+                        if filter.values.is_empty() {
+                            return Err(blank());
+                        }
+                        let present: Vec<&str> = filter
+                            .values
+                            .iter()
+                            .map(|value| value.trim())
+                            .filter(|value| !value.is_empty())
+                            .collect();
+                        if present.is_empty() {
+                            return Err(blank());
+                        }
+                        let mut seen: Vec<&str> = Vec::new();
+                        let mut ids = Vec::with_capacity(present.len());
+                        for raw in present {
+                            if seen.contains(&raw) {
+                                return Err(invalid_values());
+                            }
+                            seen.push(raw);
+                            if raw == "-1" {
+                                ids.push(-1);
+                                continue;
+                            }
+                            let id = raw.parse::<i64>().map_err(|_| invalid_values())?;
+                            if !allowed_group_ids.contains(&id) {
+                                return Err(invalid_values());
+                            }
+                            ids.push(id);
+                        }
+                        if filter.operator == "=" {
+                            applied.push(UserListFilter::GroupIn(ids));
+                        } else {
+                            applied.push(UserListFilter::GroupNotIn(ids));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "group");
+                normalized.push(("group".into(), filter.operator, filter.values));
+            }
+            "blocked" => {
+                let blank = || ApiError::invalid_query("Filters Blocked can't be blank.");
+                let invalid_values =
+                    || ApiError::invalid_query("Filters Blocked filter has invalid values.");
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Blocked is not set to one of the allowed values.",
+                    )
+                };
+                match filter.operator.as_str() {
+                    "=" | "!" => {
+                        if filter.values.is_empty() {
+                            return Err(blank());
+                        }
+                        let present: Vec<&str> = filter
+                            .values
+                            .iter()
+                            .map(|value| value.as_str().trim())
+                            .filter(|value| !value.is_empty())
+                            .collect();
+                        if present.is_empty() {
+                            return Err(blank());
+                        }
+                        if present.len() > 1 || present.iter().any(|value| *value != "blocked") {
+                            return Err(invalid_values());
+                        }
+                        applied.push(UserListFilter::BlockedEquals(filter.operator == "="));
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "blocked");
+                normalized.push(("blocked".into(), filter.operator, filter.values));
+            }
             _ => {
                 return Err(ApiError::invalid_query(format!(
                     "Filters {} filter does not exist.",
-                    humanize(&filter.key)
+                    humanize_phrase(&filter.key)
                 )))
             }
         }
@@ -13028,6 +13249,7 @@ mod tests {
             &self,
             _filters: &[UserListFilter],
             _orders: &[ListOrder],
+            _user_format: &str,
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<UserProfile>), RepoError> {

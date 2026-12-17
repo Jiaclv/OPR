@@ -1664,10 +1664,28 @@
 - 脚本 `tools/reference/record_work_package_relation_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_relation_filters_run1/2` 共 56 用例（200 21 + 400 35），两次 57 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_relation_filters.rs`（2 个测试覆盖 56 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cn. 用户列表过滤器扩展（第九十二批）
+
+### 已实现
+
+- `GET /api/v3/users` 新增过滤器：`name`（`=`/`!`/`~`/`!~`，按 `settings.user_format` 拼接格式化姓名并做小写/unaccent 匹配）、`anyNameAttribute`（别名 `any_name_attribute`，`~`/`**`/`!~`，匹配姓名/登录/邮箱拼接字段，管理员含邮箱），错误文案按 `Filters Name ...`/`Filters Name attributes ...`。
+- `member`（输出规范键 `membership`）支持 `=`/`!`/`*`/`!*`，校验整数项目 ID（空白合并 `can't be blank. and is not an integer.`、非法为 `is not an integer.`、未知项目 ID 合法但返回 0），SQL 仅统计项目级成员关系（`entity_type IS NULL AND entity_id IS NULL`）。
+- `group` 支持 `=`/`!`/`*`/`!*`，按用户组表与 `group_users` 校验/查询；`blocked` 仅支持 `=`/`!` 与值 `blocked`，按 `brute_force_block_after_failed_logins`/`brute_force_block_minutes` 设置构造失败登录阻塞条件。
+- 未知用户过滤器错误使用短语化 humanize（`member_of_project` → `Member of project`）；`list_users_page` 传递 `user_format` 并新增 `int_in_clause_i64`。
+
+### 限制
+
+- 用户列表仍仅管理员可访问（非管理员 403 既有行为）；`sortBy` 尚未支持 `name`/`group` 排序；`consented_at`、自定义字段过滤器、非管理员 `view_user_email` 差异、用户组非空夹具（当前 `group_users` 为空）与 `name` 多值 `~`/`!~` 边界未验证；`blocked` 依赖当前时间但夹具无阻塞用户。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_users_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_list_filters_run1/2` 共 43 用例（200 29 + 400 14），两次 44 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/users_list_filters.rs`（2 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 103 个测试目标（逐一 `--list`，发现 220 个集成测试 + application 5 + web 3 = 228，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **228 passed / 0 failed / 0 ignored**（121 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 104 个测试目标（逐一 `--list`，发现 222 个集成测试 + application 5 + web 3 = 230，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **230 passed / 0 failed / 0 ignored**（122 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1754,4 +1772,5 @@
 - 第八十九批（40 用例）工作包集合版本类过滤器覆盖 targetVersion/observedInVersion 的 `=`/`!`/`*`/`!*`/`o`/`c`/`l`、可见版本/项目共享版本候选校验、`-1`、别名归一化、错误文案及工作区/成员路径；closed/locked 状态空结果路径已录，watcher、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
 - 第九十批（24 用例）工作包集合 watcher 过滤器覆盖 `=`/`!`、`me`/可见 User 候选与 view_work_package_watchers 权限、空白/非法/重复校验、管理员与普通成员及工作区路径；夹具无 WorkPackage 观察记录，非管理员有权限时的项目白名单/混合 OR 语义与关系/自定义字段过滤器、timestamps/select 未验证。
 - 第九十一批（56 用例）工作包集合关系过滤器覆盖 11 个关系键及其 `_id` 别名、HugeList 校验与错误聚合、占位值、重复值、工作区可见范围及 precedes/follows 非空结果；夹具仅有 follows 关系，其余关系类型仅验证 0 与全部路径，无向混合样本、多关系组合、语义标识符与自定义字段过滤器、timestamps/select 未实现/未验证。
+- 第九十二批（43 用例）用户列表过滤器覆盖 name/anyNameAttribute（含邮箱与 unaccent）、member/membership（项目级成员关系整数校验）、group、blocked 及未知过滤器短语文案；name/group 排序、consented_at、自定义字段、非管理员邮箱权限与用户组非空场景未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -1,0 +1,85 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users?pageSize=2&filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":2,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=1&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 2,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "User",
+          "id": 4,
+          "name": "OpenProject Admin",
+          "createdAt": "2026-12-16T07:14:28.159Z",
+          "updatedAt": "2026-12-16T07:18:04.035Z",
+          "login": "admin",
+          "admin": true,
+          "firstName": "OpenProject",
+          "lastName": "Admin",
+          "email": "admin@example.net",
+          "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/4",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/4",
+              "title": "Update admin",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/4/lock",
+              "title": "Set lock on admin",
+              "method": "post"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=1&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/users?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "c665c736d68b1af0efe5a3bb1b10f9f42cca2e92a396e9d087c6adbdb7d0e7c7",
+  "case": "users_f_any_not_contains_ref_admin"
+}
