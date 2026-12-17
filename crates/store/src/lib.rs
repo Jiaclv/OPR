@@ -2016,6 +2016,24 @@ impl StatusRepository for PgStatusRepository {
                         conditions.push(format!("NOT {clause}"));
                     }
                 }
+                UserListFilter::ConsentedAtFrom(value) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    conditions.push(format!(
+                        "u.consented_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                    ));
+                }
+                UserListFilter::ConsentedAtTo(value, end_of_day_upper) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    if *end_of_day_upper {
+                        conditions.push(format!(
+                            "u.consented_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                        ));
+                    } else {
+                        conditions.push(format!(
+                            "u.consented_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                        ));
+                    }
+                }
             }
         }
         let where_sql = conditions.join(" AND ");
@@ -2026,7 +2044,37 @@ impl StatusRepository for PgStatusRepository {
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
-        let order_sql = order_by_sql(orders, "u");
+        let order_sql = if orders.iter().any(|order| order.column == "name") {
+            let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
+            let mut has_id = false;
+            for order in orders {
+                if order.column == "id" {
+                    has_id = true;
+                }
+                let direction = if order.descending { "DESC" } else { "ASC" };
+                if order.column == "name" {
+                    let expr = match user_format {
+                        "firstname" => "u.firstname".to_string(),
+                        "lastname_firstname"
+                        | "lastname_comma_firstname"
+                        | "lastname_n_firstname" => {
+                            "concat_ws(' ', u.lastname, u.firstname)".to_string()
+                        }
+                        "username" => "u.login".to_string(),
+                        _ => "concat_ws(' ', u.firstname, u.lastname)".to_string(),
+                    };
+                    parts.push(format!("LOWER({expr}) {direction}"));
+                } else {
+                    parts.push(format!("u.{} {direction}", order.column));
+                }
+            }
+            if !has_id {
+                parts.push("u.id DESC".to_string());
+            }
+            parts.join(", ")
+        } else {
+            order_by_sql(orders, "u")
+        };
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));

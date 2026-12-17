@@ -1682,10 +1682,27 @@
 - 脚本 `tools/reference/record_users_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_list_filters_run1/2` 共 43 用例（200 29 + 400 14），两次 44 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/users_list_filters.rs`（2 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2co. 用户列表姓名排序与同意时间过滤器（第九十三批）
+
+### 已实现
+
+- `GET /api/v3/users` 的 `sortBy` 新增 `name`（升/降序），按 `settings.user_format` 使用与上游一致的拼接表达式（`concat_ws(' ', firstname, lastname)`、`lastname firstname`、`login` 等）并小写排序，支持与 `id`/`login` 多键排序组合与非法方向 400（`Orders Name is not set to one of the allowed values.`）。
+- 新增 `consentedAt`（别名 `consented_at`）过滤器，实现上游 datetime_past 的绝对日期子集：`=d`、`>d`、`<d`、`<>d`（支持单端空值），按 UTC 日界转换为 `u.consented_at` 比较条件；错误文案为 `Filters Consented at ...`（非法操作符、空白、`is not a valid date time.`）。
+- 夹具用户 `consented_at` 全为空，200 路径均返回 0 条；`<>d` 单端开放与 UTC 边界 SQL 复现上游语义。
+
+### 限制
+
+- `consentedAt` 相对日期操作符（`>t-`、`<t-`、`t-`、`t`、`w`）与非 ISO 日期格式未实现；群组排序（上游夹具下返回空集合的异常行为）未实现；`name` 排序同值时仅以 `id DESC` 兜底，未验证与上游无二级排序的物理顺序差异；`select` 投影与自定义字段过滤器仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_users_list_sort_consent.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_list_sort_consent_run1/2` 共 17 用例（200 12 + 400 5），两次 18 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/users_list_sort_consent.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 104 个测试目标（逐一 `--list`，发现 222 个集成测试 + application 5 + web 3 = 230，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **230 passed / 0 failed / 0 ignored**（122 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 105 个测试目标（逐一 `--list`，发现 224 个集成测试 + application 5 + web 3 = 232，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **232 passed / 0 failed / 0 ignored**（123 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1773,4 +1790,5 @@
 - 第九十批（24 用例）工作包集合 watcher 过滤器覆盖 `=`/`!`、`me`/可见 User 候选与 view_work_package_watchers 权限、空白/非法/重复校验、管理员与普通成员及工作区路径；夹具无 WorkPackage 观察记录，非管理员有权限时的项目白名单/混合 OR 语义与关系/自定义字段过滤器、timestamps/select 未验证。
 - 第九十一批（56 用例）工作包集合关系过滤器覆盖 11 个关系键及其 `_id` 别名、HugeList 校验与错误聚合、占位值、重复值、工作区可见范围及 precedes/follows 非空结果；夹具仅有 follows 关系，其余关系类型仅验证 0 与全部路径，无向混合样本、多关系组合、语义标识符与自定义字段过滤器、timestamps/select 未实现/未验证。
 - 第九十二批（43 用例）用户列表过滤器覆盖 name/anyNameAttribute（含邮箱与 unaccent）、member/membership（项目级成员关系整数校验）、group、blocked 及未知过滤器短语文案；name/group 排序、consented_at、自定义字段、非管理员邮箱权限与用户组非空场景未实现/未验证。
+- 第九十三批（17 用例）用户列表覆盖 sortBy `name` 升降序/多键/非法方向与 `consentedAt` 的 `=d/>d/<d/<>d` 绝对日期（UTC 日界、单端开放、400 文案）；consented_at 相对操作符、group 排序、`select` 投影与自定义字段过滤器未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

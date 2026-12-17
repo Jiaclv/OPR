@@ -1336,6 +1336,8 @@ pub enum UserListFilter {
     GroupAny,
     GroupNone,
     BlockedEquals(bool),
+    ConsentedAtFrom(String),
+    ConsentedAtTo(String, bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11677,6 +11679,66 @@ fn parse_user_filters(
                 normalized.retain(|(key, _, _)| key != "blocked");
                 normalized.push(("blocked".into(), filter.operator, filter.values));
             }
+            "consented_at" => {
+                let invalid_op = || {
+                    ApiError::invalid_query(
+                        "Filters Consented at is not set to one of the allowed values.",
+                    )
+                };
+                let blank = || ApiError::invalid_query("Filters Consented at can't be blank.");
+                let invalid_date =
+                    || ApiError::invalid_query("Filters Consented at is not a valid date time.");
+                let validate_date = |value: &str| -> Result<String, ApiError> {
+                    let trimmed = value.trim();
+                    if trimmed.is_empty() {
+                        return Err(blank());
+                    }
+                    if !is_iso_date(trimmed) {
+                        return Err(invalid_date());
+                    }
+                    Ok(trimmed.to_string())
+                };
+                match filter.operator.as_str() {
+                    "=d" => {
+                        let value =
+                            validate_date(filter.values.first().map(|v| v.as_str()).unwrap_or(""))?;
+                        applied.push(UserListFilter::ConsentedAtFrom(value.clone()));
+                        applied.push(UserListFilter::ConsentedAtTo(value, true));
+                    }
+                    ">d" => {
+                        let value =
+                            validate_date(filter.values.first().map(|v| v.as_str()).unwrap_or(""))?;
+                        applied.push(UserListFilter::ConsentedAtFrom(value));
+                    }
+                    "<d" => {
+                        let value =
+                            validate_date(filter.values.first().map(|v| v.as_str()).unwrap_or(""))?;
+                        applied.push(UserListFilter::ConsentedAtTo(value, false));
+                    }
+                    "<>d" => {
+                        let from_raw = filter.values.first().map(|v| v.trim()).unwrap_or("");
+                        let to_raw = filter.values.get(1).map(|v| v.trim()).unwrap_or("");
+                        if from_raw.is_empty() && to_raw.is_empty() {
+                            return Err(blank());
+                        }
+                        if !from_raw.is_empty() {
+                            if !is_iso_date(from_raw) {
+                                return Err(invalid_date());
+                            }
+                            applied.push(UserListFilter::ConsentedAtFrom(from_raw.to_string()));
+                        }
+                        if !to_raw.is_empty() {
+                            if !is_iso_date(to_raw) {
+                                return Err(invalid_date());
+                            }
+                            applied.push(UserListFilter::ConsentedAtTo(to_raw.to_string(), false));
+                        }
+                    }
+                    _ => return Err(invalid_op()),
+                }
+                normalized.retain(|(key, _, _)| key != "consentedAt");
+                normalized.push(("consentedAt".into(), filter.operator, filter.values));
+            }
             _ => {
                 return Err(ApiError::invalid_query(format!(
                     "Filters {} filter does not exist.",
@@ -12114,6 +12176,7 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             "mail" => "mail",
             "firstname" => "firstname",
             "lastname" => "lastname",
+            "name" => "name",
             "created_at" => "created_at",
             "last_login_on" => "last_login_on",
             _ => {

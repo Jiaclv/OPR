@@ -1,0 +1,108 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "users_list_sort_consent",
+  "cases": [
+    {
+      "case": "users_s_name_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e99206a186f9e5a5208b6dbe47d3ddf3a8d2bb29793d462464de452bf7d774d7"
+    },
+    {
+      "case": "users_s_name_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fd9063454cd9833facf53640900ce35c53fb4db23b83666a3b1247653491aeb3"
+    },
+    {
+      "case": "users_s_name_desc_filter_ref_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "56035c20ca353dc668b67054c000ff04e5b2f033ee42192d3d1736d1cfae5fdb"
+    },
+    {
+      "case": "users_s_name_asc_id_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "25ccad94b8080cbd958474d33bcee385520f23f826e8a9765130ed6217d42b14"
+    },
+    {
+      "case": "users_s_name_asc_id_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "87a7ea30a13e488a1e99817fb27ee9d6c89acd19301c954833a6f24a54688c23"
+    },
+    {
+      "case": "users_s_name_asc_login_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9b1bdeb6a37874f410e53318c98252f74d02fdfd5a386451731e652654bb0aba"
+    },
+    {
+      "case": "users_s_name_bad_dir_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aca5e55d67c5b561aebf8b3a615b623201d4b58e9ba26701c33684d9fcaf2c98"
+    },
+    {
+      "case": "users_f_consent_gt_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c68ab91c8d5054cf2dbf247455caf77a6695d453b1fcf587dae33a8e3ef36def"
+    },
+    {
+      "case": "users_f_consent_lt_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "228b5c4a8ed3130eb8ae0958b74e3db9b9880af9b4adedc5aaed41ba996d5560"
+    },
+    {
+      "case": "users_f_consent_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2e2c9cd06952028da01faa1578718e5256a8d2b26eff896b7c062d2ceb692bf0"
+    },
+    {
+      "case": "users_f_consent_between_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d727864a93b18f742635e0716f9a927716bfad68d1d2f8614d4504ab4d449ce"
+    },
+    {
+      "case": "users_f_consent_between_open_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d0d171d6ef109bc6c4b8877e7a124f5e5790e71503da60d475061a4ccaed2e01"
+    },
+    {
+      "case": "users_f_consent_key_snake_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c68ab91c8d5054cf2dbf247455caf77a6695d453b1fcf587dae33a8e3ef36def"
+    },
+    {
+      "case": "users_f_consent_invalid_value_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1877c6c7ba535f5d2827554184484e5bfd0c0fe15ad5ad2389a5ef91706248fa"
+    },
+    {
+      "case": "users_f_consent_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c8e670e32e60ecd97ce989f274f331f8ee01ef00266ccf074237074a49a8e58b"
+    },
+    {
+      "case": "users_f_consent_bad_op_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3ad7c36fe5d95e49e0ddae63c4e0a6cee84f164b41513ee48b14dd0c4810d714"
+    },
+    {
+      "case": "users_f_consent_bad_op_star_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3ad7c36fe5d95e49e0ddae63c4e0a6cee84f164b41513ee48b14dd0c4810d714"
+    }
+  ]
+}
