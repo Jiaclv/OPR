@@ -720,6 +720,23 @@ pub enum RelationTypeFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LabelView {
+    pub id: i64,
+    pub name: String,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LabelListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<LabelView>,
+    pub filters_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -890,6 +907,12 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<RelationRecord>), RepoError>;
+    async fn list_labels_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<LabelView>), RepoError>;
+    async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2658,6 +2681,58 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/labels. Mirrors LabelsAPI index (OffsetPaginatedCollection + LabelQuery name order).
+    pub async fn labels_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<LabelListView, ApiError> {
+        if !self
+            .repo
+            .user_has_view_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, elements) = self
+            .repo
+            .list_labels_page(limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(LabelListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+        })
+    }
+
+    /// GET /api/v3/labels/:id. Mirrors LabelsAPI show.
+    pub async fn label_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<LabelView, ApiError> {
+        if !self
+            .repo
+            .user_has_view_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .find_label(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -4088,6 +4163,16 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<RelationRecord>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn list_labels_page(
+            &self,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<LabelView>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_label(&self, _id: i64) -> Result<Option<LabelView>, RepoError> {
+            Ok(None)
         }
     }
 

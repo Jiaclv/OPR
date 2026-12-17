@@ -1,0 +1,110 @@
+{
+  "method": "GET",
+  "path": "/api/v3/labels",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":5,\"count\":5,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Label\",\"id\":2,\"name\":\"Marketing\",\"createdAt\":\"2026-12-16T07:14:28.836Z\",\"updatedAt\":\"2026-12-16T07:14:28.836Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/2\",\"title\":\"Marketing\"}}},{\"_type\":\"Label\",\"id\":4,\"name\":\"Security\",\"createdAt\":\"2026-12-16T07:14:28.853Z\",\"updatedAt\":\"2026-12-16T07:14:28.853Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/4\",\"title\":\"Security\"}}},{\"_type\":\"Label\",\"id\":3,\"name\":\"Speakers\",\"createdAt\":\"2026-12-16T07:14:28.845Z\",\"updatedAt\":\"2026-12-16T07:14:28.845Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/3\",\"title\":\"Speakers\"}}},{\"_type\":\"Label\",\"id\":5,\"name\":\"UX\",\"createdAt\":\"2026-12-16T07:14:28.859Z\",\"updatedAt\":\"2026-12-16T07:14:28.859Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/5\",\"title\":\"UX\"}}},{\"_type\":\"Label\",\"id\":1,\"name\":\"Website\",\"createdAt\":\"2026-12-16T07:14:28.826Z\",\"updatedAt\":\"2026-12-16T07:14:28.826Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/1\",\"title\":\"Website\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/labels?filters=%5B%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/labels?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/labels?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 5,
+    "count": 5,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Label",
+          "id": 2,
+          "name": "Marketing",
+          "createdAt": "2026-12-16T07:14:28.836Z",
+          "updatedAt": "2026-12-16T07:14:28.836Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/2",
+              "title": "Marketing"
+            }
+          }
+        },
+        {
+          "_type": "Label",
+          "id": 4,
+          "name": "Security",
+          "createdAt": "2026-12-16T07:14:28.853Z",
+          "updatedAt": "2026-12-16T07:14:28.853Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/4",
+              "title": "Security"
+            }
+          }
+        },
+        {
+          "_type": "Label",
+          "id": 3,
+          "name": "Speakers",
+          "createdAt": "2026-12-16T07:14:28.845Z",
+          "updatedAt": "2026-12-16T07:14:28.845Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/3",
+              "title": "Speakers"
+            }
+          }
+        },
+        {
+          "_type": "Label",
+          "id": 5,
+          "name": "UX",
+          "createdAt": "2026-12-16T07:14:28.859Z",
+          "updatedAt": "2026-12-16T07:14:28.859Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/5",
+              "title": "UX"
+            }
+          }
+        },
+        {
+          "_type": "Label",
+          "id": 1,
+          "name": "Website",
+          "createdAt": "2026-12-16T07:14:28.826Z",
+          "updatedAt": "2026-12-16T07:14:28.826Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/1",
+              "title": "Website"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/labels?filters=%5B%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/labels?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/labels?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "f4e1f06c6f5e7e6182080ffb28b2a10e0f9491d68ca42d1bf20ceb55cd8c3422",
+  "case": "labels_session_member"
+}

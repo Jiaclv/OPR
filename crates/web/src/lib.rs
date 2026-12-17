@@ -11,10 +11,11 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, HelpTextView, ListQueryParams, LoginOutcome,
-    MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView, PriorityView,
-    ProjectDetailView, ProjectPhaseView, RelationView, RoleView, RootView, SessionAuthOutcome,
-    StatusService, TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
+    extract_cookie, AuthService, CategoryView, HelpTextView, LabelView, ListQueryParams,
+    LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
+    PriorityView, ProjectDetailView, ProjectPhaseView, RelationView, RoleView, RootView,
+    SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
+    WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1726,6 +1727,59 @@ struct RelationCollectionPageHal {
 }
 
 #[derive(Debug, Serialize)]
+struct LabelHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+fn label_hal(view: LabelView, api_root: &str) -> LabelHal {
+    let href = format!("{api_root}/labels/{}", view.id);
+    LabelHal {
+        type_: "Label",
+        id: view.id,
+        name: view.name.clone(),
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedLabels {
+    elements: Vec<LabelHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct LabelCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedLabels,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -2993,6 +3047,76 @@ async fn projects_list_get(
     }
 }
 
+async fn labels_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .labels_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let elements: Vec<LabelHal> = view
+                .elements
+                .into_iter()
+                .map(|element| label_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/labels"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = LabelCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedLabels { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn label_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.label_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = label_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn relations_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -3700,6 +3824,8 @@ pub fn build_router(state: AppState) -> Router {
     let project_phase_detail_path = format!("{api_root_path}/project_phases/{{id}}");
     let oauth_application_path = format!("{api_root_path}/oauth_applications/{{id}}");
     let relations_path = format!("{api_root_path}/relations");
+    let labels_path = format!("{api_root_path}/labels");
+    let label_detail_path = format!("{api_root_path}/labels/{{id}}");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
@@ -3745,6 +3871,8 @@ pub fn build_router(state: AppState) -> Router {
         .route(&project_phase_detail_path, get(project_phase_detail_get))
         .route(&oauth_application_path, get(oauth_application_get))
         .route(&relations_path, get(relations_list_get))
+        .route(&labels_path, get(labels_list_get))
+        .route(&label_detail_path, get(label_detail_get))
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))

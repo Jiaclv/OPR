@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, HelpTextRecord,
-    InstanceSettings, ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
+    InstanceSettings, LabelView, ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
     NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PriorityView, ProjectListFilter,
     ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord,
@@ -107,6 +107,15 @@ fn work_package_visible_exists(
     format!(
         "EXISTS (SELECT 1 FROM work_packages w JOIN projects p ON p.id = w.project_id WHERE w.id = {wp_id_column} AND p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND {clause})"
     )
+}
+
+fn label_view_from_row(row: &sqlx::postgres::PgRow) -> Result<LabelView, RepoError> {
+    Ok(LabelView {
+        id: row.try_get("id").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
 }
 
 fn relation_record_from_row(row: &sqlx::postgres::PgRow) -> Result<RelationRecord, RepoError> {
@@ -1861,6 +1870,44 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(project_phase_from_row).transpose()
+    }
+
+    async fn list_labels_page(
+        &self,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<LabelView>), RepoError> {
+        let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM labels")
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let rows = sqlx::query(
+            "SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labels ORDER BY LOWER(name) ASC, id DESC LIMIT $1 OFFSET $2",
+        )
+        .bind(limit)
+        .bind(offset)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut labels = Vec::with_capacity(rows.len());
+        for row in &rows {
+            labels.push(label_view_from_row(row)?);
+        }
+        Ok((total, labels))
+    }
+
+    async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labels WHERE id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        row.as_ref().map(label_view_from_row).transpose()
     }
 
     async fn list_relations_page(

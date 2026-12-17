@@ -264,10 +264,27 @@
 - 脚本 `tools/reference/record_relations.py`；录制 `evidence/T04/reference/relations_run1/2` 共 23 用例，两次一致。
 - 兼容测试 `crates/compat-tests/tests/relations.rs`（2 个测试覆盖 23 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2n. 标签读取（第十四批）
+
+### 已实现
+
+- `GET /api/v3/labels`（偏移分页集合）：
+  - 授权复刻 `authorize_in_any_work_package(:view_work_packages)`：复用现有 `user_has_view_work_package`（含工作包分享实体路径）；夹具中管理员/成员/分享用户/成员会话 200，无权限用户 403，匿名/无效令牌/过期会话 401。
+  - 默认顺序复刻 LabelQuery：`LOWER(name) ASC, id DESC`（夹具 5 个标签：Marketing、Security、Speakers、UX、Website）；分页/链接复用偏移分页（self/jumpTo/changeSize/previousByOffset/nextByOffset）。
+  - Query 未注册过滤/排序：filters 非空 → `Filters {Name} filter does not exist.`，filters/sortBy 格式错误 → malformed 文案，任意合法 sortBy 键（含 `id`）→ `Orders ID/Bogus does not exist.`。
+  - 元素字段顺序 `_type:Label,id,name,createdAt,updatedAt,_links.self(href,title=name)`。
+- `GET /api/v3/labels/{id}`：先做任一工作包查看权限检查（分享用户 200、无权限 403），再按 ID 查找（未知 999/非法 abc 404）；成员/成员会话 200；匿名/无效令牌/过期会话 401。
+  - 限制：夹具标签无特殊边角（作者字段不在 LabelRepresenter 输出中）；无权限用户对非法/缺失 ID 的 403 先于 404 顺序仅按现有实现处理，未单独录制；标签过滤/排序原版本即未注册任何键。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_labels.py`；录制 `evidence/T04/reference/labels_run1/2` 共 25 用例（列表 15、详情 10），两次一致。
+- 兼容测试 `crates/compat-tests/tests/labels.rs`（2 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2，无跳过；`cargo test --workspace --locked` 共 **52 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2，无跳过；`cargo test --workspace --locked` 共 **54 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -281,4 +298,5 @@
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
+- 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
