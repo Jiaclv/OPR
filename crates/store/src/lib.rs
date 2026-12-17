@@ -14,11 +14,12 @@ use oprs_application::{
     QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
     RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
     RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, ShareListRecord, StatusRepository, TimeEntryActivityRecord,
-    TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord,
-    UserProfile, UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter,
-    VersionRecord, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
-    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
+    RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
+    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
+    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
+    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -972,6 +973,17 @@ fn recurring_meeting_record_from_row(
 }
 
 const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
+
+fn token_like_clauses(column: &str, value: &str, binds: &mut Vec<SqlBind>) -> Vec<String> {
+    value
+        .split_whitespace()
+        .map(|token| {
+            let pattern = format!("%{}%", escape_like_term(token));
+            let ph = next_ph(binds, SqlBind::Text(pattern));
+            format!("{column} ILIKE {ph}")
+        })
+        .collect()
+}
 
 fn push_relation_filter_condition(
     conditions: &mut Vec<String>,
@@ -3402,6 +3414,110 @@ impl StatusRepository for PgStatusRepository {
         );
         for relation_filter in &filters.relation_filters {
             push_relation_filter_condition(&mut conditions, &mut binds, relation_filter);
+        }
+        if let Some(subject_or) = &filters.subject_or {
+            let mut parts: Vec<String> = Vec::new();
+            let tokens = token_like_clauses("wp.subject", &subject_or.text, &mut binds);
+            if !tokens.is_empty() {
+                parts.push(tokens.join(" AND "));
+            }
+            if !subject_or.ids.is_empty() {
+                parts.push(format!(
+                    "wp.id IN ({})",
+                    int_in_clause_i64(&subject_or.ids, &mut binds)
+                ));
+            }
+            if parts.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else if parts.len() == 1 {
+                conditions.push(parts.remove(0));
+            } else {
+                conditions.push(format!("({})", parts.join(" OR ")));
+            }
+        }
+        if let Some(filter) = &filters.comment_filter {
+            let (value, negated) = match filter {
+                TextFilterCondition::Contains(value) => (value, false),
+                TextFilterCondition::NotContains(value) => (value, true),
+            };
+            let tokens = token_like_clauses("j.notes", value, &mut binds);
+            if tokens.is_empty() {
+                conditions.push(if negated { "1 = 1" } else { "1 = 0" }.to_string());
+            } else {
+                let subquery = format!(
+                    "SELECT 1 FROM journals j WHERE j.journable_id = wp.id AND j.journable_type = 'WorkPackage' AND j.restricted = false AND {}",
+                    tokens.join(" AND ")
+                );
+                if negated {
+                    conditions.push(format!("NOT EXISTS ({subquery})"));
+                } else {
+                    conditions.push(format!("EXISTS ({subquery})"));
+                }
+            }
+        }
+        if let Some(search) = &filters.search_filter {
+            let subject_tokens = token_like_clauses("wp.subject", search, &mut binds);
+            let description_tokens =
+                token_like_clauses("COALESCE(wp.description, '')", search, &mut binds);
+            let note_tokens = token_like_clauses("j.notes", search, &mut binds);
+            let mut parts: Vec<String> = Vec::new();
+            if !subject_tokens.is_empty() {
+                parts.push(format!("({})", subject_tokens.join(" AND ")));
+            }
+            if !description_tokens.is_empty() {
+                parts.push(format!("({})", description_tokens.join(" AND ")));
+            }
+            if !note_tokens.is_empty() {
+                parts.push(format!(
+                    "EXISTS (SELECT 1 FROM journals j WHERE j.journable_id = wp.id AND j.journable_type = 'WorkPackage' AND j.restricted = false AND {})",
+                    note_tokens.join(" AND ")
+                ));
+            }
+            if parts.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!("({})", parts.join(" OR ")));
+            }
+        }
+        if let Some(filter) = &filters.attachment_file_name_filter {
+            let (value, negated) = match filter {
+                TextFilterCondition::Contains(value) => (value, false),
+                TextFilterCondition::NotContains(value) => (value, true),
+            };
+            let tokens = token_like_clauses("a.filename", value, &mut binds);
+            if tokens.is_empty() {
+                conditions.push(if negated { "1 = 1" } else { "1 = 0" }.to_string());
+            } else {
+                let subquery = format!(
+                    "SELECT 1 FROM attachments a WHERE a.container_type = 'WorkPackage' AND a.container_id = wp.id AND {}",
+                    tokens.join(" AND ")
+                );
+                if negated {
+                    conditions.push(format!("NOT EXISTS ({subquery})"));
+                } else {
+                    conditions.push(format!("EXISTS ({subquery})"));
+                }
+            }
+        }
+        if let Some(filter) = &filters.attachment_content_filter {
+            let (value, negated) = match filter {
+                TextFilterCondition::Contains(value) => (value, false),
+                TextFilterCondition::NotContains(value) => (value, true),
+            };
+            let tokens = token_like_clauses("COALESCE(a.fulltext, '')", value, &mut binds);
+            if tokens.is_empty() {
+                conditions.push(if negated { "1 = 1" } else { "1 = 0" }.to_string());
+            } else {
+                let subquery = format!(
+                    "SELECT 1 FROM attachments a WHERE a.container_type = 'WorkPackage' AND a.container_id = wp.id AND {}",
+                    tokens.join(" AND ")
+                );
+                if negated {
+                    conditions.push(format!("NOT EXISTS ({subquery})"));
+                } else {
+                    conditions.push(format!("EXISTS ({subquery})"));
+                }
+            }
         }
         push_version_condition(
             &mut conditions,

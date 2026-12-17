@@ -730,6 +730,18 @@ pub enum RelationFilterKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TextFilterCondition {
+    Contains(String),
+    NotContains(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubjectOrCondition {
+    pub text: String,
+    pub ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RelationFilterCondition {
     pub kind: RelationFilterKind,
     pub ids: Vec<i64>,
@@ -803,6 +815,11 @@ pub struct QueryExecutionFilters {
     pub watcher_ids: Vec<i64>,
     pub watcher_not_ids: Vec<i64>,
     pub relation_filters: Vec<RelationFilterCondition>,
+    pub subject_or: Option<SubjectOrCondition>,
+    pub comment_filter: Option<TextFilterCondition>,
+    pub search_filter: Option<String>,
+    pub attachment_file_name_filter: Option<TextFilterCondition>,
+    pub attachment_content_filter: Option<TextFilterCondition>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -978,6 +995,9 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "includes" | "includes_id" => "includes",
         "requires" | "requires_id" => "requires",
         "required" | "required_id" => "required",
+        "subjectOr" | "subject_or_id" | "subjectOrId" => "subjectOr",
+        "attachmentFileName" | "attachment_file_name" => "attachmentFileName",
+        "attachmentContent" | "attachment_content" => "attachmentContent",
         "subject" => "subject",
         "description" => "description",
         "startDate" | "start_date" => "startDate",
@@ -6540,6 +6560,111 @@ impl<R: StatusRepository> StatusService<R> {
                                 "Watcher Operator is not set to one of the allowed values.",
                             ))
                         }
+                    }
+                }
+                "subjectOr" => {
+                    if filter.operator != "**" {
+                        return Err(ApiError::invalid_query(
+                            "Subject or id Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                    if !has_present {
+                        return Err(ApiError::invalid_query(
+                            "Subject or id can't be blank. and is invalid.",
+                        ));
+                    }
+                    let text = filter
+                        .values
+                        .first()
+                        .map(|value| value.trim().to_string())
+                        .unwrap_or_default();
+                    let ids: Option<Vec<i64>> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim().parse::<i64>().ok())
+                        .collect();
+                    let ids = ids.unwrap_or_default();
+                    if text.split_whitespace().next().is_none() && ids.is_empty() {
+                        return Err(ApiError::invalid_query(
+                            "Subject or id can't be blank. and is invalid.",
+                        ));
+                    }
+                    exec_filters.subject_or = Some(SubjectOrCondition { text, ids });
+                }
+                "comment" => {
+                    let invalid_op = || {
+                        ApiError::invalid_query(
+                            "Comment Operator is not set to one of the allowed values.",
+                        )
+                    };
+                    let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                    if !has_present {
+                        return Err(ApiError::invalid_query("Comment can't be blank."));
+                    }
+                    let value = filter.values.first().cloned().unwrap_or_default();
+                    match filter.operator.as_str() {
+                        "~" => {
+                            exec_filters.comment_filter =
+                                Some(TextFilterCondition::Contains(value));
+                        }
+                        "!~" => {
+                            exec_filters.comment_filter =
+                                Some(TextFilterCondition::NotContains(value));
+                        }
+                        _ => return Err(invalid_op()),
+                    }
+                }
+                "search" => {
+                    if filter.operator != "**" {
+                        return Err(ApiError::invalid_query(
+                            "Search Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                    if !has_present {
+                        return Err(ApiError::invalid_query(
+                            "Search can't be blank. and is invalid.",
+                        ));
+                    }
+                    let value = filter
+                        .values
+                        .first()
+                        .map(|value| value.trim().to_string())
+                        .unwrap_or_default();
+                    if value.split_whitespace().next().is_none() {
+                        return Err(ApiError::invalid_query(
+                            "Search can't be blank. and is invalid.",
+                        ));
+                    }
+                    exec_filters.search_filter = Some(value);
+                }
+                "attachmentFileName" | "attachmentContent" => {
+                    let is_file_name = filter.key == "attachmentFileName";
+                    let label = if is_file_name {
+                        "Attachment file name"
+                    } else {
+                        "Attachment content"
+                    };
+                    if filter.operator != "~" && filter.operator != "!~" {
+                        return Err(ApiError::invalid_query(format!(
+                            "{label} Operator is not set to one of the allowed values."
+                        )));
+                    }
+                    let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                    if !has_present {
+                        return Err(ApiError::invalid_query(format!("{label} can't be blank.")));
+                    }
+                    let value = filter.values.first().cloned().unwrap_or_default();
+                    let condition = if filter.operator == "!~" {
+                        TextFilterCondition::NotContains(value)
+                    } else {
+                        TextFilterCondition::Contains(value)
+                    };
+                    if is_file_name {
+                        exec_filters.attachment_file_name_filter = Some(condition);
+                    } else {
+                        exec_filters.attachment_content_filter = Some(condition);
                     }
                 }
                 "relates" | "precedes" | "follows" | "duplicates" | "duplicated" | "blocks"

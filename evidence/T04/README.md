@@ -1716,10 +1716,29 @@
 - 脚本 `tools/reference/record_projects_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_list_filters_run1/2` 共 60 用例（200 34 + 400 26），两次 61 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_list_filters.rs`（2 个测试覆盖 60 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cq. 工作包集合文本与附件过滤器（第九十五批）
+
+### 已实现
+
+- 新增 `subjectOr`（别名 `subject_or_id`/`subjectOrId`）：仅支持 `**`，按首值分词对 `subject` 做全词 ILIKE（AND），当所有 values 可解析为整数时追加 `id IN (...)`，两者 OR；空白/无效值返回 `Subject or id can't be blank. and is invalid.`。
+- 新增 `comment`：仅支持 `~`/`!~`，通过 `journals` 表中 WorkPackage 备注（`restricted = false`）分词 ILIKE 的 `EXISTS`/`NOT EXISTS` 过滤；标签/空白/非法操作符错误与上游一致。
+- 新增 `search`：仅支持 `**`，分词后对 subject、description、公开 comment（以及夹具无样本的附件未纳入）做 OR 包含匹配；空白返回 `Search can't be blank. and is invalid.`。
+- 新增 `attachmentFileName`（别名 `attachment_file_name`）与 `attachmentContent`（别名 `attachment_content`）：仅支持 `~`/`!~`，通过 `attachments` 容器表 `EXISTS`/`NOT EXISTS` 对 filename/fulltext 做分词 ILIKE；夹具无 WorkPackage 附件，200 路径仅验证 0 条与全部路径。
+- 新增 `token_like_clauses` 辅助与 `SubjectOrCondition`/`TextFilterCondition` 字段，支持组合过滤器与工作区/成员路径。
+
+### 限制
+
+- `search` 未纳入附件内容/文件名 TSV 检索与自定义字段配置（夹具无 WorkPackage 附件与自定义字段）；`comment`/`search` 内部备注可见条件仅使用 `restricted = false`，未复刻项目 `view_internal_comments` 权限分支；附件过滤未使用 PostgreSQL TSVECTOR 分词（用 ILIKE 近似）；`subjectOr` 多值语义与语义标识符未验证；相对日期与自定义字段过滤器仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_text_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_text_filters_run1/2` 共 29 用例（200 18 + 400 11），两次 30 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_text_filters.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 106 个测试目标（逐一 `--list`，发现 226 个集成测试 + application 5 + web 3 = 234，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **234 passed / 0 failed / 0 ignored**（124 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 107 个测试目标（逐一 `--list`，发现 228 个集成测试 + application 5 + web 3 = 236，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **236 passed / 0 failed / 0 ignored**（125 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1809,4 +1828,5 @@
 - 第九十二批（43 用例）用户列表过滤器覆盖 name/anyNameAttribute（含邮箱与 unaccent）、member/membership（项目级成员关系整数校验）、group、blocked 及未知过滤器短语文案；name/group 排序、consented_at、自定义字段、非管理员邮箱权限与用户组非空场景未实现/未验证。
 - 第九十三批（17 用例）用户列表覆盖 sortBy `name` 升降序/多键/非法方向与 `consentedAt` 的 `=d/>d/<d/<>d` 绝对日期（UTC 日界、单端开放、400 文案）；consented_at 相对操作符、group 排序、`select` 投影与自定义字段过滤器未实现/未验证。
 - 第九十四批（60 用例）项目列表新增 public/templated/favorited/favored 布尔单值、name、id、projectStatusCode 过滤器及错误聚合与组合路径；其余项目过滤器/排序、非管理员与公开/模板/收藏非空场景未实现/未验证。
+- 第九十五批（29 用例）工作包集合文本/附件过滤器覆盖 subjectOr（`**` 分词+ID OR）、comment（`~`/`!~` 审计备注）、search（`**` subject/description/comment OR）与 attachmentFileName/attachmentContent（`~`/`!~`）；TSV 分词、内部备注权限分支、自定义字段与附件非空样本未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
