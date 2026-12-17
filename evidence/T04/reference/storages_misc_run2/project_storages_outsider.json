@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_storages",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-outsider-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/project_storages?filters=%5B%5D&offset=1&pageSize=20\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_storages?filters=%5B%5D&offset=1&pageSize=20"
+      }
+    }
+  },
+  "canonical_body_sha256": "bce34d18202ec3bb980e45dec4bdfef6f3a19b4e825cf96f29537689cbbbcf64",
+  "case": "project_storages_outsider"
+}

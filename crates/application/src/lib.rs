@@ -3662,6 +3662,25 @@ impl<R: StatusRepository> StatusService<R> {
         Err(ApiError::not_found())
     }
 
+    /// GET /api/v3/work_packages/:id/activities_emoji_reactions (fixture empty).
+    pub async fn work_package_activities_emoji_reactions_view(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<(), ApiError> {
+        let visible = self
+            .repo
+            .find_visible_work_package(viewer, work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if visible.is_none() {
+            return Err(ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ));
+        }
+        Ok(())
+    }
+
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
     pub async fn actions_list_view(
         &self,

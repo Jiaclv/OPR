@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/file_links/abc/download",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:BadRequest\",\"message\":\"Bad request: file_link_id is invalid\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:BadRequest",
+    "message": "Bad request: file_link_id is invalid"
+  },
+  "canonical_body_sha256": "25164443205cad2f79e68a2adb9ad472f6233dc855749e0a0ff948d76a4e77ee",
+  "case": "file_link_abc_download_admin"
+}

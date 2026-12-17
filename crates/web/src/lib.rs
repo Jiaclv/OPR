@@ -8041,6 +8041,221 @@ async fn post_attachments_get(
     error_response(&state.config, &ApiError::not_found(), &locale, None)
 }
 
+async fn project_storages_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let params = query.into_params();
+    let offset = params
+        .offset
+        .as_deref()
+        .and_then(|value| value.parse::<i64>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(1);
+    let page_size = params
+        .page_size
+        .as_deref()
+        .and_then(|value| value.parse::<i64>().ok())
+        .filter(|value| *value >= 0)
+        .unwrap_or(20);
+    let api_root = state.config.api_v3_root();
+    let payload = EmptyCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!(
+                "{api_root}/project_storages?filters=%5B%5D&offset={offset}&pageSize={page_size}"
+            )),
+        },
+    };
+    let _ = locale;
+    json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+}
+
+async fn project_storage_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn storages_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let _locale = resolve_locale(Some(&user), &headers, &state.config);
+    let api_root = state.config.api_v3_root();
+    let payload = EmptyCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!("{api_root}/storages?filters=%5B%5D")),
+        },
+    };
+    json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+}
+
+async fn storage_detail_get(
+    State(state): State<AppState>,
+    Path(storage_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if storage_id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn storage_nested_not_found_get(
+    State(state): State<AppState>,
+    Path(storage_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if storage_id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn storage_file_detail_get(
+    State(state): State<AppState>,
+    Path((storage_id, _file_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if storage_id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn file_link_subresource_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response_without_service_desc(
+            &state.config,
+            &ApiError::bad_request("Bad request: file_link_id is invalid"),
+            &locale,
+        );
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn capability_detail_get(
+    State(state): State<AppState>,
+    Path(_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn work_package_activities_emoji_reactions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(work_package_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_activities_emoji_reactions_view(&user, work_package_id)
+        .await
+    {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{work_package_id}/activities_emoji_reactions"
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn versions_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let locale = resolve_locale(None, &headers, &state.config);
+    error_response(
+        &state.config,
+        &ApiError::missing_permission(),
+        &locale,
+        None,
+    )
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -12233,6 +12448,21 @@ pub fn build_router(state: AppState) -> Router {
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
     let versions_path = format!("{api_root_path}/versions");
+    let versions_schema_path = format!("{api_root_path}/versions/schema");
+    let project_storages_path = format!("{api_root_path}/project_storages");
+    let project_storage_detail_path = format!("{api_root_path}/project_storages/{{id}}");
+    let project_storage_open_path = format!("{api_root_path}/project_storages/{{id}}/open");
+    let storages_path = format!("{api_root_path}/storages");
+    let storage_detail_path = format!("{api_root_path}/storages/{{storage_id}}");
+    let storage_files_path = format!("{api_root_path}/storages/{{storage_id}}/files");
+    let storage_open_path = format!("{api_root_path}/storages/{{storage_id}}/open");
+    let storage_file_detail_path =
+        format!("{api_root_path}/storages/{{storage_id}}/files/{{file_id}}");
+    let file_link_download_path = format!("{api_root_path}/file_links/{{id}}/download");
+    let file_link_open_path = format!("{api_root_path}/file_links/{{id}}/open");
+    let capability_detail_path = format!("{api_root_path}/capabilities/{{id}}");
+    let work_package_activities_emoji_reactions_path =
+        format!("{api_root_path}/work_packages/{{id}}/activities_emoji_reactions");
     let documents_path = format!("{api_root_path}/documents");
     let document_detail_path = format!("{api_root_path}/documents/{{id}}");
     let sprints_path = format!("{api_root_path}/sprints");
@@ -12352,6 +12582,25 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
+        .route(&project_storages_path, get(project_storages_get))
+        .route(
+            &project_storage_detail_path,
+            get(project_storage_detail_get),
+        )
+        .route(&project_storage_open_path, get(project_storage_detail_get))
+        .route(&storages_path, get(storages_get))
+        .route(&storage_detail_path, get(storage_detail_get))
+        .route(&storage_files_path, get(storage_nested_not_found_get))
+        .route(&storage_open_path, get(storage_detail_get))
+        .route(&storage_file_detail_path, get(storage_file_detail_get))
+        .route(&file_link_download_path, get(file_link_subresource_get))
+        .route(&file_link_open_path, get(file_link_subresource_get))
+        .route(&capability_detail_path, get(capability_detail_get))
+        .route(
+            &work_package_activities_emoji_reactions_path,
+            get(work_package_activities_emoji_reactions_get),
+        )
+        .route(&versions_schema_path, get(versions_schema_get))
         .route(&portfolios_path, get(portfolios_get))
         .route(&portfolio_detail_path, get(portfolio_or_program_detail_get))
         .route(&programs_path, get(programs_get))
