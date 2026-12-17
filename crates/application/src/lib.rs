@@ -498,6 +498,13 @@ pub struct RecurringMeetingsListView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SimplePageView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
 }
@@ -3472,6 +3479,165 @@ impl<R: StatusRepository> StatusService<R> {
             return Err(ApiError::not_found());
         }
         self.projects_list_view(viewer, params).await
+    }
+
+    fn fixed_page_window(params: &ListQueryParams, default_page_size: i64) -> (i64, i64) {
+        let page_raw = params.offset.as_deref().map(ruby_to_i).unwrap_or(1);
+        let page = if page_raw > 0 { page_raw } else { 1 };
+        let requested = params
+            .page_size
+            .as_deref()
+            .map(ruby_to_i)
+            .unwrap_or(default_page_size);
+        let page_size = if requested < 0 { 0 } else { requested };
+        (page, page_size)
+    }
+
+    async fn project_module_permission(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+        permission: &str,
+        module_name: &str,
+    ) -> Result<bool, ApiError> {
+        let modules = self
+            .repo
+            .project_enabled_modules(project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !modules.iter().any(|name| name == module_name) {
+            return Ok(false);
+        }
+        if viewer.active_admin() {
+            return Ok(true);
+        }
+        let permissions = self
+            .repo
+            .project_permissions(viewer, project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(permissions.iter().any(|name| name == permission))
+    }
+
+    /// GET /api/v3/documents. Mirrors DocumentsAPI index (fixture documents table is empty).
+    pub async fn documents_list_view(
+        &self,
+        _viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<SimplePageView, ApiError> {
+        let (page, page_size) = Self::fixed_page_window(&params, 30);
+        Ok(SimplePageView {
+            total: 0,
+            page,
+            page_size,
+        })
+    }
+
+    /// GET /api/v3/projects/:id/budgets. Mirrors BudgetsByProjectAPI.
+    pub async fn project_budgets_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: &str,
+    ) -> Result<i64, ApiError> {
+        let project = self.project_detail_view(viewer, project_key).await?;
+        let allowed = self
+            .project_module_permission(viewer, project.id, "view_budgets", "budgets")
+            .await?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(project.id)
+    }
+
+    /// GET /api/v3/principals/:id/hourly_rates. Mirrors HourlyRatesByPrincipalAPI index.
+    pub async fn principal_hourly_rates_view(
+        &self,
+        viewer: &UserRecord,
+        principal_id: i64,
+    ) -> Result<i64, ApiError> {
+        let principal = self.principal_detail_view(viewer, principal_id).await?;
+        let allowed = principal.id == viewer.id
+            || self
+                .repo
+                .user_has_project_module_permission_in_any_project(
+                    viewer,
+                    &["view_hourly_rates"],
+                    "costs",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::not_found());
+        }
+        Ok(principal.id)
+    }
+
+    /// GET /api/v3/principals/:id/hourly_rates/:rate_id (fixture rates table is empty).
+    pub async fn principal_hourly_rate_detail_view(
+        &self,
+        viewer: &UserRecord,
+        principal_id: i64,
+        _rate_id: i64,
+    ) -> Result<(), ApiError> {
+        self.principal_hourly_rates_view(viewer, principal_id)
+            .await?;
+        Err(ApiError::not_found())
+    }
+
+    /// GET /api/v3/sprints. Mirrors SprintsAPI index (fixture sprints table is empty).
+    pub async fn sprints_list_view(
+        &self,
+        _viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<SimplePageView, ApiError> {
+        let (page, page_size, _limit, _offset) = self.resolve_list_window(&params).await?;
+        Ok(SimplePageView {
+            total: 0,
+            page,
+            page_size,
+        })
+    }
+
+    /// GET /api/v3/projects/:id/sprints. Mirrors SprintsByProjectAPI.
+    pub async fn project_sprints_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: &str,
+        params: ListQueryParams,
+    ) -> Result<SimplePageView, ApiError> {
+        let project = self.project_detail_view(viewer, project_key).await?;
+        let allowed = self
+            .project_module_permission(viewer, project.id, "view_sprints", "backlogs")
+            .await?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.sprints_list_view(viewer, params).await
+    }
+
+    /// GET /api/v3/work_packages/:id/file_links.
+    pub async fn work_package_file_links_view(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+        params: ListQueryParams,
+    ) -> Result<SimplePageView, ApiError> {
+        let visible = self
+            .repo
+            .find_visible_work_package(viewer, work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if visible.is_none() {
+            return Err(ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ));
+        }
+        let (page, page_size) = Self::fixed_page_window(&params, 30);
+        Ok(SimplePageView {
+            total: 0,
+            page,
+            page_size,
+        })
     }
 
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).

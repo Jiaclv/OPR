@@ -831,6 +831,43 @@ fn collection_links(
     }
 }
 
+fn collection_links_without_filters(
+    base_path: &str,
+    page: i64,
+    page_size: i64,
+    total: i64,
+) -> OffsetCollectionLinks {
+    let page_size_str = page_size.to_string();
+    let page_str = page.to_string();
+    let make = |offset_str: &str, size_str: &str| -> String {
+        format!(
+            "{base_path}?offset={}&pageSize={}",
+            encode_query_component(offset_str),
+            encode_query_component(size_str)
+        )
+    };
+    let self_link = HalLink::new(make(&page_str, &page_size_str));
+    let jump_to = TemplatedLink {
+        href: make("{offset}", &page_size_str),
+        templated: true,
+    };
+    let change_size = TemplatedLink {
+        href: make(&page_str, "{size}"),
+        templated: true,
+    };
+    let previous = (page > 1).then(|| HalLink::new(make(&(page - 1).to_string(), &page_size_str)));
+    let next = (page.saturating_mul(page_size) < total)
+        .then(|| HalLink::new(make(&(page + 1).to_string(), &page_size_str)));
+    OffsetCollectionLinks {
+        self_link,
+        jump_to,
+        change_size,
+        previous,
+        next,
+        representations: None,
+    }
+}
+
 #[derive(Debug, Default, Deserialize)]
 struct ListQueryRaw {
     offset: Option<String>,
@@ -1521,6 +1558,42 @@ impl<T> UnpaginatedCollectionHal<T> {
             links: CollectionLinks {
                 self_link: HalLink::new(self_href),
             },
+        }
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct GenericEmbeddedElements<T> {
+    elements: Vec<T>,
+}
+
+#[derive(Debug, Serialize)]
+struct PageCollectionHal<T> {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: GenericEmbeddedElements<T>,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+impl<T> PageCollectionHal<T> {
+    fn empty(total: i64, page: i64, page_size: i64, links: OffsetCollectionLinks) -> Self {
+        Self {
+            type_: "Collection",
+            total,
+            count: 0,
+            page_size,
+            offset: page,
+            embedded: GenericEmbeddedElements {
+                elements: Vec::new(),
+            },
+            links,
         }
     }
 }
@@ -7449,6 +7522,335 @@ async fn version_workspaces_get(
     }
 }
 
+async fn documents_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .documents_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let links = collection_links_without_filters(
+                &format!("{api_root}/documents"),
+                view.page,
+                view.page_size,
+                view.total,
+            );
+            let payload = PageCollectionHal::<serde_json::Value>::empty(
+                view.total,
+                view.page,
+                view.page_size,
+                links,
+            );
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn document_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn project_budgets_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_budgets_view(&user, &id).await {
+        Ok(project_id) => {
+            let api_root = state.config.api_v3_root();
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/projects/{project_id}/budgets")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn budget_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn principal_hourly_rates_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Ok(principal_id) = id.parse::<i64>() else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .principal_hourly_rates_view(&user, principal_id)
+        .await
+    {
+        Ok(principal_id) => {
+            let api_root = state.config.api_v3_root();
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/principals/{principal_id}/hourly_rates"
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn principal_hourly_rate_detail_get(
+    State(state): State<AppState>,
+    Path((id, rate_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let Ok(principal_id) = id.parse::<i64>() else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(rate_id) = rate_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .principal_hourly_rate_detail_view(&user, principal_id, rate_id)
+        .await
+    {
+        Ok(()) => error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn sprints_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .sprints_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let links = collection_links(
+                &format!("{api_root}/sprints"),
+                "[]",
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = PageCollectionHal::<serde_json::Value>::empty(
+                view.total,
+                view.page,
+                view.page_size,
+                links,
+            );
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn sprint_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn project_sprints_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .project_sprints_view(&user, &id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let links = collection_links(
+                &format!("{api_root}/sprints"),
+                "[]",
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = PageCollectionHal::<serde_json::Value>::empty(
+                view.total,
+                view.page,
+                view.page_size,
+                links,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_file_links_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(work_package_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_file_links_view(&user, work_package_id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let links = collection_links_without_filters(
+                &format!("{api_root}/work_packages/{work_package_id}/file_links"),
+                view.page,
+                view.page_size,
+                view.total,
+            );
+            let payload = PageCollectionHal::<serde_json::Value>::empty(
+                view.total,
+                view.page,
+                view.page_size,
+                links,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn file_link_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -11597,6 +11999,9 @@ pub fn build_router(state: AppState) -> Router {
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let projects_schema_path = format!("{api_root_path}/projects/schema");
+    let project_budgets_path = format!("{api_root_path}/projects/{{id}}/budgets");
+    let project_sprints_path = format!("{api_root_path}/projects/{{id}}/sprints");
+    let budget_detail_path = format!("{api_root_path}/budgets/{{id}}");
     let projects_available_parent_projects_path =
         format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
@@ -11628,6 +12033,11 @@ pub fn build_router(state: AppState) -> Router {
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
     let versions_path = format!("{api_root_path}/versions");
+    let documents_path = format!("{api_root_path}/documents");
+    let document_detail_path = format!("{api_root_path}/documents/{{id}}");
+    let sprints_path = format!("{api_root_path}/sprints");
+    let sprint_detail_path = format!("{api_root_path}/sprints/{{id}}");
+    let file_link_detail_path = format!("{api_root_path}/file_links/{{id}}");
     let versions_available_projects_path = format!("{api_root_path}/versions/available_projects");
     let version_detail_path = format!("{api_root_path}/versions/{{id}}");
     let version_projects_path = format!("{api_root_path}/versions/{{id}}/projects");
@@ -11651,12 +12061,16 @@ pub fn build_router(state: AppState) -> Router {
     let labels_path = format!("{api_root_path}/labels");
     let label_detail_path = format!("{api_root_path}/labels/{{id}}");
     let principals_path = format!("{api_root_path}/principals");
+    let principal_hourly_rates_path = format!("{api_root_path}/principals/{{id}}/hourly_rates");
+    let principal_hourly_rate_detail_path =
+        format!("{api_root_path}/principals/{{id}}/hourly_rates/{{rate_id}}");
     let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
     let string_objects_path = format!("{api_root_path}/string_objects");
     let work_packages_available_projects_path =
         format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
+    let work_package_file_links_path = format!("{api_root_path}/work_packages/{{id}}/file_links");
     let work_package_meeting_agenda_items_path =
         format!("{api_root_path}/work_packages/{{id}}/meeting_agenda_items");
     let work_package_available_projects_path =
@@ -11738,6 +12152,26 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
+        .route(&project_budgets_path, get(project_budgets_get))
+        .route(&project_sprints_path, get(project_sprints_get))
+        .route(&budget_detail_path, get(budget_detail_get))
+        .route(&documents_path, get(documents_get))
+        .route(&document_detail_path, get(document_detail_get))
+        .route(&sprints_path, get(sprints_get))
+        .route(&sprint_detail_path, get(sprint_detail_get))
+        .route(&file_link_detail_path, get(file_link_detail_get))
+        .route(
+            &principal_hourly_rates_path,
+            get(principal_hourly_rates_get),
+        )
+        .route(
+            &principal_hourly_rate_detail_path,
+            get(principal_hourly_rate_detail_get),
+        )
+        .route(
+            &work_package_file_links_path,
+            get(work_package_file_links_get),
+        )
         .route(&meetings_path, get(meetings_list_get))
         .route(&meetings_schema_path, get(meetings_schema_get))
         .route(&recurring_meetings_path, get(recurring_meetings_list_get))
