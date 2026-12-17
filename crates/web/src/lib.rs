@@ -6628,6 +6628,51 @@ async fn membership_detail_get(
     }
 }
 
+async fn help_text_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .help_text_attachments_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let payload = WorkPackageAttachmentCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count: 0,
+                embedded: AttachmentCollectionElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/help_texts/{}/attachments",
+                        view.help_text_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn wiki_page_attachments_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7821,6 +7866,7 @@ pub fn build_router(state: AppState) -> Router {
     let placeholder_user_detail_path = format!("{api_root_path}/placeholder_users/{{id}}");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
+    let help_text_attachments_path = format!("{api_root_path}/help_texts/{{id}}/attachments");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -7971,6 +8017,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
+        .route(&help_text_attachments_path, get(help_text_attachments_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

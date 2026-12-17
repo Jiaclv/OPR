@@ -122,6 +122,8 @@ echo "## query_filters test discovery"
 cargo test --locked -p compat-tests --test query_filters -- --list
 echo "## query_filter_schemas test discovery"
 cargo test --locked -p compat-tests --test query_filter_schemas -- --list
+echo "## help_text_attachments test discovery"
+cargo test --locked -p compat-tests --test help_text_attachments -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

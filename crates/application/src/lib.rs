@@ -341,6 +341,12 @@ pub struct WorkPackageRemindersView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HelpTextAttachmentsView {
+    pub help_text_id: i64,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WikiPageAttachmentsView {
     pub wiki_page_id: i64,
     pub total: i64,
@@ -2439,6 +2445,29 @@ impl<R: StatusRepository> StatusService<R> {
         }
         Ok(WorkPackageRemindersView {
             work_package_id: record.id,
+        })
+    }
+
+    /// GET /api/v3/help_texts/:id/attachments. Mirrors AttachmentsByHelpTextAPI read.
+    pub async fn help_text_attachments_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<HelpTextAttachmentsView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_help_text(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let total = self
+            .repo
+            .count_attachments_for("AttributeHelpText", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(HelpTextAttachmentsView {
+            help_text_id: record.id,
+            total,
         })
     }
 
