@@ -2565,6 +2565,12 @@ impl StatusRepository for PgStatusRepository {
         let sql = match group_by {
             "status" => "SELECT wp.status_id AS key_id, s.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp JOIN statuses s ON s.id = wp.status_id WHERE wp.id = ANY($1) GROUP BY wp.status_id, s.name, s.position, s.id ORDER BY s.position ASC, s.id ASC",
             "assigned_to" => "SELECT wp.assigned_to_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.assigned_to_id WHERE wp.id = ANY($1) GROUP BY wp.assigned_to_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
+            "priority" => "SELECT wp.priority_id AS key_id, e.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp JOIN enumerations e ON e.id = wp.priority_id WHERE wp.id = ANY($1) GROUP BY wp.priority_id, e.name, e.position, e.id ORDER BY e.position DESC, e.id ASC",
+            "type" => "SELECT wp.type_id AS key_id, t.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp JOIN types t ON t.id = wp.type_id WHERE wp.id = ANY($1) GROUP BY wp.type_id, t.name, t.position, t.id ORDER BY t.position ASC, t.id ASC",
+            "project" => "SELECT wp.project_id AS key_id, p.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp JOIN projects p ON p.id = wp.project_id WHERE wp.id = ANY($1) GROUP BY wp.project_id, p.name, p.id ORDER BY LOWER(p.name) ASC, p.id ASC",
+            "author" => "SELECT wp.author_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.author_id WHERE wp.id = ANY($1) GROUP BY wp.author_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
+            "responsible" => "SELECT wp.responsible_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.responsible_id WHERE wp.id = ANY($1) GROUP BY wp.responsible_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
+            "category" => "SELECT wp.category_id AS key_id, c.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN categories c ON c.id = wp.category_id WHERE wp.id = ANY($1) GROUP BY wp.category_id, c.name, c.id ORDER BY LOWER(c.name) ASC NULLS LAST, c.id ASC NULLS LAST",
             _ => return Ok(Vec::new()),
         };
         let rows = sqlx::query(sql)
@@ -2855,20 +2861,43 @@ impl StatusRepository for PgStatusRepository {
                     "(SELECT gs.position FROM statuses gs WHERE gs.id = wp.status_id) ASC"
                         .to_string(),
                 ),
-                "assigned_to" => {
+                "assigned_to" | "author" | "responsible" => {
+                    let column = match group_by {
+                        "author" => "wp.author_id",
+                        "responsible" => "wp.responsible_id",
+                        _ => "wp.assigned_to_id",
+                    };
+                    order_parts.push(format!(
+                        "(SELECT gu.lastname FROM users gu WHERE gu.id = {column}) ASC NULLS LAST"
+                    ));
+                    order_parts.push(format!(
+                        "(SELECT gu.firstname FROM users gu WHERE gu.id = {column}) ASC NULLS LAST"
+                    ));
+                    order_parts.push(format!(
+                        "(SELECT gu.id FROM users gu WHERE gu.id = {column}) ASC NULLS LAST"
+                    ));
+                }
+                "priority" => order_parts.push(
+                    "(SELECT ge.position FROM enumerations ge WHERE ge.id = wp.priority_id) DESC"
+                        .to_string(),
+                ),
+                "type" => order_parts.push(
+                    "(SELECT gt.position FROM types gt WHERE gt.id = wp.type_id) ASC".to_string(),
+                ),
+                "project" => {
                     order_parts.push(
-                        "(SELECT gu.lastname FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
+                        "(SELECT LOWER(gp.name) FROM projects gp WHERE gp.id = wp.project_id) ASC"
                             .to_string(),
                     );
                     order_parts.push(
-                        "(SELECT gu.firstname FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
-                            .to_string(),
-                    );
-                    order_parts.push(
-                        "(SELECT gu.id FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
+                        "(SELECT gp.id FROM projects gp WHERE gp.id = wp.project_id) ASC"
                             .to_string(),
                     );
                 }
+                "category" => order_parts.push(
+                    "(SELECT LOWER(gc.name) FROM categories gc WHERE gc.id = wp.category_id) ASC NULLS LAST"
+                        .to_string(),
+                ),
                 _ => {}
             }
         }

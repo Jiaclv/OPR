@@ -1446,16 +1446,36 @@
 - 脚本 `tools/reference/record_work_package_columns.py`；录制 `evidence/T04/reference/work_package_columns_run1/2` 共 16 用例（200 13 + 400 3），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_columns.rs`（2 个测试覆盖 16 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cb. 工作包集合扩展分组列（第八十批）
+
+### 已实现
+
+- `groupBy` 新增列：`priority`、`type`、`project`、`author`、`responsible`、`category`（并保留既有 status/assignee）；分组参数在自链接中按 AR 名回写（`assignee`→`assigned_to`，其余同名）。
+- 分组响应复用 `groups` 结构：value/count/[sums]/_links，`valueLink` 指向 `/priorities/{id}`、`/types/{id}`、`/projects/{id}`、`/users/{id}`（author/responsible 空值组 href 为 null）、`/categories/{id}`（空分类组 href null）；`groupBy` 链接路径使用 `/queries/group_bys/{v3}`，标题分别为 Priority/Type/Project/Author/Accountable/Category（responsible 标题为 Accountable）。
+- 分组顺序与上游一致：priority 按 enumerations.position DESC, id ASC；type 按 types.position ASC, id ASC；project 按 LOWER(name) ASC, id ASC；author/responsible 按 users.lastname/firstname/id ASC NULLS LAST；category 按 LOWER(name) ASC NULLS LAST, id ASC NULLS LAST；成员列表先按分组顺序再按既有排序，分页前全量聚合。
+- `showSums=true` 时各组使用既有 WorkPackageSums 规则生成 sums；存储层新增对应分组聚合 SQL 并扩展 `query_work_package_ids` 分组排序前缀；应用层分组名称/用户格式化（settings.user_format）与路径映射复用既有逻辑；工作区与 member 路径均支持（含空分类/空负责人/null 分类组）。
+
+### 限制
+
+- 仍不支持 `version`、`target_versions`、`observed_in_versions`、`labels` 及自定义字段等分组列（返回 400 `Can't group by: ...`）；多值分组键（数组值/逗号合并）未实现。
+- author/responsible 仅验证夹具单个用户与空值组，Group/PlaceholderUser 主体与多用户排序未验证；category 仅覆盖空分类组（夹具分类数据未用于工作包），project 分组仅覆盖夹具 3 个有工作包项目；并列排序键的次序未单独验证。
+- 此前记录的 columns[]/highlightedAttributes[] 子集、默认列省略、非括号 columns 参数（500）、timestamps/timelineVisible/valid_subset 与其他分组/过滤限制保持不变。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_groups_extra.py`；录制 `evidence/T04/reference/work_package_groups_extra_run1/2` 共 15 用例（200 15），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_groups_extra.rs`（2 个测试覆盖 15 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 91 个测试目标（逐一 `--list`，发现 196 个集成测试 + application 5 + web 3 = 204，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **204 passed / 0 failed / 0 ignored**（109 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 92 个测试目标（逐一 `--list`，发现 198 个集成测试 + application 5 + web 3 = 206，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **206 passed / 0 failed / 0 ignored**（110 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的其他 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 version/labels/自定义字段等 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1524,4 +1544,5 @@
 - 第七十七批（27 用例）工作包集合过滤新增 id/project/priority/author/subject/description 与 version 别名归一化，覆盖多角色可见项目校验、组合过滤、工作区路径与 400 错误分支；日期/可选关系/自定义字段过滤及 columns/groupBy 等参数未实现/未验证。
 - 第七十八批（14 用例）工作包集合分组覆盖 groupBy=status/assignee、组内合计、分组顺序与分页/工作区/成员路径、showHierarchies 互斥校验；其他可分组列、columns/highlightedAttributes/timestamps 参数与真实成本聚合未实现/未验证。
 - 第七十九批（16 用例）工作包集合列与高亮参数覆盖 columns[]/highlightedAttributes[] 校验与链接回写、重复参数/大小写别名、与 filters/groupBy 组合、工作区/成员路径及非法列/高亮错误；非括号 columns 参数、默认列省略、子集外列与 timestamps 等未实现/未验证。
+- 第八十批（15 用例）工作包集合扩展分组列覆盖 priority/type/project/author/responsible/category 分组、组内合计、排序与工作区/成员路径；version/labels/自定义字段等分组列与多值分组键未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

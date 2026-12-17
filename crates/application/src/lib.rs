@@ -5614,6 +5614,14 @@ impl<R: StatusRepository> StatusService<R> {
                 "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => {
                     Some(("assigned_to", "assignee", "Assignee"))
                 }
+                "priority" | "priority_id" => Some(("priority", "priority", "Priority")),
+                "type" | "type_id" => Some(("type", "type", "Type")),
+                "project" | "project_id" => Some(("project", "project", "Project")),
+                "author" | "author_id" => Some(("author", "author", "Author")),
+                "responsible" | "responsible_id" => {
+                    Some(("responsible", "responsible", "Accountable"))
+                }
+                "category" | "category_id" => Some(("category", "category", "Category")),
                 other => return Err(ApiError::invalid_query(format!("Can't group by: {other}"))),
             },
             _ => None,
@@ -6186,28 +6194,28 @@ impl<R: StatusRepository> StatusService<R> {
                 .work_package_group_aggregates(&ids, normalized_group)
                 .await
                 .map_err(|_| ApiError::internal())?;
-            let user_format = if normalized_group == "assigned_to" {
-                Some(
-                    self.repo
-                        .instance_settings()
-                        .await
-                        .map_err(|_| ApiError::internal())?
-                        .user_format,
-                )
-            } else {
-                None
-            };
+            let user_format =
+                if matches!(normalized_group, "assigned_to" | "author" | "responsible") {
+                    Some(
+                        self.repo
+                            .instance_settings()
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .user_format,
+                    )
+                } else {
+                    None
+                };
             let mut groups = Vec::with_capacity(aggregates.len());
             for aggregate in aggregates {
-                let (value, path) = if normalized_group == "status" {
-                    (
+                let (value, path) = match normalized_group {
+                    "status" => (
                         aggregate.value.clone(),
                         aggregate
                             .key_id
                             .map(|status_id| format!("/statuses/{status_id}")),
-                    )
-                } else {
-                    match aggregate.key_id {
+                    ),
+                    "assigned_to" | "author" | "responsible" => match aggregate.key_id {
                         Some(user_id) => {
                             let profile = self
                                 .repo
@@ -6223,7 +6231,30 @@ impl<R: StatusRepository> StatusService<R> {
                             (name, Some(format!("/users/{user_id}")))
                         }
                         None => (None, None),
-                    }
+                    },
+                    "priority" => (
+                        aggregate.value.clone(),
+                        aggregate
+                            .key_id
+                            .map(|priority_id| format!("/priorities/{priority_id}")),
+                    ),
+                    "type" => (
+                        aggregate.value.clone(),
+                        aggregate.key_id.map(|type_id| format!("/types/{type_id}")),
+                    ),
+                    "project" => (
+                        aggregate.value.clone(),
+                        aggregate
+                            .key_id
+                            .map(|project_id| format!("/projects/{project_id}")),
+                    ),
+                    "category" => (
+                        aggregate.value.clone(),
+                        aggregate
+                            .key_id
+                            .map(|category_id| format!("/categories/{category_id}")),
+                    ),
+                    _ => (aggregate.value.clone(), None),
                 };
                 let sums = show_sums.then(|| WorkPackageSumsView {
                     estimated_hours: aggregate.estimated_hours,
