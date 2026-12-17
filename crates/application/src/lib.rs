@@ -772,6 +772,12 @@ pub struct WorkPackageWatchersView {
     pub elements: Vec<UserView>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageAttachmentsView {
+    pub work_package_id: i64,
+    pub total: i64,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageView {
     pub record: WorkPackageRecord,
@@ -3323,6 +3329,33 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(WorkPackageWatchersView {
             work_package_id: id,
             elements,
+        })
+    }
+
+    /// GET /api/v3/work_packages/:id/attachments. Mirrors AttachmentsByWorkPackageAPI read.
+    pub async fn work_package_attachments_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WorkPackageAttachmentsView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let total = self
+            .repo
+            .count_attachments_for("WorkPackage", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(WorkPackageAttachmentsView {
+            work_package_id: id,
+            total,
         })
     }
 

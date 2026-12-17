@@ -648,6 +648,23 @@ struct EmbeddedUsers {
 }
 
 #[derive(Debug, Serialize)]
+struct AttachmentCollectionElements {
+    elements: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageAttachmentCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: AttachmentCollectionElements,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct UnpaginatedUserCollectionHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -4184,6 +4201,53 @@ async fn work_package_relations_get(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn work_package_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_attachments_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let payload = WorkPackageAttachmentCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count: 0,
+                embedded: AttachmentCollectionElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{}/attachments",
+                        view.work_package_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_watchers_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -5141,6 +5205,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
     let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
+    let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5202,6 +5267,10 @@ pub fn build_router(state: AppState) -> Router {
             get(work_package_relations_get),
         )
         .route(&work_package_watchers_path, get(work_package_watchers_get))
+        .route(
+            &work_package_attachments_path,
+            get(work_package_attachments_get),
+        )
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))
         .route(&placeholder_users_path, get(placeholder_users_list_get))
