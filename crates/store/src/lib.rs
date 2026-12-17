@@ -2774,6 +2774,80 @@ impl StatusRepository for PgStatusRepository {
         rows.iter().map(version_record_from_row).collect()
     }
 
+    async fn find_day(&self, date: String) -> Result<Option<DayRecord>, RepoError> {
+        let sql = "WITH bounds AS (SELECT date_trunc('month', CURRENT_DATE)::date AS from_date, (date_trunc('month', CURRENT_DATE) + interval '2 months' - interval '1 day')::date AS to_date), target AS (SELECT $1::date AS date) SELECT to_char(gs::date, 'YYYY-MM-DD') AS date, EXTRACT(ISODOW FROM gs)::integer AS day_of_week, COALESCE(POSITION(EXTRACT(ISODOW FROM gs)::text IN sv.value) > 0, TRUE) AS weekday_working, (COALESCE(POSITION(EXTRACT(ISODOW FROM gs)::text IN sv.value) > 0, TRUE) AND nwd.id IS NULL) AS working, nwd.name AS non_working_name FROM bounds b CROSS JOIN target t CROSS JOIN LATERAL generate_series(t.date::timestamp, t.date::timestamp, interval '1 day') gs LEFT JOIN LATERAL (SELECT value FROM settings WHERE name = 'working_days' LIMIT 1) sv ON TRUE LEFT JOIN non_working_days nwd ON nwd.date = gs::date WHERE t.date BETWEEN b.from_date AND b.to_date LIMIT 1";
+        let row = sqlx::query(sql)
+            .bind(date)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(DayRecord {
+                date: row.try_get("date").map_err(repo_error)?,
+                day_of_week: row.try_get("day_of_week").map_err(repo_error)?,
+                weekday_working: row.try_get("weekday_working").map_err(repo_error)?,
+                working: row.try_get("working").map_err(repo_error)?,
+                non_working_name: row.try_get("non_working_name").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn find_user_working_hours(
+        &self,
+        user_id: i64,
+        id: i64,
+    ) -> Result<Option<UserWorkingHoursRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, user_id, to_char(valid_from, 'YYYY-MM-DD') AS valid_from, monday, tuesday, wednesday, thursday, friday, saturday, sunday, availability_factor FROM user_working_hours WHERE user_id = $1 AND id = $2 LIMIT 1",
+        )
+        .bind(user_id)
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(UserWorkingHoursRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                valid_from: row.try_get("valid_from").map_err(repo_error)?,
+                monday: row.try_get("monday").map_err(repo_error)?,
+                tuesday: row.try_get("tuesday").map_err(repo_error)?,
+                wednesday: row.try_get("wednesday").map_err(repo_error)?,
+                thursday: row.try_get("thursday").map_err(repo_error)?,
+                friday: row.try_get("friday").map_err(repo_error)?,
+                saturday: row.try_get("saturday").map_err(repo_error)?,
+                sunday: row.try_get("sunday").map_err(repo_error)?,
+                availability_factor: row.try_get("availability_factor").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn find_user_non_working_time(
+        &self,
+        user_id: i64,
+        id: i64,
+    ) -> Result<Option<UserNonWorkingTimeRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, user_id, to_char(start_date, 'YYYY-MM-DD') AS start_date, to_char(end_date, 'YYYY-MM-DD') AS end_date FROM user_non_working_times WHERE user_id = $1 AND id = $2 LIMIT 1",
+        )
+        .bind(user_id)
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(UserNonWorkingTimeRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                start_date: row.try_get("start_date").map_err(repo_error)?,
+                end_date: row.try_get("end_date").map_err(repo_error)?,
+            })),
+        }
+    }
+
     async fn list_days(
         &self,
         from: Option<String>,

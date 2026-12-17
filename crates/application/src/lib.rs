@@ -1512,6 +1512,17 @@ pub trait StatusRepository: Send + Sync {
         from: Option<String>,
         to: Option<String>,
     ) -> Result<Vec<DayRecord>, RepoError>;
+    async fn find_day(&self, date: String) -> Result<Option<DayRecord>, RepoError>;
+    async fn find_user_working_hours(
+        &self,
+        user_id: i64,
+        id: i64,
+    ) -> Result<Option<UserWorkingHoursRecord>, RepoError>;
+    async fn find_user_non_working_time(
+        &self,
+        user_id: i64,
+        id: i64,
+    ) -> Result<Option<UserNonWorkingTimeRecord>, RepoError>;
     async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError>;
     async fn find_non_working_day(
         &self,
@@ -2763,6 +2774,67 @@ impl<R: StatusRepository> StatusService<R> {
             elements,
             filters_json: normalized_filters_json(&normalized),
         })
+    }
+
+    /// GET /api/v3/users/:id/working_hours/:working_hours_id. Mirrors WorkingHoursByUserAPI show.
+    pub async fn user_working_hours_record_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        record_id: i64,
+    ) -> Result<UserWorkingHoursView, ApiError> {
+        let profile = self.resolve_working_time_target(viewer, key).await?;
+        let user_name = self.working_time_target_name(&profile).await?;
+        let record = self
+            .repo
+            .find_user_working_hours(profile.id, record_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        Ok(UserWorkingHoursView {
+            user_id: profile.id,
+            user_name,
+            elements: vec![record],
+        })
+    }
+
+    /// GET /api/v3/users/:id/non_working_times/:non_working_time_id. Mirrors NonWorkingTimesByUserAPI show.
+    pub async fn user_non_working_time_record_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        record_id: i64,
+    ) -> Result<UserNonWorkingTimesView, ApiError> {
+        let profile = self.resolve_working_time_target(viewer, key).await?;
+        let user_name = self.working_time_target_name(&profile).await?;
+        let record = self
+            .repo
+            .find_user_non_working_time(profile.id, record_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        Ok(UserNonWorkingTimesView {
+            user_id: profile.id,
+            user_name,
+            elements: vec![record],
+        })
+    }
+
+    /// GET /api/v3/days/:date. Mirrors DaysAPI show (Day.find_by! within default month scope).
+    pub async fn day_detail_view(
+        &self,
+        _viewer: &UserRecord,
+        date: &str,
+    ) -> Result<DayRecord, ApiError> {
+        let Some((year, month, day)) = parse_day_filter_date(date) else {
+            return Err(ApiError::not_found());
+        };
+        let canonical = format!("{year:04}-{month:02}-{day:02}");
+        self.repo
+            .find_day(canonical)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
     }
 
     /// GET /api/v3/values/schemas/:property. Mirrors Values::Schemas::ValueSchemaAPI.
@@ -7730,6 +7802,23 @@ mod tests {
             _to: Option<String>,
         ) -> Result<Vec<DayRecord>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn find_day(&self, _date: String) -> Result<Option<DayRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_user_working_hours(
+            &self,
+            _user_id: i64,
+            _id: i64,
+        ) -> Result<Option<UserWorkingHoursRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_user_non_working_time(
+            &self,
+            _user_id: i64,
+            _id: i64,
+        ) -> Result<Option<UserNonWorkingTimeRecord>, RepoError> {
+            Ok(None)
         }
         async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError> {
             Ok(Vec::new())

@@ -5139,6 +5139,94 @@ async fn user_non_working_times_get(
     }
 }
 
+async fn user_working_hours_record_get(
+    State(state): State<AppState>,
+    Path((id, record_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_record_id) = record_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .user_working_hours_record_view(&user, &id, parsed_record_id)
+        .await
+    {
+        Ok(view) => {
+            let UserWorkingHoursView {
+                user_name,
+                elements,
+                ..
+            } = view;
+            let Some(record) = elements.into_iter().next() else {
+                return error_response(&state.config, &ApiError::not_found(), &locale, None);
+            };
+            let payload = user_working_hours_hal(record, &user_name, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn user_non_working_time_record_get(
+    State(state): State<AppState>,
+    Path((id, record_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_record_id) = record_id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .user_non_working_time_record_view(&user, &id, parsed_record_id)
+        .await
+    {
+        Ok(view) => {
+            let UserNonWorkingTimesView {
+                user_name,
+                elements,
+                ..
+            } = view;
+            let Some(record) = elements.into_iter().next() else {
+                return error_response(&state.config, &ApiError::not_found(), &locale, None);
+            };
+            let payload =
+                user_non_working_time_hal(record, &user_name, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn days_detail_get(
+    State(state): State<AppState>,
+    Path(date): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.day_detail_view(&user, &date).await {
+        Ok(record) => {
+            let payload = day_hal(record, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn value_schema_get(
     State(state): State<AppState>,
     Path(property): Path<String>,
@@ -8485,7 +8573,11 @@ pub fn build_router(state: AppState) -> Router {
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
     let user_working_hours_path = format!("{api_root_path}/users/{{id}}/working_hours");
+    let user_working_hours_record_path =
+        format!("{api_root_path}/users/{{id}}/working_hours/{{working_hours_id}}");
     let user_non_working_times_path = format!("{api_root_path}/users/{{id}}/non_working_times");
+    let user_non_working_times_record_path =
+        format!("{api_root_path}/users/{{id}}/non_working_times/{{non_working_time_id}}");
     let value_schema_path = format!("{api_root_path}/values/schemas/{{property}}");
     let reminders_path = format!("{api_root_path}/reminders");
     let notifications_path = format!("{api_root_path}/notifications");
@@ -8498,6 +8590,7 @@ pub fn build_router(state: AppState) -> Router {
     let views_path = format!("{api_root_path}/views");
     let shares_path = format!("{api_root_path}/shares");
     let days_path = format!("{api_root_path}/days");
+    let day_detail_path = format!("{api_root_path}/days/{{date}}");
     let days_week_path = format!("{api_root_path}/days/week");
     let days_week_day_path = format!("{api_root_path}/days/week/{{day}}");
     let days_non_working_path = format!("{api_root_path}/days/non_working");
@@ -8603,8 +8696,16 @@ pub fn build_router(state: AppState) -> Router {
         .route(&user_preferences_path, get(user_preferences_get))
         .route(&user_working_hours_path, get(user_working_hours_get))
         .route(
+            &user_working_hours_record_path,
+            get(user_working_hours_record_get),
+        )
+        .route(
             &user_non_working_times_path,
             get(user_non_working_times_get),
+        )
+        .route(
+            &user_non_working_times_record_path,
+            get(user_non_working_time_record_get),
         )
         .route(&value_schema_path, get(value_schema_get))
         .route(&reminders_path, get(reminders_get))
@@ -8624,6 +8725,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&days_week_day_path, get(days_week_day_get))
         .route(&days_non_working_path, get(days_non_working_get))
         .route(&days_non_working_day_path, get(days_non_working_day_get))
+        .route(&day_detail_path, get(days_detail_get))
         .route(
             &time_entries_available_projects_path,
             get(time_entries_available_projects_get),
