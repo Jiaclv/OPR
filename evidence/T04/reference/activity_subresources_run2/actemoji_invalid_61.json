@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/activities/61/emoji_reactions",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-invalid"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "www-authenticate": "Bearer realm=\"OpenProject API\", resource_metadata=\"http://localhost:18081/.well-known/oauth-protected-resource\", scope=\"api_v3\", error=\"invalid_token\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:Unauthenticated\",\"message\":\"You did not provide the correct credentials.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:Unauthenticated",
+    "message": "You did not provide the correct credentials."
+  },
+  "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38",
+  "case": "actemoji_invalid_61"
+}

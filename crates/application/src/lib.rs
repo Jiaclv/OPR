@@ -3583,6 +3583,44 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// Shared visibility check for activity sub-resources (Journal.visible? && !meeting_cause?).
+    pub async fn activity_subresource_visible(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<(), ApiError> {
+        let journal = self
+            .repo
+            .find_work_package_activity_journal(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        if journal_is_meeting_cause(&journal.cause) {
+            return Err(ApiError::not_found());
+        }
+        let wp = self
+            .repo
+            .find_visible_work_package(viewer, journal.work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        if journal.restricted {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, wp.project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let allowed = viewer.active_admin()
+                || permissions
+                    .iter()
+                    .any(|permission| permission == "view_internal_comments");
+            if !allowed {
+                return Err(ApiError::not_found());
+            }
+        }
+        Ok(())
+    }
+
     /// GET /api/v3/activities/:id. Mirrors ActivitiesAPI show (Journal.visible? && !meeting_cause?).
     pub async fn activity_detail_view(
         &self,

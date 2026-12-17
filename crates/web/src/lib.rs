@@ -4400,6 +4400,86 @@ async fn work_package_relations_get(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn activity_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    if let Err(error) = state
+        .service
+        .activity_subresource_visible(&user, parsed_id)
+        .await
+    {
+        return error_response(&state.config, &error, &locale, None);
+    }
+    let api_root = state.config.api_v3_root();
+    let payload = ActivitySubCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!("{api_root}/activities/{parsed_id}/attachments")),
+        },
+    };
+    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+}
+
+async fn activity_emoji_reactions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    if let Err(error) = state
+        .service
+        .activity_subresource_visible(&user, parsed_id)
+        .await
+    {
+        return error_response(&state.config, &error, &locale, None);
+    }
+    let api_root = state.config.api_v3_root();
+    let payload = ActivitySubCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!("{api_root}/activities/{parsed_id}/emoji_reactions")),
+        },
+    };
+    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+}
+
 async fn activity_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -5735,6 +5815,9 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/projects/{{id}}/available_assignees");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
     let activity_detail_path = format!("{api_root_path}/activities/{{id}}");
+    let activity_attachments_path = format!("{api_root_path}/activities/{{id}}/attachments");
+    let activity_emoji_reactions_path =
+        format!("{api_root_path}/activities/{{id}}/emoji_reactions");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5815,6 +5898,11 @@ pub fn build_router(state: AppState) -> Router {
             get(work_package_activities_get),
         )
         .route(&activity_detail_path, get(activity_detail_get))
+        .route(&activity_attachments_path, get(activity_attachments_get))
+        .route(
+            &activity_emoji_reactions_path,
+            get(activity_emoji_reactions_get),
+        )
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))
         .route(&placeholder_users_path, get(placeholder_users_list_get))

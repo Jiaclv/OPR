@@ -1,0 +1,162 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "activity_subresources",
+  "cases": [
+    {
+      "case": "actatt_admin_5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5b4d5c679aa4cb5434022a15ef50a5a500afca64304a3b9838874c183ba4f76d"
+    },
+    {
+      "case": "actatt_admin_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "70e97888af295da06190ce77f38bcb00ed7e0f60bb3ee97d9e876aba7083c829"
+    },
+    {
+      "case": "actatt_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "70e97888af295da06190ce77f38bcb00ed7e0f60bb3ee97d9e876aba7083c829"
+    },
+    {
+      "case": "actatt_share_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "70e97888af295da06190ce77f38bcb00ed7e0f60bb3ee97d9e876aba7083c829"
+    },
+    {
+      "case": "actatt_session_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "70e97888af295da06190ce77f38bcb00ed7e0f60bb3ee97d9e876aba7083c829"
+    },
+    {
+      "case": "actatt_admin_21",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actatt_member_13",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actatt_outsider_61",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actatt_admin_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actatt_admin_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4118d3cc5ce87d277954fdd009c7d96aad12207e7bf53bfa93ef44a5957ba07d"
+    },
+    {
+      "case": "actatt_anonymous_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "actatt_invalid_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "actatt_session_expired_61",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    },
+    {
+      "case": "actemoji_admin_5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8346c51f0ad1b4bea4a69e82c942d42c436138a794b4f904dedb8ada33a53d64"
+    },
+    {
+      "case": "actemoji_admin_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1076d7428cecd740b560a34ca511a07e1a8efcf4151e211cec9342f14f3708e8"
+    },
+    {
+      "case": "actemoji_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1076d7428cecd740b560a34ca511a07e1a8efcf4151e211cec9342f14f3708e8"
+    },
+    {
+      "case": "actemoji_share_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1076d7428cecd740b560a34ca511a07e1a8efcf4151e211cec9342f14f3708e8"
+    },
+    {
+      "case": "actemoji_session_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1076d7428cecd740b560a34ca511a07e1a8efcf4151e211cec9342f14f3708e8"
+    },
+    {
+      "case": "actemoji_admin_21",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actemoji_member_13",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actemoji_outsider_61",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actemoji_admin_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actemoji_admin_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4118d3cc5ce87d277954fdd009c7d96aad12207e7bf53bfa93ef44a5957ba07d"
+    },
+    {
+      "case": "actemoji_anonymous_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "actemoji_invalid_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "actemoji_session_expired_61",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

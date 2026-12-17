@@ -66,6 +66,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test user_preferences -- --list
   echo "## project_available_assignees test discovery"
   cargo test --locked -p compat-tests --test project_available_assignees -- --list
+  echo "## activity_subresources test discovery"
+  cargo test --locked -p compat-tests --test activity_subresources -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1
