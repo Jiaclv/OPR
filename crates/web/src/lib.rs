@@ -7851,6 +7851,196 @@ async fn file_link_detail_get(
     error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
 }
 
+async fn portfolios_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .portfolios_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn programs_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .programs_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/projects"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn portfolio_or_program_detail_get(
+    State(state): State<AppState>,
+    Path(_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn custom_action_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.custom_action_detail_view(&user, &id).await {
+        Ok(()) => error_response(&state.config, &ApiError::not_found(), &locale, None),
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn notification_details_record_get(
+    State(state): State<AppState>,
+    Path((_notification_id, _id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn attachment_uploaded_get(
+    State(state): State<AppState>,
+    Path(_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn user_schema_record_get(
+    State(state): State<AppState>,
+    Path(_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn post_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if id.parse::<i64>().is_err() {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    }
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -11996,9 +12186,19 @@ pub fn build_router(state: AppState) -> Router {
     let reminders_path = format!("{api_root_path}/reminders");
     let notifications_path = format!("{api_root_path}/notifications");
     let notification_detail_path = format!("{api_root_path}/notifications/{{id}}");
+    let notification_details_record_path =
+        format!("{api_root_path}/notifications/{{notification_id}}/details/{{id}}");
+    let attachment_uploaded_path = format!("{api_root_path}/attachments/{{id}}/uploaded");
+    let user_schema_record_path = format!("{api_root_path}/users/{{id}}/schema");
+    let post_attachments_path = format!("{api_root_path}/posts/{{id}}/attachments");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let projects_schema_path = format!("{api_root_path}/projects/schema");
+    let portfolios_path = format!("{api_root_path}/portfolios");
+    let portfolio_detail_path = format!("{api_root_path}/portfolios/{{id}}");
+    let programs_path = format!("{api_root_path}/programs");
+    let program_detail_path = format!("{api_root_path}/programs/{{id}}");
+    let custom_action_detail_path = format!("{api_root_path}/custom_actions/{{id}}");
     let project_budgets_path = format!("{api_root_path}/projects/{{id}}/budgets");
     let project_sprints_path = format!("{api_root_path}/projects/{{id}}/sprints");
     let budget_detail_path = format!("{api_root_path}/budgets/{{id}}");
@@ -12152,6 +12352,18 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
+        .route(&portfolios_path, get(portfolios_get))
+        .route(&portfolio_detail_path, get(portfolio_or_program_detail_get))
+        .route(&programs_path, get(programs_get))
+        .route(&program_detail_path, get(portfolio_or_program_detail_get))
+        .route(&custom_action_detail_path, get(custom_action_detail_get))
+        .route(
+            &notification_details_record_path,
+            get(notification_details_record_get),
+        )
+        .route(&attachment_uploaded_path, get(attachment_uploaded_get))
+        .route(&user_schema_record_path, get(user_schema_record_get))
+        .route(&post_attachments_path, get(post_attachments_get))
         .route(&project_budgets_path, get(project_budgets_get))
         .route(&project_sprints_path, get(project_sprints_get))
         .route(&budget_detail_path, get(budget_detail_get))

@@ -1655,6 +1655,10 @@ impl StatusRepository for PgStatusRepository {
                         conditions.push(format!("NOT ({})", clauses.join(" OR ")));
                     }
                 }
+                ProjectListFilter::WorkspaceType(workspace_type) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text((*workspace_type).to_string()));
+                    conditions.push(format!("p.workspace_type = {ph}"));
+                }
                 ProjectListFilter::TimeEntryAvailable => {
                     let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
                     let anon_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));

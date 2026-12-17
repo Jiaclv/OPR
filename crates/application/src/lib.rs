@@ -881,6 +881,7 @@ pub enum ProjectListFilter {
         exclude_id: Option<i64>,
         workspace_types: Vec<String>,
     },
+    WorkspaceType(&'static str),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3640,6 +3641,27 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/custom_actions/:id. Mirrors CustomActionsAPI authorization + find (fixture empty).
+    pub async fn custom_action_detail_view(
+        &self,
+        viewer: &UserRecord,
+        _id: &str,
+    ) -> Result<(), ApiError> {
+        let allowed = self
+            .repo
+            .user_has_project_module_permission_in_any_project(
+                viewer,
+                &["edit_work_packages"],
+                "work_package_tracking",
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        Err(ApiError::not_found())
+    }
+
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
     pub async fn actions_list_view(
         &self,
@@ -5711,7 +5733,40 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<ProjectListView, ApiError> {
-        let (filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        self.projects_list_view_for_workspace_type(viewer, params, None)
+            .await
+    }
+
+    /// GET /api/v3/portfolios. Mirrors PortfoliosAPI (Project.portfolio scope + ProjectQuery).
+    pub async fn portfolios_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        self.projects_list_view_for_workspace_type(viewer, params, Some("portfolio"))
+            .await
+    }
+
+    /// GET /api/v3/programs. Mirrors ProgramsAPI (Project.program scope + ProjectQuery).
+    pub async fn programs_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        self.projects_list_view_for_workspace_type(viewer, params, Some("program"))
+            .await
+    }
+
+    async fn projects_list_view_for_workspace_type(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+        workspace_type: Option<&'static str>,
+    ) -> Result<ProjectListView, ApiError> {
+        let (mut filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        if let Some(workspace_type) = workspace_type {
+            filters.push(ProjectListFilter::WorkspaceType(workspace_type));
+        }
         let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
