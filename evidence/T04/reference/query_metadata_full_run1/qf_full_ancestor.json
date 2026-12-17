@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/ancestor",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"ancestor\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/ancestor\",\"title\":\"Descendants of\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "ancestor",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/ancestor",
+        "title": "Descendants of"
+      }
+    }
+  },
+  "canonical_body_sha256": "3423ab66d2f7eb00ee9c108cf9817b3431099bb45b31ae8672498722f1916aae",
+  "case": "qf_full_ancestor"
+}

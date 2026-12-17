@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/%21",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"!\",\"name\":\"is not\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/%21\",\"title\":\"is not\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "!",
+    "name": "is not",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/%21",
+        "title": "is not"
+      }
+    }
+  },
+  "canonical_body_sha256": "d5ce1e1cfcd86a0ad4b3dddad2f0e086cdd8817484df98960b1da71332289f71",
+  "case": "qo_full_30"
+}

@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/manualSorting",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"manualSorting\",\"name\":\"Manual sort order\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/manualSorting\",\"title\":\"Manual sort order\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "manualSorting",
+    "name": "Manual sort order",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/manualSorting",
+        "title": "Manual sort order"
+      }
+    }
+  },
+  "canonical_body_sha256": "6957664f12f8fc4d0ead169c7f2928012748398d0f170a55f4eae8ae7e62bddd",
+  "case": "qc_full_manualSorting"
+}

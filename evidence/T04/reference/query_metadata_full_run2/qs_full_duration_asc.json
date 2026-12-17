@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/duration-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"duration-asc\",\"name\":\"Duration (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/duration-asc\",\"title\":\"Duration (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/duration\",\"title\":\"Duration\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "duration-asc",
+    "name": "Duration (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/duration-asc",
+        "title": "Duration (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/duration",
+        "title": "Duration"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "b289f4a0cb5f9afd7c6216722cfef34170170857db126f8d5caaa2c14f921e35",
+  "case": "qs_full_duration_asc"
+}

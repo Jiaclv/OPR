@@ -1466,10 +1466,30 @@
 - 脚本 `tools/reference/record_work_package_groups_extra.py`；录制 `evidence/T04/reference/work_package_groups_extra_run1/2` 共 15 用例（200 15），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_groups_extra.rs`（2 个测试覆盖 15 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cc. 完整查询元数据注册表（第八十一批）
+
+### 已实现
+
+- 查询列元数据（53 项）：34 个属性/模块列（QueryColumn::Property，含 project/parent/author/responsible/updatedAt/category/targetVersions/observedInVersions/estimatedTime/remainingTime/spentTime/createdAt/sharedWithUsers/labels/manualSorting/typeahead/exactMatch/budget/materialCosts/laborCosts/overallCosts/storyPoints/position/semanticSimilarity 等）、7 个关系目标列（QueryColumn::RelationToType，按 `/api/v3/queries/columns/relationsToType{type_id}` 动态从 types 表读取名称并生成 `_links.type`）、11 个关系类型列（QueryColumn::RelationOfType，含 `relationType` 字段）与 1 个 RelationChild（`relationChild`）。
+- 分组元数据 12 项：project/type/status/priority/author/assignee/responsible/category/targetVersions/observedInVersions/percentageDone/labels；操作符 51 项（含符号操作符路径编码与自链接编码，如 `<>d`→`%3C%3Ed`、`t-`、`^`→`%5E`）；过滤器 66 项（ancestor/assignee/assigneeOrGroup/attachmentContent/attachmentFileName/author/category/createdAt/percentageDone/dueDate/estimatedTime/memberOfGroup/id/priority/project/responsible/assignedToRole/sharedWithUser/sharedWithMe/startDate/status/subject/subprojectId/onlySubproject/type/updatedAt/version/targetVersion/observedInVersion/watcher/datesInterval/parent/关系过滤器/description/search/comment/subjectOr/manualSort/relatable/isMilestone/typeahead/duration/label/backlogBucket/backlogInbox/sprint/semanticSearch/budget/resourceManagementEnabled/fileLinkOrigin/storage/storageUrl/linkableToStorage/linkableToStorageUrl/bcfIssueAssociated 等）。
+- 排序元数据 27 个可排序列 × asc/desc：columns 链接、direction URN/标题、`displayable` 标志（manualSorting/typeahead/exactMatch/semanticSimilarity 为 false，其余 true）；排序 ID 与自链接使用 v3 列名。
+- 新增 `crates/application/src/query_metadata_data.rs` 由上游 v18.0.2 运行时内省生成；应用层新增 `QueryColumnView` 枚举与动态 `relationsToType` 查找，Web 层渲染 QueryColumn::Property/RelationOfType/RelationToType/RelationChild 结构；既有鉴权（需任意可见工作包）、未知 ID 404 与错误文案保持不变。
+
+### 限制
+
+- 自定义字段列、自定义字段过滤器（上游注册表以 `cf_(\d+)` 正则登记）及自定义字段排序/分组未实现（夹具无 custom_fields 数据）；插件/项目级额外元数据、非英文语言本地化与动态标题未覆盖。
+- 元数据条目录制均为管理员 200 路径；各新条目的 403/401/非法 ID 组合沿用既有子集测试，未逐项复查；RelationToType 依赖 types 表动态解析（非夹具类型 ID 未录制）。
+- 既有 columns[] 校验仍使用 14 列子集，未随元数据全量注册表自动扩展；`metadata` 静态表与 v18.0.2 默认注册表一致，但未覆盖运行期模块注册变化。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_metadata_full.py`；录制 `evidence/T04/reference/query_metadata_full_run1/2` 共 236 用例（200 236），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/query_metadata_full.rs`（2 个测试覆盖 236 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 92 个测试目标（逐一 `--list`，发现 198 个集成测试 + application 5 + web 3 = 206，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **206 passed / 0 failed / 0 ignored**（110 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 93 个测试目标（逐一 `--list`，发现 200 个集成测试 + application 5 + web 3 = 208，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **208 passed / 0 failed / 0 ignored**（111 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1508,8 +1528,8 @@
 - Wiki 页面附件仅覆盖空集合（夹具附件挂 Grids::Grid）；非空 Attachment 元素、上传/prepare 与含 Wiki 页面的项目成员成功路径未实现/未验证。
 - 工作包提醒仅覆盖空集合（夹具 reminders 为空）；非空 Reminder 表示、upcoming_and_visible_to 过滤、POST 创建与多提醒冲突未实现/未验证。
 - 共享成员仅覆盖列表与单个 WorkPackage 共享（non-inherited）；`shares/{id}` 详情（嵌入完整 Project/WorkPackage）、其他实体共享、多角色/继承角色与 filters/sortBy 未实现/未验证。
-- 查询元数据仅覆盖常用列/分组/操作符子集与英文标题；特殊关系列、完整可用列/分组/排序集合、其余操作符与本地化未实现/未验证。
-- 查询过滤器仅覆盖 9 个常用过滤器与英文标题；其余已注册过滤器与权限相关内容未实现/未验证。
+- 查询元数据已覆盖 v18.0.2 默认注册表（53 列含 7 个动态 relationsToType、11 个 RelationOfType 与 RelationChild，12 分组键、51 操作符、66 过滤器、27 可排序列 × 双方向）；自定义字段列/过滤器（正则登记）、插件/运行期注册变化、本地化标题与非英文语言未实现/未验证。
+- 查询过滤器已覆盖注册表 66 项与英文 human_name；各新条目的权限/错误组合未逐项录制，自定义字段过滤器与本地化未实现/未验证。
 - 过滤器实例 schema 已覆盖 50 个基础过滤器与 category/budget/sharedWithMe 模板（单条 status/assignee/priority 保留既有结构，其余走 v18.0.2 录制模板；category/budget 复现上游 500）；自定义字段过滤器、动态选项值/操作符依赖、form_embedded、权限对单条 schema 的内容影响与非录制角色组合未实现/未验证。
 - 帮助文本附件仅覆盖 404/400/鉴权路径（夹具 attribute_help_texts 为空）；非空 Attachment 元素、上传/prepare 与可见帮助文本成功路径未验证。
 - 时间条目 schema 仅覆盖静态 schema 与管理员成功路径；非管理员带时间权限成功路径、自定义字段注入、依赖项与 form_embedded 未验证。
@@ -1545,4 +1565,5 @@
 - 第七十八批（14 用例）工作包集合分组覆盖 groupBy=status/assignee、组内合计、分组顺序与分页/工作区/成员路径、showHierarchies 互斥校验；其他可分组列、columns/highlightedAttributes/timestamps 参数与真实成本聚合未实现/未验证。
 - 第七十九批（16 用例）工作包集合列与高亮参数覆盖 columns[]/highlightedAttributes[] 校验与链接回写、重复参数/大小写别名、与 filters/groupBy 组合、工作区/成员路径及非法列/高亮错误；非括号 columns 参数、默认列省略、子集外列与 timestamps 等未实现/未验证。
 - 第八十批（15 用例）工作包集合扩展分组列覆盖 priority/type/project/author/responsible/category 分组、组内合计、排序与工作区/成员路径；version/labels/自定义字段等分组列与多值分组键未实现/未验证。
+- 第八十一批（236 用例）查询元数据全量覆盖 53 列（含特殊关系列）、12 分组键、51 操作符、66 过滤器与 54 排序项；自定义字段元数据、运行期注册变化与本地化未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

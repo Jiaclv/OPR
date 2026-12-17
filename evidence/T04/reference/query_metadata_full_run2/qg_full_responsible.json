@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/group_bys/responsible",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryGroupBy\",\"id\":\"responsible\",\"name\":\"Accountable\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/group_bys/responsible\",\"title\":\"Accountable\"}}}",
+  "body_json": {
+    "_type": "QueryGroupBy",
+    "id": "responsible",
+    "name": "Accountable",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/group_bys/responsible",
+        "title": "Accountable"
+      }
+    }
+  },
+  "canonical_body_sha256": "4a505b5ceacd8a2c4f20139f7df64b9965f8b8a72184ef518bd80a125d152b6c",
+  "case": "qg_full_responsible"
+}

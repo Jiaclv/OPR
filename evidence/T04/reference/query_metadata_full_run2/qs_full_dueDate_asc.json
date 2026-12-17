@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/dueDate-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"dueDate-asc\",\"name\":\"Finish date (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/dueDate-asc\",\"title\":\"Finish date (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "dueDate-asc",
+    "name": "Finish date (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/dueDate-asc",
+        "title": "Finish date (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/dueDate",
+        "title": "Finish date"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "0cf91a0ea77de5a3a8b7c0a7a4e5adef744e38283891e3bf2f1e7ce617de4123",
+  "case": "qs_full_dueDate_asc"
+}

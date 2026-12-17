@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsOfTypeRelates",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationOfType\",\"id\":\"relationsOfTypeRelates\",\"name\":\"Related to relations\",\"relationType\":\"relates\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsOfTypeRelates\",\"title\":\"Related to relations\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationOfType",
+    "id": "relationsOfTypeRelates",
+    "name": "Related to relations",
+    "relationType": "relates",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsOfTypeRelates",
+        "title": "Related to relations"
+      }
+    }
+  },
+  "canonical_body_sha256": "fc962089d50bc8bad2cf0804ac0ea4e500c3426dd73c7977b499f2d5eba8f463",
+  "case": "qc_full_relationsOfTypeRelates"
+}

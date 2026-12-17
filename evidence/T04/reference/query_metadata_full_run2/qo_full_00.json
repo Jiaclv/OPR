@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/t-",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"t-\",\"name\":\"days ago\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/t-\",\"title\":\"days ago\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "t-",
+    "name": "days ago",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/t-",
+        "title": "days ago"
+      }
+    }
+  },
+  "canonical_body_sha256": "1298540473a9d4dc2cbd1beda9340a66e98876c026cf1026a51c4a6ca5bf49d9",
+  "case": "qo_full_00"
+}

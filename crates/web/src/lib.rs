@@ -15,10 +15,10 @@ use oprs_application::{
     GroupView, HelpTextView, LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView,
     MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView, NewsView,
     OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectDetailView, ProjectPhaseView, QueryDefaultView, QueryDetailView, RecurringMeetingView,
-    RelationDetailView, RelationView, RoleView, RootView, SchemaProfile, SchemaTypeKind,
-    SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView,
-    UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
+    ProjectDetailView, ProjectPhaseView, QueryColumnView, QueryDefaultView, QueryDetailView,
+    RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView, SchemaProfile,
+    SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome,
+    TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
     UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
     WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
@@ -2530,6 +2530,36 @@ struct QueryMetadataHal {
     name: String,
     #[serde(rename = "_links")]
     links: QueryMetadataLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryRelationOfTypeColumnHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    name: String,
+    #[serde(rename = "relationType")]
+    relation_type: String,
+    #[serde(rename = "_links")]
+    links: QueryMetadataLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryRelationToTypeColumnLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "type")]
+    type_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryRelationToTypeColumnHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    name: String,
+    #[serde(rename = "_links")]
+    links: QueryRelationToTypeColumnLinks,
 }
 
 #[derive(Debug, Serialize)]
@@ -13358,21 +13388,94 @@ async fn query_column_get(
     match state.service.query_column_view(&user, &id).await {
         Ok(view) => {
             let api_root = state.config.api_v3_root();
-            let title = view.name.clone();
-            let payload = QueryMetadataHal {
-                type_: "QueryColumn::Property",
-                id: view.id.clone(),
-                name: view.name,
-                links: QueryMetadataLinks {
-                    self_link: HalLink {
-                        href: format!("{api_root}/queries/columns/{}", view.id),
-                        title: Some(title),
-                        rel_type: None,
-                        method: None,
-                    },
-                },
-            };
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            match view {
+                QueryColumnView::Property(item) => {
+                    let title = item.name.clone();
+                    let href = format!("{api_root}/queries/columns/{}", item.id);
+                    let payload = QueryMetadataHal {
+                        type_: "QueryColumn::Property",
+                        id: item.id,
+                        name: item.name,
+                        links: QueryMetadataLinks {
+                            self_link: HalLink {
+                                href,
+                                title: Some(title),
+                                rel_type: None,
+                                method: None,
+                            },
+                        },
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                QueryColumnView::RelationChild(item) => {
+                    let title = item.name.clone();
+                    let href = format!("{api_root}/queries/columns/{}", item.id);
+                    let payload = QueryMetadataHal {
+                        type_: "QueryColumn::RelationChild",
+                        id: item.id,
+                        name: item.name,
+                        links: QueryMetadataLinks {
+                            self_link: HalLink {
+                                href,
+                                title: Some(title),
+                                rel_type: None,
+                                method: None,
+                            },
+                        },
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                QueryColumnView::RelationOfType {
+                    item,
+                    relation_type,
+                } => {
+                    let title = item.name.clone();
+                    let href = format!("{api_root}/queries/columns/{}", item.id);
+                    let payload = QueryRelationOfTypeColumnHal {
+                        type_: "QueryColumn::RelationOfType",
+                        id: item.id,
+                        name: item.name,
+                        relation_type,
+                        links: QueryMetadataLinks {
+                            self_link: HalLink {
+                                href,
+                                title: Some(title),
+                                rel_type: None,
+                                method: None,
+                            },
+                        },
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                QueryColumnView::RelationToType {
+                    item,
+                    type_id,
+                    type_name,
+                } => {
+                    let title = item.name.clone();
+                    let href = format!("{api_root}/queries/columns/{}", item.id);
+                    let payload = QueryRelationToTypeColumnHal {
+                        type_: "QueryColumn::RelationToType",
+                        id: item.id,
+                        name: item.name,
+                        links: QueryRelationToTypeColumnLinks {
+                            self_link: HalLink {
+                                href,
+                                title: Some(title),
+                                rel_type: None,
+                                method: None,
+                            },
+                            type_link: HalLink {
+                                href: format!("{api_root}/types/{type_id}"),
+                                title: Some(type_name),
+                                rel_type: None,
+                                method: None,
+                            },
+                        },
+                    };
+                    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+            }
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }

@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsToType3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationToType\",\"id\":\"relationsToType3\",\"name\":\"Relations to Summary task\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsToType3\",\"title\":\"Relations to Summary task\"},\"type\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationToType",
+    "id": "relationsToType3",
+    "name": "Relations to Summary task",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsToType3",
+        "title": "Relations to Summary task"
+      },
+      "type": {
+        "href": "/api/v3/types/3",
+        "title": "Summary task"
+      }
+    }
+  },
+  "canonical_body_sha256": "9cb24e401412f89ba80dd541bb1b54a99721e7bdfdb6e3ad19fa7dc712814b37",
+  "case": "qc_full_relationsToType3"
+}

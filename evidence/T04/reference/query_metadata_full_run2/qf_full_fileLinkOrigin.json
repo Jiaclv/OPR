@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/fileLinkOrigin",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"fileLinkOrigin\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/fileLinkOrigin\",\"title\":\"File link origin ID\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "fileLinkOrigin",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/fileLinkOrigin",
+        "title": "File link origin ID"
+      }
+    }
+  },
+  "canonical_body_sha256": "670eab6cc5a195afdaea92cca0f8bcd562d781a979b6698073f32c754ffe1373",
+  "case": "qf_full_fileLinkOrigin"
+}

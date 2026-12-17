@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/type-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"type-asc\",\"name\":\"Type (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/type-asc\",\"title\":\"Type (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/type\",\"title\":\"Type\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "type-asc",
+    "name": "Type (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/type-asc",
+        "title": "Type (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/type",
+        "title": "Type"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "661f909d7583e19849ba4dc09bb509360e5648391d5b9d9132fb25a8479f77c6",
+  "case": "qs_full_type_asc"
+}

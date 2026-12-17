@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/%3D_child_projects",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"=_child_projects\",\"name\":\"is (includes subprojects)\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/%3D_child_projects\",\"title\":\"is (includes subprojects)\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "=_child_projects",
+    "name": "is (includes subprojects)",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/%3D_child_projects",
+        "title": "is (includes subprojects)"
+      }
+    }
+  },
+  "canonical_body_sha256": "3a682e9894a2ddc02dab37b1050aecabd1063fe8af0f9d0a3779aedbf01c5f16",
+  "case": "qo_full_39"
+}

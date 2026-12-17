@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/%21_child_work_packages",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"!_child_work_packages\",\"name\":\"is not (includes descendants)\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/%21_child_work_packages\",\"title\":\"is not (includes descendants)\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "!_child_work_packages",
+    "name": "is not (includes descendants)",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/%21_child_work_packages",
+        "title": "is not (includes descendants)"
+      }
+    }
+  },
+  "canonical_body_sha256": "b0f2c43282f7264751e368735f4b86c0d91eb5f49e78db74b0247668096ff7e7",
+  "case": "qo_full_32"
+}

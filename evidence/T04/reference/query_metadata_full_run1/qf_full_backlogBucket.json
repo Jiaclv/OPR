@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/backlogBucket",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"backlogBucket\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/backlogBucket\",\"title\":\"Backlog bucket\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "backlogBucket",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/backlogBucket",
+        "title": "Backlog bucket"
+      }
+    }
+  },
+  "canonical_body_sha256": "88d072adc3d5bb5d80232da42b3cb104973e78a9c20ae4978dc976b395f42e8c",
+  "case": "qf_full_backlogBucket"
+}

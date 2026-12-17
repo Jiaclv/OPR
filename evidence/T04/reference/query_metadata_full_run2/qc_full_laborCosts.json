@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/laborCosts",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"laborCosts\",\"name\":\"Labor costs\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/laborCosts\",\"title\":\"Labor costs\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "laborCosts",
+    "name": "Labor costs",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/laborCosts",
+        "title": "Labor costs"
+      }
+    }
+  },
+  "canonical_body_sha256": "8ca9c945a0af18316f929e8d6dca4b4c2a1be37b78bf1d07b54f659ef13ff50f",
+  "case": "qc_full_laborCosts"
+}

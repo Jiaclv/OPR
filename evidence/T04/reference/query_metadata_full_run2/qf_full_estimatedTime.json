@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/estimatedTime",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"estimatedTime\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/estimatedTime\",\"title\":\"Work\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "estimatedTime",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/estimatedTime",
+        "title": "Work"
+      }
+    }
+  },
+  "canonical_body_sha256": "67523c0ce0fa8f1bbb7e354d505569c8a255cad11022b0bf0d6ef6c5c4c5e9b4",
+  "case": "qf_full_estimatedTime"
+}

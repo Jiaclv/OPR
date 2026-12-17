@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsToType6",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationToType\",\"id\":\"relationsToType6\",\"name\":\"Relations to User story\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsToType6\",\"title\":\"Relations to User story\"},\"type\":{\"href\":\"/api/v3/types/6\",\"title\":\"User story\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationToType",
+    "id": "relationsToType6",
+    "name": "Relations to User story",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsToType6",
+        "title": "Relations to User story"
+      },
+      "type": {
+        "href": "/api/v3/types/6",
+        "title": "User story"
+      }
+    }
+  },
+  "canonical_body_sha256": "83add62b864ccd97db9d9a0f2aecaf27a8d51d6d1e7740bda6ade031c3a74945",
+  "case": "qc_full_relationsToType6"
+}

@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/precedes",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"precedes\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/precedes\",\"title\":\"precedes\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "precedes",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/precedes",
+        "title": "precedes"
+      }
+    }
+  },
+  "canonical_body_sha256": "a56a96d5a58f2cfb532ca2adcb5bf314b4cae4b61e0d6bc25775cc3446a3dfae",
+  "case": "qf_full_precedes"
+}

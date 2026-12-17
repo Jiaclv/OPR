@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/typeahead",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"typeahead\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/typeahead\",\"title\":\"Autocomplete\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "typeahead",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/typeahead",
+        "title": "Autocomplete"
+      }
+    }
+  },
+  "canonical_body_sha256": "290af6130ed0c916c18a7745a3f607d335f9c422a9de75a3d6aba7d1619b05f9",
+  "case": "qf_full_typeahead"
+}

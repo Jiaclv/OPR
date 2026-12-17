@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/manualSorting-desc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"manualSorting-desc\",\"name\":\"Manual sort order (Descending)\",\"displayable\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/manualSorting-desc\",\"title\":\"Manual sort order (Descending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/manualSorting\",\"title\":\"Manual sort order\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:desc\",\"title\":\"Descending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "manualSorting-desc",
+    "name": "Manual sort order (Descending)",
+    "displayable": false,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/manualSorting-desc",
+        "title": "Manual sort order (Descending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/manualSorting",
+        "title": "Manual sort order"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:desc",
+        "title": "Descending"
+      }
+    }
+  },
+  "canonical_body_sha256": "650716988afc40a77228f1c707f8be538680257626ac840e74ffbfa6f56df8a6",
+  "case": "qs_full_manualSorting_desc"
+}

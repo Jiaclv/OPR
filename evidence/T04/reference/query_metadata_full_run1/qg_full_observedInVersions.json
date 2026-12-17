@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/group_bys/observedInVersions",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryGroupBy\",\"id\":\"observedInVersions\",\"name\":\"Observed in versions\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/group_bys/observedInVersions\",\"title\":\"Observed in versions\"}}}",
+  "body_json": {
+    "_type": "QueryGroupBy",
+    "id": "observedInVersions",
+    "name": "Observed in versions",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/group_bys/observedInVersions",
+        "title": "Observed in versions"
+      }
+    }
+  },
+  "canonical_body_sha256": "fa8bcc70ab23991156ba85a1314fa6eda8194b7bb53a26a7b6875533348179cf",
+  "case": "qg_full_observedInVersions"
+}

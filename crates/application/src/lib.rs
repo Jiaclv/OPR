@@ -1,6 +1,7 @@
 //! Application use cases and repository ports.
 
 mod actions_data;
+mod query_metadata_data;
 
 use std::fmt;
 
@@ -349,6 +350,21 @@ const FILTER_SCHEMA_BASE_IDS: &[&str] = &[
 pub struct QueryMetadataItemView {
     pub id: String,
     pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryColumnView {
+    Property(QueryMetadataItemView),
+    RelationChild(QueryMetadataItemView),
+    RelationOfType {
+        item: QueryMetadataItemView,
+        relation_type: String,
+    },
+    RelationToType {
+        item: QueryMetadataItemView,
+        type_id: i64,
+        type_name: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -3137,18 +3153,60 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(())
     }
 
-    /// GET /api/v3/queries/columns/:id. Mirrors QueryColumnsAPI (property column subset).
+    /// GET /api/v3/queries/columns/:id. Mirrors QueryColumnsAPI.
     pub async fn query_column_view(
         &self,
         viewer: &UserRecord,
         id: &str,
-    ) -> Result<QueryMetadataItemView, ApiError> {
+    ) -> Result<QueryColumnView, ApiError> {
         self.authorize_query_metadata(viewer).await?;
-        let caption = query_column_caption(id).ok_or_else(ApiError::not_found)?;
-        Ok(QueryMetadataItemView {
-            id: id.to_string(),
-            name: caption.to_string(),
-        })
+        if let Some(caption) = query_column_caption(id) {
+            return Ok(QueryColumnView::Property(QueryMetadataItemView {
+                id: id.to_string(),
+                name: caption.to_string(),
+            }));
+        }
+        if let Some((_, name, relation_type)) = query_metadata_data::QUERY_RELATION_OF_TYPE_COLUMNS
+            .iter()
+            .find(|(column_id, _, _)| *column_id == id)
+        {
+            return Ok(QueryColumnView::RelationOfType {
+                item: QueryMetadataItemView {
+                    id: id.to_string(),
+                    name: (*name).to_string(),
+                },
+                relation_type: (*relation_type).to_string(),
+            });
+        }
+        if let Some((_, name)) = query_metadata_data::QUERY_RELATION_CHILD_COLUMNS
+            .iter()
+            .find(|(column_id, _)| *column_id == id)
+        {
+            return Ok(QueryColumnView::RelationChild(QueryMetadataItemView {
+                id: id.to_string(),
+                name: (*name).to_string(),
+            }));
+        }
+        if let Some(type_part) = id.strip_prefix("relationsToType") {
+            if let Ok(type_id) = type_part.parse::<i64>() {
+                if let Some(type_view) = self
+                    .repo
+                    .find_type(type_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Ok(QueryColumnView::RelationToType {
+                        item: QueryMetadataItemView {
+                            id: id.to_string(),
+                            name: format!("Relations to {}", type_view.name),
+                        },
+                        type_id,
+                        type_name: type_view.name,
+                    });
+                }
+            }
+        }
+        Err(ApiError::not_found())
     }
 
     /// GET /api/v3/queries/group_bys/:id. Mirrors QueryGroupBysAPI (subset).
@@ -3474,13 +3532,18 @@ impl<R: StatusRepository> StatusService<R> {
             "desc" => "Descending",
             _ => return Err(ApiError::not_found()),
         };
-        let column_name = query_column_caption(column_id).ok_or_else(ApiError::not_found)?;
+        let Some((_, column_name, displayable)) = query_metadata_data::QUERY_SORTABLES
+            .iter()
+            .find(|(sortable_id, _, _)| *sortable_id == column_id)
+        else {
+            return Err(ApiError::not_found());
+        };
         let id = format!("{column_id}-{direction}");
         let name = format!("{column_name} ({direction_name})");
         Ok(QuerySortByView {
             id,
             name,
-            displayable: true,
+            displayable: *displayable,
             column_id: column_id.to_string(),
             column_name: column_name.to_string(),
             direction: direction.to_string(),
@@ -10537,56 +10600,31 @@ fn parse_query_filter_yaml(raw: &str) -> Vec<(String, String, Vec<String>)> {
 }
 
 fn query_filter_caption(id: &str) -> Option<&'static str> {
-    match id {
-        "status" => Some("Status"),
-        "assignee" => Some("Assignee"),
-        "priority" => Some("Priority"),
-        "project" => Some("Project"),
-        "version" => Some("Version"),
-        "type" => Some("Type"),
-        "subject" => Some("Subject"),
-        "createdAt" => Some("Created on"),
-        "updatedAt" => Some("Updated on"),
-        _ => None,
-    }
+    query_metadata_data::QUERY_FILTERS
+        .iter()
+        .find(|(filter_id, _)| *filter_id == id)
+        .map(|(_, name)| *name)
 }
 
 fn query_column_caption(id: &str) -> Option<&'static str> {
-    match id {
-        "id" => Some("ID"),
-        "type" => Some("Type"),
-        "subject" => Some("Subject"),
-        "status" => Some("Status"),
-        "startDate" => Some("Start date"),
-        "dueDate" => Some("Finish date"),
-        "duration" => Some("Duration"),
-        "assignee" => Some("Assignee"),
-        "priority" => Some("Priority"),
-        "storyPoints" => Some("Story Points"),
-        "sprint" => Some("Sprint"),
-        "position" => Some("Position"),
-        "percentageDone" => Some("% Complete"),
-        _ => None,
-    }
+    query_metadata_data::QUERY_PROPERTY_COLUMNS
+        .iter()
+        .find(|(column_id, _)| *column_id == id)
+        .map(|(_, name)| *name)
 }
 
 fn query_group_by_caption(id: &str) -> Option<&'static str> {
-    match id {
-        "status" => Some("Status"),
-        "assignee" => Some("Assignee"),
-        "priority" => Some("Priority"),
-        _ => None,
-    }
+    query_metadata_data::QUERY_GROUP_BYS
+        .iter()
+        .find(|(group_by_id, _)| *group_by_id == id)
+        .map(|(_, name)| *name)
 }
 
 fn query_operator_name(id: &str) -> Option<&'static str> {
-    match id {
-        "o" => Some("open (to-do + in progress)"),
-        "=" => Some("is"),
-        "!" => Some("is not"),
-        "**" => Some("everywhere"),
-        _ => None,
-    }
+    query_metadata_data::QUERY_OPERATORS
+        .iter()
+        .find(|(operator_id, _)| *operator_id == id)
+        .map(|(_, name)| *name)
 }
 
 fn weekday_name(day: i64) -> &'static str {

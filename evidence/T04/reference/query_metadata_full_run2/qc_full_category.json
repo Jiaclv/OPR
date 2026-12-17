@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/category",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"category\",\"name\":\"Category\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/category\",\"title\":\"Category\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "category",
+    "name": "Category",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/category",
+        "title": "Category"
+      }
+    }
+  },
+  "canonical_body_sha256": "2a60700c222873e4b44f933ff54438e60723047f3b57563ff406fc58275da3fe",
+  "case": "qc_full_category"
+}

@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/remainingTime-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"remainingTime-asc\",\"name\":\"Remaining work (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/remainingTime-asc\",\"title\":\"Remaining work (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/remainingTime\",\"title\":\"Remaining work\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "remainingTime-asc",
+    "name": "Remaining work (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/remainingTime-asc",
+        "title": "Remaining work (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/remainingTime",
+        "title": "Remaining work"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "7725bdcb95a728a0a14315296ae160a75042372e959dfa0a7de93f179e3f66bc",
+  "case": "qs_full_remainingTime_asc"
+}

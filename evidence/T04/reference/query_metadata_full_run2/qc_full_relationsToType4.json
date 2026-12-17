@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsToType4",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationToType\",\"id\":\"relationsToType4\",\"name\":\"Relations to Feature\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsToType4\",\"title\":\"Relations to Feature\"},\"type\":{\"href\":\"/api/v3/types/4\",\"title\":\"Feature\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationToType",
+    "id": "relationsToType4",
+    "name": "Relations to Feature",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsToType4",
+        "title": "Relations to Feature"
+      },
+      "type": {
+        "href": "/api/v3/types/4",
+        "title": "Feature"
+      }
+    }
+  },
+  "canonical_body_sha256": "9c9f9c954e28e8acf05c085e32b06a432db06e5a63616be7b7b9226c28d5d65b",
+  "case": "qc_full_relationsToType4"
+}

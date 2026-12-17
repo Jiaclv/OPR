@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/dueDate",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"dueDate\",\"name\":\"Finish date\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "dueDate",
+    "name": "Finish date",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/dueDate",
+        "title": "Finish date"
+      }
+    }
+  },
+  "canonical_body_sha256": "f3db7f525ed3b9568ec9b7087c9c5647f8906fc9f96302af54752a7f665d6a1d",
+  "case": "qc_full_dueDate"
+}

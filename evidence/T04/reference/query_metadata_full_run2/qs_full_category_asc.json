@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/category-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"category-asc\",\"name\":\"Category (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/category-asc\",\"title\":\"Category (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/category\",\"title\":\"Category\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "category-asc",
+    "name": "Category (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/category-asc",
+        "title": "Category (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/category",
+        "title": "Category"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "2fc8b0103f333bc2b19c42056bdd42541070bae011756e2bdc15400f0373c096",
+  "case": "qs_full_category_asc"
+}

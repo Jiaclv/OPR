@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/position",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"position\",\"name\":\"Position\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/position\",\"title\":\"Position\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "position",
+    "name": "Position",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/position",
+        "title": "Position"
+      }
+    }
+  },
+  "canonical_body_sha256": "668e7116aff76b1852e79c0652e07fd12f1d2d51c9ec8fe174d302bed3b36cd9",
+  "case": "qc_full_position"
+}

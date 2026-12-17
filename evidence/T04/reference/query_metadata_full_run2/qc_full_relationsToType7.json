@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsToType7",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationToType\",\"id\":\"relationsToType7\",\"name\":\"Relations to Bug\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsToType7\",\"title\":\"Relations to Bug\"},\"type\":{\"href\":\"/api/v3/types/7\",\"title\":\"Bug\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationToType",
+    "id": "relationsToType7",
+    "name": "Relations to Bug",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsToType7",
+        "title": "Relations to Bug"
+      },
+      "type": {
+        "href": "/api/v3/types/7",
+        "title": "Bug"
+      }
+    }
+  },
+  "canonical_body_sha256": "7f22211df3867bbce8af9c000b12cdd0bee858fdf719f5969f0d348bc716a70c",
+  "case": "qc_full_relationsToType7"
+}

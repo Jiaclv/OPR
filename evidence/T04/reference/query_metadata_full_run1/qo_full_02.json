@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/%3C%3Ed",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"<>d\",\"name\":\"between\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/%3C%3Ed\",\"title\":\"between\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "<>d",
+    "name": "between",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/%3C%3Ed",
+        "title": "between"
+      }
+    }
+  },
+  "canonical_body_sha256": "b2c92f10c84955bb726e8600a13a7230a3e2bd5f6135d448bc0e595f8748d4fd",
+  "case": "qo_full_02"
+}

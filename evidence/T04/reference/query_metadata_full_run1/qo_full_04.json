@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/operators/blocks",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryOperator\",\"id\":\"blocks\",\"name\":\"blocks\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/operators/blocks\",\"title\":\"blocks\"}}}",
+  "body_json": {
+    "_type": "QueryOperator",
+    "id": "blocks",
+    "name": "blocks",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/operators/blocks",
+        "title": "blocks"
+      }
+    }
+  },
+  "canonical_body_sha256": "61bfda3eff65dc309a98216f262a7d8036db2f432fb1034a258e22f333758971",
+  "case": "qo_full_04"
+}

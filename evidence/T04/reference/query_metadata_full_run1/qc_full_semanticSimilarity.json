@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/semanticSimilarity",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"semanticSimilarity\",\"name\":\"Similarity\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/semanticSimilarity\",\"title\":\"Similarity\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "semanticSimilarity",
+    "name": "Similarity",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/semanticSimilarity",
+        "title": "Similarity"
+      }
+    }
+  },
+  "canonical_body_sha256": "74af21204a8bd96ba39d21eb59b7db7037d198bbf4a1f8ce0ac497457edd9016",
+  "case": "qc_full_semanticSimilarity"
+}

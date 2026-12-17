@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/relationsOfTypeFollows",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::RelationOfType\",\"id\":\"relationsOfTypeFollows\",\"name\":\"Follows relations\",\"relationType\":\"follows\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/relationsOfTypeFollows\",\"title\":\"Follows relations\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::RelationOfType",
+    "id": "relationsOfTypeFollows",
+    "name": "Follows relations",
+    "relationType": "follows",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/relationsOfTypeFollows",
+        "title": "Follows relations"
+      }
+    }
+  },
+  "canonical_body_sha256": "fccc7d9bc5c63047259df472c4ecfb86efda719557adfab9cf1425112354dbd3",
+  "case": "qc_full_relationsOfTypeFollows"
+}

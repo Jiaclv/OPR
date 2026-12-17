@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/sort_bys/targetVersions-asc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QuerySortBy\",\"id\":\"targetVersions-asc\",\"name\":\"Target versions (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/targetVersions-asc\",\"title\":\"Target versions (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/targetVersions\",\"title\":\"Target versions\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}",
+  "body_json": {
+    "_type": "QuerySortBy",
+    "id": "targetVersions-asc",
+    "name": "Target versions (Ascending)",
+    "displayable": true,
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/sort_bys/targetVersions-asc",
+        "title": "Target versions (Ascending)"
+      },
+      "column": {
+        "href": "/api/v3/queries/columns/targetVersions",
+        "title": "Target versions"
+      },
+      "direction": {
+        "href": "urn:openproject-org:api:v3:queries:directions:asc",
+        "title": "Ascending"
+      }
+    }
+  },
+  "canonical_body_sha256": "a72bd938fb844a583a5c6d5584ea06e5372a51a3804384e2d9ce8f0c1bfb3c88",
+  "case": "qs_full_targetVersions_asc"
+}

@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/sharedWithMe",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"sharedWithMe\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/sharedWithMe\",\"title\":\"Shared with me\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "sharedWithMe",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/sharedWithMe",
+        "title": "Shared with me"
+      }
+    }
+  },
+  "canonical_body_sha256": "8c8586c246a31e28a2387662b15d82640054947225a3491b981e59b730d5eb3f",
+  "case": "qf_full_sharedWithMe"
+}

@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/duration",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"duration\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/duration\",\"title\":\"Duration\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "duration",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/duration",
+        "title": "Duration"
+      }
+    }
+  },
+  "canonical_body_sha256": "427819fbd72270440c05e84f0bd06d49cf11eb399cf4e939d82462635c96e724",
+  "case": "qf_full_duration"
+}

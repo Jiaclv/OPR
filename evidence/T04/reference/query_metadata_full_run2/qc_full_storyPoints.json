@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/storyPoints",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"storyPoints\",\"name\":\"Story Points\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/storyPoints\",\"title\":\"Story Points\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "storyPoints",
+    "name": "Story Points",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/storyPoints",
+        "title": "Story Points"
+      }
+    }
+  },
+  "canonical_body_sha256": "c7a35f9caa6299a80abe9ac32f2cde10e41dc39dcc5cc7693820521d6f9babc4",
+  "case": "qc_full_storyPoints"
+}

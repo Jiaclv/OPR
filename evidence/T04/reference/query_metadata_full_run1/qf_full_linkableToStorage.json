@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/linkableToStorage",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"linkableToStorage\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/linkableToStorage\",\"title\":\"Linkable to storage\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "linkableToStorage",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/linkableToStorage",
+        "title": "Linkable to storage"
+      }
+    }
+  },
+  "canonical_body_sha256": "b8257f95c5c5c36b2882968e021e1fd4640c3cd8d875d2332db2b8148411f705",
+  "case": "qf_full_linkableToStorage"
+}

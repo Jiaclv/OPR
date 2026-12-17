@@ -1,0 +1,31 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/filters/blocked",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryFilter\",\"id\":\"blocked\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/filters/blocked\",\"title\":\"blocked by\"}}}",
+  "body_json": {
+    "_type": "QueryFilter",
+    "id": "blocked",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/filters/blocked",
+        "title": "blocked by"
+      }
+    }
+  },
+  "canonical_body_sha256": "05ffbff30b1dab094cbce5b86bae87f76c44480a8efe1ecb385d4a894023ae1b",
+  "case": "qf_full_blocked"
+}
