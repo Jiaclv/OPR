@@ -15,11 +15,12 @@ use oprs_application::{
     LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView, MeetingOutcomeView,
     MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView,
-    SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
-    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
-    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
-    WorkPackageCollectionParams, WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageView,
+    QueryDefaultView, QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView,
+    RoleView, RootView, SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService,
+    TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
+    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
+    ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
+    WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -925,6 +926,43 @@ impl WorkPackageCollectionQueryRaw {
             relatable_wp_id: None,
             default_page_size,
         }
+    }
+
+    fn default_self_props(&self) -> String {
+        let mut parts: Vec<(String, String)> = Vec::new();
+        if let Some(value) = &self.filters {
+            parts.push(("filters".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.include_subprojects {
+            parts.push(("includeSubprojects".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.offset {
+            parts.push(("offset".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.page_size {
+            parts.push(("pageSize".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.show_hierarchies {
+            parts.push(("showHierarchies".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.show_sums {
+            parts.push(("showSums".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.sort_by {
+            parts.push(("sortBy".to_string(), value.clone()));
+        }
+        parts.sort_by(|a, b| a.0.cmp(&b.0));
+        parts
+            .into_iter()
+            .map(|(key, value)| {
+                format!(
+                    "{}={}",
+                    encode_query_component(&key),
+                    encode_query_component(&value)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("&")
     }
 
     fn into_candidate_params(mut self, wp_id: i64) -> WorkPackageCollectionParams {
@@ -2869,6 +2907,76 @@ struct WorkPackageCollectionHal {
     embedded: QueryResultsEmbeddedHal,
     #[serde(rename = "_links")]
     links: WorkPackageCollectionLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDefaultLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    project: QueryProjectLinkHal,
+    results: HalLink,
+    schema: HalLink,
+    update: MethodLinkHal,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<MethodLinkHal>,
+    #[serde(
+        rename = "updateOrderedWorkPackages",
+        skip_serializing_if = "Option::is_none"
+    )]
+    update_ordered_work_packages: Option<MethodLinkHal>,
+    user: HalLink,
+    #[serde(rename = "sortBy")]
+    sort_by: Vec<HalLink>,
+    #[serde(rename = "groupBy")]
+    group_by: QueryGroupByLinkHal,
+    columns: Vec<HalLink>,
+    #[serde(rename = "highlightedAttributes")]
+    highlighted_attributes: Vec<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDefaultEmbeddedHal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectHal>,
+    user: UserHal,
+    #[serde(rename = "sortBy")]
+    sort_by: Vec<QuerySortByHal>,
+    columns: Vec<QueryMetadataHal>,
+    #[serde(rename = "highlightedAttributes")]
+    highlighted_attributes: Vec<QueryMetadataHal>,
+    results: WorkPackageCollectionHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDefaultHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    starred: bool,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    filters: Vec<QueryFilterInstanceHal>,
+    #[serde(rename = "includeSubprojects")]
+    include_subprojects: bool,
+    sums: bool,
+    public: bool,
+    hidden: bool,
+    #[serde(rename = "timelineVisible")]
+    timeline_visible: bool,
+    #[serde(rename = "showHierarchies")]
+    show_hierarchies: bool,
+    #[serde(rename = "timelineZoomLevel")]
+    timeline_zoom_level: String,
+    #[serde(rename = "timelineLabels")]
+    timeline_labels: serde_json::Value,
+    timestamps: Vec<String>,
+    #[serde(rename = "highlightingMode")]
+    highlighting_mode: String,
+    #[serde(rename = "_embedded")]
+    embedded: QueryDefaultEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: QueryDefaultLinksHal,
 }
 
 #[derive(Debug, Serialize)]
@@ -9805,6 +9913,65 @@ async fn placeholder_user_detail_get(
     }
 }
 
+async fn query_default_get(
+    State(state): State<AppState>,
+    Query(query): Query<WorkPackageCollectionQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let self_props = query.default_self_props();
+    match state
+        .service
+        .query_default_view(&user, None, query.into_params(20))
+        .await
+    {
+        Ok(view) => {
+            let payload = query_default_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+                &self_props,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn workspace_query_default_get(
+    State(state): State<AppState>,
+    Path(workspace_id): Path<String>,
+    Query(query): Query<WorkPackageCollectionQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let self_props = query.default_self_props();
+    match state
+        .service
+        .query_default_view(&user, Some(&workspace_id), query.into_params(20))
+        .await
+    {
+        Ok(view) => {
+            let payload = query_default_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+                &self_props,
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_packages_collection_get(
     State(state): State<AppState>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
@@ -11655,6 +11822,238 @@ fn build_work_package_collection_params(
     parts.join("&")
 }
 
+fn query_default_hal(
+    view: QueryDefaultView,
+    api_root: &str,
+    url_root: &str,
+    self_props: &str,
+) -> QueryDefaultHal {
+    let QueryDefaultView {
+        project,
+        user,
+        filters,
+        include_subprojects,
+        sums,
+        show_hierarchies,
+        project_id,
+        project_title,
+        project_identifier,
+        sort_by,
+        columns,
+        highlighted_columns,
+        collection,
+        can_create_query,
+    } = view;
+    let collection_hal = work_package_collection_hal(collection, api_root, url_root);
+    let results_href = collection_hal.links.self_link.href.clone();
+    let filter_hals: Vec<QueryFilterInstanceHal> = filters
+        .into_iter()
+        .map(|filter| {
+            let values = filter
+                .values
+                .into_iter()
+                .map(|value| QueryFilterValueLinkHal {
+                    href: format!("{api_root}{}", value.path),
+                    title: value.title,
+                    templated: value.templated.then_some(true),
+                })
+                .collect();
+            let filter_title = filter.name.clone();
+            QueryFilterInstanceHal {
+                type_: filter.type_name,
+                name: filter.name,
+                links: QueryFilterInstanceLinksHal {
+                    schema: HalLink::new(format!(
+                        "{api_root}/queries/filter_instance_schemas/{}",
+                        filter.schema_id
+                    )),
+                    filter: HalLink {
+                        href: format!("{api_root}/queries/filters/{}", filter.filter_id),
+                        title: Some(filter_title),
+                        rel_type: None,
+                        method: None,
+                    },
+                    operator: HalLink {
+                        href: format!(
+                            "{api_root}/queries/operators/{}",
+                            encode_query_component(&filter.operator)
+                        ),
+                        title: Some(filter.operator_title),
+                        rel_type: None,
+                        method: None,
+                    },
+                    values,
+                },
+            }
+        })
+        .collect();
+    let mut sort_embed = Vec::new();
+    let mut sort_links = Vec::new();
+    for item in &sort_by {
+        sort_embed.push(QuerySortByHal {
+            type_: "QuerySortBy",
+            id: item.id.clone(),
+            name: item.name.clone(),
+            displayable: item.displayable,
+            links: QuerySortByLinks {
+                self_link: HalLink {
+                    href: format!("{api_root}/queries/sort_bys/{}", item.id),
+                    title: Some(item.name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                column: HalLink {
+                    href: format!("{api_root}/queries/columns/{}", item.column_id),
+                    title: Some(item.column_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                direction: HalLink {
+                    href: format!(
+                        "urn:openproject-org:api:v3:queries:directions:{}",
+                        item.direction
+                    ),
+                    title: Some(item.direction_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        sort_links.push(HalLink {
+            href: format!("{api_root}/queries/sort_bys/{}", item.id),
+            title: Some(item.name.clone()),
+            rel_type: None,
+            method: None,
+        });
+    }
+    let mut column_embed = Vec::new();
+    let mut column_links = Vec::new();
+    for column in &columns {
+        let href = format!("{api_root}/queries/columns/{}", column.id);
+        let title = Some(column.name.clone());
+        column_embed.push(QueryMetadataHal {
+            type_: "QueryColumn::Property",
+            id: column.id.clone(),
+            name: column.name.clone(),
+            links: QueryMetadataLinks {
+                self_link: HalLink {
+                    href: href.clone(),
+                    title: title.clone(),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        column_links.push(HalLink {
+            href,
+            title,
+            rel_type: None,
+            method: None,
+        });
+    }
+    let mut highlighted_embed = Vec::new();
+    let mut highlighted_links = Vec::new();
+    for column in &highlighted_columns {
+        let href = format!("{api_root}/queries/columns/{}", column.id);
+        let title = Some(column.name.clone());
+        highlighted_embed.push(QueryMetadataHal {
+            type_: "QueryColumn::Property",
+            id: column.id.clone(),
+            name: column.name.clone(),
+            links: QueryMetadataLinks {
+                self_link: HalLink {
+                    href: href.clone(),
+                    title: title.clone(),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        highlighted_links.push(HalLink {
+            href,
+            title,
+            rel_type: None,
+            method: None,
+        });
+    }
+    let user_name = user.name.clone();
+    let user_id = user.id;
+    let self_base = match project_id {
+        Some(project_id) => format!("{api_root}/workspaces/{project_id}/queries/default"),
+        None => format!("{api_root}/queries/default"),
+    };
+    let self_href = if self_props.is_empty() {
+        self_base
+    } else {
+        format!("{self_base}?{self_props}")
+    };
+    let links = QueryDefaultLinksHal {
+        self_link: HalLink::new(self_href),
+        project: QueryProjectLinkHal {
+            href: project_id.map(|project_id| format!("{api_root}/projects/{project_id}")),
+            title: project_title,
+        },
+        results: HalLink::new(results_href),
+        schema: HalLink::new(match (project_id, project_identifier.as_deref()) {
+            (Some(_), Some(identifier)) => {
+                format!("{api_root}/workspaces/{identifier}/queries/schema")
+            }
+            _ => format!("{api_root}/queries/schema"),
+        }),
+        update: MethodLinkHal {
+            href: format!("{api_root}/queries/form"),
+            method: "post",
+        },
+        update_immediately: can_create_query.then(|| MethodLinkHal {
+            href: format!("{api_root}/queries"),
+            method: "patch",
+        }),
+        update_ordered_work_packages: can_create_query.then(|| MethodLinkHal {
+            href: format!("{api_root}/queries/order"),
+            method: "put",
+        }),
+        user: HalLink {
+            href: format!("{api_root}/users/{user_id}"),
+            title: Some(user_name),
+            rel_type: None,
+            method: None,
+        },
+        sort_by: sort_links,
+        group_by: QueryGroupByLinkHal {
+            href: None,
+            title: None,
+        },
+        columns: column_links,
+        highlighted_attributes: highlighted_links,
+    };
+    QueryDefaultHal {
+        type_: "Query",
+        starred: false,
+        created_at: None,
+        updated_at: None,
+        filters: filter_hals,
+        include_subprojects,
+        sums,
+        public: false,
+        hidden: true,
+        timeline_visible: false,
+        show_hierarchies,
+        timeline_zoom_level: "auto".to_string(),
+        timeline_labels: serde_json::json!({}),
+        timestamps: vec!["PT0S".to_string()],
+        highlighting_mode: "inline".to_string(),
+        embedded: QueryDefaultEmbeddedHal {
+            project: project.map(|project| project_hal_inner(project, api_root, false)),
+            user: user_hal(user, api_root),
+            sort_by: sort_embed,
+            columns: column_embed,
+            highlighted_attributes: highlighted_embed,
+            results: collection_hal,
+        },
+        links,
+    }
+}
+
 fn work_package_collection_hal(
     view: WorkPackageCollectionView,
     api_root: &str,
@@ -13401,6 +13800,7 @@ pub fn build_router(state: AppState) -> Router {
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
     let query_detail_path = format!("{api_root_path}/queries/{{id}}");
+    let queries_default_path = format!("{api_root_path}/queries/default");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -13495,6 +13895,8 @@ pub fn build_router(state: AppState) -> Router {
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
     let workspace_work_packages_path = format!("{api_root_path}/workspaces/{{id}}/work_packages");
+    let workspace_queries_default_path =
+        format!("{api_root_path}/workspaces/{{id}}/queries/default");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
     let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
@@ -13735,6 +14137,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
+        .route(&queries_default_path, get(query_default_get))
         .route(&query_detail_path, get(query_detail_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
@@ -13868,6 +14271,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &workspace_work_packages_path,
             get(workspace_work_packages_get),
+        )
+        .route(
+            &workspace_queries_default_path,
+            get(workspace_query_default_get),
         )
         .route(&workspace_detail_path, get(project_detail_get))
         .route(&workspaces_schema_path, get(projects_schema_get))

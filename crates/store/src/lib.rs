@@ -493,6 +493,7 @@ const PROJECT_PERMISSION_NAMES: &[&str] = &[
     "view_wiki_pages",
     "edit_wiki_pages",
     "view_changesets",
+    "save_queries",
 ];
 
 fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool {

@@ -1260,10 +1260,33 @@
 - 脚本 `tools/reference/record_work_package_collections.py`；录制 `evidence/T04/reference/work_package_collections_run1/2` 共 62 用例（200 43 + 404 10 + 401 6 + 400 2 + 403 1），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_collections.rs`（2 个测试覆盖 62 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bs. 默认查询（第七十一批）
+
+### 已实现
+
+- `GET /api/v3/queries/default` 与 `GET /api/v3/workspaces/{id}/queries/default`（支持数字 id 与项目 identifier）：鉴权/项目可见性与工作区权限语义同工作包列表面板（全局无可见工作包 403 MissingPermission，匿名/无效令牌 401，过期会话 401 plain；工作区不可见/不存在/非法 id 404）。
+- 默认 Query 表示：`_type:"Query"`、`starred:false`、`createdAt:null`、`updatedAt:null`、默认过滤器 `status o`（HAL values 为空）、`includeSubprojects/showHierarchies/sums` 反映应用后的默认查询或参数、`public:false`、`hidden:true`、`timelineVisible:false`、`timelineZoomLevel:"auto"`、`timelineLabels:{}`、`timestamps:["PT0S"]`、`highlightingMode:"inline"`；全局默认列为 id/subject/type/status/assignee/priority/project，工作区默认列去掉 project；高亮列固定 status/priority/dueDate。
+- Query 链接：`self` 指向默认查询路径并按字母序附加已提供的请求参数（`filters/includeSubprojects/offset/pageSize/showHierarchies/showSums/sortBy`，排除 `valid_subset`）；`project` 全局为 `{href:null}`、工作区为 `/api/v3/projects/{id}` 与项目标题；`results` 与嵌入集合 `self` 一致；`schema` 全局 `/api/v3/queries/schema`、工作区 `/api/v3/workspaces/{identifier}/queries/schema`；`update` 固定 `/api/v3/queries/form`；`updateImmediately`/`updateOrderedWorkPackages` 按 `save_queries` 权限（项目级或任意项目；管理员/Reader 成员有，仅实体工作包分享用户无）输出；`user/sortBy/groupBy/columns/highlightedAttributes` 与查询详情结构一致。
+- 嵌入表示：工作区查询嵌入完整 `project`（`project_hal_inner(..., false)`）后接 `user/sortBy/columns/highlightedAttributes/results`；`results` 复用第七十批 `WorkPackageCollectionHal`（默认 `offset=1`、`pageSize=20`，含分页链接、权限裁剪的 edit/create/export 链接、schemas 原始 JSON 集合与 representations）；全局默认查询同样复用集合查询引擎（已验证 admin/member/share 可见结果与链接差异）。
+- 过滤与排序参数：复用第七十批查询参数解析，支持 `filters`（含 `[]` 覆盖默认过滤器）、`sortBy`（id/status 多列）、`offset`/`pageSize`；查询级 `filters` HAL 由应用后的过滤器 JSON 生成，按 `status o`（空值）/`status =`（状态链接与标题）等输出 operator 标题与值链接；工作区过滤与排序参数已验证。
+- 权限常量补充 `save_queries` 以支持项目级默认查询创建/排序链接判断。
+
+### 限制
+
+- `valid_subset=true` 未实现（上游会规范化过滤器 values 并在结果参数中附加 `highlightedAttributes`，未录制）；`showSums=true` 未实现 `totalSums`；`columns`/`groupBy`/`highlightedAttributes`/`timestamps`/`select` 等默认查询 URL 参数未实现，默认列与高亮列固定为夹具配置。
+- 查询参数错误/边界（非法 JSON、非法操作符、其他过滤器如 type/assignee/targetVersion/parent/relatable）未录制默认查询；默认 Query 过滤 HAL 的类型名与值链接仅验证 status `o`/`=`。
+- `self` 链接只回显上述已支持请求参数，未知参数与 `valid_subset` 被忽略；`queries/{id}` 写路径（创建/更新/删除/star/unstar/order）与 `queries/schema`、`filter_instance_schemas` 集合/单条 schema 端点仍未实现。
+- 工作区默认查询的级别链接/权限依赖项目级 `save_queries`；公开项目内置角色组合与项目层级未在夹具验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_defaults.py`；录制 `evidence/T04/reference/query_defaults_run1/2` 共 29 用例（200 19 + 401 4 + 403 1 + 404 5），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/query_defaults.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现改为遍历 `crates/compat-tests/tests/*.rs` 全部 82 个测试目标（逐一 `--list`，发现 178 个集成测试 + application 5 + web 3 = 186，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **186 passed / 0 failed / 0 ignored**（100 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 83 个测试目标（逐一 `--list`，发现 180 个集成测试 + application 5 + web 3 = 188，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **188 passed / 0 failed / 0 ignored**（101 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1329,4 +1352,5 @@
 - 第六十八批（39 用例）单个工作包 schema 使用 15 套录制模板与按权限/模块选择的非编辑者转换；自定义字段、类型变体配置变更、模块组合、ETag 与 schema 集合端点未实现/未验证。
 - 第六十九批（37 用例）项目查询 3–28 覆盖夹具查询使用的过滤器（status open/=/type/assignee/parent/targetVersion/manualSort ow）、排序（id/status/manualSorting）与 status 分组、结果 WorkPackageCollection/schemas 嵌入与导出链接；其余查询过滤器/排序/分组、查询 URL 参数覆盖、非管理员成功路径、分页与查询写路径未实现/未验证；children 顺序按 PostgreSQL 物理堆顺序匹配上游无序关联。
 - 第七十批（62 用例）工作包列表与关联候选覆盖默认/显式 filters、id/status 多列排序、分页（含 pageSize 0/-1 与越界页）、schemas/representations 链接权限与 relatable relates/typeahead；sums、columns/groupBy 等参数、其他 relate 关系类型、公开项目角色、项目层级与候选自定义 filters 未实现/未验证。
+- 第七十一批（29 用例）默认查询覆盖全局/工作区默认 Query 表示、项目嵌入、过滤/排序/分页参数、save_queries 链接裁剪与结果集合；valid_subset、sums、其他查询参数/过滤器、queries/schema 与 filter_instance_schemas 未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

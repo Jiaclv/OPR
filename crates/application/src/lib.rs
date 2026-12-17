@@ -670,6 +670,24 @@ pub struct WorkPackageCollectionView {
     pub can_export_work_packages: bool,
 }
 
+#[derive(Debug, Clone)]
+pub struct QueryDefaultView {
+    pub project: Option<ProjectDetailView>,
+    pub user: UserView,
+    pub filters: Vec<QueryFilterInstanceView>,
+    pub include_subprojects: bool,
+    pub sums: bool,
+    pub show_hierarchies: bool,
+    pub project_id: Option<i64>,
+    pub project_title: Option<String>,
+    pub project_identifier: Option<String>,
+    pub sort_by: Vec<QuerySortByView>,
+    pub columns: Vec<QueryMetadataItemView>,
+    pub highlighted_columns: Vec<QueryMetadataItemView>,
+    pub collection: WorkPackageCollectionView,
+    pub can_create_query: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WorkPackageCollectionParams {
     pub filters: Option<String>,
@@ -4642,6 +4660,368 @@ impl<R: StatusRepository> StatusService<R> {
             results_page_size,
             results_query_id,
         })
+    }
+
+    /// GET /api/v3/queries/default and /api/v3/workspaces/:id/queries/default.
+    pub async fn query_default_view(
+        &self,
+        viewer: &UserRecord,
+        project_key: Option<&str>,
+        params: WorkPackageCollectionParams,
+    ) -> Result<QueryDefaultView, ApiError> {
+        let mut project_view: Option<ProjectDetailView> = None;
+        let (project_id, project_identifier, project_title) = match project_key {
+            Some(key) => {
+                let project = self.project_detail_view(viewer, key).await?;
+                if !self
+                    .repo
+                    .user_has_work_package_permission_in_project(
+                        viewer,
+                        project.id,
+                        "view_work_packages",
+                    )
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                let result = (
+                    Some(project.id),
+                    project.identifier.clone(),
+                    project.name.clone(),
+                );
+                project_view = Some(project);
+                result
+            }
+            None => {
+                if !self
+                    .repo
+                    .user_has_any_visible_work_package(viewer)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    return Err(ApiError::missing_permission());
+                }
+                (None, None, None)
+            }
+        };
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let user = self.user_detail_view(viewer, viewer.id).await?;
+        let collection = self
+            .build_work_package_collection_view(
+                viewer,
+                project_id,
+                project_identifier.clone(),
+                params,
+            )
+            .await?;
+        let filters = self
+            .build_default_query_filters(viewer, &collection.filters_param, &settings.user_format)
+            .await?;
+        let mut sort_by = Vec::new();
+        if let Some(raw) = collection.sort_param.as_deref() {
+            if let Ok(serde_json::Value::Array(entries)) =
+                serde_json::from_str::<serde_json::Value>(raw)
+            {
+                for entry in entries {
+                    let Some(pair) = entry.as_array() else {
+                        continue;
+                    };
+                    let column = pair
+                        .first()
+                        .and_then(|value| value.as_str())
+                        .unwrap_or_default();
+                    let direction = pair
+                        .get(1)
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("asc");
+                    let (column_id, caption) = match column {
+                        "id" => ("id", "ID"),
+                        "subject" => ("subject", "Subject"),
+                        "type" => ("type", "Type"),
+                        "status" => ("status", "Status"),
+                        "assignee" => ("assignee", "Assignee"),
+                        "priority" => ("priority", "Priority"),
+                        "project" => ("project", "Project"),
+                        "startDate" => ("startDate", "Start date"),
+                        "dueDate" => ("dueDate", "Finish date"),
+                        "duration" => ("duration", "Duration"),
+                        "storyPoints" => ("storyPoints", "Story Points"),
+                        "sprint" => ("sprint", "Sprint"),
+                        "position" => ("position", "Position"),
+                        "percentageDone" => ("percentageDone", "% Complete"),
+                        "manualSorting" => ("manualSorting", "Manual sort order"),
+                        other => (other, other),
+                    };
+                    let direction_name = if direction == "desc" {
+                        "Descending"
+                    } else {
+                        "Ascending"
+                    };
+                    sort_by.push(QuerySortByView {
+                        id: format!("{column_id}-{direction}"),
+                        name: format!("{caption} ({direction_name})"),
+                        displayable: column_id != "manualSorting",
+                        column_id: column_id.to_string(),
+                        column_name: caption.to_string(),
+                        direction: direction.to_string(),
+                        direction_name: direction_name.to_string(),
+                    });
+                }
+            }
+        }
+        let mut columns = Vec::new();
+        for (id, name) in [
+            ("id", "ID"),
+            ("subject", "Subject"),
+            ("type", "Type"),
+            ("status", "Status"),
+            ("assignee", "Assignee"),
+            ("priority", "Priority"),
+        ] {
+            columns.push(QueryMetadataItemView {
+                id: id.to_string(),
+                name: name.to_string(),
+            });
+        }
+        if project_id.is_none() {
+            columns.push(QueryMetadataItemView {
+                id: "project".to_string(),
+                name: "Project".to_string(),
+            });
+        }
+        let highlighted_columns = vec![
+            QueryMetadataItemView {
+                id: "status".to_string(),
+                name: "Status".to_string(),
+            },
+            QueryMetadataItemView {
+                id: "priority".to_string(),
+                name: "Priority".to_string(),
+            },
+            QueryMetadataItemView {
+                id: "dueDate".to_string(),
+                name: "Finish date".to_string(),
+            },
+        ];
+        let can_create_query = match project_id {
+            Some(project_id) => self
+                .repo
+                .project_permissions(viewer, project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .iter()
+                .any(|permission| permission == "save_queries"),
+            None => self
+                .repo
+                .user_has_project_permission_with_module_in_any_project(
+                    viewer,
+                    &["save_queries"],
+                    "work_package_tracking",
+                )
+                .await
+                .map_err(|_| ApiError::internal())?,
+        };
+        let include_subprojects = collection.include_subprojects;
+        let sums = collection.show_sums;
+        let show_hierarchies = collection.show_hierarchies;
+        Ok(QueryDefaultView {
+            project: project_view,
+            user,
+            filters,
+            include_subprojects,
+            sums,
+            show_hierarchies,
+            project_id,
+            project_title,
+            project_identifier,
+            sort_by,
+            columns,
+            highlighted_columns,
+            collection,
+            can_create_query,
+        })
+    }
+
+    async fn build_default_query_filters(
+        &self,
+        viewer: &UserRecord,
+        filters_param: &str,
+        user_format: &str,
+    ) -> Result<Vec<QueryFilterInstanceView>, ApiError> {
+        let parsed: serde_json::Value = serde_json::from_str(filters_param)
+            .unwrap_or_else(|_| serde_json::Value::Array(Vec::new()));
+        let entries = parsed.as_array().cloned().unwrap_or_default();
+        let mut out = Vec::new();
+        for entry in entries {
+            let Some(object) = entry.as_object() else {
+                continue;
+            };
+            let Some((key, spec)) = object.iter().next() else {
+                continue;
+            };
+            let Some(spec_object) = spec.as_object() else {
+                continue;
+            };
+            let operator = spec_object
+                .get("operator")
+                .and_then(|value| value.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let values: Vec<String> = match spec_object.get("values") {
+                Some(serde_json::Value::Array(items)) => items
+                    .iter()
+                    .filter_map(|item| item.as_str().map(|value| value.to_string()))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            let (type_name, name, schema_id, filter_id) = match key.as_str() {
+                "status" => ("StatusQueryFilter", "Status", "status", "status"),
+                "type" => ("TypeQueryFilter", "Type", "type", "type"),
+                "assignee" => ("AssigneeQueryFilter", "Assignee", "assignee", "assignee"),
+                "targetVersion" => (
+                    "TargetVersionQueryFilter",
+                    "Target versions",
+                    "targetVersion",
+                    "targetVersion",
+                ),
+                "parent" => ("ParentQueryFilter", "Parent", "parent", "parent"),
+                "manualSort" => (
+                    "ManualSortQueryFilter",
+                    "Manual sort order",
+                    "manualSort",
+                    "manualSort",
+                ),
+                "relatable" => (
+                    "RelatableQueryFilter",
+                    "Relatable",
+                    "relatable",
+                    "relatable",
+                ),
+                "typeahead" => ("SearchQueryFilter", "Autocomplete", "search", "search"),
+                other => (other, other, other, other),
+            };
+            let mut value_views = Vec::new();
+            match key.as_str() {
+                "status" => {
+                    if operator != "o" {
+                        for value in &values {
+                            if value.is_empty() {
+                                continue;
+                            }
+                            let status_id =
+                                value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                            let status = self
+                                .repo
+                                .find_status(status_id)
+                                .await
+                                .map_err(|_| ApiError::internal())?;
+                            value_views.push(QueryFilterValueView {
+                                path: format!("/statuses/{value}"),
+                                title: status.map(|item| item.name),
+                                templated: false,
+                            });
+                        }
+                    }
+                }
+                "type" => {
+                    for value in &values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let type_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let type_view = self
+                            .repo
+                            .find_type(type_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?;
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/types/{value}"),
+                            title: type_view.map(|item| item.name),
+                            templated: false,
+                        });
+                    }
+                }
+                "assignee" => {
+                    for value in &values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let user_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let title = self
+                            .repo
+                            .user_profile(user_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|profile| Self::format_user_name(&profile, user_format));
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/users/{value}"),
+                            title,
+                            templated: false,
+                        });
+                    }
+                }
+                "targetVersion" => {
+                    for value in &values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let version_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let title = self
+                            .repo
+                            .find_visible_version(viewer, version_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|item| item.name);
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/versions/{value}"),
+                            title,
+                            templated: false,
+                        });
+                    }
+                }
+                "parent" => {
+                    for value in &values {
+                        if value.is_empty() {
+                            continue;
+                        }
+                        let wp_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let title = self
+                            .repo
+                            .find_visible_work_package(viewer, wp_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|item| item.subject);
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/work_packages/{value}"),
+                            title,
+                            templated: false,
+                        });
+                    }
+                }
+                _ => {}
+            }
+            out.push(QueryFilterInstanceView {
+                type_name: type_name.to_string(),
+                name: name.to_string(),
+                schema_id: schema_id.to_string(),
+                filter_id: filter_id.to_string(),
+                operator,
+                operator_title: query_filter_instance_operator_title(
+                    spec_object
+                        .get("operator")
+                        .and_then(|value| value.as_str())
+                        .unwrap_or_default(),
+                )
+                .to_string(),
+                values: value_views,
+            });
+        }
+        Ok(out)
     }
 
     /// GET /api/v3/work_packages and /api/v3/workspaces/:id/work_packages.
