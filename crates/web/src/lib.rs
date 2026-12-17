@@ -4518,6 +4518,120 @@ async fn projects_list_get(
     }
 }
 
+async fn work_packages_available_projects_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .work_packages_available_projects_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let base_path = format!("{api_root}/work_packages/available_projects");
+            let links = collection_links(
+                &base_path,
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_available_projects_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(work_package_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_available_projects_on_edit_view(&user, work_package_id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let base_path =
+                format!("{api_root}/work_packages/{work_package_id}/available_projects");
+            let links = collection_links(
+                &base_path,
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn memberships_available_projects_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -6252,7 +6366,11 @@ pub fn build_router(state: AppState) -> Router {
     let principals_path = format!("{api_root_path}/principals");
     let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
     let string_objects_path = format!("{api_root_path}/string_objects");
+    let work_packages_available_projects_path =
+        format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let work_package_available_projects_path =
+        format!("{api_root_path}/work_packages/{{id}}/available_projects");
     let work_package_relations_path = format!("{api_root_path}/work_packages/{{id}}/relations");
     let work_package_watchers_path = format!("{api_root_path}/work_packages/{{id}}/watchers");
     let work_package_attachments_path = format!("{api_root_path}/work_packages/{{id}}/attachments");
@@ -6344,6 +6462,14 @@ pub fn build_router(state: AppState) -> Router {
         .route(&principals_path, get(principals_list_get))
         .route(&principal_detail_path, get(principal_detail_get))
         .route(&string_objects_path, get(string_objects_get))
+        .route(
+            &work_packages_available_projects_path,
+            get(work_packages_available_projects_get),
+        )
+        .route(
+            &work_package_available_projects_path,
+            get(work_package_available_projects_get),
+        )
         .route(&work_package_detail_path, get(work_package_detail_get))
         .route(
             &work_package_relations_path,

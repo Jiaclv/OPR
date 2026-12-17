@@ -1502,10 +1502,12 @@ impl StatusRepository for PgStatusRepository {
                     ));
                 }
                 ProjectListFilter::AllowedToProjectPermission(permission) => {
-                    let perm = match *permission {
-                        "manage_members" => "manage_members",
-                        "manage_versions" => "manage_versions",
-                        _ => "",
+                    let (perm, module) = match *permission {
+                        "manage_members" => ("manage_members", ""),
+                        "manage_versions" => ("manage_versions", ""),
+                        "add_work_packages" => ("add_work_packages", "work_package_tracking"),
+                        "move_work_packages" => ("move_work_packages", "work_package_tracking"),
+                        _ => ("", ""),
                     };
                     if perm.is_empty() {
                         conditions.push("1 = 0".to_string());
@@ -1513,8 +1515,15 @@ impl StatusRepository for PgStatusRepository {
                         let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
                         let anon_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
                         let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+                        let module_clause = if module.is_empty() {
+                            String::new()
+                        } else {
+                            format!(
+                                "EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = '{module}') AND "
+                            )
+                        };
                         conditions.push(format!(
-                            "(p.active = true AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = '{perm}') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 1))))))"
+                            "(p.active = true AND {module_clause}({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = '{perm}') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = '{perm}' WHERE r.builtin = 1))))))"
                         ));
                     }
                 }
@@ -2593,6 +2602,53 @@ impl StatusRepository for PgStatusRepository {
         );
         let exists = sqlx::query_scalar::<_, bool>(&sql)
             .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn user_has_project_permission_with_module_in_any_project(
+        &self,
+        user: &UserRecord,
+        permissions: &[&str],
+        module: &str,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() || permissions.is_empty() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $1 WHERE p.active = true)",
+            )
+            .bind(module)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let list = permissions
+            .iter()
+            .map(|permission| format!("'{}'", permission.replace('\'', "''")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if user.is_anonymous() {
+            let sql = format!(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $1 JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE p.active = true AND p.public = true)"
+            );
+            let exists = sqlx::query_scalar::<_, bool>(&sql)
+                .bind(module)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $1 WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $2 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN ({list})) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $2 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE r.builtin = 1))))"
+        );
+        let exists = sqlx::query_scalar::<_, bool>(&sql)
+            .bind(module)
+            .bind(user.id)
             .fetch_one(&self.pool)
             .await
             .map_err(repo_error)?;
