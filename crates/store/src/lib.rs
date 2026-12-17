@@ -950,6 +950,55 @@ fn recurring_meeting_record_from_row(
 
 const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
 
+#[allow(clippy::too_many_arguments)]
+fn push_version_condition(
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+    kind: &str,
+    in_ids: &[i64],
+    not_ids: &[i64],
+    any: bool,
+    none: bool,
+    status: Option<&str>,
+) {
+    if !in_ids.is_empty() {
+        let placeholders: Vec<String> = in_ids
+            .iter()
+            .map(|id| next_ph(binds, SqlBind::Int(*id)))
+            .collect();
+        conditions.push(format!(
+            "EXISTS (SELECT 1 FROM work_package_versions wpv WHERE wpv.work_package_id = wp.id AND wpv.kind = '{kind}' AND wpv.version_id IN ({}))",
+            placeholders.join(", ")
+        ));
+    }
+    if !not_ids.is_empty() {
+        let placeholders: Vec<String> = not_ids
+            .iter()
+            .map(|id| next_ph(binds, SqlBind::Int(*id)))
+            .collect();
+        conditions.push(format!(
+            "NOT EXISTS (SELECT 1 FROM work_package_versions wpv WHERE wpv.work_package_id = wp.id AND wpv.kind = '{kind}' AND wpv.version_id IN ({}))",
+            placeholders.join(", ")
+        ));
+    }
+    if any {
+        conditions.push(format!(
+            "EXISTS (SELECT 1 FROM work_package_versions wpv WHERE wpv.work_package_id = wp.id AND wpv.kind = '{kind}')"
+        ));
+    }
+    if none {
+        conditions.push(format!(
+            "NOT EXISTS (SELECT 1 FROM work_package_versions wpv WHERE wpv.work_package_id = wp.id AND wpv.kind = '{kind}')"
+        ));
+    }
+    if let Some(status) = status {
+        let ph = next_ph(binds, SqlBind::Text(status.to_string()));
+        conditions.push(format!(
+            "EXISTS (SELECT 1 FROM work_package_versions wpv JOIN versions v ON v.id = wpv.version_id WHERE wpv.work_package_id = wp.id AND wpv.kind = '{kind}' AND v.status = {ph})"
+        ));
+    }
+}
+
 fn push_numeric_condition(
     conditions: &mut Vec<String>,
     binds: &mut Vec<SqlBind>,
@@ -2933,17 +2982,26 @@ impl StatusRepository for PgStatusRepository {
             false,
             false,
         );
-        if !filters.target_version_ids.is_empty() {
-            let placeholders: Vec<String> = filters
-                .target_version_ids
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!(
-                "wp.id IN (SELECT work_package_id FROM work_package_versions WHERE kind = 'target' AND version_id IN ({}))",
-                placeholders.join(", ")
-            ));
-        }
+        push_version_condition(
+            &mut conditions,
+            &mut binds,
+            "target",
+            &filters.target_version_ids,
+            &filters.target_version_not_ids,
+            filters.target_version_any,
+            filters.target_version_none,
+            filters.target_version_status.as_deref(),
+        );
+        push_version_condition(
+            &mut conditions,
+            &mut binds,
+            "observed_in",
+            &filters.observed_in_version_ids,
+            &filters.observed_in_version_not_ids,
+            filters.observed_in_version_any,
+            filters.observed_in_version_none,
+            filters.observed_in_version_status.as_deref(),
+        );
         if !filters.id_in.is_empty() {
             let placeholders: Vec<String> = filters
                 .id_in

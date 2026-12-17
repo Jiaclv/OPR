@@ -759,6 +759,15 @@ pub struct QueryExecutionFilters {
     pub parent_ids: Vec<i64>,
     pub parent_not_ids: Vec<i64>,
     pub target_version_ids: Vec<i64>,
+    pub target_version_not_ids: Vec<i64>,
+    pub target_version_any: bool,
+    pub target_version_none: bool,
+    pub target_version_status: Option<String>,
+    pub observed_in_version_ids: Vec<i64>,
+    pub observed_in_version_not_ids: Vec<i64>,
+    pub observed_in_version_any: bool,
+    pub observed_in_version_none: bool,
+    pub observed_in_version_status: Option<String>,
     pub id_in: Vec<i64>,
     pub id_not_in: Vec<i64>,
     pub project_in: Vec<i64>,
@@ -919,6 +928,7 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "assignee" | "assigned_to" | "assigned_to_id" => "assignee",
         "targetVersion" | "target_version" | "target_version_id" | "version" | "version_id"
         | "versionId" => "targetVersion",
+        "observedInVersion" | "observed_in_version" => "observedInVersion",
         "id" | "id_id" => "id",
         "project" | "project_id" => "project",
         "priority" | "priority_id" => "priority",
@@ -2884,6 +2894,25 @@ pub struct StatusService<R> {
 impl<R: StatusRepository> StatusService<R> {
     pub fn new(repo: R, entitlements: Entitlements) -> Self {
         Self { repo, entitlements }
+    }
+
+    async fn version_filter_allowed_ids(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<Vec<i64>, ApiError> {
+        let versions = if let Some(project_id) = project_id {
+            self.repo
+                .list_project_shared_versions(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+        } else {
+            self.repo
+                .list_versions(viewer, &VersionFilterSet::default(), &[])
+                .await
+                .map_err(|_| ApiError::internal())?
+        };
+        Ok(versions.into_iter().map(|version| version.id).collect())
     }
 
     pub fn repo(&self) -> &R {
@@ -6097,19 +6126,85 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                 }
                 "targetVersion" => {
-                    if filter.operator != "=" {
-                        return Err(ApiError::invalid_query(
-                            "Target versions Operator is not set to one of the allowed values.",
-                        ));
-                    }
-                    for value in &filter.values {
-                        if value.is_empty() {
-                            continue;
+                    let allowed_ids = self.version_filter_allowed_ids(viewer, project_id).await?;
+                    match filter.operator.as_str() {
+                        "=" | "!" => {
+                            let ids =
+                                parse_version_filter_ids("Target versions", filter, &allowed_ids)?;
+                            if filter.operator == "=" {
+                                exec_filters.target_version_ids.extend(ids);
+                            } else {
+                                exec_filters.target_version_not_ids.extend(ids);
+                            }
                         }
-                        let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Target versions is not set to a valid value.")
-                        })?;
-                        exec_filters.target_version_ids.push(id);
+                        "*" | "!*" | "o" | "c" | "l" => {
+                            validate_optional_list_values("Target versions", filter, &allowed_ids)?;
+                            match filter.operator.as_str() {
+                                "*" => exec_filters.target_version_any = true,
+                                "!*" => exec_filters.target_version_none = true,
+                                "o" => {
+                                    exec_filters.target_version_status = Some("open".to_string())
+                                }
+                                "c" => {
+                                    exec_filters.target_version_status = Some("closed".to_string())
+                                }
+                                "l" => {
+                                    exec_filters.target_version_status = Some("locked".to_string())
+                                }
+                                _ => {}
+                            }
+                        }
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Target versions Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    }
+                }
+                "observedInVersion" => {
+                    let allowed_ids = self.version_filter_allowed_ids(viewer, project_id).await?;
+                    match filter.operator.as_str() {
+                        "=" | "!" => {
+                            let ids = parse_version_filter_ids(
+                                "Observed in versions",
+                                filter,
+                                &allowed_ids,
+                            )?;
+                            if filter.operator == "=" {
+                                exec_filters.observed_in_version_ids.extend(ids);
+                            } else {
+                                exec_filters.observed_in_version_not_ids.extend(ids);
+                            }
+                        }
+                        "*" | "!*" | "o" | "c" | "l" => {
+                            validate_optional_list_values(
+                                "Observed in versions",
+                                filter,
+                                &allowed_ids,
+                            )?;
+                            match filter.operator.as_str() {
+                                "*" => exec_filters.observed_in_version_any = true,
+                                "!*" => exec_filters.observed_in_version_none = true,
+                                "o" => {
+                                    exec_filters.observed_in_version_status =
+                                        Some("open".to_string())
+                                }
+                                "c" => {
+                                    exec_filters.observed_in_version_status =
+                                        Some("closed".to_string())
+                                }
+                                "l" => {
+                                    exec_filters.observed_in_version_status =
+                                        Some("locked".to_string())
+                                }
+                                _ => {}
+                            }
+                        }
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Observed in versions Operator is not set to one of the allowed values.",
+                            ))
+                        }
                     }
                 }
                 "id" => {
@@ -10950,6 +11045,45 @@ fn validate_optional_list_values(
         }
     }
     Ok(())
+}
+
+fn parse_version_filter_ids(
+    label: &str,
+    filter: &CollectionFilterSpec,
+    allowed_ids: &[i64],
+) -> Result<Vec<i64>, ApiError> {
+    let blank_error = || ApiError::invalid_query(format!("{label} can't be blank."));
+    let invalid_values = || ApiError::invalid_query(format!("{label} filter has invalid values."));
+    if filter.values.is_empty() {
+        return Err(blank_error());
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .collect();
+    if present.is_empty() {
+        return Err(blank_error());
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    let mut ids = Vec::with_capacity(present.len());
+    for raw in present {
+        if seen.contains(&raw) {
+            return Err(invalid_values());
+        }
+        seen.push(raw);
+        if raw == "-1" {
+            ids.push(-1);
+            continue;
+        }
+        let id = raw.parse::<i64>().map_err(|_| invalid_values())?;
+        if !allowed_ids.contains(&id) {
+            return Err(invalid_values());
+        }
+        ids.push(id);
+    }
+    Ok(ids)
 }
 
 fn parse_numeric_filter_condition(

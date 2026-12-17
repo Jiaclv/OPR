@@ -1613,10 +1613,27 @@
 - 脚本 `tools/reference/record_work_package_parent_filter.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_parent_filter_run1/2` 共 27 用例（200 16 + 400 11），两次 28 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_parent_filter.rs`（2 个测试覆盖 27 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ck. 工作包集合版本类过滤器（第八十九批）
+
+### 已实现
+
+- 新增 `observedInVersion`（别名 `observed_in_version`）过滤器，并扩展 `targetVersion`（别名 `target_version`/`target_version_id`/`version`/`version_id`）支持完整操作符：`=`、`!`、`*`、`!*`、`o`、`c`、`l`；规范输出键为 `targetVersion`/`observedInVersion`。
+- 候选版本校验：全局查询使用 `Version.visible`（管理员全部活跃项目版本；非管理员按项目权限与共享范围，夹具无可见版本时判非法），工作区路径使用项目共享版本；支持 `-1` 字面版本 ID（结果为空但合法），拒绝空白/非法值/重复值并返回 `Target versions`/`Observed in versions` 对应文案。
+- 查询语义：`=`/`!` 通过 `work_package_versions` 关联表按 `kind='target'|'observed_in'` 的 `EXISTS`/`NOT EXISTS` 过滤（`!` 为非匹配版本的全部工作包）；`*`/`!*` 按是否存在任意目标/观察版本过滤；`o`/`c`/`l` 关联 `versions.status`（open/closed/locked）过滤；无值操作符对非空附加 values 做候选校验。
+
+### 限制
+
+- `version` 在 v18.0.2 多版本设置下映射到 `targetVersion`（旧单版本分支不可用），其他版本共享/层级边界未单独验证；`watcher`、关系/自定义字段过滤器、`timestamps`/`select` 仍未实现；版本状态 closed/locked 夹具无样本，仅验证空结果路径。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_version_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_version_filters_run1/2` 共 40 用例（200 28 + 400 12），两次 41 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_version_filters.rs`（2 个测试覆盖 40 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 100 个测试目标（逐一 `--list`，发现 214 个集成测试 + application 5 + web 3 = 222，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **222 passed / 0 failed / 0 ignored**（118 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 101 个测试目标（逐一 `--list`，发现 216 个集成测试 + application 5 + web 3 = 224，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **224 passed / 0 failed / 0 ignored**（119 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1700,4 +1717,5 @@
 - 第八十六批（49 用例）工作包集合数值/布尔过滤器覆盖 percentageDone/estimatedTime/duration 的 `=`/`!`/`>=`/`<=`/`*`/`!*` 与 isMilestone 的 `=`/`!` + `t`/`f`、别名归一化、整数/空白/多值校验、estimated/duration 特殊空值与里程碑排除语义及工作区/成员组合路径；storyPoints/remainingTime/budget/自定义字段等其余过滤器、特殊整数字面量与多值排序边界未实现/未验证。
 - 第八十七批（60 用例）工作包集合扩展列表过滤器覆盖 type/priority/author 的 `=`/`!`/允许值/空白/重复/`-1`/`me` 与仅 User 主体范围、status 的 `o`/`to_do`/`in_progress`/`c`/`*`/`=`/`!` 及状态类别 SQL、NULL 包容与别名归一化；project rolled_up_types 差异化、parent/watcher/version/关系/自定义字段过滤器未实现/未验证。
 - 第八十八批（27 用例）工作包集合父级过滤器覆盖 parent/parent_id 的 `=`/`!`、可见工作包候选校验、工作区子树范围、`{id}`/`templated` 占位值与数字混合、重复值、错误聚合与 NULL 包含语义；语义标识符解析、watcher/version 其余操作符、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
+- 第八十九批（40 用例）工作包集合版本类过滤器覆盖 targetVersion/observedInVersion 的 `=`/`!`/`*`/`!*`/`o`/`c`/`l`、可见版本/项目共享版本候选校验、`-1`、别名归一化、错误文案及工作区/成员路径；closed/locked 状态空结果路径已录，watcher、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
