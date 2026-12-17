@@ -699,6 +699,13 @@ pub struct RelationListView {
     pub sort_json: Option<String>,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct RelationDetailView {
+    pub relation: RelationView,
+    pub from: WorkPackageView,
+    pub to: WorkPackageView,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RelationFilterSet {
     pub involved: Option<RelationIdFilter>,
@@ -736,6 +743,8 @@ pub struct WorkPackageRecord {
     pub schedule_manually: bool,
     pub start_date: Option<String>,
     pub due_date: Option<String>,
+    pub derived_start_date: Option<String>,
+    pub derived_due_date: Option<String>,
     pub duration: Option<i32>,
     pub estimated_hours: Option<f64>,
     pub derived_estimated_hours: Option<f64>,
@@ -749,6 +758,12 @@ pub struct WorkPackageRecord {
     pub story_points: Option<f64>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageChild {
+    pub id: i64,
+    pub subject: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -788,6 +803,7 @@ pub struct WorkPackageView {
     pub can_view_file_links: bool,
     pub can_manage_file_links: bool,
     pub can_view_meetings: bool,
+    pub children: Vec<WorkPackageChild>,
     pub viewer_id: i64,
     pub viewer_is_admin: bool,
     pub hours_per_day: i64,
@@ -1033,6 +1049,11 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<RelationRecord>), RepoError>;
+    async fn find_visible_relation(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<RelationRecord>, RepoError>;
     async fn list_labels_page(
         &self,
         limit: i64,
@@ -1051,6 +1072,11 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<WorkPackageRecord>, RepoError>;
+    async fn list_visible_work_package_children(
+        &self,
+        viewer: &UserRecord,
+        parent_id: i64,
+    ) -> Result<Vec<WorkPackageChild>, RepoError>;
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -2816,7 +2842,7 @@ impl<R: StatusRepository> StatusService<R> {
         for record in records {
             let permissions = self
                 .repo
-                .project_permissions(viewer, record.from_project_id)
+                .work_package_permissions(viewer, record.from_project_id, record.from_id)
                 .await
                 .map_err(|_| ApiError::internal())?;
             let can_manage = permissions
@@ -2848,6 +2874,47 @@ impl<R: StatusRepository> StatusService<R> {
             filters_json,
             sort_json,
         })
+    }
+
+    /// GET /api/v3/relations/:id. Mirrors RelationsAPI show (Relation.visible.find + RelationRepresenter embed_links).
+    pub async fn relation_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<RelationDetailView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_relation(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .work_package_permissions(viewer, record.from_project_id, record.from_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_manage = permissions
+            .iter()
+            .any(|permission| permission == "manage_work_package_relations");
+        let relation = RelationView {
+            id: record.id,
+            name: relation_label(&record.relation_type).to_string(),
+            relation_type: record.relation_type.clone(),
+            reverse_type: relation_reverse_type(&record.relation_type).to_string(),
+            lag: record.lag,
+            show_lag: matches!(record.relation_type.as_str(), "follows" | "precedes"),
+            description: record.description,
+            from_id: record.from_id,
+            from_subject: record.from_subject,
+            to_id: record.to_id,
+            to_subject: record.to_subject,
+            can_manage,
+        };
+        let from = self
+            .work_package_detail_view(viewer, record.from_id)
+            .await?;
+        let to = self.work_package_detail_view(viewer, record.to_id).await?;
+        Ok(RelationDetailView { relation, from, to })
     }
 
     /// GET /api/v3/labels. Mirrors LabelsAPI index (OffsetPaginatedCollection + LabelQuery name order).
@@ -3087,7 +3154,7 @@ impl<R: StatusRepository> StatusService<R> {
         for rel in relation_records {
             let rel_permissions = self
                 .repo
-                .project_permissions(viewer, rel.from_project_id)
+                .work_package_permissions(viewer, rel.from_project_id, rel.from_id)
                 .await
                 .map_err(|_| ApiError::internal())?;
             let can_manage = viewer.active_admin()
@@ -3131,6 +3198,11 @@ impl<R: StatusRepository> StatusService<R> {
             .map_err(|_| ApiError::internal())?;
         let description =
             Self::format_plain_markdown(record.description.as_deref().unwrap_or_default());
+        let children = self
+            .repo
+            .list_visible_work_package_children(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
         let is_milestone = type_view.is_milestone;
         Ok(WorkPackageView {
             record,
@@ -3168,6 +3240,7 @@ impl<R: StatusRepository> StatusService<R> {
             can_view_file_links,
             can_manage_file_links,
             can_view_meetings,
+            children,
             viewer_id: viewer.id,
             viewer_is_admin: viewer.active_admin(),
             hours_per_day: config_settings.hours_per_day,
@@ -4775,6 +4848,13 @@ mod tests {
         ) -> Result<(i64, Vec<RelationRecord>), RepoError> {
             Ok((0, Vec::new()))
         }
+        async fn find_visible_relation(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<RelationRecord>, RepoError> {
+            Ok(None)
+        }
         async fn list_labels_page(
             &self,
             _limit: i64,
@@ -4800,6 +4880,13 @@ mod tests {
             _id: i64,
         ) -> Result<Option<WorkPackageRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_visible_work_package_children(
+            &self,
+            _viewer: &UserRecord,
+            _parent_id: i64,
+        ) -> Result<Vec<WorkPackageChild>, RepoError> {
+            Ok(Vec::new())
         }
         async fn project_enabled_modules(
             &self,

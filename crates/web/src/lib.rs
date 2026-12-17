@@ -13,9 +13,9 @@ use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, CategoryView, GroupView, HelpTextView, LabelView, ListQueryParams,
     LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
-    PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationView, RoleView,
-    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
-    WikiPageView, WorkPackageView,
+    PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationDetailView,
+    RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome,
+    TypeView, UserView, VersionView, WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1664,7 +1664,7 @@ struct RelationHal {
     links: RelationLinks,
 }
 
-fn relation_hal(view: RelationView, api_root: &str) -> RelationHal {
+fn relation_links(view: &RelationView, api_root: &str) -> RelationLinks {
     let href = format!("{api_root}/relations/{}", view.id);
     let update_immediately = view.can_manage.then(|| HalLink {
         href: href.clone(),
@@ -1677,6 +1677,27 @@ fn relation_hal(view: RelationView, api_root: &str) -> RelationHal {
         method: "delete".to_string(),
         title: "Remove relation".to_string(),
     });
+    RelationLinks {
+        self_link: HalLink::new(href),
+        update_immediately,
+        delete,
+        from: HalLink {
+            href: format!("{api_root}/work_packages/{}", view.from_id),
+            title: Some(view.from_subject.clone()),
+            rel_type: None,
+            method: None,
+        },
+        to: HalLink {
+            href: format!("{api_root}/work_packages/{}", view.to_id),
+            title: Some(view.to_subject.clone()),
+            rel_type: None,
+            method: None,
+        },
+    }
+}
+
+fn relation_hal(view: RelationView, api_root: &str) -> RelationHal {
+    let links = relation_links(&view, api_root);
     let lag = if view.show_lag { Some(view.lag) } else { None };
     RelationHal {
         type_: "Relation",
@@ -1686,23 +1707,54 @@ fn relation_hal(view: RelationView, api_root: &str) -> RelationHal {
         reverse_type: view.reverse_type,
         lag,
         description: view.description,
-        links: RelationLinks {
-            self_link: HalLink::new(href),
-            update_immediately,
-            delete,
-            from: HalLink {
-                href: format!("{api_root}/work_packages/{}", view.from_id),
-                title: Some(view.from_subject),
-                rel_type: None,
-                method: None,
-            },
-            to: HalLink {
-                href: format!("{api_root}/work_packages/{}", view.to_id),
-                title: Some(view.to_subject),
-                rel_type: None,
-                method: None,
-            },
-        },
+        links,
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedRelationWorkPackages {
+    from: WorkPackageHal,
+    to: WorkPackageHal,
+}
+
+#[derive(Debug, Serialize)]
+struct RelationDetailHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "type")]
+    relation_type: String,
+    #[serde(rename = "reverseType")]
+    reverse_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lag: Option<Option<i32>>,
+    description: Option<String>,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedRelationWorkPackages,
+    #[serde(rename = "_links")]
+    links: RelationLinks,
+}
+
+fn relation_detail_hal(view: RelationDetailView, api_root: &str) -> RelationDetailHal {
+    let links = relation_links(&view.relation, api_root);
+    let lag = if view.relation.show_lag {
+        Some(view.relation.lag)
+    } else {
+        None
+    };
+    let from = work_package_hal(view.from, api_root, false);
+    let to = work_package_hal(view.to, api_root, false);
+    RelationDetailHal {
+        type_: "Relation",
+        id: view.relation.id,
+        name: view.relation.name,
+        relation_type: view.relation.relation_type,
+        reverse_type: view.relation.reverse_type,
+        lag,
+        description: view.relation.description,
+        embedded: EmbeddedRelationWorkPackages { from, to },
+        links,
     }
 }
 
@@ -1957,12 +2009,22 @@ struct WorkPackageLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
     watch: WatchLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    children: Option<Vec<WorkPackageChildLink>>,
     ancestors: Vec<serde_json::Value>,
     project: HalLink,
     parent: NullableHrefLink,
     #[serde(rename = "customActions")]
     custom_actions: Vec<serde_json::Value>,
     budget: NullableHrefLink,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageChildLink {
+    href: String,
+    title: String,
+    #[serde(rename = "displayId")]
+    display_id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -1977,8 +2039,8 @@ struct WorkPackageHal {
     spent_time: Option<String>,
     #[serde(rename = "laborCosts", skip_serializing_if = "Option::is_none")]
     labor_costs: Option<String>,
-    #[serde(rename = "_embedded")]
-    embedded: EmbeddedWorkPackage,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedWorkPackage>,
     #[serde(rename = "_type")]
     type_: &'static str,
     id: i64,
@@ -2052,7 +2114,11 @@ fn format_iso_duration(hours: Option<f64>, _hours_per_day: i64) -> Option<String
     Some(out)
 }
 
-fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
+fn work_package_hal(
+    view: WorkPackageView,
+    api_root: &str,
+    include_embedded: bool,
+) -> WorkPackageHal {
     let record = &view.record;
     let id = record.id;
     let subject = record.subject.clone();
@@ -2423,6 +2489,16 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
                 user: HalLink::new(format!("{api_root}/users/{}", view.viewer_id)),
             },
         },
+        children: (!view.children.is_empty()).then(|| {
+            view.children
+                .iter()
+                .map(|child| WorkPackageChildLink {
+                    href: format!("{api_root}/work_packages/{}", child.id),
+                    title: child.subject.clone(),
+                    display_id: child.id.to_string(),
+                })
+                .collect()
+        }),
         ancestors: Vec::new(),
         project: HalLink {
             href: format!("{api_root}/projects/{project_id}"),
@@ -2459,12 +2535,20 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
         }))
     };
     WorkPackageHal {
-        derived_start_date: if is_milestone { None } else { Some(None) },
-        derived_due_date: if is_milestone { None } else { Some(None) },
+        derived_start_date: if is_milestone {
+            None
+        } else {
+            Some(record.derived_start_date.clone())
+        },
+        derived_due_date: if is_milestone {
+            None
+        } else {
+            Some(record.derived_due_date.clone())
+        },
         has_project_attributes: false,
         spent_time: has_costs.then(|| "PT0S".to_string()),
         labor_costs: has_costs.then(|| "0.00 €".to_string()),
-        embedded,
+        embedded: include_embedded.then_some(embedded),
         type_: "WorkPackage",
         id,
         display_id: id.to_string(),
@@ -4033,7 +4117,7 @@ async fn work_package_detail_get(
         .await
     {
         Ok(view) => {
-            let payload = work_package_hal(view, &state.config.api_v3_root());
+            let payload = work_package_hal(view, &state.config.api_v3_root(), true);
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
@@ -4251,6 +4335,28 @@ async fn relations_list_get(
                 embedded: EmbeddedRelations { elements },
                 links,
             };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn relations_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.relation_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = relation_detail_hal(view, &state.config.api_v3_root());
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
@@ -4915,6 +5021,7 @@ pub fn build_router(state: AppState) -> Router {
     let project_phase_detail_path = format!("{api_root_path}/project_phases/{{id}}");
     let oauth_application_path = format!("{api_root_path}/oauth_applications/{{id}}");
     let relations_path = format!("{api_root_path}/relations");
+    let relation_detail_path = format!("{api_root_path}/relations/{{id}}");
     let labels_path = format!("{api_root_path}/labels");
     let label_detail_path = format!("{api_root_path}/labels/{{id}}");
     let principals_path = format!("{api_root_path}/principals");
@@ -4970,6 +5077,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&project_phase_detail_path, get(project_phase_detail_get))
         .route(&oauth_application_path, get(oauth_application_get))
         .route(&relations_path, get(relations_list_get))
+        .route(&relation_detail_path, get(relations_detail_get))
         .route(&labels_path, get(labels_list_get))
         .route(&label_detail_path, get(label_detail_get))
         .route(&principals_path, get(principals_list_get))

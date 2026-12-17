@@ -354,10 +354,27 @@
 - 脚本 `tools/reference/record_work_packages_access.py`；录制 `evidence/T04/reference/work_packages_access_run1/2` 共 14 用例（WP38/39 管理员/成员/共享/无权限/会话/匿名/无效令牌/过期），两次一致。
 - 兼容测试 `crates/compat-tests/tests/work_packages_access.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2s. 关系详情读取与工作包嵌入（第十九批）
+
+### 已实现
+
+- `GET /api/v3/relations/{id}`：
+  - 可见性复刻 `Relation.visible`：from/to 两个工作包均对当前用户可见（含项目角色与工作包共享路径）才返回详情；非管理员（成员/分享/无权限）、未知或非法 ID 返回通用 404「The requested resource could not be found.」；匿名/无效令牌/过期会话 401。
+  - 表示器复刻 `RelationRepresenter`（embed_links）：`_type/id/name/type/reverseType/lag（follows/precedes 才输出）/description/_embedded{from,to}/_links{self,updateImmediately(manage_work_package_relations 条件),delete(同条件, title Remove relation),from,to}`；updateImmediately/delete 管理权限改按工作包级权限（项目角色或工作包共享角色）判断。
+  - 嵌入 from/to 复用工作包详情表示器但省略 `_embedded`，与独立详情去掉 `_embedded` 后逐字节一致；为支撑该样本同时补齐：
+    - 工作包 `children` 链接（对当前用户可见的直接子工作包，无子项时省略，按 id 升序）。
+    - 工作包 `derivedStartDate`/`derivedDueDate`（对非里程碑按 work_package_hierarchies 后代工作包的 start_date/due_date 取 LEAST/MIN 与 GREATEST/MAX；无后代时为 null）。
+  - 限制：夹具关系全部位于项目 1/2 且仅管理员可见，非管理员成功详情未录制/验证；详情仅覆盖 follows 类型（其他类型详情标签与 lag 规则沿用列表实现，未逐类型录制）；`children` 顺序按 id 升序（closure_tree 默认顺序未单独验证）；`ancestors`/非空 `parent`、语义标识符等仍按既有工作包限制未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_relations_detail.py`；录制 `evidence/T04/reference/relations_detail_run1/2` 共 13 用例（管理员 3 个关系详情 + 10 个权限/缺失/非法/会话/匿名用例），两次一致。
+- 兼容测试 `crates/compat-tests/tests/relations_detail.rs`（2 个测试覆盖 13 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2，无跳过；`cargo test --workspace --locked` 共 **64 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2，无跳过；`cargo test --workspace --locked` 共 **66 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -370,9 +387,9 @@
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
-- 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
+- 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
-- 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例）；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、父子/ancestors 非空、语义标识符、派生日期、非整天工时格式、自定义字段与工作包列表/表单/关系详情等仍未实现。
+- 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接与基于后代工作包的派生起止日期；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、非空 parent/ancestors、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

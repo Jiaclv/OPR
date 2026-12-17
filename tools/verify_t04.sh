@@ -38,6 +38,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test oauth_help -- --list
   echo "## relations test discovery"
   cargo test --locked -p compat-tests --test relations -- --list
+  echo "## relations_detail test discovery"
+  cargo test --locked -p compat-tests --test relations_detail -- --list
   echo "## labels test discovery"
   cargo test --locked -p compat-tests --test labels -- --list
   echo "## principals_string_objects test discovery"

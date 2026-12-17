@@ -1,0 +1,507 @@
+{
+  "method": "GET",
+  "path": "/api/v3/relations/8",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Relation\",\"id\":8,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_embedded\":{\"from\":{\"hasProjectAttributes\":false,\"_type\":\"WorkPackage\",\"id\":33,\"displayId\":\"33\",\"lockVersion\":0,\"subject\":\"Release v1.0\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":false,\"date\":\"2027-01-01\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:36.877Z\",\"updatedAt\":\"2026-12-16T07:14:36.877Z\",\"position\":21,\"storyPoints\":null,\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/33/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/33/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/33/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/2-2\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/33\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/33\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/33/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Release v1.0'\"},\"copy\":{\"href\":\"/work_packages/33/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Release v1.0'\"},\"pdf\":{\"href\":\"/work_packages/33.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/33/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/33/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/33.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/33.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/33/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/2/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/33/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/33/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/33/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/33/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/33/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/33/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/33/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/33\",\"method\":\"patch\",\"title\":\"Change parent of Release v1.0\"},\"addComment\":{\"href\":\"/api/v3/work_packages/33/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/33\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"B-01 To do default renamed\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[{\"href\":\"/api/v3/versions/1\",\"title\":\"1.0\"}],\"observedInVersions\":[],\"labels\":[],\"sprint\":{\"href\":null},\"backlogBucket\":{\"href\":null},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/33/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/33/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/33/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/33/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/33\",\"title\":\"Release v1.0\"},\"watch\":{\"href\":\"/api/v3/work_packages/33/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}},\"to\":{\"derivedStartDate\":null,\"derivedDueDate\":null,\"hasProjectAttributes\":false,\"_type\":\"WorkPackage\",\"id\":32,\"displayId\":\"32\",\"lockVersion\":0,\"subject\":\"Develop v1.0\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":true,\"startDate\":\"2026-12-28\",\"dueDate\":\"2026-12-31\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"duration\":\"P4D\",\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:36.751Z\",\"updatedAt\":\"2026-12-16T07:14:36.751Z\",\"position\":20,\"storyPoints\":null,\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/32/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/32/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/32/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/2-3\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/32\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/32\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/32/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Develop v1.0'\"},\"copy\":{\"href\":\"/work_packages/32/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Develop v1.0'\"},\"pdf\":{\"href\":\"/work_packages/32.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/32/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/32/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/32.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/32.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/32/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/3/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/32/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/32/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/32/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/32/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/32/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/32/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/32/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"addChild\":{\"href\":\"/api/v3/workspaces/your-scrum-project/work_packages\",\"method\":\"post\",\"title\":\"Add child of Develop v1.0\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/32\",\"method\":\"patch\",\"title\":\"Change parent of Develop v1.0\"},\"addComment\":{\"href\":\"/api/v3/work_packages/32/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/32\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/7\",\"title\":\"B-07 Closed rejected moved\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[{\"href\":\"/api/v3/versions/1\",\"title\":\"1.0\"}],\"observedInVersions\":[],\"labels\":[],\"sprint\":{\"href\":null},\"backlogBucket\":{\"href\":null},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/32/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/32/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/32/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/32/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/32\",\"title\":\"Develop v1.0\"},\"watch\":{\"href\":\"/api/v3/work_packages/32/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}}},\"_links\":{\"self\":{\"href\":\"/api/v3/relations/8\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/8\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/8\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/33\",\"title\":\"Release v1.0\"},\"to\":{\"href\":\"/api/v3/work_packages/32\",\"title\":\"Develop v1.0\"}}}",
+  "body_json": {
+    "_type": "Relation",
+    "id": 8,
+    "name": "follows",
+    "type": "follows",
+    "reverseType": "precedes",
+    "lag": null,
+    "description": null,
+    "_embedded": {
+      "from": {
+        "hasProjectAttributes": false,
+        "_type": "WorkPackage",
+        "id": 33,
+        "displayId": "33",
+        "lockVersion": 0,
+        "subject": "Release v1.0",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": false,
+        "date": "2027-01-01",
+        "estimatedTime": null,
+        "derivedEstimatedTime": null,
+        "derivedRemainingTime": null,
+        "ignoreNonWorkingDays": false,
+        "percentageDone": null,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:14:36.877Z",
+        "updatedAt": "2026-12-16T07:14:36.877Z",
+        "position": 21,
+        "storyPoints": null,
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/33/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/work_packages/33/attachments",
+            "method": "post"
+          },
+          "update": {
+            "href": "/api/v3/work_packages/33/form",
+            "method": "post"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/2-2"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/work_packages/33",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/work_packages/33",
+            "method": "delete"
+          },
+          "move": {
+            "href": "/work_packages/33/move/new",
+            "type": "text/html",
+            "title": "Move work package 'Release v1.0'"
+          },
+          "copy": {
+            "href": "/work_packages/33/copy",
+            "type": "text/html",
+            "title": "Copy work package 'Release v1.0'"
+          },
+          "pdf": {
+            "href": "/work_packages/33.pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "exportPdf": {
+            "href": "/api/v3/work_packages/33/pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "generate_pdf": {
+            "href": "/work_packages/33/generate_pdf_dialog",
+            "type": "text/vnd.turbo-stream.html",
+            "title": "Generate PDF"
+          },
+          "atom": {
+            "href": "/work_packages/33.atom",
+            "type": "application/rss+xml",
+            "title": "Atom feed"
+          },
+          "markdown": {
+            "href": "/work_packages/33.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/33/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "configureForm": {
+            "href": "/types/2/form_configuration/edit",
+            "type": "text/html",
+            "title": "Configure form"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/33/activities"
+          },
+          "availableWatchers": {
+            "href": "/api/v3/work_packages/33/available_watchers"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/33/relations"
+          },
+          "watchers": {
+            "href": "/api/v3/work_packages/33/watchers"
+          },
+          "addWatcher": {
+            "href": "/api/v3/work_packages/33/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/{user_id}"
+              }
+            },
+            "templated": true
+          },
+          "removeWatcher": {
+            "href": "/api/v3/work_packages/33/watchers/{user_id}",
+            "method": "delete",
+            "templated": true
+          },
+          "addRelation": {
+            "href": "/api/v3/work_packages/33/relations",
+            "method": "post",
+            "title": "Add relation"
+          },
+          "changeParent": {
+            "href": "/api/v3/work_packages/33",
+            "method": "patch",
+            "title": "Change parent of Release v1.0"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/33/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/33",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/2",
+            "title": "Milestone"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/1",
+            "title": "B-01 To do default renamed"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "targetVersions": [
+            {
+              "href": "/api/v3/versions/1",
+              "title": "1.0"
+            }
+          ],
+          "observedInVersions": [],
+          "labels": [],
+          "sprint": {
+            "href": null
+          },
+          "backlogBucket": {
+            "href": null
+          },
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/33/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "meetings": {
+            "href": "/work_packages/33/tabs/meetings",
+            "title": "meetings"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/33/file_links"
+          },
+          "addFileLink": {
+            "href": "/api/v3/work_packages/33/file_links",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/33",
+            "title": "Release v1.0"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/33/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/4"
+              }
+            }
+          },
+          "ancestors": [],
+          "project": {
+            "href": "/api/v3/projects/2",
+            "title": "Scrum project"
+          },
+          "parent": {
+            "href": null
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      },
+      "to": {
+        "derivedStartDate": null,
+        "derivedDueDate": null,
+        "hasProjectAttributes": false,
+        "_type": "WorkPackage",
+        "id": 32,
+        "displayId": "32",
+        "lockVersion": 0,
+        "subject": "Develop v1.0",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": true,
+        "startDate": "2026-12-28",
+        "dueDate": "2026-12-31",
+        "estimatedTime": null,
+        "derivedEstimatedTime": null,
+        "derivedRemainingTime": null,
+        "duration": "P4D",
+        "ignoreNonWorkingDays": false,
+        "percentageDone": null,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:14:36.751Z",
+        "updatedAt": "2026-12-16T07:14:36.751Z",
+        "position": 20,
+        "storyPoints": null,
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/32/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/work_packages/32/attachments",
+            "method": "post"
+          },
+          "update": {
+            "href": "/api/v3/work_packages/32/form",
+            "method": "post"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/2-3"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/work_packages/32",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/work_packages/32",
+            "method": "delete"
+          },
+          "move": {
+            "href": "/work_packages/32/move/new",
+            "type": "text/html",
+            "title": "Move work package 'Develop v1.0'"
+          },
+          "copy": {
+            "href": "/work_packages/32/copy",
+            "type": "text/html",
+            "title": "Copy work package 'Develop v1.0'"
+          },
+          "pdf": {
+            "href": "/work_packages/32.pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "exportPdf": {
+            "href": "/api/v3/work_packages/32/pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "generate_pdf": {
+            "href": "/work_packages/32/generate_pdf_dialog",
+            "type": "text/vnd.turbo-stream.html",
+            "title": "Generate PDF"
+          },
+          "atom": {
+            "href": "/work_packages/32.atom",
+            "type": "application/rss+xml",
+            "title": "Atom feed"
+          },
+          "markdown": {
+            "href": "/work_packages/32.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/32/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "configureForm": {
+            "href": "/types/3/form_configuration/edit",
+            "type": "text/html",
+            "title": "Configure form"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/32/activities"
+          },
+          "availableWatchers": {
+            "href": "/api/v3/work_packages/32/available_watchers"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/32/relations"
+          },
+          "watchers": {
+            "href": "/api/v3/work_packages/32/watchers"
+          },
+          "addWatcher": {
+            "href": "/api/v3/work_packages/32/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/{user_id}"
+              }
+            },
+            "templated": true
+          },
+          "removeWatcher": {
+            "href": "/api/v3/work_packages/32/watchers/{user_id}",
+            "method": "delete",
+            "templated": true
+          },
+          "addRelation": {
+            "href": "/api/v3/work_packages/32/relations",
+            "method": "post",
+            "title": "Add relation"
+          },
+          "addChild": {
+            "href": "/api/v3/workspaces/your-scrum-project/work_packages",
+            "method": "post",
+            "title": "Add child of Develop v1.0"
+          },
+          "changeParent": {
+            "href": "/api/v3/work_packages/32",
+            "method": "patch",
+            "title": "Change parent of Develop v1.0"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/32/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/32",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/3",
+            "title": "Summary task"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/7",
+            "title": "B-07 Closed rejected moved"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "targetVersions": [
+            {
+              "href": "/api/v3/versions/1",
+              "title": "1.0"
+            }
+          ],
+          "observedInVersions": [],
+          "labels": [],
+          "sprint": {
+            "href": null
+          },
+          "backlogBucket": {
+            "href": null
+          },
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/32/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "meetings": {
+            "href": "/work_packages/32/tabs/meetings",
+            "title": "meetings"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/32/file_links"
+          },
+          "addFileLink": {
+            "href": "/api/v3/work_packages/32/file_links",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/32",
+            "title": "Develop v1.0"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/32/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/4"
+              }
+            }
+          },
+          "ancestors": [],
+          "project": {
+            "href": "/api/v3/projects/2",
+            "title": "Scrum project"
+          },
+          "parent": {
+            "href": null
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/relations/8"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/relations/8",
+        "method": "patch"
+      },
+      "delete": {
+        "href": "/api/v3/relations/8",
+        "method": "delete",
+        "title": "Remove relation"
+      },
+      "from": {
+        "href": "/api/v3/work_packages/33",
+        "title": "Release v1.0"
+      },
+      "to": {
+        "href": "/api/v3/work_packages/32",
+        "title": "Develop v1.0"
+      }
+    }
+  },
+  "canonical_body_sha256": "0eb7c02fb2257511c9354ee47b3896664cea96b7d5848fd81b0f980d7b9203f5",
+  "case": "rel_admin_8"
+}

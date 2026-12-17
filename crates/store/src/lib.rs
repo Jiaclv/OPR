@@ -10,7 +10,8 @@ use oprs_application::{
     RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
     RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
     TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageRecord,
+    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageChild,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -152,6 +153,8 @@ fn work_package_record_from_row(
         schedule_manually: row.try_get("schedule_manually").map_err(repo_error)?,
         start_date: row.try_get("start_date").map_err(repo_error)?,
         due_date: row.try_get("due_date").map_err(repo_error)?,
+        derived_start_date: row.try_get("derived_start_date").map_err(repo_error)?,
+        derived_due_date: row.try_get("derived_due_date").map_err(repo_error)?,
         duration: row.try_get("duration").map_err(repo_error)?,
         estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
         derived_estimated_hours: row.try_get("derived_estimated_hours").map_err(repo_error)?,
@@ -168,7 +171,7 @@ fn work_package_record_from_row(
     })
 }
 
-const WORK_PACKAGE_SELECT: &str = "SELECT w.id, w.subject, w.description, w.project_id, w.type_id, w.status_id, w.priority_id, w.author_id, w.assigned_to_id, w.responsible_id, w.category_id, w.lock_version::int4 AS lock_version, w.schedule_manually, to_char(w.start_date, 'YYYY-MM-DD') AS start_date, to_char(w.due_date, 'YYYY-MM-DD') AS due_date, w.duration::int4 AS duration, w.estimated_hours::float8 AS estimated_hours, w.derived_estimated_hours::float8 AS derived_estimated_hours, w.remaining_hours::float8 AS remaining_hours, w.derived_remaining_hours::float8 AS derived_remaining_hours, w.done_ratio::int4 AS done_ratio, w.derived_done_ratio::int4 AS derived_done_ratio, w.ignore_non_working_days, w.parent_id, w.position::int4 AS position, w.story_points::float8 AS story_points, to_char(w.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM work_packages w";
+const WORK_PACKAGE_SELECT: &str = "SELECT w.id, w.subject, w.description, w.project_id, w.type_id, w.status_id, w.priority_id, w.author_id, w.assigned_to_id, w.responsible_id, w.category_id, w.lock_version::int4 AS lock_version, w.schedule_manually, to_char(w.start_date, 'YYYY-MM-DD') AS start_date, to_char(w.due_date, 'YYYY-MM-DD') AS due_date, to_char((SELECT LEAST(MIN(d.start_date), MIN(d.due_date)) FROM work_package_hierarchies h JOIN work_packages d ON d.id = h.descendant_id WHERE h.ancestor_id = w.id AND h.generations > 0), 'YYYY-MM-DD') AS derived_start_date, to_char((SELECT GREATEST(MAX(d.start_date), MAX(d.due_date)) FROM work_package_hierarchies h JOIN work_packages d ON d.id = h.descendant_id WHERE h.ancestor_id = w.id AND h.generations > 0), 'YYYY-MM-DD') AS derived_due_date, w.duration::int4 AS duration, w.estimated_hours::float8 AS estimated_hours, w.derived_estimated_hours::float8 AS derived_estimated_hours, w.remaining_hours::float8 AS remaining_hours, w.derived_remaining_hours::float8 AS derived_remaining_hours, w.done_ratio::int4 AS done_ratio, w.derived_done_ratio::int4 AS derived_done_ratio, w.ignore_non_working_days, w.parent_id, w.position::int4 AS position, w.story_points::float8 AS story_points, to_char(w.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM work_packages w";
 
 fn help_text_visibility_sql(viewer: &UserRecord) -> String {
     if viewer.active_admin() {
@@ -2152,6 +2155,30 @@ impl StatusRepository for PgStatusRepository {
         row.as_ref().map(work_package_record_from_row).transpose()
     }
 
+    async fn list_visible_work_package_children(
+        &self,
+        viewer: &UserRecord,
+        parent_id: i64,
+    ) -> Result<Vec<WorkPackageChild>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let parent_ph = next_ph(&mut binds, SqlBind::Int(parent_id));
+        let visible = work_package_visible_exists(&mut binds, viewer, "child.id");
+        let sql = format!(
+            "SELECT child.id, child.subject FROM work_packages child WHERE child.parent_id = {parent_ph} AND {visible} ORDER BY child.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| {
+                Ok(WorkPackageChild {
+                    id: row.try_get("id").map_err(repo_error)?,
+                    subject: row.try_get("subject").map_err(repo_error)?,
+                })
+            })
+            .collect()
+    }
+
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
         let rows =
             sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")
@@ -2302,6 +2329,24 @@ impl StatusRepository for PgStatusRepository {
         .await
         .map_err(repo_error)?;
         row.as_ref().map(label_view_from_row).transpose()
+    }
+
+    async fn find_visible_relation(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<RelationRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let from_visible = work_package_visible_exists(&mut binds, viewer, "r.from_id");
+        let to_visible = work_package_visible_exists(&mut binds, viewer, "r.to_id");
+        let sql = format!(
+            "SELECT r.id, r.from_id::bigint AS from_id, wf.subject AS from_subject, wf.project_id AS from_project_id, r.to_id::bigint AS to_id, wt.subject AS to_subject, r.relation_type, r.lag, r.description FROM relations r JOIN work_packages wf ON wf.id = r.from_id JOIN work_packages wt ON wt.id = r.to_id WHERE r.id = {id_ph} AND {from_visible} AND {to_visible} LIMIT 1"
+        );
+        let row = fetch_optional_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(relation_record_from_row).transpose()
     }
 
     async fn list_relations_page(
