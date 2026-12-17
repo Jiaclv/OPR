@@ -42,6 +42,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test labels -- --list
   echo "## principals_string_objects test discovery"
   cargo test --locked -p compat-tests --test principals_string_objects -- --list
+  echo "## work_packages test discovery"
+  cargo test --locked -p compat-tests --test work_packages -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

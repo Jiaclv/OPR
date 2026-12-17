@@ -300,10 +300,30 @@
 - 脚本 `tools/reference/record_principals_string_objects.py`；录制 `evidence/T04/reference/principals_so_run1/2` 共 35 用例（principals 列表 17、详情 12、string_objects 6），两次一致。
 - 兼容测试 `crates/compat-tests/tests/principals_string_objects.rs`（3 个测试覆盖 35 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2p. 工作包详情读取（第十六批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}`（仅管理员成功路径已逐字节对照；其他角色仅验证拒绝/404）：
+  - 可见性：工作包所在项目活跃、启用 `work_package_tracking` 且具备 `view_work_packages`；不可见/未知/非法 ID 返回原版工作包专用 404 文案 `The work package you are looking for cannot be found or has been deleted.`（domain 新增 `ApiError::not_found_with`）；匿名/无效令牌/过期会话 401。
+  - 顶层字段顺序：`derivedStartDate?,derivedDueDate?,hasProjectAttributes,spentTime?,laborCosts?,_embedded,_type,id,displayId,lockVersion,subject,description,scheduleManually,date?,startDate?,dueDate?,estimatedTime,derivedEstimatedTime,remainingTime?,derivedRemainingTime,duration?,ignoreNonWorkingDays,percentageDone,derivedPercentageDone,createdAt,updatedAt,position?,storyPoints?,_links`。
+    - 里程碑输出 `date`（取 due_date）并省略 startDate/dueDate/derivedStartDate/derivedDueDate/duration/addChild；非里程碑相反；
+    - 项目启用 `costs` 模块时输出 `spentTime:PT0S`、`laborCosts:0.00 €` 及 `logTime/timeEntries/showCosts` 链接；启用 `backlogs` 时输出 `position/storyPoints` 与 `sprint/backlogBucket` 链接；
+    - 时长字符串（estimatedTime/remainingTime/derived*/duration）按 ISO8601 以 24 小时/天换算（24h→`P1D`、72h→`P3D`），空值输出 null 或按原版省略 remainingTime。
+  - `_embedded` 顺序：`attachments,relations,type,priority,project,status,author,assignee,targetVersions,observedInVersions,labels,customActions`；附件为空集合（`total` 取实际计数），关系复用 RelationRepresenter（按 id 升序、含 update/delete 条件链接），type/priority/project/status/author/assignee 复用既有表示器，targetVersions/observedInVersions 复用 VersionRepresenter（无嵌入 definingProject），labels 复用 LabelRepresenter。
+  - `_links` 共 50+ 项，顺序与字段顺序严格复刻：`attachments,addAttachment,update,schema,updateImmediately,delete,move,copy,pdf,exportPdf,generate_pdf,atom,markdown,availableRelationCandidates,configureForm,activities,availableWatchers,relations,watchers,addWatcher,removeWatcher,addRelation,[addChild],changeParent,addComment,previewMarkup,category,type,priority,[projectPhase],projectPhaseDefinition,status,author,responsible,assignee,targetVersions,observedInVersions,labels,[sprint,backlogBucket],[logTime,timeEntries,showCosts],github_pull_requests,meetings,fileLinks,addFileLink,self,watch,ancestors,project,parent,customActions,budget`；`move/copy/pdf/showCosts` 的链接字段顺序为 href,type,title；`addWatcher` 为 href,method,payload,templated；`projectPhase` 仅项目存在活跃阶段时输出；`projectPhaseDefinition` 按 view_project_phases 权限输出（夹具管理员有）。
+  - 排查并修复：`work_package_versions.kind` 为 PostgreSQL 枚举，比较需 `kind::text`；`WorkPackageView` 补充 `hours_per_day` 配置读取；`project_permissions` 白名单加入 `view_project_phases`。
+  - 限制：非管理员的成功详情（成员/分享用户对项目 3 的 WP 38/39、分享实体 WP38 等）未录制，当前条件链接按管理员全量输出，未实现非管理员权限裁剪；父工作包/子工作包/ancestors（非空形态）、语义标识符查询（如 PROJ-42）、非里程碑的派生日期计算（当前固定 null）、估算/剩余工时的非整天/分钟级格式、项目属性变体与自定义字段注入、category/responsible/budget/sprint/backlogBucket 非空链接、watcher/unwatch 状态、复杂 Markdown 描述均未实现或未验证；工作包列表接口 `GET /api/v3/work_packages` 尚未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages.py`；录制 `evidence/T04/reference/work_packages_run1/2` 共 14 用例（管理员详情 5：里程碑 14/1/10、任务 9（costs+labels+relations+工时）、用户故事 15（backlogs+targetVersion+labels）；错误/权限 9），两次一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3，无跳过；`cargo test --workspace --locked` 共 **57 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2，无跳过；`cargo test --workspace --locked` 共 **59 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -319,4 +339,5 @@
 - 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
+- 工作包仅实现管理员成功详情（14 用例）；非管理员权限裁剪、父子/ancestors 非空、语义标识符、派生日期、非整天工时格式、自定义字段与工作包列表/表单/关系详情等仍未实现。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -60,6 +60,13 @@ impl ApiError {
         }
     }
 
+    pub fn not_found_with(message: impl Into<String>) -> Self {
+        Self {
+            kind: ApiErrorKind::NotFound,
+            message: message.into(),
+        }
+    }
+
     pub fn internal() -> Self {
         Self {
             kind: ApiErrorKind::Internal,

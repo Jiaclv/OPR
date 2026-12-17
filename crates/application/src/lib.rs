@@ -719,6 +719,64 @@ pub enum RelationTypeFilter {
     NotEquals(Vec<String>),
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageRecord {
+    pub id: i64,
+    pub subject: String,
+    pub description: Option<String>,
+    pub project_id: i64,
+    pub type_id: i64,
+    pub status_id: i64,
+    pub priority_id: i64,
+    pub author_id: i64,
+    pub assigned_to_id: Option<i64>,
+    pub responsible_id: Option<i64>,
+    pub category_id: Option<i64>,
+    pub lock_version: i32,
+    pub schedule_manually: bool,
+    pub start_date: Option<String>,
+    pub due_date: Option<String>,
+    pub duration: Option<i32>,
+    pub estimated_hours: Option<f64>,
+    pub derived_estimated_hours: Option<f64>,
+    pub remaining_hours: Option<f64>,
+    pub derived_remaining_hours: Option<f64>,
+    pub done_ratio: Option<i32>,
+    pub derived_done_ratio: Option<i32>,
+    pub ignore_non_working_days: bool,
+    pub parent_id: Option<i64>,
+    pub position: Option<i32>,
+    pub story_points: Option<f64>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageView {
+    pub record: WorkPackageRecord,
+    pub description: FormattedText,
+    pub is_milestone: bool,
+    pub type_name: String,
+    pub type_view: TypeView,
+    pub priority_view: PriorityView,
+    pub project_view: ProjectDetailView,
+    pub status_view: StatusView,
+    pub author_view: UserView,
+    pub assignee_view: Option<UserView>,
+    pub target_versions: Vec<VersionView>,
+    pub observed_versions: Vec<VersionView>,
+    pub labels: Vec<LabelView>,
+    pub relations: Vec<RelationView>,
+    pub attachments_total: i64,
+    pub enabled_modules: Vec<String>,
+    pub any_phase_active: bool,
+    pub can_view_project_phases: bool,
+    pub can_manage_project_versions: bool,
+    pub viewer_id: i64,
+    pub viewer_is_admin: bool,
+    pub hours_per_day: i64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PrincipalListView {
     pub total: i64,
@@ -930,6 +988,27 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError>;
+    async fn find_visible_work_package(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<WorkPackageRecord>, RepoError>;
+    async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
+    async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
+    async fn list_work_package_versions(
+        &self,
+        work_package_id: i64,
+        kind: &str,
+    ) -> Result<Vec<VersionRecord>, RepoError>;
+    async fn list_work_package_labels(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<LabelView>, RepoError>;
+    async fn list_relations_for_work_package(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<RelationRecord>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2795,6 +2874,188 @@ impl<R: StatusRepository> StatusService<R> {
         self.user_detail_view(viewer, id).await
     }
 
+    /// GET /api/v3/work_packages/:id. Mirrors WorkPackagesAPI show + WorkPackageRepresenter (embed_links: true).
+    pub async fn work_package_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WorkPackageView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(|| {
+                ApiError::not_found_with(
+                    "The work package you are looking for cannot be found or has been deleted.",
+                )
+            })?;
+        let type_view = self
+            .repo
+            .find_type(record.type_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?;
+        let priority_view = self
+            .repo
+            .find_priority(record.priority_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?;
+        let status_view = self
+            .repo
+            .find_status(record.status_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?
+            .into_view(self.entitlements);
+        let project_record = self
+            .repo
+            .visible_project_detail_record(viewer, &record.project_id.to_string())
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?;
+        let project_view = self.build_project_detail(viewer, project_record).await?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let author_profile = self
+            .repo
+            .user_profile(record.author_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::internal)?;
+        let author_view = self
+            .build_user_view(viewer, author_profile, &settings.user_format)
+            .await?;
+        let assignee_view = match record.assigned_to_id {
+            Some(user_id) => match self
+                .repo
+                .user_profile(user_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+            {
+                Some(profile) => Some(
+                    self.build_user_view(viewer, profile, &settings.user_format)
+                        .await?,
+                ),
+                None => None,
+            },
+            None => None,
+        };
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let has = |name: &str| {
+            viewer.active_admin() || permissions.iter().any(|permission| permission == name)
+        };
+        let can_manage_project_versions = has("manage_versions");
+        let can_view_project_phases = has("view_project_phases");
+        let target_versions = self
+            .repo
+            .list_work_package_versions(record.id, "target")
+            .await
+            .map_err(|_| ApiError::internal())?
+            .into_iter()
+            .map(|record| version_view_from_record(record, can_manage_project_versions))
+            .collect();
+        let observed_versions = self
+            .repo
+            .list_work_package_versions(record.id, "observed")
+            .await
+            .map_err(|_| ApiError::internal())?
+            .into_iter()
+            .map(|record| version_view_from_record(record, can_manage_project_versions))
+            .collect();
+        let labels = self
+            .repo
+            .list_work_package_labels(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let relation_records = self
+            .repo
+            .list_relations_for_work_package(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut relations = Vec::with_capacity(relation_records.len());
+        for rel in relation_records {
+            let rel_permissions = self
+                .repo
+                .project_permissions(viewer, rel.from_project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let can_manage = viewer.active_admin()
+                || rel_permissions
+                    .iter()
+                    .any(|permission| permission == "manage_work_package_relations");
+            relations.push(RelationView {
+                id: rel.id,
+                name: relation_label(&rel.relation_type).to_string(),
+                relation_type: rel.relation_type.clone(),
+                reverse_type: relation_reverse_type(&rel.relation_type).to_string(),
+                lag: rel.lag,
+                show_lag: matches!(rel.relation_type.as_str(), "follows" | "precedes"),
+                description: rel.description,
+                from_id: rel.from_id,
+                from_subject: rel.from_subject,
+                to_id: rel.to_id,
+                to_subject: rel.to_subject,
+                can_manage,
+            });
+        }
+        let attachments_total = self
+            .repo
+            .count_attachments_for("WorkPackage", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let config_settings = self
+            .repo
+            .configuration_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let enabled_modules = self
+            .repo
+            .project_enabled_modules(record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let any_phase_active = self
+            .repo
+            .project_has_active_phase(record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let description =
+            Self::format_plain_markdown(record.description.as_deref().unwrap_or_default());
+        let is_milestone = type_view.is_milestone;
+        Ok(WorkPackageView {
+            record,
+            description,
+            is_milestone,
+            type_name: type_view.name.clone(),
+            type_view,
+            priority_view,
+            project_view,
+            status_view,
+            author_view,
+            assignee_view,
+            target_versions,
+            observed_versions,
+            labels,
+            relations,
+            attachments_total,
+            enabled_modules,
+            any_phase_active,
+            can_view_project_phases,
+            can_manage_project_versions,
+            viewer_id: viewer.id,
+            viewer_is_admin: viewer.active_admin(),
+            hours_per_day: config_settings.hours_per_day,
+        })
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -4001,6 +4262,24 @@ fn parse_principal_orders(raw: Option<&str>) -> Result<(Option<bool>, Option<Str
     Ok((name_order, Some(normalized_sort_json(&normalized))))
 }
 
+fn version_view_from_record(record: VersionRecord, can_manage: bool) -> VersionView {
+    VersionView {
+        id: record.id,
+        name: record.name,
+        description: record.description,
+        start_date: record.start_date,
+        end_date: record.end_date,
+        status: record.status,
+        sharing: record.sharing,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        project_id: record.project_id,
+        project_name: record.project_name,
+        can_manage_versions: can_manage,
+        defining_project: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4282,6 +4561,42 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<UserProfile>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn find_visible_work_package(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<WorkPackageRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn project_enabled_modules(
+            &self,
+            _project_id: i64,
+        ) -> Result<Vec<String>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn project_has_active_phase(&self, _project_id: i64) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_work_package_versions(
+            &self,
+            _work_package_id: i64,
+            _kind: &str,
+        ) -> Result<Vec<VersionRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_work_package_labels(
+            &self,
+            _work_package_id: i64,
+        ) -> Result<Vec<LabelView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_relations_for_work_package(
+            &self,
+            _viewer: &UserRecord,
+            _work_package_id: i64,
+        ) -> Result<Vec<RelationRecord>, RepoError> {
+            Ok(Vec::new())
         }
     }
 

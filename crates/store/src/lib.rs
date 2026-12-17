@@ -10,7 +10,7 @@ use oprs_application::{
     RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
     RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository, TokenLookup,
     TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
+    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -131,6 +131,43 @@ fn relation_record_from_row(row: &sqlx::postgres::PgRow) -> Result<RelationRecor
         description: row.try_get("description").map_err(repo_error)?,
     })
 }
+
+fn work_package_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<WorkPackageRecord, RepoError> {
+    Ok(WorkPackageRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        subject: row.try_get("subject").map_err(repo_error)?,
+        description: row.try_get("description").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        type_id: row.try_get("type_id").map_err(repo_error)?,
+        status_id: row.try_get("status_id").map_err(repo_error)?,
+        priority_id: row.try_get("priority_id").map_err(repo_error)?,
+        author_id: row.try_get("author_id").map_err(repo_error)?,
+        assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
+        responsible_id: row.try_get("responsible_id").map_err(repo_error)?,
+        category_id: row.try_get("category_id").map_err(repo_error)?,
+        lock_version: row.try_get("lock_version").map_err(repo_error)?,
+        schedule_manually: row.try_get("schedule_manually").map_err(repo_error)?,
+        start_date: row.try_get("start_date").map_err(repo_error)?,
+        due_date: row.try_get("due_date").map_err(repo_error)?,
+        duration: row.try_get("duration").map_err(repo_error)?,
+        estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
+        derived_estimated_hours: row.try_get("derived_estimated_hours").map_err(repo_error)?,
+        remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
+        derived_remaining_hours: row.try_get("derived_remaining_hours").map_err(repo_error)?,
+        done_ratio: row.try_get("done_ratio").map_err(repo_error)?,
+        derived_done_ratio: row.try_get("derived_done_ratio").map_err(repo_error)?,
+        ignore_non_working_days: row.try_get("ignore_non_working_days").map_err(repo_error)?,
+        parent_id: row.try_get("parent_id").map_err(repo_error)?,
+        position: row.try_get("position").map_err(repo_error)?,
+        story_points: row.try_get("story_points").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+const WORK_PACKAGE_SELECT: &str = "SELECT w.id, w.subject, w.description, w.project_id, w.type_id, w.status_id, w.priority_id, w.author_id, w.assigned_to_id, w.responsible_id, w.category_id, w.lock_version::int4 AS lock_version, w.schedule_manually, to_char(w.start_date, 'YYYY-MM-DD') AS start_date, to_char(w.due_date, 'YYYY-MM-DD') AS due_date, w.duration::int4 AS duration, w.estimated_hours::float8 AS estimated_hours, w.derived_estimated_hours::float8 AS derived_estimated_hours, w.remaining_hours::float8 AS remaining_hours, w.derived_remaining_hours::float8 AS derived_remaining_hours, w.done_ratio::int4 AS done_ratio, w.derived_done_ratio::int4 AS derived_done_ratio, w.ignore_non_working_days, w.parent_id, w.position::int4 AS position, w.story_points::float8 AS story_points, to_char(w.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM work_packages w";
 
 fn help_text_visibility_sql(viewer: &UserRecord) -> String {
     if viewer.active_admin() {
@@ -1080,6 +1117,7 @@ impl StatusRepository for PgStatusRepository {
             "manage_news",
             "view_wiki_pages",
             "edit_wiki_pages",
+            "view_project_phases",
         ];
         if viewer.active_admin() {
             return Ok(all_permissions
@@ -1092,7 +1130,7 @@ impl StatusRepository for PgStatusRepository {
                 .collect());
         }
         let builtin = if viewer.is_anonymous() { 2 } else { 1 };
-        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_work_package_relations', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
+        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_work_package_relations', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages', 'view_project_phases') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
         let rows = sqlx::query(sql)
             .bind(viewer.id)
             .bind(project_id)
@@ -1870,6 +1908,94 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(project_phase_from_row).transpose()
+    }
+
+    async fn find_visible_work_package(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<WorkPackageRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let clause = project_permission_visibility_clause(&mut binds, viewer, "view_work_packages");
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "{WORK_PACKAGE_SELECT} WHERE w.id = {id_ph} AND EXISTS (SELECT 1 FROM projects p WHERE p.id = w.project_id AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND {clause}) LIMIT 1"
+        );
+        let row = fetch_optional_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(work_package_record_from_row).transpose()
+    }
+
+    async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
+        let rows =
+            sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")
+                .bind(project_id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| row.try_get::<String, _>("name").map_err(repo_error))
+            .collect()
+    }
+
+    async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError> {
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM project_phases WHERE project_id = $1 AND active = true)",
+        )
+        .bind(project_id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn list_work_package_versions(
+        &self,
+        work_package_id: i64,
+        kind: &str,
+    ) -> Result<Vec<VersionRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM work_package_versions wv JOIN versions v ON v.id = wv.version_id JOIN projects p ON p.id = v.project_id WHERE wv.work_package_id = $1 AND wv.kind::text = $2 ORDER BY wv.id ASC",
+        )
+        .bind(work_package_id)
+        .bind(kind)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(version_record_from_row).collect()
+    }
+
+    async fn list_work_package_labels(
+        &self,
+        work_package_id: i64,
+    ) -> Result<Vec<LabelView>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT l.id, l.name, to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(l.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labelings lb JOIN labels l ON l.id = lb.label_id WHERE lb.labelable_type = 'WorkPackage' AND lb.labelable_id = $1 ORDER BY lb.id ASC",
+        )
+        .bind(work_package_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(label_view_from_row).collect()
+    }
+
+    async fn list_relations_for_work_package(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<RelationRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let from_visible = work_package_visible_exists(&mut binds, viewer, "r.from_id");
+        let to_visible = work_package_visible_exists(&mut binds, viewer, "r.to_id");
+        let wp_ph = next_ph(&mut binds, SqlBind::Int(work_package_id));
+        let sql = format!(
+            "SELECT r.id, r.from_id::bigint AS from_id, wf.subject AS from_subject, wf.project_id AS from_project_id, r.to_id::bigint AS to_id, wt.subject AS to_subject, r.relation_type, r.lag, r.description FROM relations r JOIN work_packages wf ON wf.id = r.from_id JOIN work_packages wt ON wt.id = r.to_id WHERE (r.from_id::bigint = {wp_ph} OR r.to_id::bigint = {wp_ph}) AND {from_visible} AND {to_visible} ORDER BY r.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(relation_record_from_row).collect()
     }
 
     async fn list_principals_page(

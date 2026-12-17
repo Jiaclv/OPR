@@ -1,0 +1,493 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_embedded\":{\"attachments\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/1/attachments\"}}},\"relations\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/1/relations\"}}},\"type\":{\"_type\":\"Type\",\"id\":2,\"name\":\"Milestone\",\"description\":null,\"color\":\"#35C53F\",\"position\":2,\"isDefault\":true,\"isMilestone\":true,\"createdAt\":\"2026-12-16T07:14:21.667Z\",\"updatedAt\":\"2026-12-16T07:14:21.667Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"}}},\"priority\":{\"_type\":\"Priority\",\"id\":8,\"name\":\"Normal\",\"position\":2,\"color\":\"#74C0FC\",\"isDefault\":true,\"isActive\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"}}},\"project\":{\"favorited\":false,\"_type\":\"Project\",\"id\":1,\"identifier\":\"demo-project\",\"name\":\"Demo project\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"This is a short summary of the goals of this demo project.\",\"html\":\"<p class=\\\"op-uc-p\\\">This is a short summary of the goals of this demo project.</p>\"},\"createdAt\":\"2026-12-16T07:14:29.075Z\",\"updatedAt\":\"2026-12-16T07:14:29.895Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"All tasks are on schedule. The people involved know their tasks. The system is completely set up.\",\"html\":\"<p class=\\\"op-uc-p\\\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"createWorkPackage\":{\"href\":\"/api/v3/workspaces/1/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediately\":{\"href\":\"/api/v3/workspaces/1/work_packages\",\"method\":\"post\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/1/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/1/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/1/versions\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\"},\"types\":{\"href\":\"/api/v3/workspaces/1/types\"},\"update\":{\"href\":\"/api/v3/projects/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/projects/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/projects/1\",\"method\":\"delete\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/1/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":\"/api/v3/project_statuses/on_track\",\"title\":\"On track\"},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}},\"status\":{\"_type\":\"Status\",\"id\":12,\"name\":\"B-12 Closed renamed\",\"category\":\"closed\",\"isClosed\":true,\"color\":\"#DEE2E6\",\"isDefault\":false,\"isReadonly\":false,\"excludedFromTotals\":false,\"defaultDoneRatio\":90,\"position\":12,\"_links\":{\"self\":{\"href\":\"/api/v3/statuses/12\",\"title\":\"B-12 Closed renamed\"}}},\"author\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"assignee\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"customActions\":[]},\"_type\":\"WorkPackage\",\"id\":1,\"displayId\":\"1\",\"lockVersion\":0,\"subject\":\"Start of project\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":true,\"date\":\"2026-12-13\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"ignoreNonWorkingDays\":true,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:30.181Z\",\"updatedAt\":\"2026-12-16T07:14:30.181Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/1/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/1/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-2\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/1/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Start of project'\"},\"copy\":{\"href\":\"/work_packages/1/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Start of project'\"},\"pdf\":{\"href\":\"/work_packages/1.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/1/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/1/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/1.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/1.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/1/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/2/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/1/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/1/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/1/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/1/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/1/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/1/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/1/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"patch\",\"title\":\"Change parent of Start of project\"},\"addComment\":{\"href\":\"/api/v3/work_packages/1/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/1\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/12\",\"title\":\"B-12 Closed renamed\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Start of project'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%221%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/1/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/1/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/1/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/1/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/1\",\"title\":\"Start of project\"},\"watch\":{\"href\":\"/api/v3/work_packages/1/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}}",
+  "body_json": {
+    "hasProjectAttributes": false,
+    "spentTime": "PT0S",
+    "laborCosts": "0.00 €",
+    "_embedded": {
+      "attachments": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/work_packages/1/attachments"
+          }
+        }
+      },
+      "relations": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/work_packages/1/relations"
+          }
+        }
+      },
+      "type": {
+        "_type": "Type",
+        "id": 2,
+        "name": "Milestone",
+        "description": null,
+        "color": "#35C53F",
+        "position": 2,
+        "isDefault": true,
+        "isMilestone": true,
+        "createdAt": "2026-12-16T07:14:21.667Z",
+        "updatedAt": "2026-12-16T07:14:21.667Z",
+        "_links": {
+          "self": {
+            "href": "/api/v3/types/2",
+            "title": "Milestone"
+          }
+        }
+      },
+      "priority": {
+        "_type": "Priority",
+        "id": 8,
+        "name": "Normal",
+        "position": 2,
+        "color": "#74C0FC",
+        "isDefault": true,
+        "isActive": true,
+        "_links": {
+          "self": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          }
+        }
+      },
+      "project": {
+        "favorited": false,
+        "_type": "Project",
+        "id": 1,
+        "identifier": "demo-project",
+        "name": "Demo project",
+        "active": true,
+        "public": false,
+        "description": {
+          "format": "markdown",
+          "raw": "This is a short summary of the goals of this demo project.",
+          "html": "<p class=\"op-uc-p\">This is a short summary of the goals of this demo project.</p>"
+        },
+        "createdAt": "2026-12-16T07:14:29.075Z",
+        "updatedAt": "2026-12-16T07:14:29.895Z",
+        "statusExplanation": {
+          "format": "markdown",
+          "raw": "All tasks are on schedule. The people involved know their tasks. The system is completely set up.",
+          "html": "<p class=\"op-uc-p\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>"
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          },
+          "createWorkPackage": {
+            "href": "/api/v3/workspaces/1/work_packages/form",
+            "method": "post"
+          },
+          "createWorkPackageImmediately": {
+            "href": "/api/v3/workspaces/1/work_packages",
+            "method": "post"
+          },
+          "workPackages": {
+            "href": "/api/v3/workspaces/1/work_packages"
+          },
+          "storages": [],
+          "categories": {
+            "href": "/api/v3/workspaces/1/categories"
+          },
+          "versions": {
+            "href": "/api/v3/workspaces/1/versions"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D"
+          },
+          "types": {
+            "href": "/api/v3/workspaces/1/types"
+          },
+          "update": {
+            "href": "/api/v3/projects/1/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/projects/1",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/projects/1",
+            "method": "delete"
+          },
+          "favor": {
+            "method": "post",
+            "href": "/api/v3/workspaces/1/favorite"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/schema"
+          },
+          "status": {
+            "href": "/api/v3/project_statuses/on_track",
+            "title": "On track"
+          },
+          "ancestors": [],
+          "projectStorages": {
+            "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D"
+          },
+          "parent": {
+            "href": null
+          }
+        }
+      },
+      "status": {
+        "_type": "Status",
+        "id": 12,
+        "name": "B-12 Closed renamed",
+        "category": "closed",
+        "isClosed": true,
+        "color": "#DEE2E6",
+        "isDefault": false,
+        "isReadonly": false,
+        "excludedFromTotals": false,
+        "defaultDoneRatio": 90,
+        "position": 12,
+        "_links": {
+          "self": {
+            "href": "/api/v3/statuses/12",
+            "title": "B-12 Closed renamed"
+          }
+        }
+      },
+      "author": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "assignee": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "targetVersions": [],
+      "observedInVersions": [],
+      "labels": [],
+      "customActions": []
+    },
+    "_type": "WorkPackage",
+    "id": 1,
+    "displayId": "1",
+    "lockVersion": 0,
+    "subject": "Start of project",
+    "description": {
+      "format": "markdown",
+      "raw": "",
+      "html": ""
+    },
+    "scheduleManually": true,
+    "date": "2026-12-13",
+    "estimatedTime": null,
+    "derivedEstimatedTime": null,
+    "derivedRemainingTime": null,
+    "ignoreNonWorkingDays": true,
+    "percentageDone": null,
+    "derivedPercentageDone": null,
+    "createdAt": "2026-12-16T07:14:30.181Z",
+    "updatedAt": "2026-12-16T07:14:30.181Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/work_packages/1/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/work_packages/1/attachments",
+        "method": "post"
+      },
+      "update": {
+        "href": "/api/v3/work_packages/1/form",
+        "method": "post"
+      },
+      "schema": {
+        "href": "/api/v3/work_packages/schemas/1-2"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/work_packages/1",
+        "method": "patch"
+      },
+      "delete": {
+        "href": "/api/v3/work_packages/1",
+        "method": "delete"
+      },
+      "move": {
+        "href": "/work_packages/1/move/new",
+        "type": "text/html",
+        "title": "Move work package 'Start of project'"
+      },
+      "copy": {
+        "href": "/work_packages/1/copy",
+        "type": "text/html",
+        "title": "Copy work package 'Start of project'"
+      },
+      "pdf": {
+        "href": "/work_packages/1.pdf",
+        "type": "application/pdf",
+        "title": "Export as PDF"
+      },
+      "exportPdf": {
+        "href": "/api/v3/work_packages/1/pdf",
+        "type": "application/pdf",
+        "title": "Export as PDF"
+      },
+      "generate_pdf": {
+        "href": "/work_packages/1/generate_pdf_dialog",
+        "type": "text/vnd.turbo-stream.html",
+        "title": "Generate PDF"
+      },
+      "atom": {
+        "href": "/work_packages/1.atom",
+        "type": "application/rss+xml",
+        "title": "Atom feed"
+      },
+      "markdown": {
+        "href": "/work_packages/1.md",
+        "type": "text/markdown",
+        "title": "Markdown version"
+      },
+      "availableRelationCandidates": {
+        "href": "/api/v3/work_packages/1/available_relation_candidates",
+        "title": "Potential work packages to relate to"
+      },
+      "configureForm": {
+        "href": "/types/2/form_configuration/edit",
+        "type": "text/html",
+        "title": "Configure form"
+      },
+      "activities": {
+        "href": "/api/v3/work_packages/1/activities"
+      },
+      "availableWatchers": {
+        "href": "/api/v3/work_packages/1/available_watchers"
+      },
+      "relations": {
+        "href": "/api/v3/work_packages/1/relations"
+      },
+      "watchers": {
+        "href": "/api/v3/work_packages/1/watchers"
+      },
+      "addWatcher": {
+        "href": "/api/v3/work_packages/1/watchers",
+        "method": "post",
+        "payload": {
+          "user": {
+            "href": "/api/v3/users/{user_id}"
+          }
+        },
+        "templated": true
+      },
+      "removeWatcher": {
+        "href": "/api/v3/work_packages/1/watchers/{user_id}",
+        "method": "delete",
+        "templated": true
+      },
+      "addRelation": {
+        "href": "/api/v3/work_packages/1/relations",
+        "method": "post",
+        "title": "Add relation"
+      },
+      "changeParent": {
+        "href": "/api/v3/work_packages/1",
+        "method": "patch",
+        "title": "Change parent of Start of project"
+      },
+      "addComment": {
+        "href": "/api/v3/work_packages/1/activities",
+        "method": "post",
+        "title": "Add comment"
+      },
+      "previewMarkup": {
+        "href": "/api/v3/render/markdown?context=/api/v3/work_packages/1",
+        "method": "post"
+      },
+      "category": {
+        "href": null
+      },
+      "type": {
+        "href": "/api/v3/types/2",
+        "title": "Milestone"
+      },
+      "priority": {
+        "href": "/api/v3/priorities/8",
+        "title": "Normal"
+      },
+      "projectPhase": {
+        "href": null
+      },
+      "projectPhaseDefinition": {
+        "href": null
+      },
+      "status": {
+        "href": "/api/v3/statuses/12",
+        "title": "B-12 Closed renamed"
+      },
+      "author": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "responsible": {
+        "href": null
+      },
+      "assignee": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "targetVersions": [],
+      "observedInVersions": [],
+      "labels": [],
+      "logTime": {
+        "href": "/api/v3/time_entries",
+        "title": "Log time on work package 'Start of project'"
+      },
+      "timeEntries": {
+        "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D",
+        "title": "Time entries"
+      },
+      "showCosts": {
+        "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%221%22",
+        "type": "text/html",
+        "title": "Show cost entries"
+      },
+      "github_pull_requests": {
+        "href": "/api/v3/work_packages/1/github_pull_requests",
+        "title": "GitHub pull requests"
+      },
+      "meetings": {
+        "href": "/work_packages/1/tabs/meetings",
+        "title": "meetings"
+      },
+      "fileLinks": {
+        "href": "/api/v3/work_packages/1/file_links"
+      },
+      "addFileLink": {
+        "href": "/api/v3/work_packages/1/file_links",
+        "method": "post"
+      },
+      "self": {
+        "href": "/api/v3/work_packages/1",
+        "title": "Start of project"
+      },
+      "watch": {
+        "href": "/api/v3/work_packages/1/watchers",
+        "method": "post",
+        "payload": {
+          "user": {
+            "href": "/api/v3/users/4"
+          }
+        }
+      },
+      "ancestors": [],
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      },
+      "parent": {
+        "href": null
+      },
+      "customActions": [],
+      "budget": {
+        "href": null
+      }
+    }
+  },
+  "canonical_body_sha256": "d85d9cb330b5cc71ea51cd4afd4ddfaa6dea087f24096793f6918901ff723cac",
+  "case": "wp_admin_1"
+}

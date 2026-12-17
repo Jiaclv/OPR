@@ -15,7 +15,7 @@ use oprs_application::{
     LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
     PriorityView, ProjectDetailView, ProjectPhaseView, RelationView, RoleView, RootView,
     SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
-    WikiPageView,
+    WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1780,6 +1780,668 @@ struct LabelCollectionPageHal {
 }
 
 #[derive(Debug, Serialize)]
+struct TypedTitleLink {
+    href: String,
+    #[serde(rename = "type")]
+    rel_type: &'static str,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct MethodTitleLink {
+    href: String,
+    method: &'static str,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct WatchPayload {
+    user: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct AddWatcherLink {
+    href: String,
+    method: &'static str,
+    payload: WatchPayload,
+    templated: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct RemoveWatcherLink {
+    href: String,
+    method: &'static str,
+    templated: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct WatchLink {
+    href: String,
+    method: &'static str,
+    payload: WatchPayload,
+}
+
+#[derive(Debug, Serialize)]
+struct NullableHrefLink {
+    href: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageRelationsHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedRelations,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedWorkPackage {
+    attachments: WikiAttachmentsHal,
+    relations: WorkPackageRelationsHal,
+    #[serde(rename = "type")]
+    type_: TypeHal,
+    priority: PriorityHal,
+    project: ProjectHal,
+    status: StatusHal,
+    author: UserHal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    responsible: Option<UserHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    assignee: Option<UserHal>,
+    #[serde(rename = "targetVersions")]
+    target_versions: Vec<VersionHal>,
+    #[serde(rename = "observedInVersions")]
+    observed_in_versions: Vec<VersionHal>,
+    labels: Vec<LabelHal>,
+    #[serde(rename = "customActions")]
+    custom_actions: Vec<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageLinks {
+    attachments: HalLink,
+    #[serde(rename = "addAttachment")]
+    add_attachment: HalLink,
+    update: HalLink,
+    schema: HalLink,
+    #[serde(rename = "updateImmediately")]
+    update_immediately: HalLink,
+    delete: HalLink,
+    #[serde(rename = "move")]
+    move_link: TypedTitleLink,
+    copy: TypedTitleLink,
+    pdf: TypedTitleLink,
+    #[serde(rename = "exportPdf")]
+    export_pdf: TypedTitleLink,
+    #[serde(rename = "generate_pdf")]
+    generate_pdf: TypedTitleLink,
+    atom: TypedTitleLink,
+    markdown: TypedTitleLink,
+    #[serde(rename = "availableRelationCandidates")]
+    available_relation_candidates: HalLink,
+    #[serde(rename = "configureForm")]
+    configure_form: TypedTitleLink,
+    activities: HalLink,
+    #[serde(rename = "availableWatchers")]
+    available_watchers: HalLink,
+    relations: HalLink,
+    watchers: HalLink,
+    #[serde(rename = "addWatcher")]
+    add_watcher: AddWatcherLink,
+    #[serde(rename = "removeWatcher")]
+    remove_watcher: RemoveWatcherLink,
+    #[serde(rename = "addRelation")]
+    add_relation: MethodTitleLink,
+    #[serde(rename = "addChild", skip_serializing_if = "Option::is_none")]
+    add_child: Option<MethodTitleLink>,
+    #[serde(rename = "changeParent")]
+    change_parent: MethodTitleLink,
+    #[serde(rename = "addComment")]
+    add_comment: MethodTitleLink,
+    #[serde(rename = "previewMarkup")]
+    preview_markup: HalLink,
+    category: NullableHrefLink,
+    #[serde(rename = "type")]
+    type_link: HalLink,
+    priority: HalLink,
+    #[serde(rename = "projectPhase", skip_serializing_if = "Option::is_none")]
+    project_phase: Option<NullableHrefLink>,
+    #[serde(
+        rename = "projectPhaseDefinition",
+        skip_serializing_if = "Option::is_none"
+    )]
+    project_phase_definition: Option<NullableHrefLink>,
+    status: HalLink,
+    author: HalLink,
+    responsible: NullableHrefLink,
+    assignee: HalLink,
+    #[serde(rename = "targetVersions")]
+    target_versions: Vec<HalLink>,
+    #[serde(rename = "observedInVersions")]
+    observed_in_versions: Vec<HalLink>,
+    labels: Vec<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sprint: Option<NullableHrefLink>,
+    #[serde(rename = "backlogBucket", skip_serializing_if = "Option::is_none")]
+    backlog_bucket: Option<NullableHrefLink>,
+    #[serde(rename = "logTime", skip_serializing_if = "Option::is_none")]
+    log_time: Option<HalLink>,
+    #[serde(rename = "timeEntries", skip_serializing_if = "Option::is_none")]
+    time_entries: Option<HalLink>,
+    #[serde(rename = "showCosts", skip_serializing_if = "Option::is_none")]
+    show_costs: Option<TypedTitleLink>,
+    github_pull_requests: HalLink,
+    meetings: HalLink,
+    #[serde(rename = "fileLinks")]
+    file_links: HalLink,
+    #[serde(rename = "addFileLink")]
+    add_file_link: HalLink,
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    watch: WatchLink,
+    ancestors: Vec<serde_json::Value>,
+    project: HalLink,
+    parent: NullableHrefLink,
+    #[serde(rename = "customActions")]
+    custom_actions: Vec<serde_json::Value>,
+    budget: NullableHrefLink,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageHal {
+    #[serde(rename = "derivedStartDate", skip_serializing_if = "Option::is_none")]
+    derived_start_date: Option<Option<String>>,
+    #[serde(rename = "derivedDueDate", skip_serializing_if = "Option::is_none")]
+    derived_due_date: Option<Option<String>>,
+    #[serde(rename = "hasProjectAttributes")]
+    has_project_attributes: bool,
+    #[serde(rename = "spentTime", skip_serializing_if = "Option::is_none")]
+    spent_time: Option<String>,
+    #[serde(rename = "laborCosts", skip_serializing_if = "Option::is_none")]
+    labor_costs: Option<String>,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedWorkPackage,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "displayId")]
+    display_id: String,
+    #[serde(rename = "lockVersion")]
+    lock_version: i32,
+    subject: String,
+    description: FormattedTextHal,
+    #[serde(rename = "scheduleManually")]
+    schedule_manually: bool,
+    #[serde(rename = "date", skip_serializing_if = "Option::is_none")]
+    date: Option<Option<String>>,
+    #[serde(rename = "startDate", skip_serializing_if = "Option::is_none")]
+    start_date: Option<Option<String>>,
+    #[serde(rename = "dueDate", skip_serializing_if = "Option::is_none")]
+    due_date: Option<Option<String>>,
+    #[serde(rename = "estimatedTime")]
+    estimated_time: Option<String>,
+    #[serde(rename = "derivedEstimatedTime")]
+    derived_estimated_time: Option<String>,
+    #[serde(rename = "remainingTime", skip_serializing_if = "Option::is_none")]
+    remaining_time: Option<String>,
+    #[serde(rename = "derivedRemainingTime")]
+    derived_remaining_time: Option<String>,
+    #[serde(rename = "duration", skip_serializing_if = "Option::is_none")]
+    duration: Option<Option<String>>,
+    #[serde(rename = "ignoreNonWorkingDays")]
+    ignore_non_working_days: bool,
+    #[serde(rename = "percentageDone")]
+    percentage_done: Option<i32>,
+    #[serde(rename = "derivedPercentageDone")]
+    derived_percentage_done: Option<i32>,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    position: Option<Option<i32>>,
+    #[serde(rename = "storyPoints", skip_serializing_if = "Option::is_none")]
+    story_points: Option<Option<f64>>,
+    #[serde(rename = "_links")]
+    links: WorkPackageLinks,
+}
+
+fn format_iso_duration(hours: Option<f64>, _hours_per_day: i64) -> Option<String> {
+    let hours = hours?;
+    let per_day: i64 = 24;
+    let total_minutes = (hours * 60.0).round() as i64;
+    let day_minutes = per_day * 60;
+    let days = total_minutes / day_minutes;
+    let rem_minutes = total_minutes - days * day_minutes;
+    let rem_hours = rem_minutes / 60;
+    let rem_mins = rem_minutes % 60;
+    if days == 0 && rem_hours == 0 && rem_mins == 0 {
+        return Some("PT0S".to_string());
+    }
+    let mut out = String::from("P");
+    if days > 0 {
+        out.push_str(&format!("{days}D"));
+    }
+    if rem_hours > 0 || rem_mins > 0 {
+        out.push('T');
+        if rem_hours > 0 {
+            out.push_str(&format!("{rem_hours}H"));
+        }
+        if rem_mins > 0 {
+            out.push_str(&format!("{rem_mins}M"));
+        }
+    }
+    Some(out)
+}
+
+fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
+    let record = &view.record;
+    let id = record.id;
+    let subject = record.subject.clone();
+    let project_id = record.project_id;
+    let project_ident = view.project_view.identifier.clone().unwrap_or_default();
+    let has_costs = view.enabled_modules.iter().any(|name| name == "costs");
+    let has_backlogs = view.enabled_modules.iter().any(|name| name == "backlogs");
+    let wp_href = format!("{api_root}/work_packages/{id}");
+    let attachments_href = format!("{wp_href}/attachments");
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let typed_title = |href: String, rel_type: &'static str, title: String| TypedTitleLink {
+        href,
+        rel_type,
+        title,
+    };
+    let method_title = |href: String, method: &'static str, title: String| MethodTitleLink {
+        href,
+        method,
+        title,
+    };
+    let attachments = WikiAttachmentsHal {
+        type_: "Collection",
+        total: view.attachments_total,
+        count: 0,
+        embedded: EmbeddedWikiAttachmentElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(attachments_href.clone()),
+        },
+    };
+    let relation_elements: Vec<RelationHal> = view
+        .relations
+        .iter()
+        .cloned()
+        .map(|relation| relation_hal(relation, api_root))
+        .collect();
+    let relation_count = relation_elements.len();
+    let relations_embedded = WorkPackageRelationsHal {
+        type_: "Collection",
+        total: relation_count as i64,
+        count: relation_count,
+        embedded: EmbeddedRelations {
+            elements: relation_elements,
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!("{wp_href}/relations")),
+        },
+    };
+    let target_version_embedded: Vec<VersionHal> = view
+        .target_versions
+        .iter()
+        .cloned()
+        .map(|version| version_hal(version, api_root))
+        .collect();
+    let observed_version_embedded: Vec<VersionHal> = view
+        .observed_versions
+        .iter()
+        .cloned()
+        .map(|version| version_hal(version, api_root))
+        .collect();
+    let label_embedded: Vec<LabelHal> = view
+        .labels
+        .iter()
+        .cloned()
+        .map(|label| label_hal(label, api_root))
+        .collect();
+    let embedded = EmbeddedWorkPackage {
+        attachments,
+        relations: relations_embedded,
+        type_: type_hal(view.type_view.clone(), api_root),
+        priority: priority_hal(view.priority_view.clone(), api_root),
+        project: project_hal_inner(view.project_view.clone(), api_root, false),
+        status: StatusHal::from_view(view.status_view.clone(), api_root),
+        author: user_hal(view.author_view.clone(), api_root),
+        responsible: None,
+        assignee: view.assignee_view.clone().map(|u| user_hal(u, api_root)),
+        target_versions: target_version_embedded,
+        observed_in_versions: observed_version_embedded,
+        labels: label_embedded,
+        custom_actions: Vec::new(),
+    };
+    let target_versions_links: Vec<HalLink> = view
+        .target_versions
+        .iter()
+        .map(|version| HalLink {
+            href: format!("{api_root}/versions/{}", version.id),
+            title: Some(version.name.clone()),
+            rel_type: None,
+            method: None,
+        })
+        .collect();
+    let observed_versions_links: Vec<HalLink> = view
+        .observed_versions
+        .iter()
+        .map(|version| HalLink {
+            href: format!("{api_root}/versions/{}", version.id),
+            title: Some(version.name.clone()),
+            rel_type: None,
+            method: None,
+        })
+        .collect();
+    let labels_links: Vec<HalLink> = view
+        .labels
+        .iter()
+        .map(|label| HalLink {
+            href: format!("{api_root}/labels/{}", label.id),
+            title: Some(label.name.clone()),
+            rel_type: None,
+            method: None,
+        })
+        .collect();
+    let add_child = if view.is_milestone {
+        None
+    } else {
+        Some(method_title(
+            format!("{api_root}/workspaces/{project_ident}/work_packages"),
+            "post",
+            format!("Add child of {subject}"),
+        ))
+    };
+    let project_phase = if view.any_phase_active && view.can_view_project_phases {
+        Some(NullableHrefLink { href: None })
+    } else {
+        None
+    };
+    let project_phase_definition = view
+        .can_view_project_phases
+        .then_some(NullableHrefLink { href: None });
+    let time_entries = if has_costs {
+        let filters = format!(
+            "[{{\"entity_type\":{{\"operator\":\"=\",\"values\":[\"WorkPackage\"]}}}},{{\"entity_id\":{{\"operator\":\"=\",\"values\":[\"{id}\"]}}}}]"
+        );
+        Some(HalLink {
+            href: format!(
+                "{api_root}/time_entries?filters={}",
+                encode_query_component(&filters)
+            ),
+            title: Some("Time entries".to_string()),
+            rel_type: None,
+            method: None,
+        })
+    } else {
+        None
+    };
+    let show_costs = if has_costs {
+        let filters = encode_query_component(&format!("work_package_id = \"{id}\""));
+        Some(typed_title(
+            format!("/projects/{project_id}/reporting/cost_reports?filters={filters}"),
+            "text/html",
+            "Show cost entries".to_string(),
+        ))
+    } else {
+        None
+    };
+    let links = WorkPackageLinks {
+        attachments: HalLink::new(attachments_href.clone()),
+        add_attachment: method_link(attachments_href, "post"),
+        update: method_link(format!("{wp_href}/form"), "post"),
+        schema: HalLink::new(format!(
+            "{api_root}/work_packages/schemas/{project_id}-{}",
+            record.type_id
+        )),
+        update_immediately: method_link(wp_href.clone(), "patch"),
+        delete: method_link(wp_href.clone(), "delete"),
+        move_link: typed_title(
+            format!("/work_packages/{id}/move/new"),
+            "text/html",
+            format!("Move work package '{subject}'"),
+        ),
+        copy: typed_title(
+            format!("/work_packages/{id}/copy"),
+            "text/html",
+            format!("Copy work package '{subject}'"),
+        ),
+        pdf: typed_title(
+            format!("/work_packages/{id}.pdf"),
+            "application/pdf",
+            "Export as PDF".to_string(),
+        ),
+        export_pdf: typed_title(
+            format!("{api_root}/work_packages/{id}/pdf"),
+            "application/pdf",
+            "Export as PDF".to_string(),
+        ),
+        generate_pdf: typed_title(
+            format!("/work_packages/{id}/generate_pdf_dialog"),
+            "text/vnd.turbo-stream.html",
+            "Generate PDF".to_string(),
+        ),
+        atom: typed_title(
+            format!("/work_packages/{id}.atom"),
+            "application/rss+xml",
+            "Atom feed".to_string(),
+        ),
+        markdown: typed_title(
+            format!("/work_packages/{id}.md"),
+            "text/markdown",
+            "Markdown version".to_string(),
+        ),
+        available_relation_candidates: HalLink {
+            href: format!("{api_root}/work_packages/{id}/available_relation_candidates"),
+            title: Some("Potential work packages to relate to".to_string()),
+            rel_type: None,
+            method: None,
+        },
+        configure_form: typed_title(
+            format!("/types/{}/form_configuration/edit", record.type_id),
+            "text/html",
+            "Configure form".to_string(),
+        ),
+        activities: HalLink::new(format!("{wp_href}/activities")),
+        available_watchers: HalLink::new(format!("{wp_href}/available_watchers")),
+        relations: HalLink::new(format!("{wp_href}/relations")),
+        watchers: HalLink::new(format!("{wp_href}/watchers")),
+        add_watcher: AddWatcherLink {
+            href: format!("{wp_href}/watchers"),
+            method: "post",
+            payload: WatchPayload {
+                user: HalLink::new(format!("{api_root}/users/{{user_id}}")),
+            },
+            templated: true,
+        },
+        remove_watcher: RemoveWatcherLink {
+            href: format!("{api_root}/work_packages/{id}/watchers/{{user_id}}"),
+            method: "delete",
+            templated: true,
+        },
+        add_relation: method_title(
+            format!("{wp_href}/relations"),
+            "post",
+            "Add relation".to_string(),
+        ),
+        add_child,
+        change_parent: method_title(
+            wp_href.clone(),
+            "patch",
+            format!("Change parent of {subject}"),
+        ),
+        add_comment: method_title(
+            format!("{wp_href}/activities"),
+            "post",
+            "Add comment".to_string(),
+        ),
+        preview_markup: method_link(
+            format!("{api_root}/render/markdown?context={wp_href}"),
+            "post",
+        ),
+        category: NullableHrefLink { href: None },
+        type_link: HalLink {
+            href: format!("{api_root}/types/{}", view.type_view.id),
+            title: Some(view.type_view.name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        priority: HalLink {
+            href: format!("{api_root}/priorities/{}", view.priority_view.id),
+            title: Some(view.priority_view.name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        project_phase,
+        project_phase_definition,
+        status: HalLink {
+            href: format!("{api_root}/statuses/{}", view.status_view.id),
+            title: Some(view.status_view.name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        author: HalLink {
+            href: format!("{api_root}/users/{}", record.author_id),
+            title: Some(view.author_view.name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        responsible: NullableHrefLink { href: None },
+        assignee: HalLink {
+            href: format!(
+                "{api_root}/users/{}",
+                record.assigned_to_id.unwrap_or(record.author_id)
+            ),
+            title: view.assignee_view.as_ref().map(|u| u.name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        target_versions: target_versions_links,
+        observed_in_versions: observed_versions_links,
+        labels: labels_links,
+        sprint: has_backlogs.then_some(NullableHrefLink { href: None }),
+        backlog_bucket: has_backlogs.then_some(NullableHrefLink { href: None }),
+        log_time: has_costs.then(|| HalLink {
+            href: format!("{api_root}/time_entries"),
+            title: Some(format!("Log time on work package '{subject}'")),
+            rel_type: None,
+            method: None,
+        }),
+        time_entries,
+        show_costs,
+        github_pull_requests: HalLink {
+            href: format!("{wp_href}/github_pull_requests"),
+            title: Some("GitHub pull requests".to_string()),
+            rel_type: None,
+            method: None,
+        },
+        meetings: HalLink {
+            href: format!("/work_packages/{id}/tabs/meetings"),
+            title: Some("meetings".to_string()),
+            rel_type: None,
+            method: None,
+        },
+        file_links: HalLink::new(format!("{wp_href}/file_links")),
+        add_file_link: method_link(format!("{wp_href}/file_links"), "post"),
+        self_link: HalLink {
+            href: wp_href.clone(),
+            title: Some(subject.clone()),
+            rel_type: None,
+            method: None,
+        },
+        watch: WatchLink {
+            href: format!("{wp_href}/watchers"),
+            method: "post",
+            payload: WatchPayload {
+                user: HalLink::new(format!("{api_root}/users/{}", view.viewer_id)),
+            },
+        },
+        ancestors: Vec::new(),
+        project: HalLink {
+            href: format!("{api_root}/projects/{project_id}"),
+            title: Some(view.project_view.name.clone().unwrap_or_default()),
+            rel_type: None,
+            method: None,
+        },
+        parent: NullableHrefLink { href: None },
+        custom_actions: Vec::new(),
+        budget: NullableHrefLink { href: None },
+    };
+    let is_milestone = view.is_milestone;
+    let date = if is_milestone {
+        Some(record.due_date.clone())
+    } else {
+        None
+    };
+    let start_date = if is_milestone {
+        None
+    } else {
+        Some(record.start_date.clone())
+    };
+    let due_date = if is_milestone {
+        None
+    } else {
+        Some(record.due_date.clone())
+    };
+    let hours_per_day = view.hours_per_day;
+    let duration = if is_milestone {
+        None
+    } else {
+        Some(record.duration.and_then(|days| {
+            format_iso_duration(Some((i64::from(days) * 24) as f64), hours_per_day)
+        }))
+    };
+    WorkPackageHal {
+        derived_start_date: if is_milestone { None } else { Some(None) },
+        derived_due_date: if is_milestone { None } else { Some(None) },
+        has_project_attributes: false,
+        spent_time: has_costs.then(|| "PT0S".to_string()),
+        labor_costs: has_costs.then(|| "0.00 €".to_string()),
+        embedded,
+        type_: "WorkPackage",
+        id,
+        display_id: id.to_string(),
+        lock_version: record.lock_version,
+        subject,
+        description: FormattedTextHal {
+            format: "markdown",
+            raw: view.description.raw.clone(),
+            html: view.description.html.clone(),
+        },
+        schedule_manually: record.schedule_manually,
+        date,
+        start_date,
+        due_date,
+        estimated_time: format_iso_duration(record.estimated_hours, hours_per_day),
+        derived_estimated_time: format_iso_duration(record.derived_estimated_hours, hours_per_day),
+        remaining_time: format_iso_duration(record.remaining_hours, hours_per_day),
+        derived_remaining_time: format_iso_duration(record.derived_remaining_hours, hours_per_day),
+        duration,
+        ignore_non_working_days: record.ignore_non_working_days,
+        percentage_done: record.done_ratio,
+        derived_percentage_done: record.derived_done_ratio,
+        created_at: record.created_at.clone(),
+        updated_at: record.updated_at.clone(),
+        position: has_backlogs.then_some(record.position),
+        story_points: has_backlogs.then_some(record.story_points),
+        links,
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -3047,6 +3709,39 @@ async fn projects_list_get(
     }
 }
 
+async fn work_package_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_detail_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = work_package_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn principals_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -3927,6 +4622,7 @@ pub fn build_router(state: AppState) -> Router {
     let principals_path = format!("{api_root_path}/principals");
     let principal_detail_path = format!("{api_root_path}/principals/{{id}}");
     let string_objects_path = format!("{api_root_path}/string_objects");
+    let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
@@ -3977,6 +4673,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&principals_path, get(principals_list_get))
         .route(&principal_detail_path, get(principal_detail_get))
         .route(&string_objects_path, get(string_objects_get))
+        .route(&work_package_detail_path, get(work_package_detail_get))
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))
