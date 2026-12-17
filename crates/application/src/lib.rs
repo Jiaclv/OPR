@@ -383,6 +383,21 @@ pub struct UserNonWorkingTimeRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DayRecord {
+    pub date: String,
+    pub day_of_week: i32,
+    pub weekday_working: bool,
+    pub working: bool,
+    pub non_working_name: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DaysListView {
+    pub elements: Vec<DayRecord>,
+    pub filters_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValueSchemaView {
     pub property: String,
     pub value_type: String,
@@ -1492,6 +1507,11 @@ pub trait StatusRepository: Send + Sync {
         project_id: i64,
     ) -> Result<Vec<VersionRecord>, RepoError>;
     async fn working_days(&self) -> Result<Vec<i64>, RepoError>;
+    async fn list_days(
+        &self,
+        from: Option<String>,
+        to: Option<String>,
+    ) -> Result<Vec<DayRecord>, RepoError>;
     async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError>;
     async fn find_non_working_day(
         &self,
@@ -2653,6 +2673,95 @@ impl<R: StatusRepository> StatusService<R> {
             user_id: profile.id,
             user_name,
             elements,
+        })
+    }
+
+    /// GET /api/v3/days. Mirrors DaysAPI index (DayQuery date/working filter subset).
+    pub async fn days_list_view(
+        &self,
+        _viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<DaysListView, ApiError> {
+        let parsed = parse_filter_list(params.filters.as_deref())?;
+        let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+        let mut range_from: Option<String> = None;
+        let mut range_to: Option<String> = None;
+        let mut range_seen = false;
+        let mut working_filter: Option<bool> = None;
+        for filter in parsed {
+            match filter.key.as_str() {
+                "date" => {
+                    if filter.operator != "<>d" {
+                        return Err(ApiError::invalid_query(
+                            "Filters Date is not set to one of the allowed values.",
+                        ));
+                    }
+                    for value in &filter.values {
+                        if !value.is_empty() && parse_day_filter_date(value).is_none() {
+                            return Err(ApiError::invalid_query(
+                                "Filters Date is not a valid date.",
+                            ));
+                        }
+                    }
+                    if !range_seen {
+                        let first = filter
+                            .values
+                            .first()
+                            .filter(|value| !value.is_empty())
+                            .and_then(|value| parse_day_filter_date(value));
+                        let second = filter
+                            .values
+                            .get(1)
+                            .filter(|value| !value.is_empty())
+                            .and_then(|value| parse_day_filter_date(value));
+                        range_from = first.map(|(y, m, d)| format!("{y:04}-{m:02}-{d:02}"));
+                        range_to = second.map(|(y, m, d)| format!("{y:04}-{m:02}-{d:02}"));
+                        range_seen = true;
+                    }
+                    normalized.push(("date".into(), filter.operator, filter.values));
+                }
+                "working" => {
+                    if filter.operator != "=" && filter.operator != "!" {
+                        return Err(ApiError::invalid_query(
+                            "Filters Working is not set to one of the allowed values.",
+                        ));
+                    }
+                    let value = filter
+                        .values
+                        .iter()
+                        .find(|value| !value.is_empty())
+                        .map(String::as_str)
+                        .unwrap_or("");
+                    if value != "t" && value != "f" {
+                        return Err(ApiError::invalid_query(
+                            "Filters Working filter has invalid values.",
+                        ));
+                    }
+                    working_filter = Some(matches!(
+                        (filter.operator.as_str(), value),
+                        ("=", "t") | ("!", "f")
+                    ));
+                    normalized.push(("working".into(), filter.operator, filter.values));
+                }
+                _ => {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {} filter does not exist.",
+                        humanize(&filter.key)
+                    )))
+                }
+            }
+        }
+        let mut elements = self
+            .repo
+            .list_days(range_from, range_to)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if let Some(working) = working_filter {
+            elements.retain(|day| day.working == working);
+        }
+        Ok(DaysListView {
+            elements,
+            filters_json: normalized_filters_json(&normalized),
         })
     }
 
@@ -6818,6 +6927,36 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_day_filter_date(raw: &str) -> Option<(i32, u32, u32)> {
+    let parts: Vec<&str> = raw.split('-').collect();
+    if parts.len() != 3 {
+        return None;
+    }
+    let year: i32 = parts[0].parse().ok()?;
+    let month: u32 = parts[1].parse().ok()?;
+    let day: u32 = parts[2].parse().ok()?;
+    if !(1..=9999).contains(&year) || !(1..=12).contains(&month) || day == 0 {
+        return None;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return None,
+    };
+    if day > max_day {
+        return None;
+    }
+    Some((year, month, day))
+}
+
 fn parse_notification_orders(raw: Option<&str>) -> Result<Option<String>, ApiError> {
     let Some(raw) = raw else {
         return Ok(None);
@@ -7583,6 +7722,13 @@ mod tests {
             Ok(Vec::new())
         }
         async fn working_days(&self) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_days(
+            &self,
+            _from: Option<String>,
+            _to: Option<String>,
+        ) -> Result<Vec<DayRecord>, RepoError> {
             Ok(Vec::new())
         }
         async fn list_non_working_days(&self) -> Result<Vec<NonWorkingDayRecord>, RepoError> {

@@ -132,6 +132,8 @@ echo "## working_times test discovery"
 cargo test --locked -p compat-tests --test working_times -- --list
 echo "## values_reminders_notifications test discovery"
 cargo test --locked -p compat-tests --test values_reminders_notifications -- --list
+echo "## days_range test discovery"
+cargo test --locked -p compat-tests --test days_range -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

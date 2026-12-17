@@ -1,0 +1,127 @@
+{
+  "method": "GET",
+  "path": "/api/v3/days?filters=%5B%7B%22date%22%3A%7B%22operator%22%3A%22%3C%3Ed%22%2C%22values%22%3A%5B%22%22%2C%222026-01-05%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":5,\"count\":5,\"_embedded\":{\"elements\":[{\"_type\":\"Day\",\"date\":\"2026-01-01\",\"name\":\"Thursday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/2026-01-01\",\"title\":\"Thursday\"},\"weekday\":{\"href\":\"/api/v3/days/week/4\",\"title\":\"Thursday\"}}},{\"_type\":\"Day\",\"date\":\"2026-01-02\",\"name\":\"Friday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/2026-01-02\",\"title\":\"Friday\"},\"weekday\":{\"href\":\"/api/v3/days/week/5\",\"title\":\"Friday\"}}},{\"_type\":\"Day\",\"date\":\"2026-01-03\",\"name\":\"Saturday\",\"working\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/days/2026-01-03\",\"title\":\"Saturday\"},\"weekday\":{\"href\":\"/api/v3/days/week/6\",\"title\":\"Saturday\"},\"nonWorkingReasons\":[{\"title\":\"Saturday\",\"href\":\"/api/v3/days/week/6\"}]}},{\"_type\":\"Day\",\"date\":\"2026-01-04\",\"name\":\"Sunday\",\"working\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/days/2026-01-04\",\"title\":\"Sunday\"},\"weekday\":{\"href\":\"/api/v3/days/week/7\",\"title\":\"Sunday\"},\"nonWorkingReasons\":[{\"title\":\"Sunday\",\"href\":\"/api/v3/days/week/7\"}]}},{\"_type\":\"Day\",\"date\":\"2026-01-05\",\"name\":\"Monday\",\"working\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/days/2026-01-05\",\"title\":\"Monday\"},\"weekday\":{\"href\":\"/api/v3/days/week/1\",\"title\":\"Monday\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/days?filters=%5B%7B%22date%22%3A%7B%22operator%22%3A%22%3C%3Ed%22%2C%22values%22%3A%5B%22%22%2C%222026-01-05%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 5,
+    "count": 5,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Day",
+          "date": "2026-01-01",
+          "name": "Thursday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/2026-01-01",
+              "title": "Thursday"
+            },
+            "weekday": {
+              "href": "/api/v3/days/week/4",
+              "title": "Thursday"
+            }
+          }
+        },
+        {
+          "_type": "Day",
+          "date": "2026-01-02",
+          "name": "Friday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/2026-01-02",
+              "title": "Friday"
+            },
+            "weekday": {
+              "href": "/api/v3/days/week/5",
+              "title": "Friday"
+            }
+          }
+        },
+        {
+          "_type": "Day",
+          "date": "2026-01-03",
+          "name": "Saturday",
+          "working": false,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/2026-01-03",
+              "title": "Saturday"
+            },
+            "weekday": {
+              "href": "/api/v3/days/week/6",
+              "title": "Saturday"
+            },
+            "nonWorkingReasons": [
+              {
+                "title": "Saturday",
+                "href": "/api/v3/days/week/6"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Day",
+          "date": "2026-01-04",
+          "name": "Sunday",
+          "working": false,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/2026-01-04",
+              "title": "Sunday"
+            },
+            "weekday": {
+              "href": "/api/v3/days/week/7",
+              "title": "Sunday"
+            },
+            "nonWorkingReasons": [
+              {
+                "title": "Sunday",
+                "href": "/api/v3/days/week/7"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Day",
+          "date": "2026-01-05",
+          "name": "Monday",
+          "working": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/days/2026-01-05",
+              "title": "Monday"
+            },
+            "weekday": {
+              "href": "/api/v3/days/week/1",
+              "title": "Monday"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/days?filters=%5B%7B%22date%22%3A%7B%22operator%22%3A%22%3C%3Ed%22%2C%22values%22%3A%5B%22%22%2C%222026-01-05%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "6d2d8b33e1a5f0b9dc1e39395dc18e923b17c8e288bd14d1b72a93b13729d983",
+  "case": "days_date_single_to"
+}

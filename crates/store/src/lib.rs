@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, GroupView,
-    HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
+    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
+    GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
     MeetingCauseRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
@@ -2772,6 +2772,31 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         rows.iter().map(version_record_from_row).collect()
+    }
+
+    async fn list_days(
+        &self,
+        from: Option<String>,
+        to: Option<String>,
+    ) -> Result<Vec<DayRecord>, RepoError> {
+        let sql = "WITH bounds AS (SELECT CASE WHEN $1::date IS NOT NULL THEN $1::date WHEN $2::date IS NOT NULL THEN date_trunc('month', $2::date)::date ELSE date_trunc('month', CURRENT_DATE)::date END AS from_date, CASE WHEN $2::date IS NOT NULL THEN $2::date WHEN $1::date IS NOT NULL THEN (date_trunc('month', $1::date) + interval '2 months' - interval '1 day')::date ELSE (date_trunc('month', CURRENT_DATE) + interval '2 months' - interval '1 day')::date END AS to_date) SELECT to_char(gs::date, 'YYYY-MM-DD') AS date, EXTRACT(ISODOW FROM gs)::integer AS day_of_week, COALESCE(POSITION(EXTRACT(ISODOW FROM gs)::text IN sv.value) > 0, TRUE) AS weekday_working, (COALESCE(POSITION(EXTRACT(ISODOW FROM gs)::text IN sv.value) > 0, TRUE) AND nwd.id IS NULL) AS working, nwd.name AS non_working_name FROM bounds b CROSS JOIN LATERAL generate_series(b.from_date::timestamp, b.to_date::timestamp, interval '1 day') gs LEFT JOIN LATERAL (SELECT value FROM settings WHERE name = 'working_days' LIMIT 1) sv ON TRUE LEFT JOIN non_working_days nwd ON nwd.date = gs::date ORDER BY gs::date ASC";
+        let rows = sqlx::query(sql)
+            .bind(from)
+            .bind(to)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(DayRecord {
+                date: row.try_get("date").map_err(repo_error)?,
+                day_of_week: row.try_get("day_of_week").map_err(repo_error)?,
+                weekday_working: row.try_get("weekday_working").map_err(repo_error)?,
+                working: row.try_get("working").map_err(repo_error)?,
+                non_working_name: row.try_get("non_working_name").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
     }
 
     async fn working_days(&self) -> Result<Vec<i64>, RepoError> {

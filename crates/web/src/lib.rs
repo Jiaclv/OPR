@@ -11,13 +11,13 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, GroupView, HelpTextView, LabelView, ListQueryParams,
-    LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
-    PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationDetailView,
-    RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
-    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
-    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
-    WorkPackageView,
+    extract_cookie, AuthService, CategoryView, DayRecord, GroupView, HelpTextView, LabelView,
+    ListQueryParams, LoginOutcome, MembershipView, NewsView, OAuthApplicationView,
+    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
+    RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome, StatusService,
+    TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
+    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
+    ValueSchemaView, VersionView, WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -996,6 +996,105 @@ struct WorkPackageReminderCollectionHal {
     embedded: EmptyEmbeddedElements,
     #[serde(rename = "_links")]
     links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct DayReasonLink {
+    title: String,
+    href: String,
+}
+
+#[derive(Debug, Serialize)]
+struct DayLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    weekday: HalLink,
+    #[serde(rename = "nonWorkingReasons", skip_serializing_if = "Option::is_none")]
+    non_working_reasons: Option<Vec<DayReasonLink>>,
+}
+
+#[derive(Debug, Serialize)]
+struct DayHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    date: String,
+    name: String,
+    working: bool,
+    #[serde(rename = "_links")]
+    links: DayLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedDays {
+    elements: Vec<DayHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct DayCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedDays,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+fn day_name(day_of_week: i32) -> &'static str {
+    match day_of_week {
+        1 => "Monday",
+        2 => "Tuesday",
+        3 => "Wednesday",
+        4 => "Thursday",
+        5 => "Friday",
+        6 => "Saturday",
+        7 => "Sunday",
+        _ => "",
+    }
+}
+
+fn day_hal(record: DayRecord, api_root: &str) -> DayHal {
+    let name = day_name(record.day_of_week).to_string();
+    let non_working_reasons = if record.working {
+        None
+    } else {
+        let mut reasons = Vec::new();
+        if !record.weekday_working {
+            reasons.push(DayReasonLink {
+                title: name.clone(),
+                href: format!("{api_root}/days/week/{}", record.day_of_week),
+            });
+        }
+        if let Some(non_working_name) = &record.non_working_name {
+            reasons.push(DayReasonLink {
+                title: non_working_name.clone(),
+                href: format!("{api_root}/days/non_working/{}", record.date),
+            });
+        }
+        Some(reasons)
+    };
+    DayHal {
+        type_: "Day",
+        date: record.date.clone(),
+        name: name.clone(),
+        working: record.working,
+        links: DayLinks {
+            self_link: HalLink {
+                href: format!("{api_root}/days/{}", record.date),
+                title: Some(name.clone()),
+                rel_type: None,
+                method: None,
+            },
+            weekday: HalLink {
+                href: format!("{api_root}/days/week/{}", record.day_of_week),
+                title: Some(name),
+                rel_type: None,
+                method: None,
+            },
+            non_working_reasons,
+        },
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -7818,6 +7917,45 @@ async fn views_list_get(
     }
 }
 
+async fn days_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .days_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<DayHal> = view
+                .elements
+                .into_iter()
+                .map(|record| day_hal(record, &api_root))
+                .collect();
+            let count = elements.len();
+            let filters = encode_query_component(&view.filters_json);
+            let payload = DayCollectionHal {
+                type_: "Collection",
+                total: count,
+                count,
+                embedded: EmbeddedDays { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/days?filters={filters}")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn days_week_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
@@ -8359,6 +8497,7 @@ pub fn build_router(state: AppState) -> Router {
     let time_entries_path = format!("{api_root_path}/time_entries");
     let views_path = format!("{api_root_path}/views");
     let shares_path = format!("{api_root_path}/shares");
+    let days_path = format!("{api_root_path}/days");
     let days_week_path = format!("{api_root_path}/days/week");
     let days_week_day_path = format!("{api_root_path}/days/week/{{day}}");
     let days_non_working_path = format!("{api_root_path}/days/non_working");
@@ -8480,6 +8619,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&time_entries_path, get(time_entries_list_get))
         .route(&views_path, get(views_list_get))
         .route(&shares_path, get(shares_list_get))
+        .route(&days_path, get(days_list_get))
         .route(&days_week_path, get(days_week_get))
         .route(&days_week_day_path, get(days_week_day_get))
         .route(&days_non_working_path, get(days_non_working_get))
