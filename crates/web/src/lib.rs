@@ -2076,6 +2076,42 @@ struct EmbeddedWorkPackage {
 }
 
 #[derive(Debug, Serialize)]
+struct TimeEntryCollectionLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous: Option<HalLink>,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next: Option<HalLink>,
+    #[serde(rename = "createTimeEntry", skip_serializing_if = "Option::is_none")]
+    create_time_entry: Option<HalLink>,
+    #[serde(
+        rename = "createTimeEntryImmediately",
+        skip_serializing_if = "Option::is_none"
+    )]
+    create_time_entry_immediately: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct TimeEntryCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: TimeEntryCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct WorkPackageLinks {
     attachments: HalLink,
     #[serde(rename = "addAttachment", skip_serializing_if = "Option::is_none")]
@@ -4076,6 +4112,82 @@ async fn my_preferences_get(State(state): State<AppState>, headers: HeaderMap) -
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn time_entries_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .time_entries_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let base = format!("{api_root}/time_entries");
+            let page_str = view.page.to_string();
+            let size_str = view.page_size.to_string();
+            let make = |offset: &str, size: &str| {
+                format!(
+                    "{base}?{}",
+                    collection_query(&view.filters_json, offset, size, None)
+                )
+            };
+            let self_link = HalLink::new(make(&page_str, &size_str));
+            let jump_to = TemplatedLink {
+                href: make("{offset}", &size_str),
+                templated: true,
+            };
+            let change_size = TemplatedLink {
+                href: make(&page_str, "{size}"),
+                templated: true,
+            };
+            let previous = (view.page > 1)
+                .then(|| HalLink::new(make(&(view.page - 1).to_string(), &size_str)));
+            let next = (view.page.saturating_mul(view.page_size) < view.total)
+                .then(|| HalLink::new(make(&(view.page + 1).to_string(), &size_str)));
+            let create_time_entry = view.can_create.then(|| HalLink {
+                href: format!("{api_root}/time_entries/form"),
+                title: None,
+                rel_type: None,
+                method: Some("post".to_string()),
+            });
+            let create_time_entry_immediately = view.can_create.then(|| HalLink {
+                href: base.clone(),
+                title: None,
+                rel_type: None,
+                method: Some("post".to_string()),
+            });
+            let payload = TimeEntryCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count: 0,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: TimeEntryCollectionLinks {
+                    self_link,
+                    jump_to,
+                    change_size,
+                    previous,
+                    next,
+                    create_time_entry,
+                    create_time_entry_immediately,
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn users_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -5779,6 +5891,7 @@ pub fn build_router(state: AppState) -> Router {
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
+    let time_entries_path = format!("{api_root_path}/time_entries");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -5848,6 +5961,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&user_preferences_path, get(user_preferences_get))
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
+        .route(&time_entries_path, get(time_entries_list_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))

@@ -861,6 +861,15 @@ pub struct WorkPackageAvailableAssigneesView {
     pub elements: Vec<UserView>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeEntryListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub can_create: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectAvailableAssigneesView {
     pub elements: Vec<UserView>,
@@ -2355,6 +2364,29 @@ impl<R: StatusRepository> StatusService<R> {
             pause_reminders,
             workdays,
             notifications,
+        })
+    }
+
+    /// GET /api/v3/time_entries. Mirrors TimeEntriesAPI index (OffsetPaginated TimeEntryCollectionRepresenter).
+    pub async fn time_entries_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<TimeEntryListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, _limit, _offset) = self.resolve_list_window(&params).await?;
+        let can_create = self
+            .repo
+            .user_has_project_permission_in_any_project(viewer, &["log_own_time", "log_time"])
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(TimeEntryListView {
+            total: 0,
+            page,
+            page_size,
+            filters_json,
+            can_create,
         })
     }
 

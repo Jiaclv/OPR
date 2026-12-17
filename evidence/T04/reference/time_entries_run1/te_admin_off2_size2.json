@@ -1,0 +1,54 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?offset=2&pageSize=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/time_entries?filters=%5B%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/time_entries?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/time_entries?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/time_entries?filters=%5B%5D&offset=1&pageSize=2\"},\"createTimeEntry\":{\"href\":\"/api/v3/time_entries/form\",\"method\":\"post\"},\"createTimeEntryImmediately\":{\"href\":\"/api/v3/time_entries\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/time_entries?filters=%5B%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/time_entries?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/time_entries?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/time_entries?filters=%5B%5D&offset=1&pageSize=2"
+      },
+      "createTimeEntry": {
+        "href": "/api/v3/time_entries/form",
+        "method": "post"
+      },
+      "createTimeEntryImmediately": {
+        "href": "/api/v3/time_entries",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "77b5ff3cc8cb4b55477fbc303147267054b06a768e5450f2dd9920d7ed9b0b81",
+  "case": "te_admin_off2_size2"
+}
