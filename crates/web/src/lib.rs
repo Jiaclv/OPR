@@ -12,7 +12,7 @@ use axum::Router;
 use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, ListQueryParams, LoginOutcome, PriorityView, ProjectDetailView,
-    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
+    RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -786,6 +786,50 @@ impl ListQueryRaw {
             filters: self.filters,
             sort_by: self.sort_by,
         }
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct RoleHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedRoles {
+    elements: Vec<RoleHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct RoleCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedRoles,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+fn role_hal(view: RoleView, api_root: &str) -> RoleHal {
+    let href = format!("{api_root}/roles/{}", view.id);
+    RoleHal {
+        type_: "Role",
+        id: view.id,
+        name: view.name.clone(),
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
     }
 }
 
@@ -2057,6 +2101,71 @@ async fn projects_list_get(
     }
 }
 
+async fn roles_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .roles_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json.clone();
+            let elements: Vec<RoleHal> = view
+                .elements
+                .into_iter()
+                .map(|element| role_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let href = format!(
+                "{api_root}/roles?filters={}",
+                encode_query_component(&filters_json)
+            );
+            let payload = RoleCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                embedded: EmbeddedRoles { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(href),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn role_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.role_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = role_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn users_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -2199,6 +2308,8 @@ pub fn build_router(state: AppState) -> Router {
     let users_me_path = format!("{api_root_path}/users/me");
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
     let projects_path = format!("{api_root_path}/projects");
+    let roles_path = format!("{api_root_path}/roles");
+    let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -2221,6 +2332,8 @@ pub fn build_router(state: AppState) -> Router {
         .route(&users_me_path, get(users_me_get))
         .route(&users_detail_path, get(users_detail_get))
         .route(&projects_path, get(projects_list_get))
+        .route(&roles_path, get(roles_list_get))
+        .route(&role_detail_path, get(role_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

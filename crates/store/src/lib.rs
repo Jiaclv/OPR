@@ -4,7 +4,8 @@ use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, ConfigurationSettingsRecord, InstanceSettings, ListOrder,
     NotificationSettingRecord, PasswordUser, PriorityView, ProjectListFilter, ProjectRecord,
-    RepoError, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
+    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
+    RoleView, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
     UserPreferencesRecord, UserProfile,
 };
 use oprs_domain::{StatusRecord, UserRecord};
@@ -61,6 +62,13 @@ fn text_in_clause(values: &[String], binds: &mut Vec<SqlBind>) -> String {
         .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+fn escape_like(value: &str) -> String {
+    value
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_")
 }
 
 fn contains_all_clause(column: &str, values: &[String], binds: &mut Vec<SqlBind>) -> String {
@@ -1059,6 +1067,115 @@ impl StatusRepository for PgStatusRepository {
             records.push(project_record_from_row(row)?);
         }
         Ok((total, records))
+    }
+
+    async fn list_roles(&self, filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let mut conditions: Vec<String> = Vec::new();
+        if let Some(filter) = &filters.name {
+            match filter {
+                RoleNameFilter::Contains(value) => {
+                    let pattern = format!("%{}%", escape_like(value));
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("roles.name ILIKE {ph}"));
+                }
+                RoleNameFilter::NotContains(value) => {
+                    let pattern = format!("%{}%", escape_like(value));
+                    let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    conditions.push(format!("roles.name NOT ILIKE {ph}"));
+                }
+                RoleNameFilter::Equals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!("roles.name IN ({})", placeholders.join(", ")));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.type_filter {
+            match filter {
+                RoleTypeFilter::Equals(true) => {
+                    conditions.push("roles.\"type\" = 'GlobalRole'".to_string())
+                }
+                RoleTypeFilter::Equals(false) => {
+                    conditions.push("roles.\"type\" = 'ProjectRole'".to_string())
+                }
+                RoleTypeFilter::NotEquals(true) => {
+                    conditions.push("roles.\"type\" != 'GlobalRole'".to_string())
+                }
+                RoleTypeFilter::NotEquals(false) => {
+                    conditions.push("roles.\"type\" != 'ProjectRole'".to_string())
+                }
+            }
+        }
+        if let Some(filter) = &filters.unit {
+            match filter {
+                RoleUnitFilter::Project => conditions
+                    .push("roles.\"type\" = 'ProjectRole' AND roles.builtin = 0".to_string()),
+                RoleUnitFilter::System => {
+                    conditions.push("roles.\"type\" = 'GlobalRole'".to_string())
+                }
+                RoleUnitFilter::NotProject => {
+                    conditions.push("roles.\"type\" != 'ProjectRole'".to_string())
+                }
+                RoleUnitFilter::NotSystem => {
+                    conditions.push("roles.\"type\" != 'GlobalRole'".to_string())
+                }
+            }
+        }
+        if let Some(filter) = &filters.grantable {
+            match filter {
+                RoleGrantableFilter::Equals(true) => {
+                    conditions.push("roles.builtin IN (0)".to_string())
+                }
+                RoleGrantableFilter::Equals(false) => {
+                    conditions.push("roles.builtin IN (1, 2)".to_string())
+                }
+                RoleGrantableFilter::NotEquals(true) => {
+                    conditions.push("roles.builtin NOT IN (0)".to_string())
+                }
+                RoleGrantableFilter::NotEquals(false) => {
+                    conditions.push("roles.builtin NOT IN (1, 2)".to_string())
+                }
+            }
+        }
+        let where_sql = if conditions.is_empty() {
+            String::new()
+        } else {
+            format!(" WHERE {}", conditions.join(" AND "))
+        };
+        let sql = format!("SELECT id, name FROM roles{where_sql} ORDER BY id DESC");
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| {
+                Ok(RoleView {
+                    id: row.try_get("id").map_err(repo_error)?,
+                    name: row.try_get("name").map_err(repo_error)?,
+                })
+            })
+            .collect()
+    }
+
+    async fn find_role(&self, id: i64) -> Result<Option<RoleView>, RepoError> {
+        let row = sqlx::query("SELECT id, name FROM roles WHERE id = $1 LIMIT 1")
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(RoleView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+            })),
+        }
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

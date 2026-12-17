@@ -118,15 +118,32 @@
 - 脚本 `tools/reference/record_lists.py`；录制 `evidence/T04/reference/lists_run1/2` 共 45 用例，两次一致（首次录制期间参照端会话超过 TTL，导致 session_member 用例两次结果不同；重新执行 `setup_session_fixtures.rb` 刷新确定性会话后两次重录一致）。
 - 兼容测试 `crates/compat-tests/tests/lists.rs`（2 个测试分别覆盖 users 25 用例、projects 20 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2g. 角色读取（第七批）
+
+### 已实现
+
+- `GET /api/v3/roles`：`authorize_in_any_project([:view_members, :manage_members])` 授权（当前以仓库现有 `user_can_view_members_in_any_project` 复刻；夹具中管理员 200，成员/分享/无权限/成员会话 403；匿名 401、无效令牌 401 invalid_token、过期会话 401 plain）。
+  - 无分页集合（`UnpaginatedCollection`）：`_type,total,count,_embedded.elements,_links`；默认 `ORDER BY id DESC` 返回全部 12 个角色（含内置 ProjectRole 与 GlobalRole）；`offset`/`pageSize` 被忽略；self 链接固定带规范化 `filters` 参数（如 `/api/v3/roles?filters=%5B%5D`）。
+  - 元素为 `RoleRepresenter` 最小字段：`_type:Role,id,name,_links.self(href,title=name)`。
+  - 过滤（实现子集）：`name`（`~`/`**` ILIKE 包含、`!~` NOT ILIKE、`=` IN 精确）；`type`（`=`/`!`，值 `global`→GlobalRole、`project`→ProjectRole）；`unit`（`=` project（ProjectRole 且 builtin=0）/system（GlobalRole），`!` 取反仅比较 type）；`grantable`（`=`/`!`，值 `t`→builtin IN (0)、`f`→builtin IN (1,2)）。链接回写规范化 filters JSON。
+  - 错误：filters 格式错误 → 400 `The query parameter 'filters' is missing or malformed.`；未知过滤键 → `Filters Bogus filter does not exist.`；sortBy 格式错误 → 400 malformed；Roles Query 未注册任何排序键，任意合法 sortBy 键 → `Orders ID does not exist.`（`id` 特判为大写 `ID`）。
+  - 限制：`allows_becoming_assignee` 过滤（需关联 role_permissions）未实现；过滤非法值/非法操作符的本地化错误文案未逐字对照（未录制）；reducer 角色可见性（`Role.visible`）原版 Index 未使用，保持返回全部角色。
+- `GET /api/v3/roles/{id}`：授权先于查找（无权限用户对存在/缺失 ID 均 403）；管理员读取 1、12 成功，未知 999 及非法 abc 返回 404；输出同上最小 Role 表示。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_roles.py`；录制 `evidence/T04/reference/roles_run1/2` 共 32 用例，两次一致（首次录制时参照端会话已过 TTL 导致成员会话用例录成 401，刷新 `setup_session_fixtures.rb` 后重录为 403 且两次一致）。
+- 兼容测试 `crates/compat-tests/tests/roles.rs`（2 个测试分别覆盖列表 23 用例、详情 9 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2，无跳过；`cargo test --workspace --locked` 共 **34 passed / 0 failed / 0 ignored**（auth 6、lists 2、login 2、misc_reads 2、project_detail 1、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2，无跳过；`cargo test --workspace --locked` 共 **36 passed / 0 failed / 0 ignored**（auth 6、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
-- 查询/视图/筛选/排序列/分组、角色读取、用户偏好独立端点、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、新闻/Wiki/版本/关系/活动/通知，以及 34 个模块的扩展读取入口。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -334,6 +334,55 @@ pub struct ListOrder {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoleView {
+    pub id: i64,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoleListView {
+    pub total: i64,
+    pub elements: Vec<RoleView>,
+    pub filters_json: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RoleFilterSet {
+    pub name: Option<RoleNameFilter>,
+    pub type_filter: Option<RoleTypeFilter>,
+    pub unit: Option<RoleUnitFilter>,
+    pub grantable: Option<RoleGrantableFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoleNameFilter {
+    Contains(String),
+    NotContains(String),
+    Equals(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoleTypeFilter {
+    /// true = global roles, false = project roles.
+    Equals(bool),
+    NotEquals(bool),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoleUnitFilter {
+    Project,
+    System,
+    NotProject,
+    NotSystem,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoleGrantableFilter {
+    Equals(bool),
+    NotEquals(bool),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -413,6 +462,8 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ProjectRecord>), RepoError>;
+    async fn list_roles(&self, filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError>;
+    async fn find_role(&self, id: i64) -> Result<Option<RoleView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -1451,6 +1502,68 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/roles. Mirrors RolesAPI index (UnpaginatedCollection + RoleQuery).
+    pub async fn roles_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<RoleListView, ApiError> {
+        self.authorize_roles_access(viewer).await?;
+        let (filters, filters_json) = parse_role_filters(params.filters.as_deref())?;
+        if let Some(raw) = params.sort_by.as_deref() {
+            let pairs = parse_sort_pairs(raw)?;
+            if let Some((key, _)) = pairs.first() {
+                let snake = camel_to_snake(key);
+                let display = if snake == "id" {
+                    "ID".to_string()
+                } else {
+                    humanize(key)
+                };
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} does not exist."
+                )));
+            }
+        }
+        let elements = self
+            .repo
+            .list_roles(&filters)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let total = elements.len() as i64;
+        Ok(RoleListView {
+            total,
+            elements,
+            filters_json,
+        })
+    }
+
+    /// GET /api/v3/roles/:id. Mirrors RolesAPI show.
+    pub async fn role_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<RoleView, ApiError> {
+        self.authorize_roles_access(viewer).await?;
+        self.repo
+            .find_role(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
+    async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        let allowed = self
+            .repo
+            .user_can_view_members_in_any_project(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if allowed {
+            Ok(())
+        } else {
+            Err(ApiError::missing_permission())
+        }
+    }
+
     async fn resolve_list_window(
         &self,
         params: &ListQueryParams,
@@ -1929,6 +2042,112 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = RoleFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "name" => {
+                let mapped = match filter.operator.as_str() {
+                    "~" | "**" => {
+                        RoleNameFilter::Contains(filter.values.first().cloned().unwrap_or_default())
+                    }
+                    "!~" => RoleNameFilter::NotContains(
+                        filter.values.first().cloned().unwrap_or_default(),
+                    ),
+                    "=" => RoleNameFilter::Equals(filter.values.clone()),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Name is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.name = Some(mapped);
+                "name"
+            }
+            "type" => {
+                let global = match filter.values.first().map(String::as_str) {
+                    Some("global") => true,
+                    Some("project") => false,
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Type filter has invalid values.",
+                        ))
+                    }
+                };
+                let mapped = match filter.operator.as_str() {
+                    "=" => RoleTypeFilter::Equals(global),
+                    "!" => RoleTypeFilter::NotEquals(global),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Type is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.type_filter = Some(mapped);
+                "type"
+            }
+            "unit" => {
+                let is_project = match filter.values.first().map(String::as_str) {
+                    Some("project") => true,
+                    Some("system") => false,
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Unit filter has invalid values.",
+                        ))
+                    }
+                };
+                let mapped = match (filter.operator.as_str(), is_project) {
+                    ("=", true) => RoleUnitFilter::Project,
+                    ("=", false) => RoleUnitFilter::System,
+                    ("!", true) => RoleUnitFilter::NotProject,
+                    ("!", false) => RoleUnitFilter::NotSystem,
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Unit is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.unit = Some(mapped);
+                "unit"
+            }
+            "grantable" => {
+                let flag = match filter.values.first().map(String::as_str) {
+                    Some("t") => true,
+                    Some("f") => false,
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Grantable filter has invalid values.",
+                        ))
+                    }
+                };
+                let mapped = match filter.operator.as_str() {
+                    "=" => RoleGrantableFilter::Equals(flag),
+                    "!" => RoleGrantableFilter::NotEquals(flag),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Grantable is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.grantable = Some(mapped);
+                "grantable"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2058,6 +2277,12 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<ProjectRecord>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_role(&self, _id: i64) -> Result<Option<RoleView>, RepoError> {
+            Ok(None)
         }
     }
 

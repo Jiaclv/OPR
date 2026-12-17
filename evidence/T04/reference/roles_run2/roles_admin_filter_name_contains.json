@@ -1,0 +1,79 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22project%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":4,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":11,\"name\":\"Staff and projects manager\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/11\",\"title\":\"Staff and projects manager\"}}},{\"_type\":\"Role\",\"id\":10,\"name\":\"Project query editor\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/10\",\"title\":\"Project query editor\"}}},{\"_type\":\"Role\",\"id\":9,\"name\":\"Project query viewer\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/9\",\"title\":\"Project query viewer\"}}},{\"_type\":\"Role\",\"id\":5,\"name\":\"Project admin\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22project%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 4,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 11,
+          "name": "Staff and projects manager",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/11",
+              "title": "Staff and projects manager"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 10,
+          "name": "Project query editor",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/10",
+              "title": "Project query editor"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 9,
+          "name": "Project query viewer",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/9",
+              "title": "Project query viewer"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 5,
+          "name": "Project admin",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/5",
+              "title": "Project admin"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22project%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "7a846f1991949862876b7c7fc436d87712570f462860674b9630497861ebc2c9",
+  "case": "roles_admin_filter_name_contains"
+}

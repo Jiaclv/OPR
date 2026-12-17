@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Role\",\"id\":1,\"name\":\"Non member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/1\",\"title\":\"Non member\"}}}",
+  "body_json": {
+    "_type": "Role",
+    "id": 1,
+    "name": "Non member",
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles/1",
+        "title": "Non member"
+      }
+    }
+  },
+  "canonical_body_sha256": "c9a60bbb249975efd0497e7a92a956e5568620ce010acc7c7b569dff127a8e4a",
+  "case": "roles_admin_detail_1"
+}

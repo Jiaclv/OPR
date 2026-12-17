@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles/12",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Role\",\"id\":12,\"name\":\"Standard global role\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/12\",\"title\":\"Standard global role\"}}}",
+  "body_json": {
+    "_type": "Role",
+    "id": 12,
+    "name": "Standard global role",
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles/12",
+        "title": "Standard global role"
+      }
+    }
+  },
+  "canonical_body_sha256": "8a8dbc5d71dce84a091967585eb7b2dbcb018fb783f4aed463dfe51e64ff3740",
+  "case": "roles_admin_detail_12"
+}
