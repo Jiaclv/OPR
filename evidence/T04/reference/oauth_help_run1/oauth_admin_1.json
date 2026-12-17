@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/oauth_applications/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"OAuthApplication\",\"id\":1,\"name\":\"OpenProject Mobile App\",\"clientId\":\"DgJZ7Rat23xHZbcq_nxPg5RUuxljonLCN7V7N7GoBAA\",\"confidential\":false,\"createdAt\":\"2026-12-16T07:14:28.667Z\",\"updatedAt\":\"2026-12-16T07:14:28.667Z\",\"scopes\":[],\"_links\":{\"self\":{\"href\":\"/api/v3/oauth_applications/1\",\"title\":\"OpenProject Mobile App\"},\"owner\":{\"href\":\"/api/v3/users/1\",\"title\":\"System\"},\"redirectUri\":[{\"href\":\"openprojectapp://oauth-callback\"}]}}",
+  "body_json": {
+    "_type": "OAuthApplication",
+    "id": 1,
+    "name": "OpenProject Mobile App",
+    "clientId": "DgJZ7Rat23xHZbcq_nxPg5RUuxljonLCN7V7N7GoBAA",
+    "confidential": false,
+    "createdAt": "2026-12-16T07:14:28.667Z",
+    "updatedAt": "2026-12-16T07:14:28.667Z",
+    "scopes": [],
+    "_links": {
+      "self": {
+        "href": "/api/v3/oauth_applications/1",
+        "title": "OpenProject Mobile App"
+      },
+      "owner": {
+        "href": "/api/v3/users/1",
+        "title": "System"
+      },
+      "redirectUri": [
+        {
+          "href": "openprojectapp://oauth-callback"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "691476344fc9cbfceef26d2aab8425ab7537c989d7ade0c8d5cc0f8cc0058cd0",
+  "case": "oauth_admin_1"
+}

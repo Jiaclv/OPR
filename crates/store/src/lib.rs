@@ -2,13 +2,14 @@
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, InstanceSettings,
-    ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
-    NewsProjectFilter, NewsRecord, NotificationSettingRecord, PasswordUser, PhaseDefinitionView,
-    PriorityView, ProjectListFilter, ProjectPhaseView, ProjectRecord, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    StatusRepository, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile,
-    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
+    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, HelpTextRecord,
+    InstanceSettings, ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
+    NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
+    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PriorityView, ProjectListFilter,
+    ProjectPhaseView, ProjectRecord, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
+    RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository, TokenLookup,
+    TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -94,6 +95,33 @@ fn apply_member_integer_filter(
             }
         }
     }
+}
+
+fn help_text_visibility_sql(viewer: &UserRecord) -> String {
+    if viewer.active_admin() {
+        "TRUE".to_string()
+    } else {
+        "(attribute_name NOT LIKE 'custom_field_%')".to_string()
+    }
+}
+
+fn help_text_from_row(row: &sqlx::postgres::PgRow) -> Result<HelpTextRecord, RepoError> {
+    let raw_type: String = row.try_get("type").map_err(repo_error)?;
+    let scope = raw_type
+        .rsplit("::")
+        .next()
+        .unwrap_or(raw_type.as_str())
+        .to_string();
+    Ok(HelpTextRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        attribute_name: row.try_get("attribute_name").map_err(repo_error)?,
+        caption: row.try_get("caption").map_err(repo_error)?,
+        scope,
+        help_text: row
+            .try_get::<Option<String>, _>("help_text")
+            .map_err(repo_error)?
+            .unwrap_or_default(),
+    })
 }
 
 fn phase_definition_from_row(
@@ -1806,6 +1834,69 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(project_phase_from_row).transpose()
+    }
+
+    async fn find_oauth_application(
+        &self,
+        id: i64,
+    ) -> Result<Option<OAuthApplicationRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, name, uid, confidential, COALESCE(scopes, '') AS scopes, COALESCE(redirect_uri, '') AS redirect_uri, owner_type, owner_id, (SELECT u.\"type\" FROM users u WHERE u.id = oauth_applications.owner_id) AS owner_user_type, integration_type, integration_id, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM oauth_applications WHERE id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(OAuthApplicationRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                uid: row.try_get("uid").map_err(repo_error)?,
+                confidential: row.try_get("confidential").map_err(repo_error)?,
+                scopes: row.try_get("scopes").map_err(repo_error)?,
+                redirect_uri: row.try_get("redirect_uri").map_err(repo_error)?,
+                owner_type: row.try_get("owner_type").map_err(repo_error)?,
+                owner_id: row.try_get("owner_id").map_err(repo_error)?,
+                owner_user_type: row.try_get("owner_user_type").map_err(repo_error)?,
+                integration_type: row.try_get("integration_type").map_err(repo_error)?,
+                integration_id: row.try_get("integration_id").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn list_visible_help_texts(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<HelpTextRecord>, RepoError> {
+        let visibility = help_text_visibility_sql(viewer);
+        let sql = format!(
+            "SELECT id, attribute_name, caption, \"type\", help_text FROM attribute_help_texts WHERE {visibility} ORDER BY id ASC"
+        );
+        let rows = sqlx::query(&sql)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(help_text_from_row).collect()
+    }
+
+    async fn find_visible_help_text(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<HelpTextRecord>, RepoError> {
+        let visibility = help_text_visibility_sql(viewer);
+        let sql = format!(
+            "SELECT id, attribute_name, caption, \"type\", help_text FROM attribute_help_texts WHERE id = $1 AND ({visibility}) LIMIT 1"
+        );
+        let row = sqlx::query(&sql)
+            .bind(id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(help_text_from_row).transpose()
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

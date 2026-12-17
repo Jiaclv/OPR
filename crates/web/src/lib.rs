@@ -11,10 +11,10 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, MembershipView,
-    NewsView, PhaseDefinitionView, PriorityView, ProjectDetailView, ProjectPhaseView, RoleView,
-    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
-    WikiPageView,
+    extract_cookie, AuthService, CategoryView, HelpTextView, ListQueryParams, LoginOutcome,
+    MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView, PriorityView,
+    ProjectDetailView, ProjectPhaseView, RoleView, RootView, SessionAuthOutcome, StatusService,
+    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1503,6 +1503,131 @@ fn project_phase_hal(view: ProjectPhaseView, api_root: &str) -> ProjectPhaseHal 
 }
 
 #[derive(Debug, Serialize)]
+struct OAuthRedirectLink {
+    href: String,
+}
+
+#[derive(Debug, Serialize)]
+struct OAuthApplicationLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    integration: Option<HalLink>,
+    #[serde(rename = "redirectUri")]
+    redirect_uri: Vec<OAuthRedirectLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct OAuthApplicationHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "clientId")]
+    client_id: String,
+    confidential: bool,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    scopes: Vec<String>,
+    #[serde(rename = "_links")]
+    links: OAuthApplicationLinks,
+}
+
+fn oauth_application_hal(view: OAuthApplicationView, api_root: &str) -> OAuthApplicationHal {
+    let href = format!("{api_root}/oauth_applications/{}", view.id);
+    let owner = view.owner.map(|(id, name)| HalLink {
+        href: format!("{api_root}/users/{id}"),
+        title: Some(name),
+        rel_type: None,
+        method: None,
+    });
+    let redirect_uri = view
+        .redirect_uris
+        .into_iter()
+        .map(|href| OAuthRedirectLink { href })
+        .collect();
+    OAuthApplicationHal {
+        type_: "OAuthApplication",
+        id: view.id,
+        name: view.name.clone(),
+        client_id: view.client_id,
+        confidential: view.confidential,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        scopes: view.scopes,
+        links: OAuthApplicationLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+            owner,
+            integration: None,
+            redirect_uri,
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct HelpTextHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    attribute: String,
+    #[serde(rename = "attributeFieldName", skip_serializing_if = "Option::is_none")]
+    attribute_field_name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    caption: Option<String>,
+    scope: String,
+    #[serde(rename = "helpText")]
+    help_text: FormattedTextHal,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+fn help_text_hal(view: HelpTextView, api_root: &str) -> HelpTextHal {
+    let href = format!("{api_root}/help_texts/{}", view.id);
+    HelpTextHal {
+        type_: "HelpText",
+        id: view.id,
+        attribute: view.attribute,
+        attribute_field_name: None,
+        caption: view.caption,
+        scope: view.scope,
+        help_text: FormattedTextHal {
+            format: "markdown",
+            raw: view.help_text.raw.clone(),
+            html: view.help_text.html.clone(),
+        },
+        links: StatusLinks {
+            self_link: HalLink::new(href),
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedHelpTexts {
+    elements: Vec<HelpTextHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct HelpTextCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedHelpTexts,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -2770,6 +2895,79 @@ async fn projects_list_get(
     }
 }
 
+async fn oauth_application_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.oauth_application_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = oauth_application_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn help_texts_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.help_texts_list_view(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<HelpTextHal> = views
+                .into_iter()
+                .map(|view| help_text_hal(view, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = HelpTextCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedHelpTexts { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/help_texts")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn help_text_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.help_text_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = help_text_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn project_phase_definitions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -3353,6 +3551,9 @@ pub fn build_router(state: AppState) -> Router {
     let project_phase_definition_detail_path =
         format!("{api_root_path}/project_phase_definitions/{{id}}");
     let project_phase_detail_path = format!("{api_root_path}/project_phases/{{id}}");
+    let oauth_application_path = format!("{api_root_path}/oauth_applications/{{id}}");
+    let help_texts_path = format!("{api_root_path}/help_texts");
+    let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -3394,6 +3595,9 @@ pub fn build_router(state: AppState) -> Router {
             get(project_phase_definition_detail_get),
         )
         .route(&project_phase_detail_path, get(project_phase_detail_get))
+        .route(&oauth_application_path, get(oauth_application_get))
+        .route(&help_texts_path, get(help_texts_list_get))
+        .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

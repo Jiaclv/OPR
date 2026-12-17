@@ -613,6 +613,54 @@ pub struct ProjectPhaseView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OAuthApplicationRecord {
+    pub id: i64,
+    pub name: String,
+    pub uid: String,
+    pub confidential: bool,
+    pub scopes: String,
+    pub redirect_uri: String,
+    pub owner_type: Option<String>,
+    pub owner_id: Option<i64>,
+    pub owner_user_type: Option<String>,
+    pub integration_type: Option<String>,
+    pub integration_id: Option<i64>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OAuthApplicationView {
+    pub id: i64,
+    pub name: String,
+    pub client_id: String,
+    pub confidential: bool,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub scopes: Vec<String>,
+    pub redirect_uris: Vec<String>,
+    pub owner: Option<(i64, String)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HelpTextRecord {
+    pub id: i64,
+    pub attribute_name: String,
+    pub caption: Option<String>,
+    pub scope: String,
+    pub help_text: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HelpTextView {
+    pub id: i64,
+    pub attribute: String,
+    pub caption: Option<String>,
+    pub scope: String,
+    pub help_text: FormattedText,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -762,6 +810,19 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<ProjectPhaseView>, RepoError>;
+    async fn find_oauth_application(
+        &self,
+        id: i64,
+    ) -> Result<Option<OAuthApplicationRecord>, RepoError>;
+    async fn list_visible_help_texts(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<HelpTextRecord>, RepoError>;
+    async fn find_visible_help_text(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<HelpTextRecord>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -1405,28 +1466,7 @@ impl<R: StatusRepository> StatusService<R> {
     }
 
     fn format_plain_markdown(raw: &str) -> FormattedText {
-        let trimmed = raw.trim();
-        let html = if trimmed.is_empty() {
-            String::new()
-        } else {
-            trimmed
-                .split("\n\n")
-                .filter(|part| !part.trim().is_empty())
-                .map(|part| {
-                    let escaped = part
-                        .trim()
-                        .replace('&', "&amp;")
-                        .replace('<', "&lt;")
-                        .replace('>', "&gt;");
-                    format!("<p class=\"op-uc-p\">{escaped}</p>")
-                })
-                .collect::<Vec<_>>()
-                .join("")
-        };
-        FormattedText {
-            raw: raw.to_string(),
-            html,
-        }
+        plain_markdown_text(raw)
     }
 
     fn project_status_name(code: i32) -> Option<&'static str> {
@@ -2402,6 +2442,103 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)
     }
 
+    /// GET /api/v3/oauth_applications/:oauth_application_id. Mirrors OAuthApplicationsAPI (authorize_admin).
+    pub async fn oauth_application_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<OAuthApplicationView, ApiError> {
+        if !viewer.active_admin() {
+            return Err(ApiError::missing_permission());
+        }
+        let record = self
+            .repo
+            .find_oauth_application(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let owner = match (
+            record.owner_type.as_deref(),
+            record.owner_id,
+            record.owner_user_type.as_deref(),
+        ) {
+            (Some("SystemUser"), Some(owner_id), _) => Some((owner_id, "System".to_string())),
+            (Some("User"), Some(owner_id), Some("SystemUser")) => {
+                Some((owner_id, "System".to_string()))
+            }
+            (Some("User"), Some(owner_id), _) => {
+                let settings = self
+                    .repo
+                    .instance_settings()
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                match self
+                    .repo
+                    .user_profile(owner_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    Some(profile) => Some((
+                        owner_id,
+                        Self::format_user_name(&profile, &settings.user_format),
+                    )),
+                    None => None,
+                }
+            }
+            _ => None,
+        };
+        let scopes: Vec<String> = record
+            .scopes
+            .split_whitespace()
+            .map(str::to_string)
+            .collect();
+        let redirect_uris: Vec<String> = record
+            .redirect_uri
+            .split(['\r', '\n'])
+            .filter(|part| !part.is_empty())
+            .map(str::to_string)
+            .collect();
+        Ok(OAuthApplicationView {
+            id: record.id,
+            name: record.name,
+            client_id: record.uid,
+            confidential: record.confidential,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            scopes,
+            redirect_uris,
+            owner,
+        })
+    }
+
+    /// GET /api/v3/help_texts. Mirrors HelpTextsAPI index (AttributeHelpText.visible + UnpaginatedCollection).
+    pub async fn help_texts_list_view(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<HelpTextView>, ApiError> {
+        let records = self
+            .repo
+            .list_visible_help_texts(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(records.into_iter().map(help_text_to_view).collect())
+    }
+
+    /// GET /api/v3/help_texts/:id. Mirrors HelpTextsAPI show (AttributeHelpText.visible.find).
+    pub async fn help_text_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<HelpTextView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_help_text(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        Ok(help_text_to_view(record))
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -3342,6 +3479,59 @@ fn validate_no_orders(raw: Option<&str>) -> Result<(), ApiError> {
     Ok(())
 }
 
+fn plain_markdown_text(raw: &str) -> FormattedText {
+    let trimmed = raw.trim();
+    let html = if trimmed.is_empty() {
+        String::new()
+    } else {
+        trimmed
+            .split("\n\n")
+            .filter(|part| !part.trim().is_empty())
+            .map(|part| {
+                let escaped = part
+                    .trim()
+                    .replace('&', "&amp;")
+                    .replace('<', "&lt;")
+                    .replace('>', "&gt;");
+                format!("<p class=\"op-uc-p\">{escaped}</p>")
+            })
+            .collect::<Vec<_>>()
+            .join("")
+    };
+    FormattedText {
+        raw: raw.to_string(),
+        html,
+    }
+}
+
+fn help_text_to_view(record: HelpTextRecord) -> HelpTextView {
+    let attribute = property_name_to_camel(&record.attribute_name);
+    let help_text = plain_markdown_text(&record.help_text);
+    HelpTextView {
+        id: record.id,
+        attribute,
+        caption: record.caption,
+        scope: record.scope,
+        help_text,
+    }
+}
+
+fn property_name_to_camel(name: &str) -> String {
+    let mut out = String::new();
+    let mut upper_next = false;
+    for ch in name.chars() {
+        if ch == '_' {
+            upper_next = true;
+        } else if upper_next {
+            out.extend(ch.to_uppercase());
+            upper_next = false;
+        } else {
+            out.push(ch);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3574,6 +3764,25 @@ mod tests {
             _viewer: &UserRecord,
             _id: i64,
         ) -> Result<Option<ProjectPhaseView>, RepoError> {
+            Ok(None)
+        }
+        async fn find_oauth_application(
+            &self,
+            _id: i64,
+        ) -> Result<Option<OAuthApplicationRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_visible_help_texts(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<Vec<HelpTextRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_visible_help_text(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<HelpTextRecord>, RepoError> {
             Ok(None)
         }
     }

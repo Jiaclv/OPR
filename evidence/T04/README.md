@@ -226,10 +226,30 @@
 - 脚本 `tools/reference/record_phases.py`；录制 `evidence/T04/reference/phases_run1/2` 共 38 用例（定义列表 15、定义详情 11、项目阶段 12），两次一致。
 - 兼容测试 `crates/compat-tests/tests/phases.rs`（3 个测试覆盖 38 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2l. OAuth 应用详情与帮助文本读取（第十二批）
+
+### 已实现
+
+- `GET /api/v3/oauth_applications/{oauth_application_id}`（仅管理员）：
+  - 授权复刻 `authorize_admin`：活动管理员 200；成员/分享/无权限用户与成员会话 403，匿名/无效令牌/过期会话 401；非整数 ID 返回 404，管理员查询不存在 ID 返回 404。
+  - 输出字段顺序 `_type:OAuthApplication,id,name,clientId,confidential,createdAt,updatedAt,scopes,_links`；`scopes` 由 DB 字符串按空白拆分为数组；`_links` 顺序 `self(href,title=name),owner?,integration?,redirectUri[]`，`redirectUri` 按换行拆分后输出 `[{href}]`。
+  - `owner` 链接：owner_type 为 User 且实际账户类型为 SystemUser 时 title 为 `System`，普通用户按 user_format 生成姓名（夹具为 SystemUser id 1）；`clientSecret` 在 `plaintext_secret` 为空时省略（创建后读取符合原版）。
+  - 限制：`integration`（Storages::Storage 集成链接）未实现（夹具 integration 为空）；Group 等其他所有者类型未实现；非 SystemUser 所有者与多行 redirectUri/非空 scopes 未录制实测。
+- `GET /api/v3/help_texts`（无分页集合，`HelpTextCollectionRepresenter`）：
+  - 任意已登录用户输出 `_type:Collection,total,count,_embedded.elements,_links.self`（self 无查询串）；夹具无帮助文本记录故元素为空；匿名/无效令牌/过期会话 401，成员会话 200。
+  - 可见性 SQL：管理员全部，非管理员排除 `custom_field_%`（自定义字段可见性规则未实现，夹具无帮助文本且无自定义字段）。
+  - 限制：非空集合的 HelpTextRepresenter 输出（`attribute/attributeFieldName/caption/scope/helpText`、editText/attachments/prepareAttachment/addAttachment 链接与 Markdown 渲染）未与原版录制对照，当前为最小实现（仅 self 链接、纯段落 Markdown），待有夹具样本后补齐。
+- `GET /api/v3/help_texts/{id}`：先鉴权后按可见范围查找（夹具中任意 ID/非法 ID 均 404；匿名/无效令牌/过期会话 401；成员会话 404）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_oauth_help.py`；录制 `evidence/T04/reference/oauth_help_run1/2` 共 26 用例（OAuth 应用 10、帮助文本列表 8、帮助文本详情 8），两次一致。
+- 兼容测试 `crates/compat-tests/tests/oauth_help.rs`（3 个测试覆盖 26 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3，无跳过；`cargo test --workspace --locked` 共 **47 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、phases 3、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3，无跳过；`cargo test --workspace --locked` 共 **50 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -241,4 +261,5 @@
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
+- 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
