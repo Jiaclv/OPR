@@ -14,8 +14,8 @@ use oprs_application::{
     extract_cookie, AuthService, CategoryView, DayRecord, GroupView, HelpTextView, LabelView,
     ListQueryParams, LoginOutcome, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome, StatusService,
-    TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
+    QueryDetailView, RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome,
+    StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
     UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
     ValueSchemaView, VersionView, WikiPageView, WorkPackageView,
 };
@@ -1650,6 +1650,161 @@ struct QuerySortByHal {
     displayable: bool,
     #[serde(rename = "_links")]
     links: QuerySortByLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryProjectLinkHal {
+    href: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct MethodLinkHal {
+    href: String,
+    method: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+struct MethodTemplatedLinkHal {
+    href: String,
+    method: &'static str,
+    templated: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryGroupByLinkHal {
+    href: Option<String>,
+    title: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryFilterValueLinkHal {
+    href: String,
+    title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    templated: Option<bool>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryFilterInstanceLinksHal {
+    schema: HalLink,
+    filter: HalLink,
+    operator: HalLink,
+    values: Vec<QueryFilterValueLinkHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryFilterInstanceHal {
+    #[serde(rename = "_type")]
+    type_: String,
+    name: String,
+    #[serde(rename = "_links")]
+    links: QueryFilterInstanceLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDetailLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    project: QueryProjectLinkHal,
+    results: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    star: Option<MethodLinkHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unstar: Option<MethodLinkHal>,
+    schema: HalLink,
+    update: MethodLinkHal,
+    #[serde(rename = "updateImmediately")]
+    update_immediately: MethodLinkHal,
+    #[serde(rename = "updateOrderedWorkPackages")]
+    update_ordered_work_packages: MethodLinkHal,
+    delete: MethodLinkHal,
+    #[serde(rename = "icalUrl", skip_serializing_if = "Option::is_none")]
+    ical_url: Option<MethodLinkHal>,
+    user: HalLink,
+    #[serde(rename = "sortBy")]
+    sort_by: Vec<HalLink>,
+    #[serde(rename = "groupBy")]
+    group_by: QueryGroupByLinkHal,
+    columns: Vec<HalLink>,
+    #[serde(rename = "highlightedAttributes")]
+    highlighted_attributes: Vec<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryResultsLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    #[serde(rename = "editWorkPackage")]
+    edit_work_package: MethodTemplatedLinkHal,
+    #[serde(rename = "createWorkPackage")]
+    create_work_package: MethodLinkHal,
+    #[serde(rename = "createWorkPackageImmediate")]
+    create_work_package_immediate: MethodLinkHal,
+    representations: Vec<RepresentationLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryResultsHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: QueryResultsLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDetailEmbeddedHal {
+    user: UserHal,
+    #[serde(rename = "sortBy")]
+    sort_by: Vec<QuerySortByHal>,
+    columns: Vec<QueryMetadataHal>,
+    #[serde(rename = "highlightedAttributes")]
+    highlighted_attributes: Vec<QueryMetadataHal>,
+    results: QueryResultsHal,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryDetailHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    starred: bool,
+    id: i64,
+    name: String,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    filters: Vec<QueryFilterInstanceHal>,
+    #[serde(rename = "includeSubprojects")]
+    include_subprojects: bool,
+    sums: bool,
+    public: bool,
+    hidden: bool,
+    #[serde(rename = "timelineVisible")]
+    timeline_visible: bool,
+    #[serde(rename = "showHierarchies")]
+    show_hierarchies: bool,
+    #[serde(rename = "timelineZoomLevel")]
+    timeline_zoom_level: String,
+    #[serde(rename = "timelineLabels")]
+    timeline_labels: serde_json::Value,
+    timestamps: Vec<String>,
+    #[serde(rename = "highlightingMode")]
+    highlighting_mode: String,
+    #[serde(rename = "_embedded")]
+    embedded: QueryDetailEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: QueryDetailLinksHal,
 }
 
 #[derive(Debug, Serialize)]
@@ -7760,6 +7915,448 @@ async fn query_filter_get(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn build_query_results_params(
+    api_root: &str,
+    columns: &[String],
+    filters_param: &str,
+    highlighted: &[String],
+    include_subprojects: bool,
+    offset: &str,
+    page_size: &str,
+    show_hierarchies: bool,
+    show_sums: bool,
+    sort_param: Option<&str>,
+) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    for column in columns {
+        parts.push(format!("columns%5B%5D={}", encode_query_component(column)));
+    }
+    parts.push(format!("filters={}", encode_query_component(filters_param)));
+    for column in highlighted {
+        let href = format!("{api_root}/queries/columns/{column}");
+        parts.push(format!(
+            "highlightedAttributes%5B%5D={}",
+            encode_query_component(&href)
+        ));
+    }
+    parts.push(format!(
+        "includeSubprojects={}",
+        if include_subprojects { "true" } else { "false" }
+    ));
+    parts.push(format!("offset={}", encode_query_component(offset)));
+    parts.push(format!("pageSize={}", encode_query_component(page_size)));
+    parts.push(format!(
+        "showHierarchies={}",
+        if show_hierarchies { "true" } else { "false" }
+    ));
+    parts.push(format!(
+        "showSums={}",
+        if show_sums { "true" } else { "false" }
+    ));
+    if let Some(sort_param) = sort_param {
+        parts.push(format!("sortBy={}", encode_query_component(sort_param)));
+    }
+    parts.join("&")
+}
+
+fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> QueryDetailHal {
+    let QueryDetailView {
+        id,
+        name,
+        starred,
+        created_at,
+        updated_at,
+        filters,
+        include_subprojects,
+        sums,
+        public,
+        hidden,
+        timeline_visible,
+        show_hierarchies,
+        timeline_zoom_level,
+        timeline_labels_json,
+        timestamps,
+        highlighting_mode,
+        user,
+        sort_by,
+        group_by: _,
+        columns,
+        highlighted_columns,
+        filters_param,
+        sort_param,
+    } = view;
+    let column_ids: Vec<String> = columns.iter().map(|column| column.id.clone()).collect();
+    let highlighted_ids: Vec<String> = highlighted_columns
+        .iter()
+        .map(|column| column.id.clone())
+        .collect();
+    let base_params = build_query_results_params(
+        api_root,
+        &column_ids,
+        &filters_param,
+        &highlighted_ids,
+        include_subprojects,
+        "1",
+        "20",
+        show_hierarchies,
+        sums,
+        sort_param.as_deref(),
+    );
+    let jump_params = build_query_results_params(
+        api_root,
+        &column_ids,
+        &filters_param,
+        &highlighted_ids,
+        include_subprojects,
+        "{offset}",
+        "20",
+        show_hierarchies,
+        sums,
+        sort_param.as_deref(),
+    );
+    let size_params = build_query_results_params(
+        api_root,
+        &column_ids,
+        &filters_param,
+        &highlighted_ids,
+        include_subprojects,
+        "1",
+        "{size}",
+        show_hierarchies,
+        sums,
+        sort_param.as_deref(),
+    );
+    let results_base = format!("{api_root}/work_packages");
+    let self_href = format!("{results_base}?{base_params}");
+    let jump_href = format!("{results_base}?{jump_params}");
+    let size_href = format!("{results_base}?{size_params}");
+    let repr_base = format!("{url_root}/work_packages");
+    let pdf_base = format!("{repr_base}.pdf?{base_params}");
+    let xls_base = format!("{repr_base}.xls?{base_params}");
+    let csv_base = format!("{repr_base}.csv?{base_params}");
+    let atom_base = format!("{repr_base}.atom?{base_params}");
+    let representations = vec![
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=table"),
+            identifier: "pdf",
+            rel_type: "application/pdf",
+            title: "PDF Table",
+        },
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=report&show_images=true"),
+            identifier: "pdf-with-descriptions",
+            rel_type: "application/pdf",
+            title: "PDF Report with images",
+        },
+        RepresentationLink {
+            href: format!("{pdf_base}&pdf_export_type=report"),
+            identifier: "pdf-descr",
+            rel_type: "application/pdf",
+            title: "PDF Report",
+        },
+        RepresentationLink {
+            href: xls_base.clone(),
+            identifier: "xls",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS",
+        },
+        RepresentationLink {
+            href: format!("{xls_base}&show_descriptions=true"),
+            identifier: "xls-with-descriptions",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS with descriptions",
+        },
+        RepresentationLink {
+            href: format!("{xls_base}&show_relations=true"),
+            identifier: "xls-with-relations",
+            rel_type: "application/vnd.ms-excel",
+            title: "XLS with relations",
+        },
+        RepresentationLink {
+            href: csv_base,
+            identifier: "csv",
+            rel_type: "text/csv",
+            title: "CSV",
+        },
+        RepresentationLink {
+            href: atom_base,
+            identifier: "atom",
+            rel_type: "application/atom+xml",
+            title: "Atom",
+        },
+    ];
+    let results = QueryResultsHal {
+        type_: "WorkPackageCollection",
+        total: 0,
+        count: 0,
+        page_size: 20,
+        offset: 1,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: QueryResultsLinksHal {
+            self_link: HalLink::new(self_href.clone()),
+            jump_to: TemplatedLink {
+                href: jump_href,
+                templated: true,
+            },
+            change_size: TemplatedLink {
+                href: size_href,
+                templated: true,
+            },
+            edit_work_package: MethodTemplatedLinkHal {
+                href: format!("{api_root}/work_packages/{{work_package_id}}/form"),
+                method: "post",
+                templated: true,
+            },
+            create_work_package: MethodLinkHal {
+                href: format!("{api_root}/work_packages/form"),
+                method: "post",
+            },
+            create_work_package_immediate: MethodLinkHal {
+                href: format!("{api_root}/work_packages"),
+                method: "post",
+            },
+            representations,
+        },
+    };
+    let filter_hals: Vec<QueryFilterInstanceHal> = filters
+        .into_iter()
+        .map(|filter| {
+            let values = filter
+                .values
+                .into_iter()
+                .map(|value| QueryFilterValueLinkHal {
+                    href: format!("{api_root}{}", value.path),
+                    title: value.title,
+                    templated: value.templated.then_some(true),
+                })
+                .collect();
+            let filter_title = filter.name.clone();
+            QueryFilterInstanceHal {
+                type_: filter.type_name,
+                name: filter.name,
+                links: QueryFilterInstanceLinksHal {
+                    schema: HalLink::new(format!(
+                        "{api_root}/queries/filter_instance_schemas/{}",
+                        filter.schema_id
+                    )),
+                    filter: HalLink {
+                        href: format!("{api_root}/queries/filters/{}", filter.filter_id),
+                        title: Some(filter_title),
+                        rel_type: None,
+                        method: None,
+                    },
+                    operator: HalLink {
+                        href: format!(
+                            "{api_root}/queries/operators/{}",
+                            encode_query_component(&filter.operator)
+                        ),
+                        title: Some(filter.operator_title),
+                        rel_type: None,
+                        method: None,
+                    },
+                    values,
+                },
+            }
+        })
+        .collect();
+    let mut sort_embed = Vec::new();
+    let mut sort_links = Vec::new();
+    for item in &sort_by {
+        sort_embed.push(QuerySortByHal {
+            type_: "QuerySortBy",
+            id: item.id.clone(),
+            name: item.name.clone(),
+            displayable: item.displayable,
+            links: QuerySortByLinks {
+                self_link: HalLink {
+                    href: format!("{api_root}/queries/sort_bys/{}", item.id),
+                    title: Some(item.name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                column: HalLink {
+                    href: format!("{api_root}/queries/columns/{}", item.column_id),
+                    title: Some(item.column_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+                direction: HalLink {
+                    href: format!(
+                        "urn:openproject-org:api:v3:queries:directions:{}",
+                        item.direction
+                    ),
+                    title: Some(item.direction_name.clone()),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        sort_links.push(HalLink {
+            href: format!("{api_root}/queries/sort_bys/{}", item.id),
+            title: Some(item.name.clone()),
+            rel_type: None,
+            method: None,
+        });
+    }
+    let mut column_embed = Vec::new();
+    let mut column_links = Vec::new();
+    for column in columns {
+        let href = format!("{api_root}/queries/columns/{}", column.id);
+        let title = Some(column.name.clone());
+        column_embed.push(QueryMetadataHal {
+            type_: "QueryColumn::Property",
+            id: column.id.clone(),
+            name: column.name.clone(),
+            links: QueryMetadataLinks {
+                self_link: HalLink {
+                    href: href.clone(),
+                    title: title.clone(),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        column_links.push(HalLink {
+            href,
+            title,
+            rel_type: None,
+            method: None,
+        });
+    }
+    let mut highlighted_embed = Vec::new();
+    let mut highlighted_links = Vec::new();
+    for column in highlighted_columns {
+        let href = format!("{api_root}/queries/columns/{}", column.id);
+        let title = Some(column.name.clone());
+        highlighted_embed.push(QueryMetadataHal {
+            type_: "QueryColumn::Property",
+            id: column.id.clone(),
+            name: column.name.clone(),
+            links: QueryMetadataLinks {
+                self_link: HalLink {
+                    href: href.clone(),
+                    title: title.clone(),
+                    rel_type: None,
+                    method: None,
+                },
+            },
+        });
+        highlighted_links.push(HalLink {
+            href,
+            title,
+            rel_type: None,
+            method: None,
+        });
+    }
+    let user_name = user.name.clone();
+    let user_id = user.id;
+    let query_href = format!("{api_root}/queries/{id}");
+    let links = QueryDetailLinksHal {
+        self_link: HalLink {
+            href: query_href.clone(),
+            title: Some(name.clone()),
+            rel_type: None,
+            method: None,
+        },
+        project: QueryProjectLinkHal { href: None },
+        results: HalLink::new(self_href),
+        star: (!starred).then(|| MethodLinkHal {
+            href: format!("{api_root}/queries/{id}/star"),
+            method: "patch",
+        }),
+        unstar: starred.then(|| MethodLinkHal {
+            href: format!("{api_root}/queries/{id}/unstar"),
+            method: "patch",
+        }),
+        schema: HalLink::new(format!("{api_root}/queries/schema")),
+        update: MethodLinkHal {
+            href: format!("{api_root}/queries/{id}/form"),
+            method: "post",
+        },
+        update_immediately: MethodLinkHal {
+            href: query_href.clone(),
+            method: "patch",
+        },
+        update_ordered_work_packages: MethodLinkHal {
+            href: format!("{api_root}/queries/{id}/order"),
+            method: "put",
+        },
+        delete: MethodLinkHal {
+            href: query_href,
+            method: "delete",
+        },
+        ical_url: None,
+        user: HalLink {
+            href: format!("{api_root}/users/{user_id}"),
+            title: Some(user_name),
+            rel_type: None,
+            method: None,
+        },
+        sort_by: sort_links,
+        group_by: QueryGroupByLinkHal {
+            href: None,
+            title: None,
+        },
+        columns: column_links,
+        highlighted_attributes: highlighted_links,
+    };
+    let timeline_labels = serde_json::from_str::<serde_json::Value>(&timeline_labels_json)
+        .unwrap_or_else(|_| serde_json::json!({}));
+    QueryDetailHal {
+        type_: "Query",
+        starred,
+        id,
+        name,
+        created_at,
+        updated_at,
+        filters: filter_hals,
+        include_subprojects,
+        sums,
+        public,
+        hidden,
+        timeline_visible,
+        show_hierarchies,
+        timeline_zoom_level,
+        timeline_labels,
+        timestamps,
+        highlighting_mode,
+        embedded: QueryDetailEmbeddedHal {
+            user: user_hal(user, api_root),
+            sort_by: sort_embed,
+            columns: column_embed,
+            highlighted_attributes: highlighted_embed,
+            results,
+        },
+        links,
+    }
+}
+
+async fn query_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.query_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload =
+                query_detail_hal(view, &state.config.api_v3_root(), &state.config.url_root);
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn query_column_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -8693,6 +9290,7 @@ pub fn build_router(state: AppState) -> Router {
     let query_group_by_path = format!("{api_root_path}/queries/group_bys/{{id}}");
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
+    let query_detail_path = format!("{api_root_path}/queries/{{id}}");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -8840,6 +9438,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
+        .route(&query_detail_path, get(query_detail_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))

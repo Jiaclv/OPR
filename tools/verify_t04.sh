@@ -138,6 +138,8 @@ echo "## detail_paths test discovery"
 cargo test --locked -p compat-tests --test detail_paths -- --list
 echo "## static_empty_details test discovery"
 cargo test --locked -p compat-tests --test static_empty_details -- --list
+echo "## query_detail test discovery"
+cargo test --locked -p compat-tests --test query_detail -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

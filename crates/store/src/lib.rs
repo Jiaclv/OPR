@@ -7,13 +7,13 @@ use oprs_application::{
     MeetingCauseRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectListFilter, ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter,
-    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
-    StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter,
-    UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile, UserWorkingHoursRecord,
-    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord,
-    WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RelationFilterSet,
+    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
+    ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -3654,6 +3654,45 @@ impl StatusRepository for PgStatusRepository {
             });
         }
         Ok(records)
+    }
+
+    async fn find_query_record(&self, id: i64) -> Result<Option<QueryRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT q.id, q.project_id, q.user_id, q.name, q.filters, q.public, q.starred, q.include_subprojects, q.display_sums, q.timeline_visible, q.show_hierarchies, q.timeline_zoom_level, q.timeline_labels, q.highlighting_mode, q.highlighted_attributes, q.column_names, q.sort_criteria, q.group_by, to_char(q.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(q.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, q.timestamps, EXISTS (SELECT 1 FROM views v WHERE v.query_id = q.id) AS has_views FROM queries q WHERE q.id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(QueryRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                filters: row.try_get("filters").map_err(repo_error)?,
+                public: row.try_get("public").map_err(repo_error)?,
+                starred: row.try_get("starred").map_err(repo_error)?,
+                include_subprojects: row.try_get("include_subprojects").map_err(repo_error)?,
+                display_sums: row.try_get("display_sums").map_err(repo_error)?,
+                timeline_visible: row.try_get("timeline_visible").map_err(repo_error)?,
+                show_hierarchies: row.try_get("show_hierarchies").map_err(repo_error)?,
+                timeline_zoom_level: row.try_get("timeline_zoom_level").map_err(repo_error)?,
+                timeline_labels: row.try_get("timeline_labels").map_err(repo_error)?,
+                highlighting_mode: row.try_get("highlighting_mode").map_err(repo_error)?,
+                highlighted_attributes: row
+                    .try_get("highlighted_attributes")
+                    .map_err(repo_error)?,
+                column_names: row.try_get("column_names").map_err(repo_error)?,
+                sort_criteria: row.try_get("sort_criteria").map_err(repo_error)?,
+                group_by: row.try_get("group_by").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+                timestamps: row.try_get("timestamps").map_err(repo_error)?,
+                has_views: row.try_get("has_views").map_err(repo_error)?,
+            })),
+        }
     }
 
     async fn user_preferences_record(

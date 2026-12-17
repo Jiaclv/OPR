@@ -300,6 +300,77 @@ pub struct QuerySortByView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryFilterValueView {
+    pub path: String,
+    pub title: Option<String>,
+    pub templated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryFilterInstanceView {
+    pub type_name: String,
+    pub name: String,
+    pub schema_id: String,
+    pub filter_id: String,
+    pub operator: String,
+    pub operator_title: String,
+    pub values: Vec<QueryFilterValueView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryDetailView {
+    pub id: i64,
+    pub name: String,
+    pub starred: bool,
+    pub created_at: String,
+    pub updated_at: String,
+    pub filters: Vec<QueryFilterInstanceView>,
+    pub include_subprojects: bool,
+    pub sums: bool,
+    pub public: bool,
+    pub hidden: bool,
+    pub timeline_visible: bool,
+    pub show_hierarchies: bool,
+    pub timeline_zoom_level: String,
+    pub timeline_labels_json: String,
+    pub timestamps: Vec<String>,
+    pub highlighting_mode: String,
+    pub user: UserView,
+    pub sort_by: Vec<QuerySortByView>,
+    pub group_by: Option<QueryMetadataItemView>,
+    pub columns: Vec<QueryMetadataItemView>,
+    pub highlighted_columns: Vec<QueryMetadataItemView>,
+    pub filters_param: String,
+    pub sort_param: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryRecord {
+    pub id: i64,
+    pub project_id: Option<i64>,
+    pub user_id: i64,
+    pub name: String,
+    pub filters: String,
+    pub public: bool,
+    pub starred: bool,
+    pub include_subprojects: bool,
+    pub display_sums: bool,
+    pub timeline_visible: bool,
+    pub show_hierarchies: bool,
+    pub timeline_zoom_level: Option<i32>,
+    pub timeline_labels: Option<String>,
+    pub highlighting_mode: Option<String>,
+    pub highlighted_attributes: Option<String>,
+    pub column_names: String,
+    pub sort_criteria: String,
+    pub group_by: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+    pub timestamps: Option<String>,
+    pub has_views: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShareListRecord {
     pub id: i64,
     pub project_id: i64,
@@ -1601,6 +1672,7 @@ pub trait StatusRepository: Send + Sync {
         &self,
         id: i64,
     ) -> Result<Option<PlaceholderUserView>, RepoError>;
+    async fn find_query_record(&self, id: i64) -> Result<Option<QueryRecord>, RepoError>;
     async fn list_user_working_hours(
         &self,
         user_id: i64,
@@ -2455,6 +2527,224 @@ impl<R: StatusRepository> StatusService<R> {
             column_name: column_name.to_string(),
             direction: direction.to_string(),
             direction_name: direction_name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/queries/:id. Mirrors QueriesAPI show for global fixture queries (1/2).
+    pub async fn query_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<QueryDetailView, ApiError> {
+        let record = self
+            .repo
+            .find_query_record(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let view_wp = self
+            .repo
+            .user_has_any_visible_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !view_wp || (!record.public && record.user_id != viewer.id) {
+            return Err(ApiError::not_found());
+        }
+        if record.project_id.is_some() {
+            return Err(ApiError::not_found());
+        }
+        let user = self.user_detail_view(viewer, record.user_id).await?;
+        let entries = parse_query_filter_yaml(&record.filters);
+        let mut filters = Vec::with_capacity(entries.len());
+        let mut param_filters: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
+        for (key, operator, values) in entries {
+            let (type_name, name, schema_id, filter_id) = match key.as_str() {
+                "type_id" => ("TypeQueryFilter", "Type", "type", "type"),
+                "parent" => ("ParentQueryFilter", "Parent", "parent", "parent"),
+                _ => return Err(ApiError::not_found()),
+            };
+            let operator_title = query_filter_instance_operator_title(&operator).to_string();
+            let mut value_views = Vec::with_capacity(values.len());
+            let mut param_values = Vec::new();
+            if key == "type_id" {
+                for value in &values {
+                    let type_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                    let type_view = self
+                        .repo
+                        .find_type(type_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    value_views.push(QueryFilterValueView {
+                        path: format!("/types/{value}"),
+                        title: type_view.map(|item| item.name),
+                        templated: false,
+                    });
+                    param_values.push(serde_json::Value::String(value.clone()));
+                }
+            } else {
+                for value in &values {
+                    if value == "{id}" {
+                        value_views.push(QueryFilterValueView {
+                            path: "/work_packages/{id}".to_string(),
+                            title: None,
+                            templated: true,
+                        });
+                        param_values.push(serde_json::Value::String("{id}".to_string()));
+                        param_values.push(serde_json::Value::String("templated".to_string()));
+                    } else {
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/work_packages/{value}"),
+                            title: None,
+                            templated: false,
+                        });
+                        param_values.push(serde_json::Value::String(value.clone()));
+                    }
+                }
+            }
+            filters.push(QueryFilterInstanceView {
+                type_name: type_name.to_string(),
+                name: name.to_string(),
+                schema_id: schema_id.to_string(),
+                filter_id: filter_id.to_string(),
+                operator: operator.clone(),
+                operator_title,
+                values: value_views,
+            });
+            let mut spec = serde_json::Map::new();
+            spec.insert(
+                "operator".to_string(),
+                serde_json::Value::String(operator.clone()),
+            );
+            spec.insert("values".to_string(), serde_json::Value::Array(param_values));
+            let mut obj = serde_json::Map::new();
+            let v3_key = if key == "type_id" { "type" } else { "parent" };
+            obj.insert(v3_key.to_string(), serde_json::Value::Object(spec));
+            param_filters.push(serde_json::Value::Object(obj));
+        }
+        let filters_param =
+            serde_json::to_string(&serde_json::Value::Array(param_filters)).unwrap_or_default();
+        let column_keys = parse_query_list_yaml(&record.column_names);
+        let mut columns = Vec::with_capacity(column_keys.len());
+        for key in column_keys {
+            let ar = key.trim_start_matches(':');
+            if let Some((column_id, caption)) = query_column_from_ar(ar) {
+                columns.push(QueryMetadataItemView {
+                    id: column_id.to_string(),
+                    name: caption.to_string(),
+                });
+            }
+        }
+        let sort_pairs = parse_query_sort_yaml(&record.sort_criteria);
+        let mut sort_by = Vec::with_capacity(sort_pairs.len());
+        let mut sort_norm: Vec<(String, String)> = Vec::with_capacity(sort_pairs.len());
+        for (column, direction) in sort_pairs {
+            let Some((column_id, caption)) = query_column_from_ar(column.trim_start_matches(':'))
+            else {
+                return Err(ApiError::internal());
+            };
+            let direction_name = match direction.as_str() {
+                "asc" => "Ascending",
+                "desc" => "Descending",
+                _ => return Err(ApiError::internal()),
+            };
+            sort_by.push(QuerySortByView {
+                id: format!("{column_id}-{direction}"),
+                name: format!("{caption} ({direction_name})"),
+                displayable: true,
+                column_id: column_id.to_string(),
+                column_name: caption.to_string(),
+                direction: direction.clone(),
+                direction_name: direction_name.to_string(),
+            });
+            sort_norm.push((column_id.to_string(), direction));
+        }
+        let sort_param = if sort_norm.is_empty() {
+            None
+        } else {
+            Some(normalized_sort_json(&sort_norm))
+        };
+        let highlighted_keys = match record
+            .highlighted_attributes
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            Some(raw) => parse_query_list_yaml(raw),
+            None => vec!["status".into(), "priority".into(), "due_date".into()],
+        };
+        let mut highlighted_columns = Vec::new();
+        for key in highlighted_keys {
+            if let Some((column_id, caption)) = query_column_from_ar(key.trim_start_matches(':')) {
+                highlighted_columns.push(QueryMetadataItemView {
+                    id: column_id.to_string(),
+                    name: caption.to_string(),
+                });
+            }
+        }
+        let timeline_labels_json = match record
+            .timeline_labels
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            Some(raw) if serde_json::from_str::<serde_json::Value>(raw).is_ok() => raw.to_string(),
+            _ => "{}".to_string(),
+        };
+        let timestamps = match record
+            .timestamps
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            Some(raw) => {
+                let parsed = parse_query_list_yaml(raw);
+                if parsed.is_empty() {
+                    vec!["PT0S".to_string()]
+                } else {
+                    parsed
+                }
+            }
+            None => vec!["PT0S".to_string()],
+        };
+        let timeline_zoom_level = match record.timeline_zoom_level {
+            Some(0) => "days",
+            Some(1) => "weeks",
+            Some(2) => "months",
+            Some(3) => "quarters",
+            Some(4) => "years",
+            _ => "auto",
+        };
+        let highlighting_mode = record
+            .highlighting_mode
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("inline")
+            .to_string();
+        Ok(QueryDetailView {
+            id: record.id,
+            name: record.name.clone(),
+            starred: record.starred,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            filters,
+            include_subprojects: record.include_subprojects,
+            sums: record.display_sums,
+            public: record.public,
+            hidden: !record.has_views,
+            timeline_visible: record.timeline_visible,
+            show_hierarchies: record.show_hierarchies,
+            timeline_zoom_level: timeline_zoom_level.to_string(),
+            timeline_labels_json,
+            timestamps,
+            highlighting_mode,
+            user,
+            sort_by,
+            group_by: None,
+            columns,
+            highlighted_columns,
+            filters_param,
+            sort_param,
         })
     }
 
@@ -6277,6 +6567,126 @@ fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String)
     Ok((applied, normalized_filters_json(&normalized)))
 }
 
+fn query_filter_instance_operator_title(operator: &str) -> &'static str {
+    match operator {
+        "=" => "is (OR)",
+        "!" => "is not",
+        "o" => "open (to-do + in progress)",
+        _ => "",
+    }
+}
+
+fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
+    match name {
+        "id" => Some(("id", "ID")),
+        "type" => Some(("type", "Type")),
+        "subject" => Some(("subject", "Subject")),
+        "status" => Some(("status", "Status")),
+        "assigned_to" => Some(("assignee", "Assignee")),
+        "priority" => Some(("priority", "Priority")),
+        "start_date" => Some(("startDate", "Start date")),
+        "due_date" => Some(("dueDate", "Finish date")),
+        "duration" => Some(("duration", "Duration")),
+        "story_points" => Some(("storyPoints", "Story Points")),
+        "sprint" => Some(("sprint", "Sprint")),
+        "position" => Some(("position", "Position")),
+        _ => None,
+    }
+}
+
+fn yaml_scalar(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.len() >= 2 {
+        let bytes = trimmed.as_bytes();
+        if (bytes[0] == b'"' && bytes[trimmed.len() - 1] == b'"')
+            || (bytes[0] == b'\'' && bytes[trimmed.len() - 1] == b'\'')
+        {
+            return trimmed[1..trimmed.len() - 1].to_string();
+        }
+    }
+    trimmed.to_string()
+}
+
+fn parse_query_list_yaml(raw: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if let Some(rest) = trimmed.strip_prefix("- ") {
+            let value = yaml_scalar(rest);
+            if !value.is_empty() && value != "---" {
+                out.push(value);
+            }
+        }
+    }
+    out
+}
+
+fn parse_query_sort_yaml(raw: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed == "---" || trimmed.is_empty() {
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("- - ") {
+            out.push((yaml_scalar(rest), String::new()));
+        } else if let Some(rest) = trimmed.strip_prefix("- ") {
+            if let Some(last) = out.last_mut() {
+                if last.1.is_empty() {
+                    last.1 = yaml_scalar(rest);
+                }
+            }
+        }
+    }
+    out.into_iter()
+        .filter(|(column, direction)| !column.is_empty() && !direction.is_empty())
+        .collect()
+}
+
+fn parse_query_filter_yaml(raw: &str) -> Vec<(String, String, Vec<String>)> {
+    let mut out = Vec::new();
+    let mut key: Option<String> = None;
+    let mut operator = String::new();
+    let mut values: Vec<String> = Vec::new();
+    let mut in_values = false;
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed == "---" {
+            continue;
+        }
+        if !line.starts_with(' ') && trimmed.ends_with(':') {
+            if let Some(previous) = key.take() {
+                out.push((
+                    previous,
+                    std::mem::take(&mut operator),
+                    std::mem::take(&mut values),
+                ));
+            }
+            key = Some(trimmed.trim_end_matches(':').to_string());
+            in_values = false;
+        } else if key.is_some() {
+            if let Some(rest) = trimmed.strip_prefix(":operator:") {
+                operator = yaml_scalar(rest);
+                in_values = false;
+            } else if let Some(rest) = trimmed.strip_prefix(":values:") {
+                let rest = rest.trim();
+                if rest.starts_with('[') {
+                    values.clear();
+                }
+                in_values = true;
+            } else if in_values {
+                if let Some(rest) = trimmed.strip_prefix("- ") {
+                    values.push(yaml_scalar(rest));
+                }
+            }
+        }
+    }
+    if let Some(previous) = key {
+        out.push((previous, operator, values));
+    }
+    out
+}
+
 fn query_filter_caption(id: &str) -> Option<&'static str> {
     match id {
         "status" => Some("Status"),
@@ -6302,6 +6712,10 @@ fn query_column_caption(id: &str) -> Option<&'static str> {
         "dueDate" => Some("Finish date"),
         "duration" => Some("Duration"),
         "assignee" => Some("Assignee"),
+        "priority" => Some("Priority"),
+        "storyPoints" => Some("Story Points"),
+        "sprint" => Some("Sprint"),
+        "position" => Some("Position"),
         _ => None,
     }
 }
@@ -7944,6 +8358,9 @@ mod tests {
             &self,
             _id: i64,
         ) -> Result<Option<PlaceholderUserView>, RepoError> {
+            Ok(None)
+        }
+        async fn find_query_record(&self, _id: i64) -> Result<Option<QueryRecord>, RepoError> {
             Ok(None)
         }
         async fn list_user_working_hours(
