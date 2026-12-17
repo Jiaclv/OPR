@@ -902,6 +902,8 @@ struct WorkPackageCollectionQueryRaw {
     filters: Option<String>,
     #[serde(rename = "sortBy")]
     sort_by: Option<String>,
+    #[serde(rename = "groupBy", alias = "group_by", alias = "g")]
+    group_by: Option<String>,
     #[serde(rename = "showSums")]
     show_sums: Option<String>,
     #[serde(rename = "showHierarchies")]
@@ -918,6 +920,7 @@ impl WorkPackageCollectionQueryRaw {
         WorkPackageCollectionParams {
             filters: self.filters,
             sort_by: self.sort_by,
+            group_by: self.group_by,
             offset: self.offset,
             page_size: self.page_size,
             show_sums: self.show_sums,
@@ -934,6 +937,9 @@ impl WorkPackageCollectionQueryRaw {
         let mut parts: Vec<(String, String)> = Vec::new();
         if let Some(value) = &self.filters {
             parts.push(("filters".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.group_by {
+            parts.push(("groupBy".to_string(), value.clone()));
         }
         if let Some(value) = &self.include_subprojects {
             parts.push(("includeSubprojects".to_string(), value.clone()));
@@ -2897,6 +2903,29 @@ struct WorkPackageCollectionLinksHal {
 }
 
 #[derive(Debug, Serialize)]
+struct WorkPackageGroupValueLinkHal {
+    href: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageGroupLinksHal {
+    #[serde(rename = "valueLink")]
+    value_link: Vec<WorkPackageGroupValueLinkHal>,
+    #[serde(rename = "groupBy")]
+    group_by: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageGroupHal {
+    value: Option<String>,
+    count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sums: Option<WorkPackageSumsHal>,
+    #[serde(rename = "_links")]
+    links: WorkPackageGroupLinksHal,
+}
+
+#[derive(Debug, Serialize)]
 struct WorkPackageSumsHal {
     #[serde(rename = "estimatedTime", skip_serializing_if = "Option::is_none")]
     estimated_time: Option<String>,
@@ -2938,6 +2967,8 @@ struct WorkPackageCollectionHal {
     type_: &'static str,
     total: usize,
     count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    groups: Option<Vec<WorkPackageGroupHal>>,
     #[serde(rename = "pageSize")]
     page_size: i64,
     offset: i64,
@@ -12292,6 +12323,7 @@ fn schema_link_and_collection(
 #[allow(clippy::too_many_arguments)]
 fn build_work_package_collection_params(
     filters_json: &str,
+    group_by: Option<&str>,
     sort_json: Option<&str>,
     include_subprojects: bool,
     offset: &str,
@@ -12301,6 +12333,9 @@ fn build_work_package_collection_params(
 ) -> String {
     let mut parts: Vec<String> = Vec::new();
     parts.push(format!("filters={}", encode_query_component(filters_json)));
+    if let Some(group_by) = group_by {
+        parts.push(format!("groupBy={}", encode_query_component(group_by)));
+    }
     parts.push(format!(
         "includeSubprojects={}",
         if include_subprojects { "true" } else { "false" }
@@ -12564,6 +12599,8 @@ fn work_package_collection_hal(
         page_size,
         elements,
         schemas,
+        groups,
+        group_by_param,
         total_sums,
         filters_param,
         sort_param,
@@ -12584,6 +12621,7 @@ fn work_package_collection_hal(
     let page_size_str = page_size.to_string();
     let self_params = build_work_package_collection_params(
         &filters_param,
+        group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
         &page_str,
@@ -12593,6 +12631,7 @@ fn work_package_collection_hal(
     );
     let jump_params = build_work_package_collection_params(
         &filters_param,
+        group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
         "{offset}",
@@ -12602,6 +12641,7 @@ fn work_package_collection_hal(
     );
     let size_params = build_work_package_collection_params(
         &filters_param,
+        group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
         &page_str,
@@ -12615,6 +12655,7 @@ fn work_package_collection_hal(
             "{base}?{}",
             build_work_package_collection_params(
                 &filters_param,
+                group_by_param.as_deref(),
                 sort_param.as_deref(),
                 include_subprojects,
                 &prev,
@@ -12630,6 +12671,7 @@ fn work_package_collection_hal(
             "{base}?{}",
             build_work_package_collection_params(
                 &filters_param,
+                group_by_param.as_deref(),
                 sort_param.as_deref(),
                 include_subprojects,
                 &next,
@@ -12651,6 +12693,27 @@ fn work_package_collection_hal(
             None => format!("{url_root}/work_packages"),
         };
         collection_representations(&repr_base, &self_params)
+    });
+    let group_hals: Option<Vec<WorkPackageGroupHal>> = group_by_param.as_ref().map(|_| {
+        groups
+            .into_iter()
+            .map(|group| WorkPackageGroupHal {
+                value: group.value,
+                count: group.count,
+                sums: group.sums.map(work_package_sums_hal),
+                links: WorkPackageGroupLinksHal {
+                    value_link: vec![WorkPackageGroupValueLinkHal {
+                        href: group.path.map(|path| format!("{api_root}{path}")),
+                    }],
+                    group_by: HalLink {
+                        href: format!("{api_root}/queries/group_bys/{}", group.group_by_link),
+                        title: Some(group.group_by_title),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            })
+            .collect()
     });
     let links = WorkPackageCollectionLinksHal {
         self_link: HalLink::new(format!("{base}?{self_params}")),
@@ -12686,6 +12749,7 @@ fn work_package_collection_hal(
         type_: "WorkPackageCollection",
         total,
         count,
+        groups: group_hals,
         page_size,
         offset: page,
         total_sums: total_sums.map(work_package_sums_hal),

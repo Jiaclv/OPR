@@ -718,6 +718,7 @@ pub struct QueryExecutionFilters {
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
     pub description_not_terms: Vec<String>,
+    pub group_by: Option<String>,
     pub manual_sort_ow: bool,
     pub impossible: bool,
     pub relatable_wp_id: Option<i64>,
@@ -744,12 +745,34 @@ pub struct WorkPackageSumsView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageGroupView {
+    pub value: Option<String>,
+    pub count: usize,
+    pub sums: Option<WorkPackageSumsView>,
+    pub path: Option<String>,
+    pub group_by_link: String,
+    pub group_by_title: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageGroupAggregate {
+    pub key_id: Option<i64>,
+    pub value: Option<String>,
+    pub count: i64,
+    pub estimated_hours: Option<f64>,
+    pub remaining_hours: Option<f64>,
+    pub story_points: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageCollectionView {
     pub total: usize,
     pub page: i64,
     pub page_size: i64,
     pub elements: Vec<WorkPackageView>,
     pub schemas: Vec<WorkPackageSchemaView>,
+    pub groups: Vec<WorkPackageGroupView>,
+    pub group_by_param: Option<String>,
     pub total_sums: Option<WorkPackageSumsView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
@@ -785,6 +808,7 @@ pub struct QueryDefaultView {
 pub struct WorkPackageCollectionParams {
     pub filters: Option<String>,
     pub sort_by: Option<String>,
+    pub group_by: Option<String>,
     pub offset: Option<String>,
     pub page_size: Option<String>,
     pub show_sums: Option<String>,
@@ -2128,6 +2152,11 @@ pub trait StatusRepository: Send + Sync {
         permission: &str,
     ) -> Result<bool, RepoError>;
     async fn work_package_sums(&self, ids: &[i64]) -> Result<WorkPackageAggregate, RepoError>;
+    async fn work_package_group_aggregates(
+        &self,
+        ids: &[i64],
+        group_by: &str,
+    ) -> Result<Vec<WorkPackageGroupAggregate>, RepoError>;
     async fn cost_currency_settings(&self) -> Result<(String, String), RepoError>;
     async fn user_has_visible_work_package_in_project(
         &self,
@@ -5575,6 +5604,17 @@ impl<R: StatusRepository> StatusService<R> {
         project_identifier: Option<String>,
         params: WorkPackageCollectionParams,
     ) -> Result<WorkPackageCollectionView, ApiError> {
+        let group_by = match params.group_by.as_deref().map(str::trim) {
+            Some(raw) if !raw.is_empty() => match raw {
+                "status" | "status_id" => Some(("status", "status", "Status")),
+                "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => {
+                    Some(("assigned_to", "assignee", "Assignee"))
+                }
+                other => return Err(ApiError::invalid_query(format!("Can't group by: {other}"))),
+            },
+            _ => None,
+        };
+        let group_by_param = group_by.map(|(param, _, _)| param.to_string());
         let had_filters_param = params.filters.is_some()
             || params.typeahead.is_some()
             || params.relatable_wp_id.is_some();
@@ -5654,7 +5694,10 @@ impl<R: StatusRepository> StatusService<R> {
                 values: vec![String::new()],
             });
         }
-        let mut exec_filters = QueryExecutionFilters::default();
+        let mut exec_filters = QueryExecutionFilters {
+            group_by: group_by_param.clone(),
+            ..Default::default()
+        };
         for filter in &deduped {
             match filter.key.as_str() {
                 "status" => match filter.operator.as_str() {
@@ -5997,7 +6040,18 @@ impl<R: StatusRepository> StatusService<R> {
         };
 
         let show_sums = parse_collection_bool(params.show_sums.as_deref(), false);
-        let show_hierarchies = parse_collection_bool(params.show_hierarchies.as_deref(), true);
+        let show_hierarchies = if group_by.is_some() && params.show_hierarchies.is_none() {
+            false
+        } else {
+            parse_collection_bool(params.show_hierarchies.as_deref(), true)
+        };
+        if let Some((normalized_group, _, _)) = group_by {
+            if params.show_hierarchies.is_some() && show_hierarchies {
+                return Err(ApiError::invalid_query(format!(
+                    "Display mode is mutually exclusive with group by '{normalized_group}'. You cannot activate both."
+                )));
+            }
+        }
         let include_subprojects =
             parse_collection_bool(params.include_subprojects.as_deref(), true);
         let page = params
@@ -6037,28 +6091,35 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?;
         let total = ids.len();
+        let include_costs = match project_id {
+            Some(project_id) => self
+                .repo
+                .project_enabled_modules(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .iter()
+                .any(|module| module == "costs"),
+            None => true,
+        };
+        let (currency_format, currency_unit) = if show_sums {
+            self.repo
+                .cost_currency_settings()
+                .await
+                .map_err(|_| ApiError::internal())?
+        } else {
+            (String::new(), String::new())
+        };
+        let zero_costs = if show_sums {
+            format_currency_value(0.0, &currency_format, &currency_unit)
+        } else {
+            String::new()
+        };
         let total_sums = if show_sums {
-            let include_costs = match project_id {
-                Some(project_id) => self
-                    .repo
-                    .project_enabled_modules(project_id)
-                    .await
-                    .map_err(|_| ApiError::internal())?
-                    .iter()
-                    .any(|module| module == "costs"),
-                None => true,
-            };
             let aggregate = self
                 .repo
                 .work_package_sums(&ids)
                 .await
                 .map_err(|_| ApiError::internal())?;
-            let (currency_format, currency_unit) = self
-                .repo
-                .cost_currency_settings()
-                .await
-                .map_err(|_| ApiError::internal())?;
-            let zero = format_currency_value(0.0, &currency_format, &currency_unit);
             Some(WorkPackageSumsView {
                 estimated_hours: aggregate.estimated_hours,
                 story_points: aggregate.story_points,
@@ -6068,12 +6129,83 @@ impl<R: StatusRepository> StatusService<R> {
                 ),
                 remaining_hours: aggregate.remaining_hours,
                 include_costs,
-                overall_costs: zero.clone(),
-                labor_costs: zero.clone(),
-                material_costs: zero,
+                overall_costs: zero_costs.clone(),
+                labor_costs: zero_costs.clone(),
+                material_costs: zero_costs.clone(),
             })
         } else {
             None
+        };
+        let groups = if let Some((normalized_group, group_link, group_title)) = group_by {
+            let aggregates = self
+                .repo
+                .work_package_group_aggregates(&ids, normalized_group)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let user_format = if normalized_group == "assigned_to" {
+                Some(
+                    self.repo
+                        .instance_settings()
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .user_format,
+                )
+            } else {
+                None
+            };
+            let mut groups = Vec::with_capacity(aggregates.len());
+            for aggregate in aggregates {
+                let (value, path) = if normalized_group == "status" {
+                    (
+                        aggregate.value.clone(),
+                        aggregate
+                            .key_id
+                            .map(|status_id| format!("/statuses/{status_id}")),
+                    )
+                } else {
+                    match aggregate.key_id {
+                        Some(user_id) => {
+                            let profile = self
+                                .repo
+                                .user_profile(user_id)
+                                .await
+                                .map_err(|_| ApiError::internal())?;
+                            let name = profile.map(|profile| {
+                                Self::format_user_name(
+                                    &profile,
+                                    user_format.as_deref().unwrap_or("firstname_lastname"),
+                                )
+                            });
+                            (name, Some(format!("/users/{user_id}")))
+                        }
+                        None => (None, None),
+                    }
+                };
+                let sums = show_sums.then(|| WorkPackageSumsView {
+                    estimated_hours: aggregate.estimated_hours,
+                    story_points: aggregate.story_points,
+                    percentage_done: weighted_percentage_done(
+                        aggregate.estimated_hours,
+                        aggregate.remaining_hours,
+                    ),
+                    remaining_hours: aggregate.remaining_hours,
+                    include_costs,
+                    overall_costs: zero_costs.clone(),
+                    labor_costs: zero_costs.clone(),
+                    material_costs: zero_costs.clone(),
+                });
+                groups.push(WorkPackageGroupView {
+                    value,
+                    count: usize::try_from(aggregate.count).unwrap_or(0),
+                    sums,
+                    path,
+                    group_by_link: group_link.to_string(),
+                    group_by_title: group_title.to_string(),
+                });
+            }
+            groups
+        } else {
+            Vec::new()
         };
         let selected_ids: Vec<i64> = if resolved_page_size <= 0 {
             Vec::new()
@@ -6158,6 +6290,8 @@ impl<R: StatusRepository> StatusService<R> {
             page_size: resolved_page_size,
             elements,
             schemas,
+            groups,
+            group_by_param,
             total_sums,
             filters_param,
             sort_param,
@@ -11923,6 +12057,13 @@ mod tests {
                 remaining_hours: None,
                 story_points: None,
             })
+        }
+        async fn work_package_group_aggregates(
+            &self,
+            _ids: &[i64],
+            _group_by: &str,
+        ) -> Result<Vec<WorkPackageGroupAggregate>, RepoError> {
+            Ok(Vec::new())
         }
         async fn cost_currency_settings(&self) -> Result<(String, String), RepoError> {
             Ok(("%n %u".to_string(), "€".to_string()))

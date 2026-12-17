@@ -17,7 +17,8 @@ use oprs_application::{
     TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
     UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
     VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
-    WorkPackageAggregate, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2553,6 +2554,38 @@ impl StatusRepository for PgStatusRepository {
         })
     }
 
+    async fn work_package_group_aggregates(
+        &self,
+        ids: &[i64],
+        group_by: &str,
+    ) -> Result<Vec<WorkPackageGroupAggregate>, RepoError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let sql = match group_by {
+            "status" => "SELECT wp.status_id AS key_id, s.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp JOIN statuses s ON s.id = wp.status_id WHERE wp.id = ANY($1) GROUP BY wp.status_id, s.name, s.position, s.id ORDER BY s.position ASC, s.id ASC",
+            "assigned_to" => "SELECT wp.assigned_to_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.assigned_to_id WHERE wp.id = ANY($1) GROUP BY wp.assigned_to_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
+            _ => return Ok(Vec::new()),
+        };
+        let rows = sqlx::query(sql)
+            .bind(ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| {
+                Ok(WorkPackageGroupAggregate {
+                    key_id: row.try_get("key_id").map_err(repo_error)?,
+                    value: row.try_get("value").map_err(repo_error)?,
+                    count: row.try_get("group_count").map_err(repo_error)?,
+                    estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
+                    remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
+                    story_points: row.try_get("story_points").map_err(repo_error)?,
+                })
+            })
+            .collect()
+    }
+
     async fn cost_currency_settings(&self) -> Result<(String, String), RepoError> {
         let rows = sqlx::query(
             "SELECT name, value FROM settings WHERE name IN ('costs_currency_format', 'costs_currency')",
@@ -2816,6 +2849,29 @@ impl StatusRepository for PgStatusRepository {
         let mut needs_status_join = false;
         let mut needs_ordered_join = false;
         let mut order_parts: Vec<String> = Vec::new();
+        if let Some(group_by) = filters.group_by.as_deref() {
+            match group_by {
+                "status" => order_parts.push(
+                    "(SELECT gs.position FROM statuses gs WHERE gs.id = wp.status_id) ASC"
+                        .to_string(),
+                ),
+                "assigned_to" => {
+                    order_parts.push(
+                        "(SELECT gu.lastname FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
+                            .to_string(),
+                    );
+                    order_parts.push(
+                        "(SELECT gu.firstname FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
+                            .to_string(),
+                    );
+                    order_parts.push(
+                        "(SELECT gu.id FROM users gu WHERE gu.id = wp.assigned_to_id) ASC NULLS LAST"
+                            .to_string(),
+                    );
+                }
+                _ => {}
+            }
+        }
         for (column, direction) in sorts.iter().take(3) {
             let asc = direction != "desc";
             match column.as_str() {

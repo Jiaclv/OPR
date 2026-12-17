@@ -1404,16 +1404,38 @@
 - 脚本 `tools/reference/record_work_package_filters.py`；录制 `evidence/T04/reference/work_package_filters_run1/2` 共 27 用例（200 21 + 400 6），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_filters.rs`（2 个测试覆盖 27 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bz. 工作包集合分组与组内合计（第七十八批）
+
+### 已实现
+
+- `GET /api/v3/work_packages` 与 `/api/v3/workspaces/{id}/work_packages` 支持 `groupBy`（状态与负责人）：`status` 保持 `status`，`assignee`/`assignedTo`/`assigned_to` 归一化为 `assigned_to` 并回写自链接；非法分组列返回 400 `Can't group by: {value}`。
+- 分组响应：顶层在 `count` 后、`pageSize` 前输出 `groups` 数组；每组包含 `value,count,[sums],_links` 与 `valueLink`（`{api_root}/statuses/{id}` 或 `{api_root}/users/{id}`，空负责人组为 `[{"href":null}]`）及 `groupBy` 链接（`/api/v3/queries/group_bys/status|assignee` 与标题 Status/Assignee）。
+- 组内合计：`showSums=true` 时按组计算 WorkPackageSums（estimatedTime/storyPoints/percentageDone/remainingTime/overallCosts/laborCosts/materialCosts，沿用总合计的加权完成率、ISO 时长与费用零值/成本模块规则），并在集合设置 `sumsSchema` 链接。
+- 分组排序与分页：过滤结果先按分组列排序（status 按 statuses.position ASC, id ASC；assigned_to 按 lastname/firstname/id ASC NULLS LAST）再按既有排序键排序；`groups` 统计基于分页前全量过滤结果，分页/空页/workspace 与 member 路径均保持一致。
+- `groupBy` 存在且未显式提供 `showHierarchies` 时默认 `showHierarchies=false`；显式 `showHierarchies=true` 返回 400 `Display mode is mutually exclusive with group by 'status'. You cannot activate both.`（按归一化分组列文案）。
+- 存储层新增 `work_package_group_aggregates(ids, group_by)` 分组聚合 SQL；应用层新增 `WorkPackageGroupView`/`WorkPackageGroupAggregate` 并扩展 `WorkPackageCollectionView` 的 `groups`/`group_by_param`；Web 层在集合链接中按 `filters,groupBy,includeSubprojects,offset,pageSize,showHierarchies,showSums,sortBy` 顺序输出参数。
+
+### 限制
+
+- 仅实现 `status` 与 `assignee` 分组；其他上游可分组的列（project/type/priority/author/responsible/category/version/labels/自定义字段等）未实现，会返回 400 `Can't group by: ...`，未录制其成功响应；同一 position 的状态分组并列顺序未单独验证。
+- `columns[]`、`highlightedAttributes[]`、`timestamps`、`timelineVisible`、`valid_subset` 等其他集合参数以及分组自定义字段/成本真实聚合未实现/未验证；分组 `sums` 与总合计同样使用费用零值占位。
+- 负责人分组仅验证夹具中的单个用户与空负责人值，Group/PlaceholderUser 主体、多用户排序与公开项目角色未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_groups.py`；录制 `evidence/T04/reference/work_package_groups_run1/2` 共 14 用例（200 12 + 400 2），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_groups.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 89 个测试目标（逐一 `--list`，发现 192 个集成测试 + application 5 + web 3 = 200，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **200 passed / 0 failed / 0 ignored**（107 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 90 个测试目标（逐一 `--list`，发现 194 个集成测试 + application 5 + web 3 = 202，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **202 passed / 0 failed / 0 ignored**（108 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 columns/groupBy/highlightedAttributes/timestamps 等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的其他 groupBy 列及 columns/highlightedAttributes/timestamps 等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1480,4 +1502,5 @@
 - 第七十五批（61 用例）网格与附件覆盖 grids 列表分页/权限、网格详情、网格附件集合与附件元数据详情（容器可见性、400/401/404/会话路径）；网格与附件响应体为夹具静态模板，通用网格部件/YAML 动态序列化、Markdown 实时渲染、附件内容下载与 WorkPackage/Wiki/Meeting 等容器可见性未实现/未验证。
 - 第七十六批（33 用例）工作包 schema 集合覆盖 filters 校验（400/500/空集合）、项目-类型对顺序/重复/缺失过滤、各角色项目可见性与会话路径；元素复用现有静态 schema 模板，动态 schema 依赖与项目可见但无 view_work_packages 权限分支未实现/未验证。
 - 第七十七批（27 用例）工作包集合过滤新增 id/project/priority/author/subject/description 与 version 别名归一化，覆盖多角色可见项目校验、组合过滤、工作区路径与 400 错误分支；日期/可选关系/自定义字段过滤及 columns/groupBy 等参数未实现/未验证。
+- 第七十八批（14 用例）工作包集合分组覆盖 groupBy=status/assignee、组内合计、分组顺序与分页/工作区/成员路径、showHierarchies 互斥校验；其他可分组列、columns/highlightedAttributes/timestamps 参数与真实成本聚合未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
