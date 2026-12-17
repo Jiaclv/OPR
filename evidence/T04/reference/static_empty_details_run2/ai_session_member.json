@@ -1,0 +1,34 @@
+{
+  "method": "GET",
+  "path": "/api/v3/ai_text_actions",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/ai_text_actions\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/ai_text_actions"
+      }
+    }
+  },
+  "canonical_body_sha256": "c3e81249485c3b691e5ccd3be252c24a2e1250ddaf8ec4687839f855d57707bd",
+  "case": "ai_session_member"
+}

@@ -1172,6 +1172,33 @@ struct EmptyOffsetCollectionHal {
 }
 
 #[derive(Debug, Serialize)]
+struct CapabilityContextLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityContextHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: &'static str,
+    #[serde(rename = "_links")]
+    links: CapabilityContextLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmptyCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct UserWorkingHoursLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
@@ -5227,6 +5254,58 @@ async fn days_detail_get(
     }
 }
 
+async fn capability_global_context_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let _user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let payload = CapabilityContextHal {
+        type_: "CapabilityContext",
+        id: "global",
+        links: CapabilityContextLinks {
+            self_link: HalLink::new(format!(
+                "{}/capabilities/contexts/global",
+                state.config.api_v3_root()
+            )),
+        },
+    };
+    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+}
+
+async fn ai_text_actions_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let _user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let payload = EmptyCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(format!("{}/ai_text_actions", state.config.api_v3_root())),
+        },
+    };
+    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+}
+
+async fn authenticated_not_found_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
 async fn value_schema_get(
     State(state): State<AppState>,
     Path(property): Path<String>,
@@ -8579,6 +8658,12 @@ pub fn build_router(state: AppState) -> Router {
     let user_non_working_times_record_path =
         format!("{api_root_path}/users/{{id}}/non_working_times/{{non_working_time_id}}");
     let value_schema_path = format!("{api_root_path}/values/schemas/{{property}}");
+    let capability_global_context_path = format!("{api_root_path}/capabilities/contexts/global");
+    let ai_text_actions_path = format!("{api_root_path}/ai_text_actions");
+    let revision_detail_path = format!("{api_root_path}/revisions/{{id}}");
+    let custom_field_detail_path = format!("{api_root_path}/custom_fields/{{id}}");
+    let custom_option_detail_path = format!("{api_root_path}/custom_options/{{id}}");
+    let post_detail_path = format!("{api_root_path}/posts/{{id}}");
     let reminders_path = format!("{api_root_path}/reminders");
     let notifications_path = format!("{api_root_path}/notifications");
     let notification_detail_path = format!("{api_root_path}/notifications/{{id}}");
@@ -8708,6 +8793,15 @@ pub fn build_router(state: AppState) -> Router {
             get(user_non_working_time_record_get),
         )
         .route(&value_schema_path, get(value_schema_get))
+        .route(
+            &capability_global_context_path,
+            get(capability_global_context_get),
+        )
+        .route(&ai_text_actions_path, get(ai_text_actions_get))
+        .route(&revision_detail_path, get(authenticated_not_found_get))
+        .route(&custom_field_detail_path, get(authenticated_not_found_get))
+        .route(&custom_option_detail_path, get(authenticated_not_found_get))
+        .route(&post_detail_path, get(authenticated_not_found_get))
         .route(&reminders_path, get(reminders_get))
         .route(&notifications_path, get(notifications_list_get))
         .route(&notification_detail_path, get(notifications_detail_get))
