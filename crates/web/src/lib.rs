@@ -3041,14 +3041,13 @@ fn project_status_hal(code: &str, name: &str, api_root: &str) -> ProjectStatusHa
     }
 }
 
-fn configuration_hal(
-    view: oprs_application::ConfigurationView,
+fn user_preferences_hal(
+    view: oprs_application::UserPreferencesView,
     api_root: &str,
-) -> ConfigurationHal {
-    let prefs_user_id = view.user_preferences.user_id;
+) -> UserPreferencesHal {
+    let prefs_user_id = view.user_id;
     let preferences_href = format!("{api_root}/users/{prefs_user_id}/preferences");
     let notifications: Vec<NotificationSettingHal> = view
-        .user_preferences
         .notifications
         .into_iter()
         .map(|item| NotificationSettingHal {
@@ -3083,36 +3082,34 @@ fn configuration_hal(
             },
         })
         .collect();
-    let user_preferences = UserPreferencesHal {
+    UserPreferencesHal {
         type_: "UserPreferences",
-        time_zone: view.user_preferences.time_zone,
-        date_format: view.user_preferences.date_format,
-        time_format: view.user_preferences.time_format,
-        disable_keyboard_shortcuts: view.user_preferences.disable_keyboard_shortcuts,
-        require_double_click_for_inline_edit: view
-            .user_preferences
-            .require_double_click_for_inline_edit,
-        warn_on_leaving_unsaved: view.user_preferences.warn_on_leaving_unsaved,
-        comment_sort_descending: view.user_preferences.comment_sort_descending,
-        auto_hide_popups: view.user_preferences.auto_hide_popups,
+        time_zone: view.time_zone,
+        date_format: view.date_format,
+        time_format: view.time_format,
+        disable_keyboard_shortcuts: view.disable_keyboard_shortcuts,
+        require_double_click_for_inline_edit: view.require_double_click_for_inline_edit,
+        warn_on_leaving_unsaved: view.warn_on_leaving_unsaved,
+        comment_sort_descending: view.comment_sort_descending,
+        auto_hide_popups: view.auto_hide_popups,
         daily_reminders: DailyRemindersHal {
-            enabled: view.user_preferences.daily_reminders.enabled,
-            times: view.user_preferences.daily_reminders.times,
+            enabled: view.daily_reminders.enabled,
+            times: view.daily_reminders.times,
         },
         immediate_reminders: ImmediateRemindersHal {
-            mentioned: view.user_preferences.immediate_reminders.mentioned,
-            personal_reminder: view.user_preferences.immediate_reminders.personal_reminder,
+            mentioned: view.immediate_reminders.mentioned,
+            personal_reminder: view.immediate_reminders.personal_reminder,
         },
         pause_reminders: PauseRemindersHal {
-            enabled: view.user_preferences.pause_reminders.enabled,
+            enabled: view.pause_reminders.enabled,
         },
-        workdays: view.user_preferences.workdays,
+        workdays: view.workdays,
         notifications,
         links: UserPreferencesLinks {
             self_link: HalLink::new(preferences_href.clone()),
             user: HalLink {
-                href: format!("{api_root}/users/{}", view.user_preferences.user_id),
-                title: Some(view.user_preferences.user_name),
+                href: format!("{api_root}/users/{prefs_user_id}"),
+                title: Some(view.user_name),
                 rel_type: None,
                 method: None,
             },
@@ -3123,7 +3120,15 @@ fn configuration_hal(
                 method: Some("patch".to_string()),
             },
         },
-    };
+    }
+}
+
+fn configuration_hal(
+    view: oprs_application::ConfigurationView,
+    api_root: &str,
+) -> ConfigurationHal {
+    let prefs_user_id = view.user_preferences.user_id;
+    let user_preferences = user_preferences_hal(view.user_preferences, api_root);
     ConfigurationHal {
         type_: "Configuration",
         maximum_attachment_file_size: view.maximum_attachment_file_size,
@@ -4029,6 +4034,46 @@ async fn project_detail_get(
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
+}
+
+async fn user_preferences_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.user_preferences_view(&user, &id).await {
+        Ok(view) => {
+            let payload = user_preferences_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn my_preferences_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let _user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let url = format!("{}/users/me/preferences", state.config.api_v3_root());
+    let body = format!("This resource has been moved permanently to {url}.");
+    Response::builder()
+        .status(StatusCode::MOVED_PERMANENTLY)
+        .header(header::CONTENT_TYPE, "text/plain")
+        .header(header::CACHE_CONTROL, ERROR_CACHE_CONTROL)
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .header("content-security-policy", BASELINE_CSP)
+        .header(header::LINK, SERVICE_DESC_LINK)
+        .header(header::LOCATION, url)
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
 async fn users_list_get(
@@ -5613,6 +5658,8 @@ pub fn build_router(state: AppState) -> Router {
     let users_path = format!("{api_root_path}/users");
     let users_me_path = format!("{api_root_path}/users/me");
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
+    let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
+    let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
@@ -5673,6 +5720,8 @@ pub fn build_router(state: AppState) -> Router {
         .route(&users_path, get(users_list_get))
         .route(&users_me_path, get(users_me_get))
         .route(&users_detail_path, get(users_detail_get))
+        .route(&user_preferences_path, get(user_preferences_get))
+        .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))

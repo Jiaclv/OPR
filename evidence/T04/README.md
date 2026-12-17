@@ -465,10 +465,27 @@
 - 脚本 `tools/reference/record_available_assignees.py`；录制 `evidence/T04/reference/available_assignees_run1/2` 共 14 用例（管理员成功 4 + 权限/缺失/非法/会话/匿名 10），两次一致。
 - 兼容测试 `crates/compat-tests/tests/available_assignees.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2z. 用户偏好读取与 my_preferences 重定向（第二十六批）
+
+### 已实现
+
+- `GET /api/v3/users/{id}/preferences`（兼容路径 `/api/v3/users/me/preferences`）：
+  - 目标用户按 User.visible 范围解析（`me` 解析为当前登录用户）；不可见/缺失/非法 ID 返回通用 404；可见但非本人且非管理员返回 403 MissingPermission；本人或管理员返回 200；匿名/无效令牌/过期会话 401（过期会话为 plain unauthorized）。
+  - 响应字段顺序与 UserPreferenceRepresenter 一致：`_type="UserPreferences", timeZone, dateFormat, timeFormat, disableKeyboardShortcuts, requireDoubleClickForInlineEdit, warnOnLeavingUnsaved, commentSortDescending, autoHidePopups, dailyReminders, immediateReminders, pauseReminders, workdays, notifications, _links`；默认 timeZone 取用户设置/实例 user_default_timezone/Etc/UTC，dateFormat/timeFormat 缺省 null，每日提醒默认 {enabled:true, times:["08:00"]}，即时提醒默认 {mentioned:true, personalReminder:true}，pauseReminders 默认 {enabled:false}，workdays 默认 [1..5]。
+  - notifications 读取 notification_settings 行（时间间隔字段输出 `P{days}D`，project 链接为 null 或 `/api/v3/projects/{id}`）；links 为 self、user（href+title 按 user_format）、updateImmediately（patch）。
+  - 抽取共享 `user_preferences_hal`，供 configuration 与 preferences 端点共用。
+- `GET /api/v3/my_preferences`：要求登录（匿名 401），返回 301 Permanent Redirect 到 `/api/v3/users/me/preferences`，`Content-Type: text/plain`、Location、no-cache 与公共头，正文 `This resource has been moved permanently to <url>.`。
+  - 限制：夹具无 user_preferences 行且仅 admin 用户有 1 条 notification_settings，仅验证默认设置与单条通知；非管理员全局 manage_user 角色未验证；PATCH 更新（写入）未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_user_preferences.py`（禁用自动重定向以保留原始 301）；录制 `evidence/T04/reference/user_preferences_run1/2` 共 18 用例（成功 9 + 权限/缺失/非法/会话/匿名 9），两次一致。
+- 兼容测试 `crates/compat-tests/tests/user_preferences.rs`（2 个测试覆盖 18 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2，无跳过；`cargo test --workspace --locked` 共 **78 passed / 0 failed / 0 ignored**（activity_detail 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2，无跳过；`cargo test --workspace --locked` 共 **80 passed / 0 failed / 0 ignored**（activity_detail 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、user_preferences 2、wiki_news 3、work_packages 2、work_packages_access 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -491,4 +508,5 @@
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
 - 单个活动详情仅支持 WorkPackage 日志；News/Meeting/Wiki 等日志、非空附件/emojiReactions 元素、非空备注与变更日志未实现/未录制。
 - available_assignees 仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序、query filters/sort 与项目级端点未实现/未录制；工作包列表（GET /api/v3/work_packages）因需内嵌完整工作包 schema 集合仍未实现。
+- 用户偏好读取覆盖默认设置与单条通知，非管理员全局 manage_user、用户自定义 settings 行与 PATCH 更新未验证/未实现。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

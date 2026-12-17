@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/my_preferences",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 301,
+  "headers": {
+    "content-type": "text/plain",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "location": "/api/v3/users/me/preferences",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "This resource has been moved permanently to /api/v3/users/me/preferences.",
+  "body_json": null,
+  "canonical_body_sha256": "d87aff06043d508a65bcc2c5b96cdf9fb435da94696846d3470596db336110d2",
+  "case": "mypref_admin"
+}

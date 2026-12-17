@@ -2173,6 +2173,182 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/users/:user_id/preferences. Mirrors PreferencesByUserAPI show + UserPreferenceRepresenter.
+    pub async fn user_preferences_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<UserPreferencesView, ApiError> {
+        let target_id = if key == "me" {
+            viewer.id
+        } else {
+            key.parse::<i64>().map_err(|_| ApiError::not_found())?
+        };
+        let profile = self
+            .repo
+            .visible_user_profile(viewer, target_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let allowed = viewer.active_admin() || target_id == viewer.id;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        let settings = self
+            .repo
+            .configuration_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let instance_settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let record = self
+            .repo
+            .user_preferences_record(target_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let user_name = Self::format_user_name(&profile, &instance_settings.user_format);
+        let obj = &record.settings;
+        let get_bool = |key: &str, default: bool| {
+            obj.get(key)
+                .and_then(|value| value.as_bool())
+                .unwrap_or(default)
+        };
+        let time_zone = obj
+            .get("time_zone")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+            .map(str::to_string)
+            .or_else(|| {
+                settings
+                    .user_default_timezone
+                    .clone()
+                    .filter(|value| !value.is_empty())
+            })
+            .unwrap_or_else(|| "Etc/UTC".to_string());
+        let date_format = obj
+            .get("date_format")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        let time_format = obj
+            .get("time_format")
+            .and_then(|value| value.as_str())
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        let daily_reminders = match obj.get("daily_reminders") {
+            Some(value) if value.is_object() => DailyRemindersView {
+                enabled: value
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+                times: value
+                    .get("times")
+                    .and_then(|v| v.as_array())
+                    .map(|items| {
+                        items
+                            .iter()
+                            .filter_map(|item| item.as_str())
+                            .map(|time| {
+                                if time.len() >= 5 && time.as_bytes()[2] == b':' {
+                                    time[..5].to_string()
+                                } else {
+                                    time.to_string()
+                                }
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            },
+            _ => DailyRemindersView {
+                enabled: true,
+                times: vec!["08:00".to_string()],
+            },
+        };
+        let immediate_reminders = match obj.get("immediate_reminders") {
+            Some(value) if value.is_object() => ImmediateRemindersView {
+                mentioned: value
+                    .get("mentioned")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+                personal_reminder: value
+                    .get("personal_reminder")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(true),
+            },
+            _ => ImmediateRemindersView {
+                mentioned: true,
+                personal_reminder: true,
+            },
+        };
+        let pause_reminders = match obj.get("pause_reminders") {
+            Some(value) if value.is_object() => PauseRemindersView {
+                enabled: value
+                    .get("enabled")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+            },
+            _ => PauseRemindersView { enabled: false },
+        };
+        let workdays: Vec<i64> = obj
+            .get("workdays")
+            .and_then(|value| value.as_array())
+            .map(|items| items.iter().filter_map(|item| item.as_i64()).collect())
+            .filter(|items: &Vec<i64>| !items.is_empty())
+            .unwrap_or_else(|| vec![1, 2, 3, 4, 5]);
+        let notifications: Vec<NotificationSettingView> = record
+            .notifications
+            .into_iter()
+            .map(|item| NotificationSettingView {
+                watched: item.watched,
+                assignee: item.assignee,
+                responsible: item.responsible,
+                mentioned: item.mentioned,
+                shared: item.shared,
+                work_package_created: item.work_package_created,
+                work_package_commented: item.work_package_commented,
+                work_package_processed: item.work_package_processed,
+                work_package_prioritized: item.work_package_prioritized,
+                work_package_scheduled: item.work_package_scheduled,
+                start_date: item.start_date.map(|days| format!("P{days}D")),
+                due_date: item.due_date.map(|days| format!("P{days}D")),
+                overdue: item.overdue.map(|days| format!("P{days}D")),
+                news_added: item.news_added,
+                news_commented: item.news_commented,
+                document_added: item.document_added,
+                forum_messages: item.forum_messages,
+                wiki_page_added: item.wiki_page_added,
+                wiki_page_updated: item.wiki_page_updated,
+                membership_added: item.membership_added,
+                membership_updated: item.membership_updated,
+                project_id: item.project_id,
+            })
+            .collect();
+        Ok(UserPreferencesView {
+            user_id: target_id,
+            user_name,
+            time_zone,
+            date_format,
+            time_format,
+            disable_keyboard_shortcuts: get_bool("disable_keyboard_shortcuts", false),
+            require_double_click_for_inline_edit: get_bool(
+                "require_double_click_for_inline_edit",
+                false,
+            ),
+            warn_on_leaving_unsaved: get_bool("warn_on_leaving_unsaved", true),
+            comment_sort_descending: obj.get("comments_sorting").and_then(|value| value.as_str())
+                == Some("desc"),
+            auto_hide_popups: get_bool("auto_hide_popups", true),
+            daily_reminders,
+            immediate_reminders,
+            pause_reminders,
+            workdays,
+            notifications,
+        })
+    }
+
     /// GET /api/v3/users/me. Mirrors UsersAPI route_param :id == "me" + UserRepresenter.
     pub async fn me_view(&self, user: &UserRecord) -> Result<UserView, ApiError> {
         self.user_detail_view(user, user.id).await

@@ -1,0 +1,95 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/me/preferences",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"UserPreferences\",\"timeZone\":\"Etc/UTC\",\"dateFormat\":null,\"timeFormat\":null,\"disableKeyboardShortcuts\":false,\"requireDoubleClickForInlineEdit\":false,\"warnOnLeavingUnsaved\":true,\"commentSortDescending\":false,\"autoHidePopups\":true,\"dailyReminders\":{\"enabled\":true,\"times\":[\"08:00\"]},\"immediateReminders\":{\"mentioned\":true,\"personalReminder\":true},\"pauseReminders\":{\"enabled\":false},\"workdays\":[1,2,3,4,5],\"notifications\":[{\"watched\":true,\"assignee\":true,\"responsible\":true,\"mentioned\":true,\"shared\":true,\"workPackageCreated\":false,\"workPackageCommented\":false,\"workPackageProcessed\":false,\"workPackagePrioritized\":false,\"workPackageScheduled\":false,\"startDate\":\"P1D\",\"dueDate\":\"P1D\",\"overdue\":null,\"newsAdded\":false,\"newsCommented\":false,\"documentAdded\":false,\"forumMessages\":false,\"wikiPageAdded\":false,\"wikiPageUpdated\":false,\"membershipAdded\":false,\"membershipUpdated\":false,\"_links\":{\"project\":{\"href\":null}}}],\"_links\":{\"self\":{\"href\":\"/api/v3/users/4/preferences\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4/preferences\",\"method\":\"patch\"}}}",
+  "body_json": {
+    "_type": "UserPreferences",
+    "timeZone": "Etc/UTC",
+    "dateFormat": null,
+    "timeFormat": null,
+    "disableKeyboardShortcuts": false,
+    "requireDoubleClickForInlineEdit": false,
+    "warnOnLeavingUnsaved": true,
+    "commentSortDescending": false,
+    "autoHidePopups": true,
+    "dailyReminders": {
+      "enabled": true,
+      "times": [
+        "08:00"
+      ]
+    },
+    "immediateReminders": {
+      "mentioned": true,
+      "personalReminder": true
+    },
+    "pauseReminders": {
+      "enabled": false
+    },
+    "workdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "notifications": [
+      {
+        "watched": true,
+        "assignee": true,
+        "responsible": true,
+        "mentioned": true,
+        "shared": true,
+        "workPackageCreated": false,
+        "workPackageCommented": false,
+        "workPackageProcessed": false,
+        "workPackagePrioritized": false,
+        "workPackageScheduled": false,
+        "startDate": "P1D",
+        "dueDate": "P1D",
+        "overdue": null,
+        "newsAdded": false,
+        "newsCommented": false,
+        "documentAdded": false,
+        "forumMessages": false,
+        "wikiPageAdded": false,
+        "wikiPageUpdated": false,
+        "membershipAdded": false,
+        "membershipUpdated": false,
+        "_links": {
+          "project": {
+            "href": null
+          }
+        }
+      }
+    ],
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/4/preferences"
+      },
+      "user": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/users/4/preferences",
+        "method": "patch"
+      }
+    }
+  },
+  "canonical_body_sha256": "4e0f4f0dd1b13c66fd329f76acf4d3df96e5af7005917a8bb33b8eff5618cc0d",
+  "case": "pref_admin_me"
+}

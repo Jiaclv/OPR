@@ -1,0 +1,66 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/5/preferences",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"UserPreferences\",\"timeZone\":\"Etc/UTC\",\"dateFormat\":null,\"timeFormat\":null,\"disableKeyboardShortcuts\":false,\"requireDoubleClickForInlineEdit\":false,\"warnOnLeavingUnsaved\":true,\"commentSortDescending\":false,\"autoHidePopups\":true,\"dailyReminders\":{\"enabled\":true,\"times\":[\"08:00\"]},\"immediateReminders\":{\"mentioned\":true,\"personalReminder\":true},\"pauseReminders\":{\"enabled\":false},\"workdays\":[1,2,3,4,5],\"notifications\":[],\"_links\":{\"self\":{\"href\":\"/api/v3/users/5/preferences\"},\"user\":{\"href\":\"/api/v3/users/5\",\"title\":\"Ref Member\"},\"updateImmediately\":{\"href\":\"/api/v3/users/5/preferences\",\"method\":\"patch\"}}}",
+  "body_json": {
+    "_type": "UserPreferences",
+    "timeZone": "Etc/UTC",
+    "dateFormat": null,
+    "timeFormat": null,
+    "disableKeyboardShortcuts": false,
+    "requireDoubleClickForInlineEdit": false,
+    "warnOnLeavingUnsaved": true,
+    "commentSortDescending": false,
+    "autoHidePopups": true,
+    "dailyReminders": {
+      "enabled": true,
+      "times": [
+        "08:00"
+      ]
+    },
+    "immediateReminders": {
+      "mentioned": true,
+      "personalReminder": true
+    },
+    "pauseReminders": {
+      "enabled": false
+    },
+    "workdays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "notifications": [],
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/5/preferences"
+      },
+      "user": {
+        "href": "/api/v3/users/5",
+        "title": "Ref Member"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/users/5/preferences",
+        "method": "patch"
+      }
+    }
+  },
+  "canonical_body_sha256": "360a06835e60cbd6eff5ccdbbb072464386066a69f68e2b05ae18c7001c9f956",
+  "case": "pref_admin_u5"
+}
