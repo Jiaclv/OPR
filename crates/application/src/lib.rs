@@ -276,6 +276,26 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectTypesView {
+    pub project_id: i64,
+    pub elements: Vec<TypeView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectCategoriesView {
+    pub project_id: i64,
+    pub project_identifier: Option<String>,
+    pub elements: Vec<CategoryView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectVersionsView {
+    pub project_id: i64,
+    pub elements: Vec<VersionView>,
+    pub can_manage_versions: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectConfigurationView {
     pub project_id: i64,
     pub configuration: ConfigurationView,
@@ -1289,6 +1309,15 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<bool, RepoError>;
     async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
     async fn project_enabled_internal_comments(&self, id: i64) -> Result<Option<bool>, RepoError>;
+    async fn list_enabled_types(&self, project_id: i64) -> Result<Vec<TypeView>, RepoError>;
+    async fn list_categories_for_project(
+        &self,
+        project_id: i64,
+    ) -> Result<Vec<CategoryRecord>, RepoError>;
+    async fn list_project_shared_versions(
+        &self,
+        project_id: i64,
+    ) -> Result<Vec<VersionRecord>, RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2081,6 +2110,151 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/projects/:id/types (and /workspaces/:id/types).
+    pub async fn project_types_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<ProjectTypesView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "view_work_packages" || permission == "manage_types")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let elements = self
+            .repo
+            .list_enabled_types(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(ProjectTypesView {
+            project_id: record.id,
+            elements,
+        })
+    }
+
+    /// GET /api/v3/projects/:id/categories (and /workspaces/:id/categories).
+    pub async fn project_categories_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<ProjectCategoriesView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let records = self
+            .repo
+            .list_categories_for_project(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            let default_assignee = match record.assigned_to_id {
+                Some(user_id) => match self
+                    .repo
+                    .user_profile(user_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    Some(profile) => Some((
+                        user_id,
+                        Self::format_user_name(&profile, &settings.user_format),
+                    )),
+                    None => None,
+                },
+                None => None,
+            };
+            elements.push(CategoryView {
+                id: record.id,
+                name: record.name,
+                project_id: record.project_id,
+                project_name: record.project_name,
+                default_assignee,
+            });
+        }
+        Ok(ProjectCategoriesView {
+            project_id: record.id,
+            project_identifier: record.identifier,
+            elements,
+        })
+    }
+
+    /// GET /api/v3/projects/:id/versions (and /workspaces/:id/versions).
+    pub async fn project_versions_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<ProjectVersionsView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !permissions
+            .iter()
+            .any(|permission| permission == "view_work_packages" || permission == "manage_versions")
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let can_manage_versions = viewer.active_admin()
+            || permissions
+                .iter()
+                .any(|permission| permission == "manage_versions");
+        let records = self
+            .repo
+            .list_project_shared_versions(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for version in records {
+            elements.push(VersionView {
+                id: version.id,
+                name: version.name,
+                description: version.description,
+                start_date: version.start_date,
+                end_date: version.end_date,
+                status: version.status,
+                sharing: version.sharing,
+                created_at: version.created_at,
+                updated_at: version.updated_at,
+                project_id: version.project_id,
+                project_name: version.project_name,
+                can_manage_versions,
+                defining_project: None,
+            });
+        }
+        Ok(ProjectVersionsView {
+            project_id: record.id,
+            elements,
+            can_manage_versions,
         })
     }
 
@@ -6561,6 +6735,21 @@ mod tests {
             _id: i64,
         ) -> Result<Option<bool>, RepoError> {
             Ok(None)
+        }
+        async fn list_enabled_types(&self, _project_id: i64) -> Result<Vec<TypeView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_categories_for_project(
+            &self,
+            _project_id: i64,
+        ) -> Result<Vec<CategoryRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_project_shared_versions(
+            &self,
+            _project_id: i64,
+        ) -> Result<Vec<VersionRecord>, RepoError> {
+            Ok(Vec::new())
         }
         async fn list_projects_visible_with_activated_time_activity(
             &self,

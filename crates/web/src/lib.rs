@@ -938,6 +938,23 @@ struct CategoryHal {
     links: CategoryLinks,
 }
 
+#[derive(Debug, Serialize)]
+struct EmbeddedCategories {
+    elements: Vec<CategoryHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct CategoryCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedCategories,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
 fn category_hal(view: CategoryView, api_root: &str) -> CategoryHal {
     let self_href = format!("{api_root}/categories/{}", view.id);
     let project_href = format!("{api_root}/projects/{}", view.project_id);
@@ -6231,6 +6248,133 @@ async fn news_detail_get(
     }
 }
 
+async fn project_types_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_types_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<TypeHal> = view
+                .elements
+                .into_iter()
+                .map(|element| type_hal(element, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = TypeCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedTypes { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/workspaces/{}/types",
+                        view.project_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn project_categories_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_categories_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let identifier = view
+                .project_identifier
+                .clone()
+                .unwrap_or_else(|| view.project_id.to_string());
+            let elements: Vec<CategoryHal> = view
+                .elements
+                .into_iter()
+                .map(|element| category_hal(element, &api_root))
+                .collect();
+            let total = elements.len();
+            let payload = CategoryCollectionHal {
+                type_: "Collection",
+                total,
+                count: total,
+                embedded: EmbeddedCategories { elements },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/workspaces/{identifier}/categories"
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn project_versions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_versions_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<VersionHal> = view
+                .elements
+                .into_iter()
+                .map(|element| version_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let method_link = |href: String, method: &str| HalLink {
+                href,
+                title: None,
+                rel_type: None,
+                method: Some(method.to_string()),
+            };
+            let links = VersionCollectionLinks {
+                self_link: HalLink::new(format!(
+                    "{api_root}/workspaces/{}/versions",
+                    view.project_id
+                )),
+                create_version_immediately: view
+                    .can_manage_versions
+                    .then(|| method_link(format!("{api_root}/versions"), "post")),
+                create_version: view
+                    .can_manage_versions
+                    .then(|| method_link(format!("{api_root}/versions/form"), "post")),
+            };
+            let payload = VersionCollectionHal {
+                type_: "Collection",
+                total: count as i64,
+                count,
+                embedded: EmbeddedVersions { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn category_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -6605,6 +6749,12 @@ pub fn build_router(state: AppState) -> Router {
     let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
     let project_detail_path = format!("{api_root_path}/projects/{{id}}");
     let project_configuration_path = format!("{api_root_path}/projects/{{id}}/configuration");
+    let project_types_path = format!("{api_root_path}/projects/{{id}}/types");
+    let project_categories_path = format!("{api_root_path}/projects/{{id}}/categories");
+    let project_versions_path = format!("{api_root_path}/projects/{{id}}/versions");
+    let workspace_types_path = format!("{api_root_path}/workspaces/{{id}}/types");
+    let workspace_categories_path = format!("{api_root_path}/workspaces/{{id}}/categories");
+    let workspace_versions_path = format!("{api_root_path}/workspaces/{{id}}/versions");
     let configuration_path = format!("{api_root_path}/configuration");
     let project_status_path = format!("{api_root_path}/project_statuses/{{id}}");
     let login_path = format!("{url_root}/login");
@@ -6729,6 +6879,12 @@ pub fn build_router(state: AppState) -> Router {
         .route(&priority_detail_path, get(priority_detail_get))
         .route(&project_detail_path, get(project_detail_get))
         .route(&project_configuration_path, get(project_configuration_get))
+        .route(&project_types_path, get(project_types_get))
+        .route(&project_categories_path, get(project_categories_get))
+        .route(&project_versions_path, get(project_versions_get))
+        .route(&workspace_types_path, get(project_types_get))
+        .route(&workspace_categories_path, get(project_categories_get))
+        .route(&workspace_versions_path, get(project_versions_get))
         .route(
             &workspace_available_assignees_path,
             get(project_available_assignees_get),

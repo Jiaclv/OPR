@@ -92,6 +92,12 @@ echo "## projects_available_parent_projects test discovery"
 cargo test --locked -p compat-tests --test projects_available_parent_projects -- --list
 echo "## project_configuration test discovery"
 cargo test --locked -p compat-tests --test project_configuration -- --list
+echo "## project_types test discovery"
+cargo test --locked -p compat-tests --test project_types -- --list
+echo "## project_categories test discovery"
+cargo test --locked -p compat-tests --test project_categories -- --list
+echo "## project_versions test discovery"
+cargo test --locked -p compat-tests --test project_versions -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

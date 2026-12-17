@@ -1,0 +1,50 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects/2/categories",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Category\",\"id\":2,\"name\":\"Category 1 (to be changed in Project settings)\",\"_links\":{\"self\":{\"href\":\"/api/v3/categories/2\",\"title\":\"Category 1 (to be changed in Project settings)\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/your-scrum-project/categories\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Category",
+          "id": 2,
+          "name": "Category 1 (to be changed in Project settings)",
+          "_links": {
+            "self": {
+              "href": "/api/v3/categories/2",
+              "title": "Category 1 (to be changed in Project settings)"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/your-scrum-project/categories"
+      }
+    }
+  },
+  "canonical_body_sha256": "508b54833437bb1d1d9d43ebcc3df2fc338b31eb94be6ab58baee08b2826860c",
+  "case": "pc_admin_p2"
+}

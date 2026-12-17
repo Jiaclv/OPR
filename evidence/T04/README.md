@@ -655,10 +655,30 @@
 - 脚本 `tools/reference/record_project_configuration.py`；录制 `evidence/T04/reference/project_configuration_run1/2` 共 14 用例（可见项目成功 6 + 缺失/不可见/鉴权 8），两次一致。
 - 兼容测试 `crates/compat-tests/tests/project_configuration.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2al. 项目级类型、分类与版本集合（第三十八批）
+
+### 已实现
+
+- `GET /api/v3/projects/{id}/types` 与 `/api/v3/workspaces/{id}/types`：
+  - 按 id 或 identifier 解析可见项目，校验项目级 `view_work_packages` 或 `manage_types`（仅工作包共享角色无项目级权限 → 403）。
+  - 返回项目启用类型（`project_types` 关联）：管理员项目 1 返回 3 个类型、项目 2 返回 6 个类型、项目 3/4 为空；成员在项目 3 返回空集合；self 固定为 `/api/v3/workspaces/{numeric_id}/types`；元素复用既有 Type 表示器。
+- `GET /api/v3/projects/{id}/categories` 与 `/api/v3/workspaces/{id}/categories`：
+  - 仅要求项目可见（无额外项目权限）：管理员项目 1/2 各返回 1 个分类，项目 3 为空；成员与仅共享成员在项目 3 返回空集合；outsider/缺失 404。
+  - self 使用项目 identifier：`/api/v3/workspaces/{identifier}/categories`；元素复用 Category 表示器（含可选 defaultAssignee）。
+- `GET /api/v3/projects/{id}/versions` 与 `/api/v3/workspaces/{id}/versions`：
+  - 按项目可见性解析并校验 `view_work_packages` 或 `manage_versions`（共享成员 403、成员 200）；返回项目 `shared_versions` 范围（自身版本、system、tree、hierarchy/descendants 共享，按 id 降序）。
+  - 管理员项目 2 返回 3 个版本（[3,2,1]，含 update/delete 与 createVersion 链接）；项目 1/3 为空但管理员仍含创建链接；成员无 `manage_versions` 时省略创建链接；self 固定为 `/api/v3/workspaces/{numeric_id}/versions`；元素复用 Version 表示器（无 embedding）。
+  - 限制：夹具版本均 `sharing=none` 且项目无层级，跨项目共享分支与后代/祖先 CTE 未验证；版本列表的 filters/sortBy 参数未实现（视为空查询）；非管理员 `manage_types`/`manage_versions` 成功路径与分类非空 defaultAssignee 未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_types.py`、`record_project_categories.py`、`record_project_versions.py`；录制 `project_types_run1/2`（13 用例）、`project_categories_run1/2`（12 用例）、`project_versions_run1/2`（12 用例），共 37 用例，两次一致。
+- 兼容测试 `crates/compat-tests/tests/project_types.rs`、`project_categories.rs`、`project_versions.rs`（各 2 个测试覆盖全部用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2，无跳过；`cargo test --workspace --locked` 共 **108 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_configuration 2、project_detail 1、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2，无跳过；`cargo test --workspace --locked` 共 **114 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -691,4 +711,5 @@
 - 工作包修订仅覆盖空集合（夹具无 repositories/changesets）；非空 Revision 表示与 changesets 可见性未实现。时间条目详情仅覆盖 404 路径（夹具无时间条目），非空详情表示未实现/未验证。
 - 可指派父项目仅覆盖管理员与全 project 类型、无层级夹具；program/portfolio 父级过滤与后代排除未验证，非管理员成功路径、`of` identifier、非法 `workspace_type`、ProjectQuery 其余过滤/排序/select/导出未验证。
 - 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
+- 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -2725,6 +2725,54 @@ impl StatusRepository for PgStatusRepository {
         Ok(value)
     }
 
+    async fn list_enabled_types(&self, project_id: i64) -> Result<Vec<TypeView>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t JOIN project_types pt ON pt.type_id = t.id LEFT JOIN colors c ON c.id = t.color_id WHERE pt.project_id = $1 ORDER BY t.position ASC",
+        )
+        .bind(project_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(type_from_row).collect()
+    }
+
+    async fn list_categories_for_project(
+        &self,
+        project_id: i64,
+    ) -> Result<Vec<CategoryRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT c.id, c.name, c.project_id, p.name AS project_name, c.assigned_to_id FROM categories c JOIN projects p ON p.id = c.project_id WHERE c.project_id = $1 ORDER BY c.name ASC, c.id ASC",
+        )
+        .bind(project_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(CategoryRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                project_name: row.try_get("project_name").map_err(repo_error)?,
+                assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
+    }
+
+    async fn list_project_shared_versions(
+        &self,
+        project_id: i64,
+    ) -> Result<Vec<VersionRecord>, RepoError> {
+        let sql = "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM versions v JOIN projects p ON p.id = v.project_id WHERE (v.project_id = $1 OR (v.sharing = 'system' AND p.active = true) OR (v.sharing = 'tree' AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = $1 UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id), root AS (SELECT id FROM anc WHERE parent_id IS NULL), tree AS (SELECT id FROM root UNION ALL SELECT c.id FROM projects c JOIN tree t ON c.parent_id = t.id) SELECT id FROM tree)) OR (v.sharing IN ('hierarchy', 'descendants') AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = $1 UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id) SELECT id FROM anc WHERE id <> $1)) OR (v.sharing = 'hierarchy' AND p.active = true AND v.project_id IN (WITH RECURSIVE desc_tree AS (SELECT id FROM projects WHERE id = $1 UNION ALL SELECT c.id FROM projects c JOIN desc_tree d ON c.parent_id = d.id) SELECT id FROM desc_tree))) ORDER BY v.id DESC";
+        let rows = sqlx::query(sql)
+            .bind(project_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter().map(version_record_from_row).collect()
+    }
+
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
