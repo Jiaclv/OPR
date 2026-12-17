@@ -173,6 +173,53 @@ fn work_package_record_from_row(
 
 const WORK_PACKAGE_SELECT: &str = "SELECT w.id, w.subject, w.description, w.project_id, w.type_id, w.status_id, w.priority_id, w.author_id, w.assigned_to_id, w.responsible_id, w.category_id, w.lock_version::int4 AS lock_version, w.schedule_manually, to_char(w.start_date, 'YYYY-MM-DD') AS start_date, to_char(w.due_date, 'YYYY-MM-DD') AS due_date, to_char((SELECT LEAST(MIN(d.start_date), MIN(d.due_date)) FROM work_package_hierarchies h JOIN work_packages d ON d.id = h.descendant_id WHERE h.ancestor_id = w.id AND h.generations > 0), 'YYYY-MM-DD') AS derived_start_date, to_char((SELECT GREATEST(MAX(d.start_date), MAX(d.due_date)) FROM work_package_hierarchies h JOIN work_packages d ON d.id = h.descendant_id WHERE h.ancestor_id = w.id AND h.generations > 0), 'YYYY-MM-DD') AS derived_due_date, w.duration::int4 AS duration, w.estimated_hours::float8 AS estimated_hours, w.derived_estimated_hours::float8 AS derived_estimated_hours, w.remaining_hours::float8 AS remaining_hours, w.derived_remaining_hours::float8 AS derived_remaining_hours, w.done_ratio::int4 AS done_ratio, w.derived_done_ratio::int4 AS derived_done_ratio, w.ignore_non_working_days, w.parent_id, w.position::int4 AS position, w.story_points::float8 AS story_points, to_char(w.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(w.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM work_packages w";
 
+const WORK_PACKAGE_JOURNAL_SELECT: &str = "SELECT j.id, j.journable_id, j.user_id, j.version::int4 AS version, j.notes, j.restricted, j.cause::text AS cause_text, to_char(j.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(j.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, wj.id AS data_id, wj.type_id, wj.project_id, wj.subject, wj.description, to_char(wj.due_date, 'YYYY-MM-DD') AS due_date, wj.status_id, wj.assigned_to_id, wj.priority_id, wj.author_id, wj.done_ratio::int4 AS done_ratio, wj.estimated_hours::float8 AS estimated_hours, to_char(wj.start_date, 'YYYY-MM-DD') AS start_date, wj.parent_id, wj.schedule_manually, wj.duration::int4 AS duration, wj.ignore_non_working_days, wj.remaining_hours::float8 AS remaining_hours FROM journals j LEFT JOIN work_package_journals wj ON wj.id = j.data_id AND j.data_type = 'Journal::WorkPackageJournal'";
+
+fn work_package_journal_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<WorkPackageJournalRecord, RepoError> {
+    let cause_text: Option<String> = row.try_get("cause_text").map_err(repo_error)?;
+    let cause = cause_text
+        .as_deref()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok());
+    let data_id: Option<i64> = row.try_get("data_id").map_err(repo_error)?;
+    let data = if data_id.is_some() {
+        Some(JournalWorkPackageData {
+            type_id: row.try_get("type_id").map_err(repo_error)?,
+            project_id: row.try_get("project_id").map_err(repo_error)?,
+            subject: row.try_get("subject").map_err(repo_error)?,
+            description: row.try_get("description").map_err(repo_error)?,
+            due_date: row.try_get("due_date").map_err(repo_error)?,
+            status_id: row.try_get("status_id").map_err(repo_error)?,
+            assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
+            priority_id: row.try_get("priority_id").map_err(repo_error)?,
+            author_id: row.try_get("author_id").map_err(repo_error)?,
+            done_ratio: row.try_get("done_ratio").map_err(repo_error)?,
+            estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
+            start_date: row.try_get("start_date").map_err(repo_error)?,
+            parent_id: row.try_get("parent_id").map_err(repo_error)?,
+            schedule_manually: row.try_get("schedule_manually").map_err(repo_error)?,
+            duration: row.try_get("duration").map_err(repo_error)?,
+            ignore_non_working_days: row.try_get("ignore_non_working_days").map_err(repo_error)?,
+            remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
+        })
+    } else {
+        None
+    };
+    Ok(WorkPackageJournalRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        work_package_id: row.try_get("journable_id").map_err(repo_error)?,
+        user_id: row.try_get("user_id").map_err(repo_error)?,
+        version: row.try_get("version").map_err(repo_error)?,
+        notes: row.try_get("notes").map_err(repo_error)?,
+        restricted: row.try_get("restricted").map_err(repo_error)?,
+        cause,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+        data,
+    })
+}
+
 fn help_text_visibility_sql(viewer: &UserRecord) -> String {
     if viewer.active_admin() {
         "TRUE".to_string()
@@ -2189,6 +2236,30 @@ impl StatusRepository for PgStatusRepository {
             .collect()
     }
 
+    async fn list_visible_work_package_ancestors(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<WorkPackageChild>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let wp_ph = next_ph(&mut binds, SqlBind::Int(work_package_id));
+        let visible = work_package_visible_exists(&mut binds, viewer, "anc.id");
+        let sql = format!(
+            "SELECT anc.id, anc.subject FROM work_package_hierarchies h JOIN work_packages anc ON anc.id = h.ancestor_id WHERE h.descendant_id = {wp_ph} AND h.generations > 0 AND {visible} ORDER BY h.generations DESC, anc.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| {
+                Ok(WorkPackageChild {
+                    id: row.try_get("id").map_err(repo_error)?,
+                    subject: row.try_get("subject").map_err(repo_error)?,
+                })
+            })
+            .collect()
+    }
+
     async fn list_work_package_watcher_profiles(
         &self,
         work_package_id: i64,
@@ -2207,58 +2278,34 @@ impl StatusRepository for PgStatusRepository {
         &self,
         work_package_id: i64,
     ) -> Result<Vec<WorkPackageJournalRecord>, RepoError> {
-        let rows = sqlx::query(
-            "SELECT j.id, j.user_id, j.version::int4 AS version, j.notes, j.restricted, j.cause::text AS cause_text, to_char(j.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(j.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, wj.id AS data_id, wj.type_id, wj.project_id, wj.subject, wj.description, to_char(wj.due_date, 'YYYY-MM-DD') AS due_date, wj.status_id, wj.assigned_to_id, wj.priority_id, wj.author_id, wj.done_ratio::int4 AS done_ratio, wj.estimated_hours::float8 AS estimated_hours, to_char(wj.start_date, 'YYYY-MM-DD') AS start_date, wj.parent_id, wj.schedule_manually, wj.duration::int4 AS duration, wj.ignore_non_working_days, wj.remaining_hours::float8 AS remaining_hours FROM journals j LEFT JOIN work_package_journals wj ON wj.id = j.data_id AND j.data_type = 'Journal::WorkPackageJournal' WHERE j.journable_type = 'WorkPackage' AND j.journable_id = $1 ORDER BY j.version ASC, j.id ASC",
-        )
-        .bind(work_package_id)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(repo_error)?;
-        let mut journals = Vec::with_capacity(rows.len());
-        for row in &rows {
-            let cause_text: Option<String> = row.try_get("cause_text").map_err(repo_error)?;
-            let cause = cause_text
-                .as_deref()
-                .and_then(|text| serde_json::from_str::<serde_json::Value>(text).ok());
-            let data_id: Option<i64> = row.try_get("data_id").map_err(repo_error)?;
-            let data = if data_id.is_some() {
-                Some(JournalWorkPackageData {
-                    type_id: row.try_get("type_id").map_err(repo_error)?,
-                    project_id: row.try_get("project_id").map_err(repo_error)?,
-                    subject: row.try_get("subject").map_err(repo_error)?,
-                    description: row.try_get("description").map_err(repo_error)?,
-                    due_date: row.try_get("due_date").map_err(repo_error)?,
-                    status_id: row.try_get("status_id").map_err(repo_error)?,
-                    assigned_to_id: row.try_get("assigned_to_id").map_err(repo_error)?,
-                    priority_id: row.try_get("priority_id").map_err(repo_error)?,
-                    author_id: row.try_get("author_id").map_err(repo_error)?,
-                    done_ratio: row.try_get("done_ratio").map_err(repo_error)?,
-                    estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
-                    start_date: row.try_get("start_date").map_err(repo_error)?,
-                    parent_id: row.try_get("parent_id").map_err(repo_error)?,
-                    schedule_manually: row.try_get("schedule_manually").map_err(repo_error)?,
-                    duration: row.try_get("duration").map_err(repo_error)?,
-                    ignore_non_working_days: row
-                        .try_get("ignore_non_working_days")
-                        .map_err(repo_error)?,
-                    remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
-                })
-            } else {
-                None
-            };
-            journals.push(WorkPackageJournalRecord {
-                id: row.try_get("id").map_err(repo_error)?,
-                user_id: row.try_get("user_id").map_err(repo_error)?,
-                version: row.try_get("version").map_err(repo_error)?,
-                notes: row.try_get("notes").map_err(repo_error)?,
-                restricted: row.try_get("restricted").map_err(repo_error)?,
-                cause,
-                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
-                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
-                data,
-            });
-        }
-        Ok(journals)
+        let sql = format!(
+            "{WORK_PACKAGE_JOURNAL_SELECT} WHERE j.journable_type = 'WorkPackage' AND j.journable_id = $1 ORDER BY j.version ASC, j.id ASC"
+        );
+        let rows = sqlx::query(&sql)
+            .bind(work_package_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(work_package_journal_record_from_row)
+            .collect()
+    }
+
+    async fn find_work_package_activity_journal(
+        &self,
+        journal_id: i64,
+    ) -> Result<Option<WorkPackageJournalRecord>, RepoError> {
+        let sql = format!(
+            "{WORK_PACKAGE_JOURNAL_SELECT} WHERE j.id = $1 AND j.journable_type = 'WorkPackage' LIMIT 1"
+        );
+        let row = sqlx::query(&sql)
+            .bind(journal_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref()
+            .map(work_package_journal_record_from_row)
+            .transpose()
     }
 
     async fn list_journal_label_names(&self, journal_id: i64) -> Result<Vec<String>, RepoError> {

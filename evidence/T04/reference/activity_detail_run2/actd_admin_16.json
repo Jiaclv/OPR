@@ -1,0 +1,429 @@
+{
+  "method": "GET",
+  "path": "/api/v3/activities/16",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Task\",\"html\":\"<strong>Type</strong> set to <i>Task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Upload presentations to website\",\"html\":\"<strong>Subject</strong> set to <i>Upload presentations to website</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 01/13/2027\",\"html\":\"<strong>Finish date</strong> set to <i>01/13/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to B-01 To do default renamed\",\"html\":\"<strong>Status</strong> set to <i>B-01 To do default renamed</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"% Complete set to 0%\",\"html\":\"<strong>% Complete</strong> set to <i>0%</i>\"},{\"format\":\"custom\",\"raw\":\"Work set to 80h\",\"html\":\"<strong>Work</strong> set to <i>80h</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 01/04/2027\",\"html\":\"<strong>Start date</strong> set to <i>01/04/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Parent set to Follow-up tasks\",\"html\":\"<strong>Parent</strong> set to <i>Follow-up tasks</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Manual\",\"html\":\"<strong>Scheduling mode</strong> set to Manual\"},{\"format\":\"custom\",\"raw\":\"Duration set to 8 days\",\"html\":\"<strong>Duration</strong> set to <i>8 days</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"},{\"format\":\"custom\",\"raw\":\"Remaining work set to 80h\",\"html\":\"<strong>Remaining work</strong> set to <i>80h</i>\"},{\"format\":\"custom\",\"raw\":\"Labels set to Website, Speakers\",\"html\":\"<strong>Labels</strong> set to <i>Website, Speakers</i>\"}],\"_embedded\":{\"attachments\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/activities/16/attachments\"}}},\"workPackage\":{\"derivedStartDate\":null,\"derivedDueDate\":null,\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_type\":\"WorkPackage\",\"id\":12,\"displayId\":\"12\",\"lockVersion\":1,\"subject\":\"Upload presentations to website\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":true,\"startDate\":\"2027-01-04\",\"dueDate\":\"2027-01-13\",\"estimatedTime\":\"P3DT8H\",\"derivedEstimatedTime\":null,\"remainingTime\":\"P3DT8H\",\"derivedRemainingTime\":null,\"duration\":\"P8D\",\"ignoreNonWorkingDays\":false,\"percentageDone\":0,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:32.311Z\",\"updatedAt\":\"2026-12-16T07:14:32.376Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/12/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/12/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/12/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-1\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/12\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/12\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/12/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Upload presentations to website'\"},\"copy\":{\"href\":\"/work_packages/12/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Upload presentations to website'\"},\"pdf\":{\"href\":\"/work_packages/12.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/12/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/12/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/12.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/12.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/12/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/1/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/12/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/12/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/12/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/12/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/12/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/12/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/12/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"addChild\":{\"href\":\"/api/v3/workspaces/demo-project/work_packages\",\"method\":\"post\",\"title\":\"Add child of Upload presentations to website\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/12\",\"method\":\"patch\",\"title\":\"Change parent of Upload presentations to website\"},\"addComment\":{\"href\":\"/api/v3/work_packages/12/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/12\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/1\",\"title\":\"Task\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/1\",\"title\":\"B-01 To do default renamed\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[{\"href\":\"/api/v3/labels/1\",\"title\":\"Website\"},{\"href\":\"/api/v3/labels/3\",\"title\":\"Speakers\"}],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Upload presentations to website'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2212%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%2212%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/12/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/12/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/12/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/12/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/12\",\"title\":\"Upload presentations to website\"},\"watch\":{\"href\":\"/api/v3/work_packages/12/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"ancestors\":[{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\",\"displayId\":\"11\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\",\"displayId\":\"11\"},\"customActions\":[],\"budget\":{\"href\":null}}},\"emojiReactions\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/activities/16/emoji_reactions\"}}}},\"_type\":\"Activity\",\"id\":16,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:32.311Z\",\"updatedAt\":\"2026-12-16T07:14:32.376Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/16/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/16/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/16\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/12\",\"title\":\"Upload presentations to website\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/16\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/16/emoji_reactions\"}}}",
+  "body_json": {
+    "details": [
+      {
+        "format": "custom",
+        "raw": "Type set to Task",
+        "html": "<strong>Type</strong> set to <i>Task</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Project set to Demo project",
+        "html": "<strong>Project</strong> set to <i>Demo project</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Subject set to Upload presentations to website",
+        "html": "<strong>Subject</strong> set to <i>Upload presentations to website</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Finish date set to 01/13/2027",
+        "html": "<strong>Finish date</strong> set to <i>01/13/2027</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Status set to B-01 To do default renamed",
+        "html": "<strong>Status</strong> set to <i>B-01 To do default renamed</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Assignee set to OpenProject Admin",
+        "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Priority set to Normal",
+        "html": "<strong>Priority</strong> set to <i>Normal</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Author set to OpenProject Admin",
+        "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "% Complete set to 0%",
+        "html": "<strong>% Complete</strong> set to <i>0%</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Work set to 80h",
+        "html": "<strong>Work</strong> set to <i>80h</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Start date set to 01/04/2027",
+        "html": "<strong>Start date</strong> set to <i>01/04/2027</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Parent set to Follow-up tasks",
+        "html": "<strong>Parent</strong> set to <i>Follow-up tasks</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Scheduling mode set to Manual",
+        "html": "<strong>Scheduling mode</strong> set to Manual"
+      },
+      {
+        "format": "custom",
+        "raw": "Duration set to 8 days",
+        "html": "<strong>Duration</strong> set to <i>8 days</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Working days set to working days only",
+        "html": "<strong>Working days</strong> set to <i>working days only</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Remaining work set to 80h",
+        "html": "<strong>Remaining work</strong> set to <i>80h</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Labels set to Website, Speakers",
+        "html": "<strong>Labels</strong> set to <i>Website, Speakers</i>"
+      }
+    ],
+    "_embedded": {
+      "attachments": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/activities/16/attachments"
+          }
+        }
+      },
+      "workPackage": {
+        "derivedStartDate": null,
+        "derivedDueDate": null,
+        "hasProjectAttributes": false,
+        "spentTime": "PT0S",
+        "laborCosts": "0.00 €",
+        "_type": "WorkPackage",
+        "id": 12,
+        "displayId": "12",
+        "lockVersion": 1,
+        "subject": "Upload presentations to website",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": true,
+        "startDate": "2027-01-04",
+        "dueDate": "2027-01-13",
+        "estimatedTime": "P3DT8H",
+        "derivedEstimatedTime": null,
+        "remainingTime": "P3DT8H",
+        "derivedRemainingTime": null,
+        "duration": "P8D",
+        "ignoreNonWorkingDays": false,
+        "percentageDone": 0,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:14:32.311Z",
+        "updatedAt": "2026-12-16T07:14:32.376Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/12/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/work_packages/12/attachments",
+            "method": "post"
+          },
+          "update": {
+            "href": "/api/v3/work_packages/12/form",
+            "method": "post"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/1-1"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/work_packages/12",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/work_packages/12",
+            "method": "delete"
+          },
+          "move": {
+            "href": "/work_packages/12/move/new",
+            "type": "text/html",
+            "title": "Move work package 'Upload presentations to website'"
+          },
+          "copy": {
+            "href": "/work_packages/12/copy",
+            "type": "text/html",
+            "title": "Copy work package 'Upload presentations to website'"
+          },
+          "pdf": {
+            "href": "/work_packages/12.pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "exportPdf": {
+            "href": "/api/v3/work_packages/12/pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "generate_pdf": {
+            "href": "/work_packages/12/generate_pdf_dialog",
+            "type": "text/vnd.turbo-stream.html",
+            "title": "Generate PDF"
+          },
+          "atom": {
+            "href": "/work_packages/12.atom",
+            "type": "application/rss+xml",
+            "title": "Atom feed"
+          },
+          "markdown": {
+            "href": "/work_packages/12.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/12/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "configureForm": {
+            "href": "/types/1/form_configuration/edit",
+            "type": "text/html",
+            "title": "Configure form"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/12/activities"
+          },
+          "availableWatchers": {
+            "href": "/api/v3/work_packages/12/available_watchers"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/12/relations"
+          },
+          "watchers": {
+            "href": "/api/v3/work_packages/12/watchers"
+          },
+          "addWatcher": {
+            "href": "/api/v3/work_packages/12/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/{user_id}"
+              }
+            },
+            "templated": true
+          },
+          "removeWatcher": {
+            "href": "/api/v3/work_packages/12/watchers/{user_id}",
+            "method": "delete",
+            "templated": true
+          },
+          "addRelation": {
+            "href": "/api/v3/work_packages/12/relations",
+            "method": "post",
+            "title": "Add relation"
+          },
+          "addChild": {
+            "href": "/api/v3/workspaces/demo-project/work_packages",
+            "method": "post",
+            "title": "Add child of Upload presentations to website"
+          },
+          "changeParent": {
+            "href": "/api/v3/work_packages/12",
+            "method": "patch",
+            "title": "Change parent of Upload presentations to website"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/12/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/12",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/1",
+            "title": "Task"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          },
+          "projectPhase": {
+            "href": null
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/1",
+            "title": "B-01 To do default renamed"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "targetVersions": [],
+          "observedInVersions": [],
+          "labels": [
+            {
+              "href": "/api/v3/labels/1",
+              "title": "Website"
+            },
+            {
+              "href": "/api/v3/labels/3",
+              "title": "Speakers"
+            }
+          ],
+          "logTime": {
+            "href": "/api/v3/time_entries",
+            "title": "Log time on work package 'Upload presentations to website'"
+          },
+          "timeEntries": {
+            "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2212%22%5D%7D%7D%5D",
+            "title": "Time entries"
+          },
+          "showCosts": {
+            "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%2212%22",
+            "type": "text/html",
+            "title": "Show cost entries"
+          },
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/12/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "meetings": {
+            "href": "/work_packages/12/tabs/meetings",
+            "title": "meetings"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/12/file_links"
+          },
+          "addFileLink": {
+            "href": "/api/v3/work_packages/12/file_links",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/12",
+            "title": "Upload presentations to website"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/12/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/4"
+              }
+            }
+          },
+          "ancestors": [
+            {
+              "href": "/api/v3/work_packages/11",
+              "title": "Follow-up tasks",
+              "displayId": "11"
+            }
+          ],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          },
+          "parent": {
+            "href": "/api/v3/work_packages/11",
+            "title": "Follow-up tasks",
+            "displayId": "11"
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      },
+      "emojiReactions": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/activities/16/emoji_reactions"
+          }
+        }
+      }
+    },
+    "_type": "Activity",
+    "id": 16,
+    "comment": {
+      "format": "markdown",
+      "raw": "",
+      "html": ""
+    },
+    "version": 1,
+    "internal": false,
+    "createdAt": "2026-12-16T07:14:32.311Z",
+    "updatedAt": "2026-12-16T07:14:32.376Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/activities/16/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/activities/16/attachments",
+        "method": "post"
+      },
+      "self": {
+        "href": "/api/v3/activities/16"
+      },
+      "workPackage": {
+        "href": "/api/v3/work_packages/12",
+        "title": "Upload presentations to website"
+      },
+      "user": {
+        "href": "/api/v3/users/2"
+      },
+      "update": {
+        "href": "/api/v3/activities/16",
+        "method": "patch"
+      },
+      "emojiReactions": {
+        "href": "/api/v3/activities/16/emoji_reactions"
+      }
+    }
+  },
+  "canonical_body_sha256": "38a3dff94f1ed52355fcf6ea532d2bd65126d08f2eda83ff41b7a1fb67896e5c",
+  "case": "actd_admin_16"
+}

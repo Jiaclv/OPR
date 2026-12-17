@@ -1,0 +1,114 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "activity_detail",
+  "cases": [
+    {
+      "case": "actd_admin_5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "35f16d366faa89e1c8f3a71bf1321de45684251bdb4a88d3647f2e1e3cd34165"
+    },
+    {
+      "case": "actd_admin_6",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c8aaeb14a3e5af1535952bd6b94a70000395968666ec0920af35736ff2b60a1"
+    },
+    {
+      "case": "actd_admin_13",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d41d58ceb147762039024270e7c2260e64d052f978552e1ec46a6b25e4033f3e"
+    },
+    {
+      "case": "actd_admin_15",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "19a0afe87123556949fec33e5bd1e76ce14d12855fa7efe87a2051a398c72301"
+    },
+    {
+      "case": "actd_admin_16",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "38a3dff94f1ed52355fcf6ea532d2bd65126d08f2eda83ff41b7a1fb67896e5c"
+    },
+    {
+      "case": "actd_admin_18",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "59857e639e5c2d42ff292e66c0cc45467f55cfb42c2ee153c81ba8de19e29b72"
+    },
+    {
+      "case": "actd_admin_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ef0ec1ec0363a4121359a73f4c945e5a94419fae9bf222dc4c108c20a8e95f24"
+    },
+    {
+      "case": "actd_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "122b8834fec49da48e95d0c3f45f1e43fa10004984da5a407a619a5481822e86"
+    },
+    {
+      "case": "actd_share_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2bda9ce257cd091a49c0ca9e515aa5d1229c83e1cc7a7d54221d61b8498478d6"
+    },
+    {
+      "case": "actd_session_member_61",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "122b8834fec49da48e95d0c3f45f1e43fa10004984da5a407a619a5481822e86"
+    },
+    {
+      "case": "actd_admin_21",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actd_member_13",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actd_outsider_61",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actd_admin_999",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actd_admin_abc",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "actd_anonymous_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "actd_invalid_61",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "actd_session_expired_61",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

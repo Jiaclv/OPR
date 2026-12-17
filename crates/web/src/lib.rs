@@ -1687,8 +1687,36 @@ struct ActivityLinksHal {
 }
 
 #[derive(Debug, Serialize)]
+struct EmptyEmbeddedElements {
+    elements: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivitySubCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct ActivityDetailEmbeddedHal {
+    attachments: ActivitySubCollectionHal,
+    #[serde(rename = "workPackage")]
+    work_package: WorkPackageHal,
+    #[serde(rename = "emojiReactions")]
+    emoji_reactions: ActivitySubCollectionHal,
+}
+
+#[derive(Debug, Serialize)]
 struct ActivityHal {
     details: Vec<ActivityDetailHal>,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<ActivityDetailEmbeddedHal>,
     #[serde(rename = "_type")]
     type_: &'static str,
     id: i64,
@@ -1701,6 +1729,41 @@ struct ActivityHal {
     updated_at: Option<String>,
     #[serde(rename = "_links")]
     links: ActivityLinksHal,
+}
+
+fn activity_links(
+    api_root: &str,
+    id: i64,
+    can_add_attachment: bool,
+    work_package_id: i64,
+    work_package_subject: &str,
+    user_id: i64,
+) -> ActivityLinksHal {
+    let href = format!("{api_root}/activities/{id}");
+    ActivityLinksHal {
+        attachments: HalLink::new(format!("{href}/attachments")),
+        add_attachment: can_add_attachment.then(|| HalLink {
+            href: format!("{href}/attachments"),
+            title: None,
+            rel_type: None,
+            method: Some("post".to_string()),
+        }),
+        self_link: HalLink::new(href.clone()),
+        work_package: HalLink {
+            href: format!("{api_root}/work_packages/{work_package_id}"),
+            title: Some(work_package_subject.to_string()),
+            rel_type: None,
+            method: None,
+        },
+        user: HalLink::new(format!("{api_root}/users/{user_id}")),
+        update: HalLink {
+            href: href.clone(),
+            title: None,
+            rel_type: None,
+            method: Some("patch".to_string()),
+        },
+        emoji_reactions: HalLink::new(format!("{href}/emoji_reactions")),
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -2103,12 +2166,21 @@ struct WorkPackageLinks {
     watch: WatchLink,
     #[serde(skip_serializing_if = "Option::is_none")]
     children: Option<Vec<WorkPackageChildLink>>,
-    ancestors: Vec<serde_json::Value>,
+    ancestors: Vec<WorkPackageChildLink>,
     project: HalLink,
-    parent: NullableHrefLink,
+    parent: WorkPackageParentLink,
     #[serde(rename = "customActions")]
     custom_actions: Vec<serde_json::Value>,
     budget: NullableHrefLink,
+}
+
+#[derive(Debug, Serialize)]
+struct WorkPackageParentLink {
+    href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+    #[serde(rename = "displayId", skip_serializing_if = "Option::is_none")]
+    display_id: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -2591,14 +2663,33 @@ fn work_package_hal(
                 })
                 .collect()
         }),
-        ancestors: Vec::new(),
+        ancestors: view
+            .ancestors
+            .iter()
+            .map(|ancestor| WorkPackageChildLink {
+                href: format!("{api_root}/work_packages/{}", ancestor.id),
+                title: ancestor.subject.clone(),
+                display_id: ancestor.id.to_string(),
+            })
+            .collect(),
         project: HalLink {
             href: format!("{api_root}/projects/{project_id}"),
             title: Some(view.project_view.name.clone().unwrap_or_default()),
             rel_type: None,
             method: None,
         },
-        parent: NullableHrefLink { href: None },
+        parent: match view.parent.as_ref() {
+            Some(parent) => WorkPackageParentLink {
+                href: Some(format!("{api_root}/work_packages/{}", parent.id)),
+                title: Some(parent.subject.clone()),
+                display_id: Some(parent.id.to_string()),
+            },
+            None => WorkPackageParentLink {
+                href: None,
+                title: None,
+                display_id: None,
+            },
+        },
         custom_actions: Vec::new(),
         budget: NullableHrefLink { href: None },
     };
@@ -4264,6 +4355,98 @@ async fn work_package_relations_get(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn activity_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .activity_detail_view(&user, parsed_id, &state.config.url_root)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let activity = view.activity;
+            let links = activity_links(
+                &api_root,
+                activity.id,
+                activity.can_add_attachment,
+                activity.work_package_id,
+                &activity.work_package_subject,
+                activity.user_id,
+            );
+            let attachments = ActivitySubCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/activities/{}/attachments",
+                        activity.id
+                    )),
+                },
+            };
+            let emoji_reactions = ActivitySubCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/activities/{}/emoji_reactions",
+                        activity.id
+                    )),
+                },
+            };
+            let details = activity
+                .details
+                .into_iter()
+                .map(|detail| ActivityDetailHal {
+                    format: detail.format,
+                    raw: detail.raw,
+                    html: detail.html,
+                })
+                .collect();
+            let payload = ActivityHal {
+                details,
+                embedded: Some(ActivityDetailEmbeddedHal {
+                    attachments,
+                    work_package: work_package_hal(view.work_package, &api_root, false),
+                    emoji_reactions,
+                }),
+                type_: activity.activity_type,
+                id: activity.id,
+                comment: ActivityCommentHal {
+                    format: "markdown",
+                    raw: activity.comment_raw,
+                    html: activity.comment_html,
+                },
+                version: activity.version,
+                internal: activity.internal,
+                created_at: activity.created_at,
+                updated_at: activity.updated_at,
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn work_package_activities_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -4293,31 +4476,14 @@ async fn work_package_activities_get(
             let api_root = state.config.api_v3_root();
             let mut elements = Vec::with_capacity(view.elements.len());
             for activity in view.elements {
-                let href = format!("{api_root}/activities/{}", activity.id);
-                let links = ActivityLinksHal {
-                    attachments: HalLink::new(format!("{href}/attachments")),
-                    add_attachment: activity.can_add_attachment.then(|| HalLink {
-                        href: format!("{href}/attachments"),
-                        title: None,
-                        rel_type: None,
-                        method: Some("post".to_string()),
-                    }),
-                    self_link: HalLink::new(href.clone()),
-                    work_package: HalLink {
-                        href: format!("{api_root}/work_packages/{}", activity.work_package_id),
-                        title: Some(activity.work_package_subject),
-                        rel_type: None,
-                        method: None,
-                    },
-                    user: HalLink::new(format!("{api_root}/users/{}", activity.user_id)),
-                    update: HalLink {
-                        href: href.clone(),
-                        title: None,
-                        rel_type: None,
-                        method: Some("patch".to_string()),
-                    },
-                    emoji_reactions: HalLink::new(format!("{href}/emoji_reactions")),
-                };
+                let links = activity_links(
+                    &api_root,
+                    activity.id,
+                    activity.can_add_attachment,
+                    activity.work_package_id,
+                    &activity.work_package_subject,
+                    activity.user_id,
+                );
                 let details = activity
                     .details
                     .into_iter()
@@ -4329,6 +4495,7 @@ async fn work_package_activities_get(
                     .collect();
                 elements.push(ActivityHal {
                     details,
+                    embedded: None,
                     type_: activity.activity_type,
                     id: activity.id,
                     comment: ActivityCommentHal {
@@ -5428,6 +5595,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_available_watchers_path =
         format!("{api_root_path}/work_packages/{{id}}/available_watchers");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
+    let activity_detail_path = format!("{api_root_path}/activities/{{id}}");
     let groups_path = format!("{api_root_path}/groups");
     let group_detail_path = format!("{api_root_path}/groups/{{id}}");
     let placeholder_users_path = format!("{api_root_path}/placeholder_users");
@@ -5501,6 +5669,7 @@ pub fn build_router(state: AppState) -> Router {
             &work_package_activities_path,
             get(work_package_activities_get),
         )
+        .route(&activity_detail_path, get(activity_detail_get))
         .route(&groups_path, get(groups_list_get))
         .route(&group_detail_path, get(group_detail_get))
         .route(&placeholder_users_path, get(placeholder_users_list_get))

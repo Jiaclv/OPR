@@ -1,0 +1,398 @@
+{
+  "method": "GET",
+  "path": "/api/v3/activities/15",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"details\":[{\"format\":\"custom\",\"raw\":\"Type set to Summary task\",\"html\":\"<strong>Type</strong> set to <i>Summary task</i>\"},{\"format\":\"custom\",\"raw\":\"Project set to Demo project\",\"html\":\"<strong>Project</strong> set to <i>Demo project</i>\"},{\"format\":\"custom\",\"raw\":\"Subject set to Follow-up tasks\",\"html\":\"<strong>Subject</strong> set to <i>Follow-up tasks</i>\"},{\"format\":\"custom\",\"raw\":\"Finish date set to 01/14/2027\",\"html\":\"<strong>Finish date</strong> set to <i>01/14/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Status set to A-05 Excluded totals\",\"html\":\"<strong>Status</strong> set to <i>A-05 Excluded totals</i>\"},{\"format\":\"custom\",\"raw\":\"Assignee set to OpenProject Admin\",\"html\":\"<strong>Assignee</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Priority set to Normal\",\"html\":\"<strong>Priority</strong> set to <i>Normal</i>\"},{\"format\":\"custom\",\"raw\":\"Author set to OpenProject Admin\",\"html\":\"<strong>Author</strong> set to <i>OpenProject Admin</i>\"},{\"format\":\"custom\",\"raw\":\"Start date set to 01/04/2027\",\"html\":\"<strong>Start date</strong> set to <i>01/04/2027</i>\"},{\"format\":\"custom\",\"raw\":\"Scheduling mode set to Automatic\",\"html\":\"<strong>Scheduling mode</strong> set to Automatic\"},{\"format\":\"custom\",\"raw\":\"Duration set to 9 days\",\"html\":\"<strong>Duration</strong> set to <i>9 days</i>\"},{\"format\":\"custom\",\"raw\":\"Working days set to working days only\",\"html\":\"<strong>Working days</strong> set to <i>working days only</i>\"}],\"_embedded\":{\"attachments\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/activities/15/attachments\"}}},\"workPackage\":{\"derivedStartDate\":\"2027-01-04\",\"derivedDueDate\":\"2027-01-14\",\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_type\":\"WorkPackage\",\"id\":11,\"displayId\":\"11\",\"lockVersion\":0,\"subject\":\"Follow-up tasks\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":false,\"startDate\":\"2027-01-04\",\"dueDate\":\"2027-01-14\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"duration\":\"P9D\",\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:32.250Z\",\"updatedAt\":\"2026-12-16T07:14:32.250Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/11/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/11/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/11/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-3\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/11\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/11\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/11/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Follow-up tasks'\"},\"copy\":{\"href\":\"/work_packages/11/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Follow-up tasks'\"},\"pdf\":{\"href\":\"/work_packages/11.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/11/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/11/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/11.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/11.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/11/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/3/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/11/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/11/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/11/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/11/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/11/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/11/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/11/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"addChild\":{\"href\":\"/api/v3/workspaces/demo-project/work_packages\",\"method\":\"post\",\"title\":\"Add child of Follow-up tasks\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/11\",\"method\":\"patch\",\"title\":\"Change parent of Follow-up tasks\"},\"addComment\":{\"href\":\"/api/v3/work_packages/11/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/11\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/5\",\"title\":\"A-05 Excluded totals\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Follow-up tasks'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%2211%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/11/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/11/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/11/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/11/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\"},\"watch\":{\"href\":\"/api/v3/work_packages/11/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"children\":[{\"href\":\"/api/v3/work_packages/12\",\"title\":\"Upload presentations to website\",\"displayId\":\"12\"},{\"href\":\"/api/v3/work_packages/13\",\"title\":\"Party for conference supporters :-)\",\"displayId\":\"13\"}],\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}},\"emojiReactions\":{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/activities/15/emoji_reactions\"}}}},\"_type\":\"Activity\",\"id\":15,\"comment\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"version\":1,\"internal\":false,\"createdAt\":\"2026-12-16T07:14:32.250Z\",\"updatedAt\":\"2026-12-16T07:14:32.250Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/activities/15/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/activities/15/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/activities/15\"},\"workPackage\":{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\"},\"user\":{\"href\":\"/api/v3/users/2\"},\"update\":{\"href\":\"/api/v3/activities/15\",\"method\":\"patch\"},\"emojiReactions\":{\"href\":\"/api/v3/activities/15/emoji_reactions\"}}}",
+  "body_json": {
+    "details": [
+      {
+        "format": "custom",
+        "raw": "Type set to Summary task",
+        "html": "<strong>Type</strong> set to <i>Summary task</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Project set to Demo project",
+        "html": "<strong>Project</strong> set to <i>Demo project</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Subject set to Follow-up tasks",
+        "html": "<strong>Subject</strong> set to <i>Follow-up tasks</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Finish date set to 01/14/2027",
+        "html": "<strong>Finish date</strong> set to <i>01/14/2027</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Status set to A-05 Excluded totals",
+        "html": "<strong>Status</strong> set to <i>A-05 Excluded totals</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Assignee set to OpenProject Admin",
+        "html": "<strong>Assignee</strong> set to <i>OpenProject Admin</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Priority set to Normal",
+        "html": "<strong>Priority</strong> set to <i>Normal</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Author set to OpenProject Admin",
+        "html": "<strong>Author</strong> set to <i>OpenProject Admin</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Start date set to 01/04/2027",
+        "html": "<strong>Start date</strong> set to <i>01/04/2027</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Scheduling mode set to Automatic",
+        "html": "<strong>Scheduling mode</strong> set to Automatic"
+      },
+      {
+        "format": "custom",
+        "raw": "Duration set to 9 days",
+        "html": "<strong>Duration</strong> set to <i>9 days</i>"
+      },
+      {
+        "format": "custom",
+        "raw": "Working days set to working days only",
+        "html": "<strong>Working days</strong> set to <i>working days only</i>"
+      }
+    ],
+    "_embedded": {
+      "attachments": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/activities/15/attachments"
+          }
+        }
+      },
+      "workPackage": {
+        "derivedStartDate": "2027-01-04",
+        "derivedDueDate": "2027-01-14",
+        "hasProjectAttributes": false,
+        "spentTime": "PT0S",
+        "laborCosts": "0.00 €",
+        "_type": "WorkPackage",
+        "id": 11,
+        "displayId": "11",
+        "lockVersion": 0,
+        "subject": "Follow-up tasks",
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "scheduleManually": false,
+        "startDate": "2027-01-04",
+        "dueDate": "2027-01-14",
+        "estimatedTime": null,
+        "derivedEstimatedTime": null,
+        "derivedRemainingTime": null,
+        "duration": "P9D",
+        "ignoreNonWorkingDays": false,
+        "percentageDone": null,
+        "derivedPercentageDone": null,
+        "createdAt": "2026-12-16T07:14:32.250Z",
+        "updatedAt": "2026-12-16T07:14:32.250Z",
+        "_links": {
+          "attachments": {
+            "href": "/api/v3/work_packages/11/attachments"
+          },
+          "addAttachment": {
+            "href": "/api/v3/work_packages/11/attachments",
+            "method": "post"
+          },
+          "update": {
+            "href": "/api/v3/work_packages/11/form",
+            "method": "post"
+          },
+          "schema": {
+            "href": "/api/v3/work_packages/schemas/1-3"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/work_packages/11",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/work_packages/11",
+            "method": "delete"
+          },
+          "move": {
+            "href": "/work_packages/11/move/new",
+            "type": "text/html",
+            "title": "Move work package 'Follow-up tasks'"
+          },
+          "copy": {
+            "href": "/work_packages/11/copy",
+            "type": "text/html",
+            "title": "Copy work package 'Follow-up tasks'"
+          },
+          "pdf": {
+            "href": "/work_packages/11.pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "exportPdf": {
+            "href": "/api/v3/work_packages/11/pdf",
+            "type": "application/pdf",
+            "title": "Export as PDF"
+          },
+          "generate_pdf": {
+            "href": "/work_packages/11/generate_pdf_dialog",
+            "type": "text/vnd.turbo-stream.html",
+            "title": "Generate PDF"
+          },
+          "atom": {
+            "href": "/work_packages/11.atom",
+            "type": "application/rss+xml",
+            "title": "Atom feed"
+          },
+          "markdown": {
+            "href": "/work_packages/11.md",
+            "type": "text/markdown",
+            "title": "Markdown version"
+          },
+          "availableRelationCandidates": {
+            "href": "/api/v3/work_packages/11/available_relation_candidates",
+            "title": "Potential work packages to relate to"
+          },
+          "configureForm": {
+            "href": "/types/3/form_configuration/edit",
+            "type": "text/html",
+            "title": "Configure form"
+          },
+          "activities": {
+            "href": "/api/v3/work_packages/11/activities"
+          },
+          "availableWatchers": {
+            "href": "/api/v3/work_packages/11/available_watchers"
+          },
+          "relations": {
+            "href": "/api/v3/work_packages/11/relations"
+          },
+          "watchers": {
+            "href": "/api/v3/work_packages/11/watchers"
+          },
+          "addWatcher": {
+            "href": "/api/v3/work_packages/11/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/{user_id}"
+              }
+            },
+            "templated": true
+          },
+          "removeWatcher": {
+            "href": "/api/v3/work_packages/11/watchers/{user_id}",
+            "method": "delete",
+            "templated": true
+          },
+          "addRelation": {
+            "href": "/api/v3/work_packages/11/relations",
+            "method": "post",
+            "title": "Add relation"
+          },
+          "addChild": {
+            "href": "/api/v3/workspaces/demo-project/work_packages",
+            "method": "post",
+            "title": "Add child of Follow-up tasks"
+          },
+          "changeParent": {
+            "href": "/api/v3/work_packages/11",
+            "method": "patch",
+            "title": "Change parent of Follow-up tasks"
+          },
+          "addComment": {
+            "href": "/api/v3/work_packages/11/activities",
+            "method": "post",
+            "title": "Add comment"
+          },
+          "previewMarkup": {
+            "href": "/api/v3/render/markdown?context=/api/v3/work_packages/11",
+            "method": "post"
+          },
+          "category": {
+            "href": null
+          },
+          "type": {
+            "href": "/api/v3/types/3",
+            "title": "Summary task"
+          },
+          "priority": {
+            "href": "/api/v3/priorities/8",
+            "title": "Normal"
+          },
+          "projectPhase": {
+            "href": null
+          },
+          "projectPhaseDefinition": {
+            "href": null
+          },
+          "status": {
+            "href": "/api/v3/statuses/5",
+            "title": "A-05 Excluded totals"
+          },
+          "author": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "responsible": {
+            "href": null
+          },
+          "assignee": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "targetVersions": [],
+          "observedInVersions": [],
+          "labels": [],
+          "logTime": {
+            "href": "/api/v3/time_entries",
+            "title": "Log time on work package 'Follow-up tasks'"
+          },
+          "timeEntries": {
+            "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D",
+            "title": "Time entries"
+          },
+          "showCosts": {
+            "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%2211%22",
+            "type": "text/html",
+            "title": "Show cost entries"
+          },
+          "github_pull_requests": {
+            "href": "/api/v3/work_packages/11/github_pull_requests",
+            "title": "GitHub pull requests"
+          },
+          "meetings": {
+            "href": "/work_packages/11/tabs/meetings",
+            "title": "meetings"
+          },
+          "fileLinks": {
+            "href": "/api/v3/work_packages/11/file_links"
+          },
+          "addFileLink": {
+            "href": "/api/v3/work_packages/11/file_links",
+            "method": "post"
+          },
+          "self": {
+            "href": "/api/v3/work_packages/11",
+            "title": "Follow-up tasks"
+          },
+          "watch": {
+            "href": "/api/v3/work_packages/11/watchers",
+            "method": "post",
+            "payload": {
+              "user": {
+                "href": "/api/v3/users/4"
+              }
+            }
+          },
+          "children": [
+            {
+              "href": "/api/v3/work_packages/12",
+              "title": "Upload presentations to website",
+              "displayId": "12"
+            },
+            {
+              "href": "/api/v3/work_packages/13",
+              "title": "Party for conference supporters :-)",
+              "displayId": "13"
+            }
+          ],
+          "ancestors": [],
+          "project": {
+            "href": "/api/v3/projects/1",
+            "title": "Demo project"
+          },
+          "parent": {
+            "href": null
+          },
+          "customActions": [],
+          "budget": {
+            "href": null
+          }
+        }
+      },
+      "emojiReactions": {
+        "_type": "Collection",
+        "total": 0,
+        "count": 0,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/activities/15/emoji_reactions"
+          }
+        }
+      }
+    },
+    "_type": "Activity",
+    "id": 15,
+    "comment": {
+      "format": "markdown",
+      "raw": "",
+      "html": ""
+    },
+    "version": 1,
+    "internal": false,
+    "createdAt": "2026-12-16T07:14:32.250Z",
+    "updatedAt": "2026-12-16T07:14:32.250Z",
+    "_links": {
+      "attachments": {
+        "href": "/api/v3/activities/15/attachments"
+      },
+      "addAttachment": {
+        "href": "/api/v3/activities/15/attachments",
+        "method": "post"
+      },
+      "self": {
+        "href": "/api/v3/activities/15"
+      },
+      "workPackage": {
+        "href": "/api/v3/work_packages/11",
+        "title": "Follow-up tasks"
+      },
+      "user": {
+        "href": "/api/v3/users/2"
+      },
+      "update": {
+        "href": "/api/v3/activities/15",
+        "method": "patch"
+      },
+      "emojiReactions": {
+        "href": "/api/v3/activities/15/emoji_reactions"
+      }
+    }
+  },
+  "canonical_body_sha256": "19a0afe87123556949fec33e5bd1e76ce14d12855fa7efe87a2051a398c72301",
+  "case": "actd_admin_15"
+}

@@ -802,6 +802,7 @@ pub struct JournalWorkPackageData {
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageJournalRecord {
     pub id: i64,
+    pub work_package_id: i64,
     pub user_id: i64,
     pub version: i32,
     pub notes: Option<String>,
@@ -850,6 +851,12 @@ pub struct WorkPackageActivitiesView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct ActivityShowView {
+    pub activity: ActivityView,
+    pub work_package: WorkPackageView,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageAvailableWatchersView {
     pub total: i64,
     pub page: i64,
@@ -895,6 +902,8 @@ pub struct WorkPackageView {
     pub can_manage_file_links: bool,
     pub can_view_meetings: bool,
     pub children: Vec<WorkPackageChild>,
+    pub parent: Option<WorkPackageChild>,
+    pub ancestors: Vec<WorkPackageChild>,
     pub viewer_id: i64,
     pub viewer_is_admin: bool,
     pub hours_per_day: i64,
@@ -1168,6 +1177,11 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         parent_id: i64,
     ) -> Result<Vec<WorkPackageChild>, RepoError>;
+    async fn list_visible_work_package_ancestors(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<Vec<WorkPackageChild>, RepoError>;
     async fn list_work_package_watcher_profiles(
         &self,
         work_package_id: i64,
@@ -1190,6 +1204,10 @@ pub trait StatusRepository: Send + Sync {
         meeting_id: i64,
         work_package_id: i64,
     ) -> Result<Option<MeetingCauseRecord>, RepoError>;
+    async fn find_work_package_activity_journal(
+        &self,
+        journal_id: i64,
+    ) -> Result<Option<WorkPackageJournalRecord>, RepoError>;
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -3316,6 +3334,14 @@ impl<R: StatusRepository> StatusService<R> {
             .list_visible_work_package_children(viewer, record.id)
             .await
             .map_err(|_| ApiError::internal())?;
+        let ancestors = self
+            .repo
+            .list_visible_work_package_ancestors(viewer, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let parent = record
+            .parent_id
+            .and_then(|parent_id| ancestors.iter().find(|item| item.id == parent_id).cloned());
         let is_milestone = type_view.is_milestone;
         Ok(WorkPackageView {
             record,
@@ -3354,9 +3380,52 @@ impl<R: StatusRepository> StatusService<R> {
             can_manage_file_links,
             can_view_meetings,
             children,
+            parent,
+            ancestors,
             viewer_id: viewer.id,
             viewer_is_admin: viewer.active_admin(),
             hours_per_day: config_settings.hours_per_day,
+        })
+    }
+
+    /// GET /api/v3/activities/:id. Mirrors ActivitiesAPI show (Journal.visible? && !meeting_cause?).
+    pub async fn activity_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+        url_root: &str,
+    ) -> Result<ActivityShowView, ApiError> {
+        let journal = self
+            .repo
+            .find_work_package_activity_journal(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        if journal_is_meeting_cause(&journal.cause) {
+            return Err(ApiError::not_found());
+        }
+        let wp_id = journal.work_package_id;
+        if self
+            .repo
+            .find_visible_work_package(viewer, wp_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .is_none()
+        {
+            return Err(ApiError::not_found());
+        }
+        let activities = self
+            .work_package_activities_view(viewer, wp_id, url_root)
+            .await?;
+        let activity = activities
+            .elements
+            .into_iter()
+            .find(|element| element.id == id)
+            .ok_or_else(ApiError::not_found)?;
+        let work_package = self.work_package_detail_view(viewer, wp_id).await?;
+        Ok(ActivityShowView {
+            activity,
+            work_package,
         })
     }
 
@@ -4033,6 +4102,22 @@ impl<R: StatusRepository> StatusService<R> {
             .ok_or_else(ApiError::not_found)?;
         Ok(row.into_view(self.entitlements))
     }
+}
+
+fn journal_is_meeting_cause(cause: &Option<serde_json::Value>) -> bool {
+    matches!(
+        cause
+            .as_ref()
+            .and_then(|value| value.get("type"))
+            .and_then(|value| value.as_str()),
+        Some(
+            "meeting_agenda_item_added"
+                | "meeting_agenda_item_removed"
+                | "meeting_agenda_item_moved"
+                | "meeting_agenda_item_discussed"
+                | "meeting_outcome_recorded"
+        )
+    )
 }
 
 fn html_escape(value: &str) -> String {
@@ -5570,6 +5655,13 @@ mod tests {
         ) -> Result<Vec<WorkPackageChild>, RepoError> {
             Ok(Vec::new())
         }
+        async fn list_visible_work_package_ancestors(
+            &self,
+            _viewer: &UserRecord,
+            _work_package_id: i64,
+        ) -> Result<Vec<WorkPackageChild>, RepoError> {
+            Ok(Vec::new())
+        }
         async fn list_work_package_watcher_profiles(
             &self,
             _work_package_id: i64,
@@ -5603,6 +5695,12 @@ mod tests {
             _meeting_id: i64,
             _work_package_id: i64,
         ) -> Result<Option<MeetingCauseRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_work_package_activity_journal(
+            &self,
+            _journal_id: i64,
+        ) -> Result<Option<WorkPackageJournalRecord>, RepoError> {
             Ok(None)
         }
         async fn project_enabled_modules(
