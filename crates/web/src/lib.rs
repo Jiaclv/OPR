@@ -1402,6 +1402,31 @@ struct ViewHal {
 }
 
 #[derive(Debug, Serialize)]
+struct ViewDetailEmbeddedHal {
+    query: QueryDetailHal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct ViewDetailHal {
+    #[serde(rename = "_type")]
+    type_: String,
+    id: i64,
+    public: bool,
+    starred: bool,
+    name: String,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_embedded")]
+    embedded: ViewDetailEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: ViewLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct EmbeddedViews {
     elements: Vec<ViewHal>,
 }
@@ -1678,6 +1703,8 @@ struct QuerySortByHal {
 #[derive(Debug, Serialize)]
 struct QueryProjectLinkHal {
     href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -1824,8 +1851,8 @@ struct QueryDetailHal {
     timestamps: Vec<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: String,
-    #[serde(rename = "_embedded")]
-    embedded: QueryDetailEmbeddedHal,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<QueryDetailEmbeddedHal>,
     #[serde(rename = "_links")]
     links: QueryDetailLinksHal,
 }
@@ -8109,6 +8136,7 @@ fn build_query_results_params(
     api_root: &str,
     columns: &[String],
     filters_param: &str,
+    group_by: Option<&str>,
     highlighted: &[String],
     include_subprojects: bool,
     offset: &str,
@@ -8122,6 +8150,9 @@ fn build_query_results_params(
         parts.push(format!("columns%5B%5D={}", encode_query_component(column)));
     }
     parts.push(format!("filters={}", encode_query_component(filters_param)));
+    if let Some(group_by) = group_by {
+        parts.push(format!("groupBy={}", encode_query_component(group_by)));
+    }
     for column in highlighted {
         let href = format!("{api_root}/queries/columns/{column}");
         parts.push(format!(
@@ -8149,7 +8180,12 @@ fn build_query_results_params(
     parts.join("&")
 }
 
-fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> QueryDetailHal {
+fn query_detail_hal(
+    view: QueryDetailView,
+    api_root: &str,
+    url_root: &str,
+    embed_embedded: bool,
+) -> QueryDetailHal {
     let QueryDetailView {
         id,
         name,
@@ -8169,22 +8205,39 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
         highlighting_mode,
         user,
         sort_by,
-        group_by: _,
+        group_by,
         columns,
         highlighted_columns,
         filters_param,
         sort_param,
+        project_id,
+        project_title,
+        project_identifier,
+        include_columns_in_results,
+        include_highlighted_in_results,
     } = view;
     let column_ids: Vec<String> = columns.iter().map(|column| column.id.clone()).collect();
     let highlighted_ids: Vec<String> = highlighted_columns
         .iter()
         .map(|column| column.id.clone())
         .collect();
+    let results_columns: &[String] = if include_columns_in_results {
+        &column_ids
+    } else {
+        &[]
+    };
+    let results_highlighted: &[String] = if include_highlighted_in_results {
+        &highlighted_ids
+    } else {
+        &[]
+    };
+    let group_by_param = group_by.as_ref().map(|item| item.id.as_str());
     let base_params = build_query_results_params(
         api_root,
-        &column_ids,
+        results_columns,
         &filters_param,
-        &highlighted_ids,
+        group_by_param,
+        results_highlighted,
         include_subprojects,
         "1",
         "20",
@@ -8194,9 +8247,10 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
     );
     let jump_params = build_query_results_params(
         api_root,
-        &column_ids,
+        results_columns,
         &filters_param,
-        &highlighted_ids,
+        group_by_param,
+        results_highlighted,
         include_subprojects,
         "{offset}",
         "20",
@@ -8206,9 +8260,10 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
     );
     let size_params = build_query_results_params(
         api_root,
-        &column_ids,
+        results_columns,
         &filters_param,
-        &highlighted_ids,
+        group_by_param,
+        results_highlighted,
         include_subprojects,
         "1",
         "{size}",
@@ -8216,7 +8271,10 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
         sums,
         sort_param.as_deref(),
     );
-    let results_base = format!("{api_root}/work_packages");
+    let results_base = match project_id {
+        Some(project_id) => format!("{api_root}/workspaces/{project_id}/work_packages"),
+        None => format!("{api_root}/work_packages"),
+    };
     let self_href = format!("{results_base}?{base_params}");
     let jump_href = format!("{results_base}?{jump_params}");
     let size_href = format!("{results_base}?{size_params}");
@@ -8450,7 +8508,10 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
             rel_type: None,
             method: None,
         },
-        project: QueryProjectLinkHal { href: None },
+        project: QueryProjectLinkHal {
+            href: project_id.map(|project_id| format!("{api_root}/projects/{project_id}")),
+            title: project_title.clone(),
+        },
         results: HalLink::new(self_href),
         star: (!starred).then(|| MethodLinkHal {
             href: format!("{api_root}/queries/{id}/star"),
@@ -8460,7 +8521,12 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
             href: format!("{api_root}/queries/{id}/unstar"),
             method: "patch",
         }),
-        schema: HalLink::new(format!("{api_root}/queries/schema")),
+        schema: HalLink::new(match (project_id, project_identifier.as_deref()) {
+            (Some(_), Some(identifier)) => {
+                format!("{api_root}/workspaces/{identifier}/queries/schema")
+            }
+            _ => format!("{api_root}/queries/schema"),
+        }),
         update: MethodLinkHal {
             href: format!("{api_root}/queries/{id}/form"),
             method: "post",
@@ -8486,8 +8552,10 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
         },
         sort_by: sort_links,
         group_by: QueryGroupByLinkHal {
-            href: None,
-            title: None,
+            href: group_by
+                .as_ref()
+                .map(|item| format!("{api_root}/queries/group_bys/{}", item.id)),
+            title: group_by.as_ref().map(|item| item.name.clone()),
         },
         columns: column_links,
         highlighted_attributes: highlighted_links,
@@ -8512,12 +8580,16 @@ fn query_detail_hal(view: QueryDetailView, api_root: &str, url_root: &str) -> Qu
         timeline_labels,
         timestamps,
         highlighting_mode,
-        embedded: QueryDetailEmbeddedHal {
-            user: user_hal(user, api_root),
-            sort_by: sort_embed,
-            columns: column_embed,
-            highlighted_attributes: highlighted_embed,
-            results,
+        embedded: if embed_embedded {
+            Some(QueryDetailEmbeddedHal {
+                user: user_hal(user, api_root),
+                sort_by: sort_embed,
+                columns: column_embed,
+                highlighted_attributes: highlighted_embed,
+                results,
+            })
+        } else {
+            None
         },
         links,
     }
@@ -8538,8 +8610,12 @@ async fn query_detail_get(
     };
     match state.service.query_detail_view(&user, parsed_id).await {
         Ok(view) => {
-            let payload =
-                query_detail_hal(view, &state.config.api_v3_root(), &state.config.url_root);
+            let payload = query_detail_hal(
+                view,
+                &state.config.api_v3_root(),
+                &state.config.url_root,
+                true,
+            );
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
@@ -8869,6 +8945,74 @@ async fn shares_list_get(
                 page_size: view.page_size,
                 offset: view.page,
                 embedded: EmbeddedShares { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn view_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.view_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let view_id = view.id;
+            let view_type = view.view_type.clone();
+            let view_name = view.name.clone();
+            let view_public = view.public;
+            let view_starred = view.starred;
+            let created_at = view.created_at;
+            let updated_at = view.updated_at;
+            let query_id = view.query.id;
+            let query_name = view.query.name.clone();
+            let project_id = view.project_id;
+            let project_name = view.project_name.clone();
+            let query_hal = query_detail_hal(view.query, &api_root, &state.config.url_root, false);
+            let project_hal_value = view.project.map(|project| project_hal(project, &api_root));
+            let links = ViewLinks {
+                self_link: HalLink::new(format!("{api_root}/views/{view_id}")),
+                query: HalLink {
+                    href: format!("{api_root}/queries/{query_id}"),
+                    title: Some(query_name),
+                    rel_type: None,
+                    method: None,
+                },
+                project: match project_id {
+                    Some(project_id) => ViewProjectLink {
+                        href: Some(format!("{api_root}/projects/{project_id}")),
+                        title: project_name,
+                    },
+                    None => ViewProjectLink {
+                        href: None,
+                        title: None,
+                    },
+                },
+            };
+            let payload = ViewDetailHal {
+                type_: view_type_name(&view_type),
+                id: view_id,
+                public: view_public,
+                starred: view_starred,
+                name: view_name,
+                created_at,
+                updated_at,
+                embedded: ViewDetailEmbeddedHal {
+                    query: query_hal,
+                    project: project_hal_value,
+                },
                 links,
             };
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
@@ -9553,6 +9697,7 @@ pub fn build_router(state: AppState) -> Router {
     let views_path = format!("{api_root_path}/views");
     let shares_path = format!("{api_root_path}/shares");
     let share_detail_path = format!("{api_root_path}/shares/{{id}}");
+    let view_detail_path = format!("{api_root_path}/views/{{id}}");
     let days_path = format!("{api_root_path}/days");
     let day_detail_path = format!("{api_root_path}/days/{{date}}");
     let days_week_path = format!("{api_root_path}/days/week");
@@ -9715,6 +9860,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&time_entries_path, get(time_entries_list_get))
         .route(&views_path, get(views_list_get))
+        .route(&view_detail_path, get(view_detail_get))
         .route(&shares_path, get(shares_list_get))
         .route(&share_detail_path, get(share_detail_get))
         .route(&days_path, get(days_list_get))

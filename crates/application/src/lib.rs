@@ -299,6 +299,21 @@ pub struct QuerySortByView {
     pub direction_name: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct ViewDetailView {
+    pub id: i64,
+    pub view_type: String,
+    pub name: String,
+    pub public: bool,
+    pub starred: bool,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub project_id: Option<i64>,
+    pub project_name: Option<String>,
+    pub query: QueryDetailView,
+    pub project: Option<ProjectDetailView>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct ShareDetailView {
     pub id: i64,
@@ -366,12 +381,19 @@ pub struct QueryDetailView {
     pub highlighted_columns: Vec<QueryMetadataItemView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
+    pub project_id: Option<i64>,
+    pub project_title: Option<String>,
+    pub project_identifier: Option<String>,
+    pub include_columns_in_results: bool,
+    pub include_highlighted_in_results: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryRecord {
     pub id: i64,
     pub project_id: Option<i64>,
+    pub project_title: Option<String>,
+    pub project_identifier: Option<String>,
     pub user_id: i64,
     pub name: String,
     pub filters: String,
@@ -1702,6 +1724,11 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<ShareListRecord>, RepoError>;
+    async fn find_visible_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<ViewListRecord>, RepoError>;
     async fn list_user_working_hours(
         &self,
         user_id: i64,
@@ -2693,53 +2720,136 @@ impl<R: StatusRepository> StatusService<R> {
         if record.project_id.is_some() {
             return Err(ApiError::not_found());
         }
+        self.build_query_detail_view(viewer, record, true).await
+    }
+
+    async fn build_query_detail_view(
+        &self,
+        viewer: &UserRecord,
+        record: QueryRecord,
+        include_highlighted_in_results: bool,
+    ) -> Result<QueryDetailView, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
         let user = self.user_detail_view(viewer, record.user_id).await?;
         let entries = parse_query_filter_yaml(&record.filters);
         let mut filters = Vec::with_capacity(entries.len());
         let mut param_filters: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
         for (key, operator, values) in entries {
-            let (type_name, name, schema_id, filter_id) = match key.as_str() {
-                "type_id" => ("TypeQueryFilter", "Type", "type", "type"),
-                "parent" => ("ParentQueryFilter", "Parent", "parent", "parent"),
+            let (type_name, name, schema_id, filter_id, v3_key) = match key.as_str() {
+                "type_id" => ("TypeQueryFilter", "Type", "type", "type", "type"),
+                "parent" => ("ParentQueryFilter", "Parent", "parent", "parent", "parent"),
+                "status_id" => ("StatusQueryFilter", "Status", "status", "status", "status"),
+                "assigned_to_id" => (
+                    "AssigneeQueryFilter",
+                    "Assignee",
+                    "assignee",
+                    "assignee",
+                    "assignee",
+                ),
+                "target_version_id" => (
+                    "TargetVersionQueryFilter",
+                    "Target versions",
+                    "targetVersion",
+                    "targetVersion",
+                    "targetVersion",
+                ),
                 _ => return Err(ApiError::not_found()),
             };
             let operator_title = query_filter_instance_operator_title(&operator).to_string();
             let mut value_views = Vec::with_capacity(values.len());
             let mut param_values = Vec::new();
-            if key == "type_id" {
-                for value in &values {
-                    let type_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
-                    let type_view = self
-                        .repo
-                        .find_type(type_id)
-                        .await
-                        .map_err(|_| ApiError::internal())?;
-                    value_views.push(QueryFilterValueView {
-                        path: format!("/types/{value}"),
-                        title: type_view.map(|item| item.name),
-                        templated: false,
-                    });
-                    param_values.push(serde_json::Value::String(value.clone()));
-                }
-            } else {
-                for value in &values {
-                    if value == "{id}" {
+            match key.as_str() {
+                "type_id" => {
+                    for value in &values {
+                        let type_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let type_view = self
+                            .repo
+                            .find_type(type_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?;
                         value_views.push(QueryFilterValueView {
-                            path: "/work_packages/{id}".to_string(),
-                            title: None,
-                            templated: true,
-                        });
-                        param_values.push(serde_json::Value::String("{id}".to_string()));
-                        param_values.push(serde_json::Value::String("templated".to_string()));
-                    } else {
-                        value_views.push(QueryFilterValueView {
-                            path: format!("/work_packages/{value}"),
-                            title: None,
+                            path: format!("/types/{value}"),
+                            title: type_view.map(|item| item.name),
                             templated: false,
                         });
                         param_values.push(serde_json::Value::String(value.clone()));
                     }
                 }
+                "parent" => {
+                    for value in &values {
+                        if value == "{id}" {
+                            value_views.push(QueryFilterValueView {
+                                path: "/work_packages/{id}".to_string(),
+                                title: None,
+                                templated: true,
+                            });
+                            param_values.push(serde_json::Value::String("{id}".to_string()));
+                            param_values.push(serde_json::Value::String("templated".to_string()));
+                        } else {
+                            value_views.push(QueryFilterValueView {
+                                path: format!("/work_packages/{value}"),
+                                title: None,
+                                templated: false,
+                            });
+                            param_values.push(serde_json::Value::String(value.clone()));
+                        }
+                    }
+                }
+                "status_id" => {
+                    for value in &values {
+                        let status_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let status = self
+                            .repo
+                            .find_status(status_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?;
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/statuses/{value}"),
+                            title: status.map(|item| item.name),
+                            templated: false,
+                        });
+                        param_values.push(serde_json::Value::String(value.clone()));
+                    }
+                }
+                "assigned_to_id" => {
+                    for value in &values {
+                        let user_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let title = self
+                            .repo
+                            .user_profile(user_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|profile| Self::format_user_name(&profile, &settings.user_format));
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/users/{value}"),
+                            title,
+                            templated: false,
+                        });
+                        param_values.push(serde_json::Value::String(value.clone()));
+                    }
+                }
+                "target_version_id" => {
+                    for value in &values {
+                        let version_id = value.parse::<i64>().map_err(|_| ApiError::internal())?;
+                        let title = self
+                            .repo
+                            .find_visible_version(viewer, version_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .map(|version| version.name);
+                        value_views.push(QueryFilterValueView {
+                            path: format!("/versions/{value}"),
+                            title,
+                            templated: false,
+                        });
+                        param_values.push(serde_json::Value::String(value.clone()));
+                    }
+                }
+                _ => unreachable!(),
             }
             filters.push(QueryFilterInstanceView {
                 type_name: type_name.to_string(),
@@ -2757,13 +2867,25 @@ impl<R: StatusRepository> StatusService<R> {
             );
             spec.insert("values".to_string(), serde_json::Value::Array(param_values));
             let mut obj = serde_json::Map::new();
-            let v3_key = if key == "type_id" { "type" } else { "parent" };
             obj.insert(v3_key.to_string(), serde_json::Value::Object(spec));
             param_filters.push(serde_json::Value::Object(obj));
         }
         let filters_param =
             serde_json::to_string(&serde_json::Value::Array(param_filters)).unwrap_or_default();
-        let column_keys = parse_query_list_yaml(&record.column_names);
+        let parsed_column_keys = parse_query_list_yaml(&record.column_names);
+        let include_columns_in_results = !parsed_column_keys.is_empty();
+        let column_keys: Vec<String> = if include_columns_in_results {
+            parsed_column_keys
+        } else {
+            vec![
+                "id".into(),
+                "subject".into(),
+                "type".into(),
+                "status".into(),
+                "assigned_to".into(),
+                "priority".into(),
+            ]
+        };
         let mut columns = Vec::with_capacity(column_keys.len());
         for key in column_keys {
             let ar = key.trim_start_matches(':');
@@ -2861,6 +2983,19 @@ impl<R: StatusRepository> StatusService<R> {
             .filter(|value| !value.is_empty())
             .unwrap_or("inline")
             .to_string();
+        let group_by = record
+            .group_by
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .and_then(|name| {
+                query_column_from_ar(name.trim_start_matches(':')).map(|(column_id, caption)| {
+                    QueryMetadataItemView {
+                        id: column_id.to_string(),
+                        name: caption.to_string(),
+                    }
+                })
+            });
         Ok(QueryDetailView {
             id: record.id,
             name: record.name.clone(),
@@ -2880,11 +3015,59 @@ impl<R: StatusRepository> StatusService<R> {
             highlighting_mode,
             user,
             sort_by,
-            group_by: None,
+            group_by,
             columns,
             highlighted_columns,
             filters_param,
             sort_param,
+            project_id: record.project_id,
+            project_title: record.project_title.clone(),
+            project_identifier: record.project_identifier.clone(),
+            include_columns_in_results,
+            include_highlighted_in_results,
+        })
+    }
+
+    /// GET /api/v3/views/:id. Mirrors ViewsAPI show + ViewRepresenter (embedded query without links).
+    pub async fn view_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<ViewDetailView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_view(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let query_record = self
+            .repo
+            .find_query_record(record.query_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let query = self
+            .build_query_detail_view(viewer, query_record, false)
+            .await?;
+        let project = match record.project_id {
+            Some(project_id) => Some(
+                self.project_detail_view(viewer, &project_id.to_string())
+                    .await?,
+            ),
+            None => None,
+        };
+        Ok(ViewDetailView {
+            id: record.id,
+            view_type: record.view_type,
+            name: record.name,
+            public: record.public,
+            starred: record.starred,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            project_id: record.project_id,
+            project_name: record.project_name,
+            query,
+            project,
         })
     }
 
@@ -6730,6 +6913,7 @@ fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
         "story_points" => Some(("storyPoints", "Story Points")),
         "sprint" => Some(("sprint", "Sprint")),
         "position" => Some(("position", "Position")),
+        "done_ratio" => Some(("percentageDone", "% Complete")),
         _ => None,
     }
 }
@@ -6856,6 +7040,7 @@ fn query_column_caption(id: &str) -> Option<&'static str> {
         "storyPoints" => Some("Story Points"),
         "sprint" => Some("Sprint"),
         "position" => Some("Position"),
+        "percentageDone" => Some("% Complete"),
         _ => None,
     }
 }
@@ -8508,6 +8693,13 @@ mod tests {
             _viewer: &UserRecord,
             _id: i64,
         ) -> Result<Option<ShareListRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn find_visible_view(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<ViewListRecord>, RepoError> {
             Ok(None)
         }
         async fn list_user_working_hours(

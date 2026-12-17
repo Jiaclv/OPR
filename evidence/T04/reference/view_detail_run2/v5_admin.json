@@ -1,0 +1,296 @@
+{
+  "method": "GET",
+  "path": "/api/v3/views/5",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Views::Gantt\",\"id\":5,\"public\":true,\"starred\":false,\"name\":\"Project plan\",\"createdAt\":\"2026-12-16T07:14:34.953Z\",\"updatedAt\":\"2026-12-16T07:14:34.953Z\",\"_embedded\":{\"query\":{\"_type\":\"Query\",\"starred\":false,\"id\":17,\"name\":\"Project plan\",\"createdAt\":\"2026-12-16T07:14:34.942Z\",\"updatedAt\":\"2026-12-16T07:14:34.942Z\",\"filters\":[{\"_type\":\"StatusQueryFilter\",\"name\":\"Status\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/status\"},\"filter\":{\"href\":\"/api/v3/queries/filters/status\",\"title\":\"Status\"},\"operator\":{\"href\":\"/api/v3/queries/operators/o\",\"title\":\"open (to-do + in progress)\"},\"values\":[]}},{\"_type\":\"TypeQueryFilter\",\"name\":\"Type\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/type\"},\"filter\":{\"href\":\"/api/v3/queries/filters/type\",\"title\":\"Type\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"},{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"}]}}],\"includeSubprojects\":true,\"sums\":false,\"public\":true,\"hidden\":false,\"timelineVisible\":true,\"showHierarchies\":false,\"timelineZoomLevel\":\"auto\",\"timelineLabels\":{},\"timestamps\":[\"PT0S\"],\"highlightingMode\":\"inline\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/17\",\"title\":\"Project plan\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"results\":{\"href\":\"/api/v3/workspaces/2/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%2C%223%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"star\":{\"href\":\"/api/v3/queries/17/star\",\"method\":\"patch\"},\"schema\":{\"href\":\"/api/v3/workspaces/your-scrum-project/queries/schema\"},\"update\":{\"href\":\"/api/v3/queries/17/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/queries/17\",\"method\":\"patch\"},\"updateOrderedWorkPackages\":{\"href\":\"/api/v3/queries/17/order\",\"method\":\"put\"},\"delete\":{\"href\":\"/api/v3/queries/17\",\"method\":\"delete\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"sortBy\":[{\"href\":\"/api/v3/queries/sort_bys/id-asc\",\"title\":\"ID (Ascending)\"}],\"groupBy\":{\"href\":null,\"title\":null},\"columns\":[{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"},{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"},{\"href\":\"/api/v3/queries/columns/type\",\"title\":\"Type\"},{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"}],\"highlightedAttributes\":[{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"},{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}]}},\"project\":{\"favorited\":false,\"_embedded\":{\"status\":{\"_type\":\"ProjectStatus\",\"id\":\"on_track\",\"name\":\"On track\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_statuses/on_track\",\"title\":\"On track\"}}}},\"_type\":\"Project\",\"id\":2,\"identifier\":\"your-scrum-project\",\"name\":\"Scrum project\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"This is a short summary of the goals of this demo Scrum project.\",\"html\":\"<p class=\\\"op-uc-p\\\">This is a short summary of the goals of this demo Scrum project.</p>\"},\"createdAt\":\"2026-12-16T07:14:34.491Z\",\"updatedAt\":\"2026-12-16T07:18:46.349Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"All tasks are on schedule. The people involved know their tasks. The system is completely set up.\",\"html\":\"<p class=\\\"op-uc-p\\\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"createWorkPackage\":{\"href\":\"/api/v3/workspaces/2/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediately\":{\"href\":\"/api/v3/workspaces/2/work_packages\",\"method\":\"post\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/2/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/2/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/2/versions\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D\"},\"types\":{\"href\":\"/api/v3/workspaces/2/types\"},\"update\":{\"href\":\"/api/v3/projects/2/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/projects/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/projects/2\",\"method\":\"delete\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/2/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":\"/api/v3/project_statuses/on_track\",\"title\":\"On track\"},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}}},\"_links\":{\"self\":{\"href\":\"/api/v3/views/5\"},\"query\":{\"href\":\"/api/v3/queries/17\",\"title\":\"Project plan\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}",
+  "body_json": {
+    "_type": "Views::Gantt",
+    "id": 5,
+    "public": true,
+    "starred": false,
+    "name": "Project plan",
+    "createdAt": "2026-12-16T07:14:34.953Z",
+    "updatedAt": "2026-12-16T07:14:34.953Z",
+    "_embedded": {
+      "query": {
+        "_type": "Query",
+        "starred": false,
+        "id": 17,
+        "name": "Project plan",
+        "createdAt": "2026-12-16T07:14:34.942Z",
+        "updatedAt": "2026-12-16T07:14:34.942Z",
+        "filters": [
+          {
+            "_type": "StatusQueryFilter",
+            "name": "Status",
+            "_links": {
+              "schema": {
+                "href": "/api/v3/queries/filter_instance_schemas/status"
+              },
+              "filter": {
+                "href": "/api/v3/queries/filters/status",
+                "title": "Status"
+              },
+              "operator": {
+                "href": "/api/v3/queries/operators/o",
+                "title": "open (to-do + in progress)"
+              },
+              "values": []
+            }
+          },
+          {
+            "_type": "TypeQueryFilter",
+            "name": "Type",
+            "_links": {
+              "schema": {
+                "href": "/api/v3/queries/filter_instance_schemas/type"
+              },
+              "filter": {
+                "href": "/api/v3/queries/filters/type",
+                "title": "Type"
+              },
+              "operator": {
+                "href": "/api/v3/queries/operators/%3D",
+                "title": "is (OR)"
+              },
+              "values": [
+                {
+                  "href": "/api/v3/types/2",
+                  "title": "Milestone"
+                },
+                {
+                  "href": "/api/v3/types/3",
+                  "title": "Summary task"
+                }
+              ]
+            }
+          }
+        ],
+        "includeSubprojects": true,
+        "sums": false,
+        "public": true,
+        "hidden": false,
+        "timelineVisible": true,
+        "showHierarchies": false,
+        "timelineZoomLevel": "auto",
+        "timelineLabels": {},
+        "timestamps": [
+          "PT0S"
+        ],
+        "highlightingMode": "inline",
+        "_links": {
+          "self": {
+            "href": "/api/v3/queries/17",
+            "title": "Project plan"
+          },
+          "project": {
+            "href": "/api/v3/projects/2",
+            "title": "Scrum project"
+          },
+          "results": {
+            "href": "/api/v3/workspaces/2/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%2C%223%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+          },
+          "star": {
+            "href": "/api/v3/queries/17/star",
+            "method": "patch"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/your-scrum-project/queries/schema"
+          },
+          "update": {
+            "href": "/api/v3/queries/17/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/queries/17",
+            "method": "patch"
+          },
+          "updateOrderedWorkPackages": {
+            "href": "/api/v3/queries/17/order",
+            "method": "put"
+          },
+          "delete": {
+            "href": "/api/v3/queries/17",
+            "method": "delete"
+          },
+          "user": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "sortBy": [
+            {
+              "href": "/api/v3/queries/sort_bys/id-asc",
+              "title": "ID (Ascending)"
+            }
+          ],
+          "groupBy": {
+            "href": null,
+            "title": null
+          },
+          "columns": [
+            {
+              "href": "/api/v3/queries/columns/id",
+              "title": "ID"
+            },
+            {
+              "href": "/api/v3/queries/columns/subject",
+              "title": "Subject"
+            },
+            {
+              "href": "/api/v3/queries/columns/type",
+              "title": "Type"
+            },
+            {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            },
+            {
+              "href": "/api/v3/queries/columns/assignee",
+              "title": "Assignee"
+            },
+            {
+              "href": "/api/v3/queries/columns/priority",
+              "title": "Priority"
+            }
+          ],
+          "highlightedAttributes": [
+            {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            },
+            {
+              "href": "/api/v3/queries/columns/priority",
+              "title": "Priority"
+            },
+            {
+              "href": "/api/v3/queries/columns/dueDate",
+              "title": "Finish date"
+            }
+          ]
+        }
+      },
+      "project": {
+        "favorited": false,
+        "_embedded": {
+          "status": {
+            "_type": "ProjectStatus",
+            "id": "on_track",
+            "name": "On track",
+            "_links": {
+              "self": {
+                "href": "/api/v3/project_statuses/on_track",
+                "title": "On track"
+              }
+            }
+          }
+        },
+        "_type": "Project",
+        "id": 2,
+        "identifier": "your-scrum-project",
+        "name": "Scrum project",
+        "active": true,
+        "public": false,
+        "description": {
+          "format": "markdown",
+          "raw": "This is a short summary of the goals of this demo Scrum project.",
+          "html": "<p class=\"op-uc-p\">This is a short summary of the goals of this demo Scrum project.</p>"
+        },
+        "createdAt": "2026-12-16T07:14:34.491Z",
+        "updatedAt": "2026-12-16T07:18:46.349Z",
+        "statusExplanation": {
+          "format": "markdown",
+          "raw": "All tasks are on schedule. The people involved know their tasks. The system is completely set up.",
+          "html": "<p class=\"op-uc-p\">All tasks are on schedule. The people involved know their tasks. The system is completely set up.</p>"
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/projects/2",
+            "title": "Scrum project"
+          },
+          "createWorkPackage": {
+            "href": "/api/v3/workspaces/2/work_packages/form",
+            "method": "post"
+          },
+          "createWorkPackageImmediately": {
+            "href": "/api/v3/workspaces/2/work_packages",
+            "method": "post"
+          },
+          "workPackages": {
+            "href": "/api/v3/workspaces/2/work_packages"
+          },
+          "storages": [],
+          "categories": {
+            "href": "/api/v3/workspaces/2/categories"
+          },
+          "versions": {
+            "href": "/api/v3/workspaces/2/versions"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D"
+          },
+          "types": {
+            "href": "/api/v3/workspaces/2/types"
+          },
+          "update": {
+            "href": "/api/v3/projects/2/form",
+            "method": "post"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/projects/2",
+            "method": "patch"
+          },
+          "delete": {
+            "href": "/api/v3/projects/2",
+            "method": "delete"
+          },
+          "favor": {
+            "method": "post",
+            "href": "/api/v3/workspaces/2/favorite"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/schema"
+          },
+          "status": {
+            "href": "/api/v3/project_statuses/on_track",
+            "title": "On track"
+          },
+          "ancestors": [],
+          "projectStorages": {
+            "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D"
+          },
+          "parent": {
+            "href": null
+          }
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/views/5"
+      },
+      "query": {
+        "href": "/api/v3/queries/17",
+        "title": "Project plan"
+      },
+      "project": {
+        "href": "/api/v3/projects/2",
+        "title": "Scrum project"
+      }
+    }
+  },
+  "canonical_body_sha256": "5bdfb4722e7c331114fc15a6480fffbb8fd9d26b673038aa72e1c7e8bb153c3f",
+  "case": "v5_admin"
+}
