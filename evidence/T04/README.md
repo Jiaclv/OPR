@@ -1560,10 +1560,28 @@
 - 脚本 `tools/reference/record_work_package_list_filters.py`；录制 `evidence/T04/reference/work_package_list_filters_run1/2` 共 44 用例（200 28 + 400 14 + 500 2），两次 45 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_list_filters.rs`（2 个测试覆盖 44 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ch. 工作包集合数值与布尔过滤器（第八十六批）
+
+### 已实现
+
+- 集合过滤器新增数值型 `percentageDone`（别名 `percentage_done`/`doneRatio`/`done_ratio`）、`estimatedTime`（别名 `estimated_time`/`estimatedHours`/`estimated_hours`）、`duration`，支持操作符 `=`、`!`、`>=`、`<=`、`*`、`!*`；规范输出键为 `percentageDone`/`estimatedTime`/`duration`。
+- 数值校验与错误文案：操作符非法返回 400 `{label} Operator is not set to one of the allowed values.`；非整数返回 400 `{label} is not an integer.`；空白或空数组返回 `{label} can't be blank.`（空白值同时触发整数校验时为 `{label} can't be blank. and is not an integer.`）；label 分别为 `% complete`、`Work`、`Duration`；`=`/`!` 支持多值并校验全部值。
+- 特殊语义：`estimatedTime !*` 匹配 `estimated_hours IS NULL OR estimated_hours = 0`；`duration !*` 匹配 `duration IS NULL OR duration = 0 OR 里程碑类型`，其余 duration 操作符均附加 `type.is_milestone = false`；`isMilestone`（别名 `is_milestone`）仅支持 `=`/`!` 与值 `t`/`f`，`=t` 或 `!f` 匹配里程碑类型、`=f` 或 `!t` 排除里程碑类型，非法操作符/非法值/空白/多值（`Is milestone only one value allowed`）均返回 400。
+- 存储层新增 `push_numeric_condition`：`IN`、`NOT IN`（`!` 保留空值行）、`>=`、`<=`、`IS NULL`/`IS NOT NULL`（数值绑定为 `float8`），以及 estimated/duration/milestone 专用 SQL；支持多过滤器 AND 组合、工作区与成员路径。
+
+### 限制
+
+- 其它数值/布尔或列表字段过滤器（storyPoints、remainingTime、budget、自定义字段等）未实现；日期相对操作符、列表类其它过滤器操作符扩展、Ruby `Integer` 对下划线/十六进制等特殊字面量的解析差异与 i64 越界值未验证；`>=`/`<=` 多值仅按上游取首值（校验仍检查全部值）且未单独录制多值边界。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_numeric_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_numeric_filters_run1/2` 共 49 用例（200 34 + 400 15），两次 50 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_numeric_filters.rs`（2 个测试覆盖 49 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 97 个测试目标（逐一 `--list`，发现 208 个集成测试 + application 5 + web 3 = 216，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **216 passed / 0 failed / 0 ignored**（115 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 98 个测试目标（逐一 `--list`，发现 210 个集成测试 + application 5 + web 3 = 218，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **218 passed / 0 failed / 0 ignored**（116 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1644,4 +1662,5 @@
 - 第八十三批（20 用例）工作包集合日期过滤器覆盖 startDate/dueDate 的 =d/>d/<d/<>d/!* 与 createdAt/updatedAt 的 =d/>d/<d/<>d（UTC 日界、datetime_past 语义、400 操作符/非法日期）；相对日期操作符（t/w/t+/t- 等）、datetime !*、非 ISO 日期格式、时区/本地化与边界组合未实现/未验证。
 - 第八十四批（30 用例）工作包集合列/高亮参数覆盖 49 个有效列（30 属性列、11 关系类型列、relationChild、7 个动态 relationsToType 类型列）、驼峰/下划线/特殊别名规范化、重复列去重、c[]/column_names[] 别名、非括号 highlightedAttributes 末值生效与 12 个非法列/高亮路径；非括号 columns/c/column_names 单值参数上游 500 行为、多个非法列 422 MultipleErrors 聚合、空数组 highlightedAttributes[]= 与自定义字段列未实现/未验证。
 - 第八十五批（44 用例）工作包集合列表类过滤器覆盖 assignee/responsible/category 的 `=`/`!`/`*`/`!*`、角色化主体可见范围校验、me 值、别名归一化、空值/非法值/操作符 400 与 category 无项目上下文 500；其他列表过滤器操作符扩展、-1 特殊值、Group/PlaceholderUser 主体与全局角色非管理员路径未实现/未验证。
+- 第八十六批（49 用例）工作包集合数值/布尔过滤器覆盖 percentageDone/estimatedTime/duration 的 `=`/`!`/`>=`/`<=`/`*`/`!*` 与 isMilestone 的 `=`/`!` + `t`/`f`、别名归一化、整数/空白/多值校验、estimated/duration 特殊空值与里程碑排除语义及工作区/成员组合路径；storyPoints/remainingTime/budget/自定义字段等其余过滤器、特殊整数字面量与多值排序边界未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

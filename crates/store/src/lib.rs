@@ -9,16 +9,16 @@ use oprs_application::{
     MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord, MeetingRecord,
     MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
-    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryExecutionFilters, QueryRecord,
-    RecurringMeetingRecord, RelationFilterSet, RelationIdFilter, RelationRecord,
-    RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
-    RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord, StatusRepository,
-    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
-    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
-    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
-    WorkPackageRecord,
+    NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
+    PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView, ProjectRecord,
+    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterSet,
+    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
+    ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
+    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -949,6 +949,46 @@ fn recurring_meeting_record_from_row(
 }
 
 const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
+
+fn push_numeric_condition(
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+    column: &str,
+    condition: &Option<NumericFilterCondition>,
+) {
+    let Some(condition) = condition else {
+        return;
+    };
+    match condition {
+        NumericFilterCondition::In(values) => {
+            let placeholders: Vec<String> = values
+                .iter()
+                .map(|value| format!("{}::float8", next_ph(binds, SqlBind::Int(*value))))
+                .collect();
+            conditions.push(format!("{column} IN ({})", placeholders.join(", ")));
+        }
+        NumericFilterCondition::NotIn(values) => {
+            let placeholders: Vec<String> = values
+                .iter()
+                .map(|value| format!("{}::float8", next_ph(binds, SqlBind::Int(*value))))
+                .collect();
+            conditions.push(format!(
+                "({column} IS NULL OR {column} NOT IN ({}))",
+                placeholders.join(", ")
+            ));
+        }
+        NumericFilterCondition::GreaterOrEqual(value) => {
+            let ph = format!("{}::float8", next_ph(binds, SqlBind::Int(*value)));
+            conditions.push(format!("{column} >= {ph}"));
+        }
+        NumericFilterCondition::LessOrEqual(value) => {
+            let ph = format!("{}::float8", next_ph(binds, SqlBind::Int(*value)));
+            conditions.push(format!("{column} <= {ph}"));
+        }
+        NumericFilterCondition::Any => conditions.push(format!("{column} IS NOT NULL")),
+        NumericFilterCondition::None => conditions.push(format!("{column} IS NULL")),
+    }
+}
 
 #[allow(clippy::too_many_arguments)]
 fn push_nullable_id_conditions(
@@ -2800,6 +2840,56 @@ impl StatusRepository for PgStatusRepository {
             filters.category_any,
             filters.category_none,
         );
+        push_numeric_condition(
+            &mut conditions,
+            &mut binds,
+            "wp.done_ratio",
+            &filters.percentage_done_filter,
+        );
+        if let Some(condition) = filters.estimated_hours_filter.as_ref() {
+            if matches!(condition, NumericFilterCondition::None) {
+                conditions
+                    .push("(wp.estimated_hours IS NULL OR wp.estimated_hours = 0)".to_string());
+            } else {
+                push_numeric_condition(
+                    &mut conditions,
+                    &mut binds,
+                    "wp.estimated_hours",
+                    &filters.estimated_hours_filter,
+                );
+            }
+        }
+        if let Some(condition) = filters.duration_filter.as_ref() {
+            if matches!(condition, NumericFilterCondition::None) {
+                conditions.push(
+                    "(wp.duration IS NULL OR wp.duration = 0 OR EXISTS (SELECT 1 FROM types dt WHERE dt.id = wp.type_id AND dt.is_milestone = true))"
+                        .to_string(),
+                );
+            } else {
+                push_numeric_condition(
+                    &mut conditions,
+                    &mut binds,
+                    "wp.duration",
+                    &filters.duration_filter,
+                );
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM types dt WHERE dt.id = wp.type_id AND dt.is_milestone = false)"
+                        .to_string(),
+                );
+            }
+        }
+        if let Some(is_milestone) = filters.is_milestone {
+            if is_milestone {
+                conditions.push(
+                    "wp.type_id IN (SELECT id FROM types WHERE is_milestone = true)".to_string(),
+                );
+            } else {
+                conditions.push(
+                    "wp.type_id NOT IN (SELECT id FROM types WHERE is_milestone = true)"
+                        .to_string(),
+                );
+            }
+        }
         if !filters.parent_ids.is_empty() {
             let placeholders: Vec<String> = filters
                 .parent_ids

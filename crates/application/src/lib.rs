@@ -714,6 +714,16 @@ pub struct QueryGroupView {
     pub path: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NumericFilterCondition {
+    In(Vec<i64>),
+    NotIn(Vec<i64>),
+    GreaterOrEqual(i64),
+    LessOrEqual(i64),
+    Any,
+    None,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct QueryExecutionFilters {
     pub status_open: bool,
@@ -734,6 +744,10 @@ pub struct QueryExecutionFilters {
     pub category_any: bool,
     pub category_none: bool,
     pub category_in_null: bool,
+    pub percentage_done_filter: Option<NumericFilterCondition>,
+    pub estimated_hours_filter: Option<NumericFilterCondition>,
+    pub duration_filter: Option<NumericFilterCondition>,
+    pub is_milestone: Option<bool>,
     pub parent_ids: Vec<i64>,
     pub target_version_ids: Vec<i64>,
     pub id_in: Vec<i64>,
@@ -900,6 +914,12 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "author" | "author_id" => "author",
         "responsible" | "responsible_id" => "responsible",
         "category" | "category_id" => "category",
+        "percentageDone" | "percentage_done" | "doneRatio" | "done_ratio" => "percentageDone",
+        "estimatedTime" | "estimated_time" | "estimatedHours" | "estimated_hours" => {
+            "estimatedTime"
+        }
+        "duration" => "duration",
+        "isMilestone" | "is_milestone" => "isMilestone",
         "subject" => "subject",
         "description" => "description",
         "startDate" | "start_date" => "startDate",
@@ -6205,6 +6225,22 @@ impl<R: StatusRepository> StatusService<R> {
                         exec_filters.updated_at_end_of_day_upper = end_of_day_upper;
                     }
                 }
+                "percentageDone" => {
+                    exec_filters.percentage_done_filter =
+                        Some(parse_numeric_filter_condition("% complete", filter)?);
+                }
+                "estimatedTime" => {
+                    exec_filters.estimated_hours_filter =
+                        Some(parse_numeric_filter_condition("Work", filter)?);
+                }
+                "duration" => {
+                    exec_filters.duration_filter =
+                        Some(parse_numeric_filter_condition("Duration", filter)?);
+                }
+                "isMilestone" => {
+                    exec_filters.is_milestone =
+                        Some(parse_boolean_filter_condition("Is milestone", filter)?);
+                }
                 "parent" => {
                     if filter.operator != "=" {
                         return Err(ApiError::invalid_query(
@@ -10739,6 +10775,84 @@ fn parse_list_filter_condition(
             } else {
                 Ok(CollectionListFilterMode::NotIn(ids))
             }
+        }
+        _ => Err(invalid_operator()),
+    }
+}
+
+fn parse_numeric_filter_condition(
+    label: &str,
+    filter: &CollectionFilterSpec,
+) -> Result<NumericFilterCondition, ApiError> {
+    let invalid_operator = || {
+        ApiError::invalid_query(format!(
+            "{label} Operator is not set to one of the allowed values."
+        ))
+    };
+    let blank_error = || ApiError::invalid_query(format!("{label} can't be blank."));
+    let not_integer = || ApiError::invalid_query(format!("{label} is not an integer."));
+    let blank_and_not_integer =
+        || ApiError::invalid_query(format!("{label} can't be blank. and is not an integer."));
+    match filter.operator.as_str() {
+        "*" => Ok(NumericFilterCondition::Any),
+        "!*" => Ok(NumericFilterCondition::None),
+        "=" | "!" | ">=" | "<=" => {
+            if filter.values.is_empty() {
+                return Err(blank_error());
+            }
+            let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+            if !has_present {
+                return Err(blank_and_not_integer());
+            }
+            let mut parsed = Vec::with_capacity(filter.values.len());
+            for value in &filter.values {
+                let parsed_value = value.trim().parse::<i64>().map_err(|_| not_integer())?;
+                parsed.push(parsed_value);
+            }
+            match filter.operator.as_str() {
+                "=" => Ok(NumericFilterCondition::In(parsed)),
+                "!" => Ok(NumericFilterCondition::NotIn(parsed)),
+                ">=" => Ok(NumericFilterCondition::GreaterOrEqual(parsed[0])),
+                "<=" => Ok(NumericFilterCondition::LessOrEqual(parsed[0])),
+                _ => Err(invalid_operator()),
+            }
+        }
+        _ => Err(invalid_operator()),
+    }
+}
+
+fn parse_boolean_filter_condition(
+    label: &str,
+    filter: &CollectionFilterSpec,
+) -> Result<bool, ApiError> {
+    let invalid_operator = || {
+        ApiError::invalid_query(format!(
+            "{label} Operator is not set to one of the allowed values."
+        ))
+    };
+    match filter.operator.as_str() {
+        "=" | "!" => {
+            let present: Vec<&str> = filter
+                .values
+                .iter()
+                .map(|value| value.as_str().trim())
+                .filter(|value| !value.is_empty())
+                .collect();
+            if present.is_empty() {
+                return Err(ApiError::invalid_query(format!("{label} can't be blank.")));
+            }
+            if present.iter().any(|value| *value != "t" && *value != "f") {
+                return Err(ApiError::invalid_query(format!(
+                    "{label} filter has invalid values."
+                )));
+            }
+            if present.len() > 1 {
+                return Err(ApiError::invalid_query(format!(
+                    "{label} only one value allowed"
+                )));
+            }
+            Ok((filter.operator == "=" && present[0] == "t")
+                || (filter.operator == "!" && present[0] == "f"))
         }
         _ => Err(invalid_operator()),
     }
