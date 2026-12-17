@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38/repository_commits",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MissingPermission\",\"message\":\"You are not authorized to access this resource.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MissingPermission",
+    "message": "You are not authorized to access this resource."
+  },
+  "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f",
+  "case": "wp38_repository_commits_share"
+}

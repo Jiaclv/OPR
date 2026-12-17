@@ -3681,6 +3681,36 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(())
     }
 
+    /// GET /api/v3/work_packages/:id/repository_* subresources.
+    pub async fn work_package_repository_subresource_view(
+        &self,
+        viewer: &UserRecord,
+        work_package_id: i64,
+    ) -> Result<(), ApiError> {
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, work_package_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let Some(record) = record else {
+            return Err(ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ));
+        };
+        let allowed = self
+            .project_module_permission(
+                viewer,
+                record.project_id,
+                "show_repository_content",
+                "repository",
+            )
+            .await?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(())
+    }
+
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
     pub async fn actions_list_view(
         &self,

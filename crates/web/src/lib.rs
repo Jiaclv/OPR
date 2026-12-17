@@ -8256,6 +8256,122 @@ async fn versions_schema_get(State(state): State<AppState>, headers: HeaderMap) 
     )
 }
 
+async fn repository_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn repository_merge_request_pipelines_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response_without_service_desc(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+        );
+    }
+    error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
+}
+
+async fn work_package_repository_subresource_response(
+    state: AppState,
+    id: String,
+    headers: HeaderMap,
+    suffix: &str,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(work_package_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            ),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .work_package_repository_subresource_view(&user, work_package_id)
+        .await
+    {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/work_packages/{work_package_id}/{suffix}"
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_repository_branches_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    work_package_repository_subresource_response(state, id, headers, "repository_branches").await
+}
+
+async fn work_package_repository_commits_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    work_package_repository_subresource_response(state, id, headers, "repository_commits").await
+}
+
+async fn work_package_repository_issues_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    work_package_repository_subresource_response(state, id, headers, "repository_issues").await
+}
+
+async fn work_package_repository_merge_requests_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    work_package_repository_subresource_response(state, id, headers, "repository_merge_requests")
+        .await
+}
+
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -12448,6 +12564,14 @@ pub fn build_router(state: AppState) -> Router {
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
     let versions_path = format!("{api_root_path}/versions");
+    let repository_branches_path = format!("{api_root_path}/repository_branches/{{id}}");
+    let repository_commits_path = format!("{api_root_path}/repository_commits/{{id}}");
+    let repository_issues_path = format!("{api_root_path}/repository_issues/{{id}}");
+    let repository_merge_requests_path =
+        format!("{api_root_path}/repository_merge_requests/{{id}}");
+    let repository_pipelines_path = format!("{api_root_path}/repository_pipelines/{{id}}");
+    let repository_merge_request_pipelines_path =
+        format!("{api_root_path}/repository_merge_requests/{{id}}/repository_pipelines");
     let versions_schema_path = format!("{api_root_path}/versions/schema");
     let project_storages_path = format!("{api_root_path}/project_storages");
     let project_storage_detail_path = format!("{api_root_path}/project_storages/{{id}}");
@@ -12500,6 +12624,14 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
     let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
+    let work_package_repository_branches_path =
+        format!("{api_root_path}/work_packages/{{id}}/repository_branches");
+    let work_package_repository_commits_path =
+        format!("{api_root_path}/work_packages/{{id}}/repository_commits");
+    let work_package_repository_issues_path =
+        format!("{api_root_path}/work_packages/{{id}}/repository_issues");
+    let work_package_repository_merge_requests_path =
+        format!("{api_root_path}/work_packages/{{id}}/repository_merge_requests");
     let work_package_file_links_path = format!("{api_root_path}/work_packages/{{id}}/file_links");
     let work_package_meeting_agenda_items_path =
         format!("{api_root_path}/work_packages/{{id}}/meeting_agenda_items");
@@ -12582,6 +12714,31 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
+        .route(&repository_branches_path, get(repository_detail_get))
+        .route(&repository_commits_path, get(repository_detail_get))
+        .route(&repository_issues_path, get(repository_detail_get))
+        .route(&repository_merge_requests_path, get(repository_detail_get))
+        .route(&repository_pipelines_path, get(repository_detail_get))
+        .route(
+            &repository_merge_request_pipelines_path,
+            get(repository_merge_request_pipelines_get),
+        )
+        .route(
+            &work_package_repository_branches_path,
+            get(work_package_repository_branches_get),
+        )
+        .route(
+            &work_package_repository_commits_path,
+            get(work_package_repository_commits_get),
+        )
+        .route(
+            &work_package_repository_issues_path,
+            get(work_package_repository_issues_get),
+        )
+        .route(
+            &work_package_repository_merge_requests_path,
+            get(work_package_repository_merge_requests_get),
+        )
         .route(&project_storages_path, get(project_storages_get))
         .route(
             &project_storage_detail_path,
