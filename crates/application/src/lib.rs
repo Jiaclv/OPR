@@ -734,6 +734,18 @@ pub struct QueryExecutionFilters {
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
     pub description_not_terms: Vec<String>,
+    pub start_date_from: Option<String>,
+    pub start_date_to: Option<String>,
+    pub start_date_empty: bool,
+    pub due_date_from: Option<String>,
+    pub due_date_to: Option<String>,
+    pub due_date_empty: bool,
+    pub created_at_from: Option<String>,
+    pub created_at_to: Option<String>,
+    pub created_at_end_of_day_upper: bool,
+    pub updated_at_from: Option<String>,
+    pub updated_at_to: Option<String>,
+    pub updated_at_end_of_day_upper: bool,
     pub group_by: Option<String>,
     pub manual_sort_ow: bool,
     pub impossible: bool,
@@ -874,6 +886,10 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "author" | "author_id" => "author",
         "subject" => "subject",
         "description" => "description",
+        "startDate" | "start_date" => "startDate",
+        "dueDate" | "due_date" => "dueDate",
+        "createdAt" | "created_at" => "createdAt",
+        "updatedAt" | "updated_at" => "updatedAt",
         "parent" | "parent_id" => "parent",
         "manualSort" | "manual_sort" => "manualSort",
         "relatable" => "relatable",
@@ -6047,6 +6063,48 @@ impl<R: StatusRepository> StatusService<R> {
                         }
                     }
                 }
+                "startDate" | "dueDate" => {
+                    let is_start = filter.key == "startDate";
+                    let label = if is_start {
+                        "Start date"
+                    } else {
+                        "Finish date"
+                    };
+                    let (from, to, _, empty) =
+                        parse_date_filter_condition(label, &filter.operator, &filter.values, true)?;
+                    if is_start {
+                        exec_filters.start_date_from = from;
+                        exec_filters.start_date_to = to;
+                        exec_filters.start_date_empty = empty;
+                    } else {
+                        exec_filters.due_date_from = from;
+                        exec_filters.due_date_to = to;
+                        exec_filters.due_date_empty = empty;
+                    }
+                }
+                "createdAt" | "updatedAt" => {
+                    let is_created = filter.key == "createdAt";
+                    let label = if is_created {
+                        "Created on"
+                    } else {
+                        "Updated on"
+                    };
+                    let (from, to, end_of_day_upper, _) = parse_date_filter_condition(
+                        label,
+                        &filter.operator,
+                        &filter.values,
+                        false,
+                    )?;
+                    if is_created {
+                        exec_filters.created_at_from = from;
+                        exec_filters.created_at_to = to;
+                        exec_filters.created_at_end_of_day_upper = end_of_day_upper;
+                    } else {
+                        exec_filters.updated_at_from = from;
+                        exec_filters.updated_at_to = to;
+                        exec_filters.updated_at_end_of_day_upper = end_of_day_upper;
+                    }
+                }
                 "parent" => {
                     if filter.operator != "=" {
                         return Err(ApiError::invalid_query(
@@ -10439,6 +10497,86 @@ fn parse_schema_filter_pairs(raw: &str) -> Result<Vec<(i64, i64)>, ApiError> {
         ));
     }
     Ok(pairs)
+}
+
+fn is_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    for (index, byte) in bytes.iter().enumerate() {
+        if index == 4 || index == 7 {
+            continue;
+        }
+        if !byte.is_ascii_digit() {
+            return false;
+        }
+    }
+    let month: u32 = value[5..7].parse().unwrap_or(0);
+    let day: u32 = value[8..10].parse().unwrap_or(0);
+    (1..=12).contains(&month) && (1..=31).contains(&day)
+}
+
+fn validate_date_value(label: &str, value: &str, is_date: bool) -> Result<String, ApiError> {
+    if is_iso_date(value) {
+        Ok(value.to_string())
+    } else {
+        let kind = if is_date { "date" } else { "datetime" };
+        Err(ApiError::invalid_query(format!(
+            "{label} is not a valid {kind}."
+        )))
+    }
+}
+
+fn parse_date_filter_condition(
+    label: &str,
+    operator: &str,
+    values: &[String],
+    is_date: bool,
+) -> Result<(Option<String>, Option<String>, bool, bool), ApiError> {
+    let invalid_operator = || {
+        ApiError::invalid_query(format!(
+            "{label} Operator is not set to one of the allowed values."
+        ))
+    };
+    let first_value = values.first().map(|value| value.as_str()).unwrap_or("");
+    match operator {
+        "=d" => {
+            let value = validate_date_value(label, first_value, is_date)?;
+            Ok((Some(value.clone()), Some(value), !is_date, false))
+        }
+        ">d" => {
+            if first_value.is_empty() {
+                return Ok((None, None, false, false));
+            }
+            let value = validate_date_value(label, first_value, is_date)?;
+            Ok((Some(value), None, false, false))
+        }
+        "<d" => {
+            if first_value.is_empty() {
+                return Ok((None, None, false, false));
+            }
+            let value = validate_date_value(label, first_value, is_date)?;
+            Ok((None, Some(value), false, false))
+        }
+        "<>d" => {
+            let from = values
+                .first()
+                .map(|value| value.as_str())
+                .filter(|value| !value.is_empty())
+                .map(|value| validate_date_value(label, value, is_date))
+                .transpose()?;
+            let to = values
+                .get(1)
+                .map(|value| value.as_str())
+                .filter(|value| !value.is_empty())
+                .map(|value| validate_date_value(label, value, is_date))
+                .transpose()?;
+            Ok((from, to, false, false))
+        }
+        "!*" if is_date => Ok((None, None, false, true)),
+        _ => Err(invalid_operator()),
+    }
 }
 
 struct ParsedFilter {

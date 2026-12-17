@@ -2796,6 +2796,64 @@ impl StatusRepository for PgStatusRepository {
             let ph = next_ph(&mut binds, SqlBind::Text(pattern));
             conditions.push(format!("COALESCE(wp.description, '') NOT ILIKE {ph}"));
         }
+        if let Some(from) = filters.start_date_from.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
+            conditions.push(format!("wp.start_date >= {ph}::date"));
+        }
+        if let Some(to) = filters.start_date_to.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
+            conditions.push(format!("wp.start_date <= {ph}::date"));
+        }
+        if filters.start_date_empty {
+            conditions.push("wp.start_date IS NULL".to_string());
+        }
+        if let Some(from) = filters.due_date_from.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
+            conditions.push(format!("wp.due_date >= {ph}::date"));
+        }
+        if let Some(to) = filters.due_date_to.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
+            conditions.push(format!("wp.due_date <= {ph}::date"));
+        }
+        if filters.due_date_empty {
+            conditions.push("wp.due_date IS NULL".to_string());
+        }
+        if let Some(from) = filters.created_at_from.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
+            conditions.push(format!(
+                "wp.created_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+            ));
+        }
+        if let Some(to) = filters.created_at_to.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
+            if filters.created_at_end_of_day_upper {
+                conditions.push(format!(
+                    "wp.created_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                ));
+            } else {
+                conditions.push(format!(
+                    "wp.created_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                ));
+            }
+        }
+        if let Some(from) = filters.updated_at_from.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
+            conditions.push(format!(
+                "wp.updated_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+            ));
+        }
+        if let Some(to) = filters.updated_at_to.as_deref() {
+            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
+            if filters.updated_at_end_of_day_upper {
+                conditions.push(format!(
+                    "wp.updated_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                ));
+            } else {
+                conditions.push(format!(
+                    "wp.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                ));
+            }
+        }
         if filters.manual_sort_ow {
             let qid = qid_ph.as_deref().unwrap_or("0");
             conditions.push(format!(

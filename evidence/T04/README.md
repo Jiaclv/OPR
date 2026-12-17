@@ -1506,10 +1506,28 @@
 - 脚本 `tools/reference/record_work_package_groups_multi.py`；录制 `evidence/T04/reference/work_package_groups_multi_run1/2` 共 14 用例（200 14），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_groups_multi.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ce. 工作包日期过滤器（第八十三批）
+
+### 已实现
+
+- 工作包集合 `filters` 新增日期与日期时间字段：`startDate`/`dueDate`（别名 `start_date`/`due_date`）支持操作符 `=d`、`>d`、`<d`、`<>d`、`!*`；`createdAt`/`updatedAt`（别名 `created_at`/`updated_at`）按上游 datetime_past 策略支持 `=d`、`>d`、`<d`、`<>d`。
+- 校验与错误文案：操作符不在允许集合时返回 400 `Start date/Finish date/Created on/Updated on Operator is not set to one of the allowed values.`；值非 `YYYY-MM-DD` 时返回 400 `Start date/Finish date is not a valid date.` 或 `Created on/Updated on is not a valid datetime.`。
+- 存储层过滤：日期列使用 `wp.start_date/due_date >= from::date`、`<= to::date` 与 `IS NULL`；日期时间列按 UTC 日界转换（`(date::timestamp AT TIME ZONE 'UTC')`）：`=d` 为 `[D 00:00 UTC, D+1 00:00 UTC]`（上界含次日 00:00），`>d` 为 `>= D 00:00 UTC`，`<d`/`<>d` 上界为 `<= to::date 00:00 UTC`（与上游 `DateTime.parse` + `datetime_range_clause` 的 `=d`/`<>d`/`<d` 语义一致）；组合过滤器与工作区路径复用既有集合查询/分页/链接逻辑。
+
+### 限制
+
+- 相对日期操作符（`t`、`w`、`t+`、`t-`、`>t-`、`<t-` 等）、datetime 字段 `!*`、非 ISO 日期格式、时区与本地化未实现/未验证；本批仅录制绝对日期子集。
+- 日期时间范围按 UTC 日界实现，`<>d`/`<d` 上界为 to 当日 00:00（非当日结束），未单独验证恰好落在边界时刻的记录；跨字段日期组合仅录制 startDate+dueDate，与其余过滤/分组/列参数组合及自定义字段日期过滤未覆盖。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_date_filters.py`；录制 `evidence/T04/reference/work_package_date_filters_run1/2` 共 20 用例（200 18 + 400 2），两次 21 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_date_filters.rs`（2 个测试覆盖 20 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 94 个测试目标（逐一 `--list`，发现 202 个集成测试 + application 5 + web 3 = 210，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **210 passed / 0 failed / 0 ignored**（112 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 95 个测试目标（逐一 `--list`，发现 204 个集成测试 + application 5 + web 3 = 212，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **212 passed / 0 failed / 0 ignored**（113 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1587,4 +1605,5 @@
 - 第八十批（15 用例）工作包集合扩展分组列覆盖 priority/type/project/author/responsible/category 分组、组内合计、排序与工作区/成员路径；version/labels/自定义字段等分组列与多值分组键未实现/未验证。
 - 第八十一批（236 用例）查询元数据全量覆盖 53 列（含特殊关系列）、12 分组键、51 操作符、66 过滤器与 54 排序项；自定义字段元数据、运行期注册变化与本地化未实现/未验证。
 - 第八十二批（14 用例）工作包集合多值分组覆盖 targetVersions/observedInVersions/labels/percentageDone 与组内合计、排序、工作区和成员路径；自定义字段分组、groupBy=version 单版本模式与非 ASCII 排序未实现/未验证。
+- 第八十三批（20 用例）工作包集合日期过滤器覆盖 startDate/dueDate 的 =d/>d/<d/<>d/!* 与 createdAt/updatedAt 的 =d/>d/<d/<>d（UTC 日界、datetime_past 语义、400 操作符/非法日期）；相对日期操作符（t/w/t+/t- 等）、datetime !*、非 ISO 日期格式、时区/本地化与边界组合未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
