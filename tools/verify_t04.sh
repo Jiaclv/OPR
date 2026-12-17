@@ -118,6 +118,8 @@ echo "## query_operators test discovery"
 cargo test --locked -p compat-tests --test query_operators -- --list
 echo "## query_sort_bys test discovery"
 cargo test --locked -p compat-tests --test query_sort_bys -- --list
+echo "## query_filters test discovery"
+cargo test --locked -p compat-tests --test query_filters -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

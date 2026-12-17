@@ -1,0 +1,108 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "query_filters",
+  "cases": [
+    {
+      "case": "qf_admin_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "634e3b901dfe54995080c3058f8e339fe0eb0daf72d9947cc8ad752aa43e755d"
+    },
+    {
+      "case": "qf_admin_assignee",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7529fd48417417441ab5f2c1bfd6f82933fef28e13b4cdfba3c8628c3067ef44"
+    },
+    {
+      "case": "qf_admin_priority",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b108430fe9ce003f6c434c7c6c719f0958dedca6c7cee15bc1625f30283cc52c"
+    },
+    {
+      "case": "qf_admin_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "671889ca4357dbec7f8780e3cc05cbdc8f0ae0beb2a11f772155b136a4175141"
+    },
+    {
+      "case": "qf_admin_version",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dfe50e46ddc76a69bb0ef8113192693e4a4d865d64d54c4ce710b694874e4d19"
+    },
+    {
+      "case": "qf_admin_type",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0ae92569ed85bf4f03e05301a0055db992afea8c778da08f3b85de838431775f"
+    },
+    {
+      "case": "qf_admin_subject",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cff08bf5e5159f7f19a1d8f1f253e860ba6c38e23505fbfa10145c61bf293de"
+    },
+    {
+      "case": "qf_admin_createdAt",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3ae71dd50321634d0b69d0215fe96aeaae722420f10c13866d14e4153b817752"
+    },
+    {
+      "case": "qf_admin_updatedAt",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "79762a432278aa1fc34316fdaf99d6e2a71adf2243f5469fb5c81a5bd1a55e00"
+    },
+    {
+      "case": "qf_unknown",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "qf_member_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "634e3b901dfe54995080c3058f8e339fe0eb0daf72d9947cc8ad752aa43e755d"
+    },
+    {
+      "case": "qf_share_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "634e3b901dfe54995080c3058f8e339fe0eb0daf72d9947cc8ad752aa43e755d"
+    },
+    {
+      "case": "qf_outsider_status",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "qf_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "qf_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "qf_session_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "634e3b901dfe54995080c3058f8e339fe0eb0daf72d9947cc8ad752aa43e755d"
+    },
+    {
+      "case": "qf_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

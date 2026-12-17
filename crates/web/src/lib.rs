@@ -1075,6 +1075,15 @@ struct QueryMetadataHal {
 }
 
 #[derive(Debug, Serialize)]
+struct QueryFilterHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    #[serde(rename = "_links")]
+    links: QueryMetadataLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct QuerySortByLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
@@ -6608,6 +6617,38 @@ async fn news_detail_get(
     }
 }
 
+async fn query_filter_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_filter_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let title = view.name.clone();
+            let payload = QueryFilterHal {
+                type_: "QueryFilter",
+                id: view.id.clone(),
+                links: QueryMetadataLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/queries/filters/{}", view.id),
+                        title: Some(title),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn query_column_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7477,6 +7518,7 @@ pub fn build_router(state: AppState) -> Router {
     let time_entries_activity_path = format!("{api_root_path}/time_entries/activities/{{id}}");
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
     let query_column_path = format!("{api_root_path}/queries/columns/{{id}}");
+    let query_filter_path = format!("{api_root_path}/queries/filters/{{id}}");
     let query_group_by_path = format!("{api_root_path}/queries/group_bys/{{id}}");
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
@@ -7588,6 +7630,7 @@ pub fn build_router(state: AppState) -> Router {
             get(query_available_projects_get),
         )
         .route(&query_column_path, get(query_column_get))
+        .route(&query_filter_path, get(query_filter_get))
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
