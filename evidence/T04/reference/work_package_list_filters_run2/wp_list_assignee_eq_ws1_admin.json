@@ -1,0 +1,1301 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/1/work_packages?pageSize=2&filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"WorkPackageCollection\",\"total\":14,\"count\":2,\"pageSize\":2,\"offset\":1,\"_embedded\":{\"elements\":[{\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_type\":\"WorkPackage\",\"id\":1,\"displayId\":\"1\",\"lockVersion\":0,\"subject\":\"Start of project\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":true,\"date\":\"2026-12-13\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"ignoreNonWorkingDays\":true,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:30.181Z\",\"updatedAt\":\"2026-12-16T07:14:30.181Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/1/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/1/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/1/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-2\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/1/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Start of project'\"},\"copy\":{\"href\":\"/work_packages/1/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Start of project'\"},\"pdf\":{\"href\":\"/work_packages/1.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/1/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/1/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/1.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/1.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/1/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/2/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/1/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/1/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/1/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/1/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/1/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/1/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/1/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/1\",\"method\":\"patch\",\"title\":\"Change parent of Start of project\"},\"addComment\":{\"href\":\"/api/v3/work_packages/1/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/1\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/2\",\"title\":\"Milestone\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/12\",\"title\":\"B-12 Closed renamed\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Start of project'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%221%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/1/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/1/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/1/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/1/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/1\",\"title\":\"Start of project\"},\"watch\":{\"href\":\"/api/v3/work_packages/1/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}},{\"derivedStartDate\":\"2026-12-14\",\"derivedDueDate\":\"2026-12-28\",\"hasProjectAttributes\":false,\"spentTime\":\"PT0S\",\"laborCosts\":\"0.00 €\",\"_type\":\"WorkPackage\",\"id\":2,\"displayId\":\"2\",\"lockVersion\":0,\"subject\":\"Organize open source conference\",\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"scheduleManually\":false,\"startDate\":\"2026-12-14\",\"dueDate\":\"2026-12-28\",\"estimatedTime\":null,\"derivedEstimatedTime\":null,\"derivedRemainingTime\":null,\"duration\":\"P11D\",\"ignoreNonWorkingDays\":false,\"percentageDone\":null,\"derivedPercentageDone\":null,\"createdAt\":\"2026-12-16T07:14:30.440Z\",\"updatedAt\":\"2026-12-16T07:14:34.419Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/work_packages/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/work_packages/2/attachments\",\"method\":\"post\"},\"update\":{\"href\":\"/api/v3/work_packages/2/form\",\"method\":\"post\"},\"schema\":{\"href\":\"/api/v3/work_packages/schemas/1-3\"},\"updateImmediately\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"delete\"},\"move\":{\"href\":\"/work_packages/2/move/new\",\"type\":\"text/html\",\"title\":\"Move work package 'Organize open source conference'\"},\"copy\":{\"href\":\"/work_packages/2/copy\",\"type\":\"text/html\",\"title\":\"Copy work package 'Organize open source conference'\"},\"pdf\":{\"href\":\"/work_packages/2.pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"exportPdf\":{\"href\":\"/api/v3/work_packages/2/pdf\",\"type\":\"application/pdf\",\"title\":\"Export as PDF\"},\"generate_pdf\":{\"href\":\"/work_packages/2/generate_pdf_dialog\",\"type\":\"text/vnd.turbo-stream.html\",\"title\":\"Generate PDF\"},\"atom\":{\"href\":\"/work_packages/2.atom\",\"type\":\"application/rss+xml\",\"title\":\"Atom feed\"},\"markdown\":{\"href\":\"/work_packages/2.md\",\"type\":\"text/markdown\",\"title\":\"Markdown version\"},\"availableRelationCandidates\":{\"href\":\"/api/v3/work_packages/2/available_relation_candidates\",\"title\":\"Potential work packages to relate to\"},\"configureForm\":{\"href\":\"/types/3/form_configuration/edit\",\"type\":\"text/html\",\"title\":\"Configure form\"},\"activities\":{\"href\":\"/api/v3/work_packages/2/activities\"},\"availableWatchers\":{\"href\":\"/api/v3/work_packages/2/available_watchers\"},\"relations\":{\"href\":\"/api/v3/work_packages/2/relations\"},\"watchers\":{\"href\":\"/api/v3/work_packages/2/watchers\"},\"addWatcher\":{\"href\":\"/api/v3/work_packages/2/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/{user_id}\"}},\"templated\":true},\"removeWatcher\":{\"href\":\"/api/v3/work_packages/2/watchers/{user_id}\",\"method\":\"delete\",\"templated\":true},\"addRelation\":{\"href\":\"/api/v3/work_packages/2/relations\",\"method\":\"post\",\"title\":\"Add relation\"},\"addChild\":{\"href\":\"/api/v3/workspaces/demo-project/work_packages\",\"method\":\"post\",\"title\":\"Add child of Organize open source conference\"},\"changeParent\":{\"href\":\"/api/v3/work_packages/2\",\"method\":\"patch\",\"title\":\"Change parent of Organize open source conference\"},\"addComment\":{\"href\":\"/api/v3/work_packages/2/activities\",\"method\":\"post\",\"title\":\"Add comment\"},\"previewMarkup\":{\"href\":\"/api/v3/render/markdown?context=/api/v3/work_packages/2\",\"method\":\"post\"},\"category\":{\"href\":null},\"type\":{\"href\":\"/api/v3/types/3\",\"title\":\"Summary task\"},\"priority\":{\"href\":\"/api/v3/priorities/8\",\"title\":\"Normal\"},\"projectPhase\":{\"href\":null},\"projectPhaseDefinition\":{\"href\":null},\"status\":{\"href\":\"/api/v3/statuses/7\",\"title\":\"B-07 Closed rejected moved\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"responsible\":{\"href\":null},\"assignee\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"targetVersions\":[],\"observedInVersions\":[],\"labels\":[],\"logTime\":{\"href\":\"/api/v3/time_entries\",\"title\":\"Log time on work package 'Organize open source conference'\"},\"timeEntries\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D\",\"title\":\"Time entries\"},\"showCosts\":{\"href\":\"/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%222%22\",\"type\":\"text/html\",\"title\":\"Show cost entries\"},\"github_pull_requests\":{\"href\":\"/api/v3/work_packages/2/github_pull_requests\",\"title\":\"GitHub pull requests\"},\"meetings\":{\"href\":\"/work_packages/2/tabs/meetings\",\"title\":\"meetings\"},\"fileLinks\":{\"href\":\"/api/v3/work_packages/2/file_links\"},\"addFileLink\":{\"href\":\"/api/v3/work_packages/2/file_links\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"},\"watch\":{\"href\":\"/api/v3/work_packages/2/watchers\",\"method\":\"post\",\"payload\":{\"user\":{\"href\":\"/api/v3/users/4\"}}},\"children\":[{\"href\":\"/api/v3/work_packages/3\",\"title\":\"Set date and location of conference\",\"displayId\":\"3\"},{\"href\":\"/api/v3/work_packages/7\",\"title\":\"Invite attendees to conference\",\"displayId\":\"7\"},{\"href\":\"/api/v3/work_packages/8\",\"title\":\"Setup conference website\",\"displayId\":\"8\"}],\"ancestors\":[],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"parent\":{\"href\":null},\"customActions\":[],\"budget\":{\"href\":null}}}],\"schemas\":{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"_embedded\":{\"elements\":[{\"_attributeGroups\":[{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"People\",\"attributes\":[\"assignee\",\"responsible\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Details\",\"attributes\":[\"priority\",\"labels\",\"targetVersions\",\"category\",\"projectPhase\",\"date\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Other\",\"attributes\":[]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Costs\",\"attributes\":[\"laborCosts\",\"budget\"]}],\"_type\":\"Schema\",\"_dependencies\":[],\"lockVersion\":{\"type\":\"Integer\",\"name\":\"Lock version\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"subject\":{\"type\":\"String\",\"name\":\"Subject\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"description\":{\"type\":\"Formattable\",\"name\":\"Description\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"scheduleManually\":{\"type\":\"Boolean\",\"name\":\"Manual scheduling\",\"required\":false,\"hasDefault\":true,\"writable\":true,\"options\":{}},\"ignoreNonWorkingDays\":{\"type\":\"Boolean\",\"name\":\"Ignore non working days\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"date\":{\"type\":\"Date\",\"name\":\"Date\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"options\":{}},\"estimatedTime\":{\"type\":\"Duration\",\"name\":\"Work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"derivedEstimatedTime\":{\"type\":\"Duration\",\"name\":\"Total work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"remainingTime\":{\"type\":\"Duration\",\"name\":\"Remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"derivedRemainingTime\":{\"type\":\"Duration\",\"name\":\"Total remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"percentageDone\":{\"type\":\"Integer\",\"name\":\"% Complete\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"derivedPercentageDone\":{\"type\":\"Integer\",\"name\":\"Total % complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"author\":{\"type\":\"User\",\"name\":\"Author\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{},\"location\":\"_links\"},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"projectPhase\":{\"type\":\"ProjectPhase\",\"name\":\"Project phase\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"parent\":{\"type\":\"WorkPackage\",\"name\":\"Parent\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"assignee\":{\"type\":\"User\",\"name\":\"Assignee\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"responsible\":{\"type\":\"User\",\"name\":\"Accountable\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"labels\":{\"type\":\"[]Label\",\"name\":\"Labels\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"type\":{\"type\":\"Type\",\"name\":\"Type\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"status\":{\"type\":\"Status\",\"name\":\"Status\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"category\":{\"type\":\"Category\",\"name\":\"Category\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"targetVersions\":{\"type\":\"[]Version\",\"name\":\"Target versions\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"options\":{\"multiple\":true},\"location\":\"_links\",\"_links\":{}},\"observedInVersions\":{\"type\":\"[]Version\",\"name\":\"Observed in versions\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"priority\":{\"type\":\"Priority\",\"name\":\"Priority\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"budget\":{\"type\":\"Budget\",\"name\":\"Budget\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Costs\",\"location\":\"_links\",\"_links\":{}},\"spentTime\":{\"type\":\"Duration\",\"name\":\"Spent time\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"laborCosts\":{\"type\":\"String\",\"name\":\"Labor costs\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Costs\",\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas/1-2\"},\"attachments\":{\"href\":null}}},{\"_attributeGroups\":[{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"People\",\"attributes\":[\"assignee\",\"responsible\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Estimates and progress\",\"attributes\":[\"estimatedTime\",\"remainingTime\",\"percentageDone\",\"spentTime\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Details\",\"attributes\":[\"priority\",\"labels\",\"targetVersions\",\"category\",\"projectPhase\",\"date\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Other\",\"attributes\":[]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Costs\",\"attributes\":[\"laborCosts\",\"budget\"]}],\"_type\":\"Schema\",\"_dependencies\":[],\"lockVersion\":{\"type\":\"Integer\",\"name\":\"Lock version\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"subject\":{\"type\":\"String\",\"name\":\"Subject\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"description\":{\"type\":\"Formattable\",\"name\":\"Description\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"duration\":{\"type\":\"Duration\",\"name\":\"Duration\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"scheduleManually\":{\"type\":\"Boolean\",\"name\":\"Manual scheduling\",\"required\":false,\"hasDefault\":true,\"writable\":true,\"options\":{}},\"ignoreNonWorkingDays\":{\"type\":\"Boolean\",\"name\":\"Ignore non working days\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"startDate\":{\"type\":\"Date\",\"name\":\"Start date\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"dueDate\":{\"type\":\"Date\",\"name\":\"Finish date\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"derivedStartDate\":{\"type\":\"Date\",\"name\":\"Derived start date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"derivedDueDate\":{\"type\":\"Date\",\"name\":\"Derived finish date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"estimatedTime\":{\"type\":\"Duration\",\"name\":\"Work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedEstimatedTime\":{\"type\":\"Duration\",\"name\":\"Total work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"remainingTime\":{\"type\":\"Duration\",\"name\":\"Remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedRemainingTime\":{\"type\":\"Duration\",\"name\":\"Total remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"percentageDone\":{\"type\":\"Integer\",\"name\":\"% Complete\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"derivedPercentageDone\":{\"type\":\"Integer\",\"name\":\"Total % complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"author\":{\"type\":\"User\",\"name\":\"Author\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{},\"location\":\"_links\"},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"projectPhase\":{\"type\":\"ProjectPhase\",\"name\":\"Project phase\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"parent\":{\"type\":\"WorkPackage\",\"name\":\"Parent\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"assignee\":{\"type\":\"User\",\"name\":\"Assignee\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"responsible\":{\"type\":\"User\",\"name\":\"Accountable\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"labels\":{\"type\":\"[]Label\",\"name\":\"Labels\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"type\":{\"type\":\"Type\",\"name\":\"Type\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"status\":{\"type\":\"Status\",\"name\":\"Status\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"category\":{\"type\":\"Category\",\"name\":\"Category\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"targetVersions\":{\"type\":\"[]Version\",\"name\":\"Target versions\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Details\",\"options\":{\"multiple\":true},\"location\":\"_links\",\"_links\":{}},\"observedInVersions\":{\"type\":\"[]Version\",\"name\":\"Observed in versions\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"priority\":{\"type\":\"Priority\",\"name\":\"Priority\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"budget\":{\"type\":\"Budget\",\"name\":\"Budget\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"attributeGroup\":\"Costs\",\"location\":\"_links\",\"_links\":{}},\"spentTime\":{\"type\":\"Duration\",\"name\":\"Spent time\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Estimates and progress\",\"options\":{}},\"laborCosts\":{\"type\":\"String\",\"name\":\"Labor costs\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Costs\",\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas/1-3\"},\"attachments\":{\"href\":null}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas?filters=%5B%7Bid%3A+%7Boperator%3A+%22%3D%22%2C+values%3A+%5B%221-2%22%2C+%221-3%22%5D%7D%7D%5D\"}}}},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"nextByOffset\":{\"href\":\"/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=2&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"editWorkPackage\":{\"href\":\"/api/v3/work_packages/{work_package_id}/form\",\"method\":\"post\",\"templated\":true},\"createWorkPackage\":{\"href\":\"/api/v3/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediate\":{\"href\":\"/api/v3/work_packages\",\"method\":\"post\"},\"schemas\":{\"href\":\"/api/v3/work_packages/schemas?filters=%5B%7Bid%3A+%7Boperator%3A+%22%3D%22%2C+values%3A+%5B%221-2%22%2C+%221-3%22%5D%7D%7D%5D\"},\"representations\":[{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table\",\"identifier\":\"pdf\",\"type\":\"application/pdf\",\"title\":\"PDF Table\"},{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true\",\"identifier\":\"pdf-with-descriptions\",\"type\":\"application/pdf\",\"title\":\"PDF Report with images\"},{\"href\":\"/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report\",\"identifier\":\"pdf-descr\",\"type\":\"application/pdf\",\"title\":\"PDF Report\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true\",\"identifier\":\"xls-with-descriptions\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with descriptions\"},{\"href\":\"/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true\",\"identifier\":\"xls-with-relations\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with relations\"},{\"href\":\"/projects/demo-project/work_packages.csv?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/projects/demo-project/work_packages.atom?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"atom\",\"type\":\"application/atom+xml\",\"title\":\"Atom\"}]}}",
+  "body_json": {
+    "_type": "WorkPackageCollection",
+    "total": 14,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "hasProjectAttributes": false,
+          "spentTime": "PT0S",
+          "laborCosts": "0.00 €",
+          "_type": "WorkPackage",
+          "id": 1,
+          "displayId": "1",
+          "lockVersion": 0,
+          "subject": "Start of project",
+          "description": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "scheduleManually": true,
+          "date": "2026-12-13",
+          "estimatedTime": null,
+          "derivedEstimatedTime": null,
+          "derivedRemainingTime": null,
+          "ignoreNonWorkingDays": true,
+          "percentageDone": null,
+          "derivedPercentageDone": null,
+          "createdAt": "2026-12-16T07:14:30.181Z",
+          "updatedAt": "2026-12-16T07:14:30.181Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/work_packages/1/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/work_packages/1/attachments",
+              "method": "post"
+            },
+            "update": {
+              "href": "/api/v3/work_packages/1/form",
+              "method": "post"
+            },
+            "schema": {
+              "href": "/api/v3/work_packages/schemas/1-2"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/work_packages/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/work_packages/1",
+              "method": "delete"
+            },
+            "move": {
+              "href": "/work_packages/1/move/new",
+              "type": "text/html",
+              "title": "Move work package 'Start of project'"
+            },
+            "copy": {
+              "href": "/work_packages/1/copy",
+              "type": "text/html",
+              "title": "Copy work package 'Start of project'"
+            },
+            "pdf": {
+              "href": "/work_packages/1.pdf",
+              "type": "application/pdf",
+              "title": "Export as PDF"
+            },
+            "exportPdf": {
+              "href": "/api/v3/work_packages/1/pdf",
+              "type": "application/pdf",
+              "title": "Export as PDF"
+            },
+            "generate_pdf": {
+              "href": "/work_packages/1/generate_pdf_dialog",
+              "type": "text/vnd.turbo-stream.html",
+              "title": "Generate PDF"
+            },
+            "atom": {
+              "href": "/work_packages/1.atom",
+              "type": "application/rss+xml",
+              "title": "Atom feed"
+            },
+            "markdown": {
+              "href": "/work_packages/1.md",
+              "type": "text/markdown",
+              "title": "Markdown version"
+            },
+            "availableRelationCandidates": {
+              "href": "/api/v3/work_packages/1/available_relation_candidates",
+              "title": "Potential work packages to relate to"
+            },
+            "configureForm": {
+              "href": "/types/2/form_configuration/edit",
+              "type": "text/html",
+              "title": "Configure form"
+            },
+            "activities": {
+              "href": "/api/v3/work_packages/1/activities"
+            },
+            "availableWatchers": {
+              "href": "/api/v3/work_packages/1/available_watchers"
+            },
+            "relations": {
+              "href": "/api/v3/work_packages/1/relations"
+            },
+            "watchers": {
+              "href": "/api/v3/work_packages/1/watchers"
+            },
+            "addWatcher": {
+              "href": "/api/v3/work_packages/1/watchers",
+              "method": "post",
+              "payload": {
+                "user": {
+                  "href": "/api/v3/users/{user_id}"
+                }
+              },
+              "templated": true
+            },
+            "removeWatcher": {
+              "href": "/api/v3/work_packages/1/watchers/{user_id}",
+              "method": "delete",
+              "templated": true
+            },
+            "addRelation": {
+              "href": "/api/v3/work_packages/1/relations",
+              "method": "post",
+              "title": "Add relation"
+            },
+            "changeParent": {
+              "href": "/api/v3/work_packages/1",
+              "method": "patch",
+              "title": "Change parent of Start of project"
+            },
+            "addComment": {
+              "href": "/api/v3/work_packages/1/activities",
+              "method": "post",
+              "title": "Add comment"
+            },
+            "previewMarkup": {
+              "href": "/api/v3/render/markdown?context=/api/v3/work_packages/1",
+              "method": "post"
+            },
+            "category": {
+              "href": null
+            },
+            "type": {
+              "href": "/api/v3/types/2",
+              "title": "Milestone"
+            },
+            "priority": {
+              "href": "/api/v3/priorities/8",
+              "title": "Normal"
+            },
+            "projectPhase": {
+              "href": null
+            },
+            "projectPhaseDefinition": {
+              "href": null
+            },
+            "status": {
+              "href": "/api/v3/statuses/12",
+              "title": "B-12 Closed renamed"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "targetVersions": [],
+            "observedInVersions": [],
+            "labels": [],
+            "logTime": {
+              "href": "/api/v3/time_entries",
+              "title": "Log time on work package 'Start of project'"
+            },
+            "timeEntries": {
+              "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D",
+              "title": "Time entries"
+            },
+            "showCosts": {
+              "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%221%22",
+              "type": "text/html",
+              "title": "Show cost entries"
+            },
+            "github_pull_requests": {
+              "href": "/api/v3/work_packages/1/github_pull_requests",
+              "title": "GitHub pull requests"
+            },
+            "meetings": {
+              "href": "/work_packages/1/tabs/meetings",
+              "title": "meetings"
+            },
+            "fileLinks": {
+              "href": "/api/v3/work_packages/1/file_links"
+            },
+            "addFileLink": {
+              "href": "/api/v3/work_packages/1/file_links",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/work_packages/1",
+              "title": "Start of project"
+            },
+            "watch": {
+              "href": "/api/v3/work_packages/1/watchers",
+              "method": "post",
+              "payload": {
+                "user": {
+                  "href": "/api/v3/users/4"
+                }
+              }
+            },
+            "ancestors": [],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "parent": {
+              "href": null
+            },
+            "customActions": [],
+            "budget": {
+              "href": null
+            }
+          }
+        },
+        {
+          "derivedStartDate": "2026-12-14",
+          "derivedDueDate": "2026-12-28",
+          "hasProjectAttributes": false,
+          "spentTime": "PT0S",
+          "laborCosts": "0.00 €",
+          "_type": "WorkPackage",
+          "id": 2,
+          "displayId": "2",
+          "lockVersion": 0,
+          "subject": "Organize open source conference",
+          "description": {
+            "format": "markdown",
+            "raw": "",
+            "html": ""
+          },
+          "scheduleManually": false,
+          "startDate": "2026-12-14",
+          "dueDate": "2026-12-28",
+          "estimatedTime": null,
+          "derivedEstimatedTime": null,
+          "derivedRemainingTime": null,
+          "duration": "P11D",
+          "ignoreNonWorkingDays": false,
+          "percentageDone": null,
+          "derivedPercentageDone": null,
+          "createdAt": "2026-12-16T07:14:30.440Z",
+          "updatedAt": "2026-12-16T07:14:34.419Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/work_packages/2/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/work_packages/2/attachments",
+              "method": "post"
+            },
+            "update": {
+              "href": "/api/v3/work_packages/2/form",
+              "method": "post"
+            },
+            "schema": {
+              "href": "/api/v3/work_packages/schemas/1-3"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/work_packages/2",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/work_packages/2",
+              "method": "delete"
+            },
+            "move": {
+              "href": "/work_packages/2/move/new",
+              "type": "text/html",
+              "title": "Move work package 'Organize open source conference'"
+            },
+            "copy": {
+              "href": "/work_packages/2/copy",
+              "type": "text/html",
+              "title": "Copy work package 'Organize open source conference'"
+            },
+            "pdf": {
+              "href": "/work_packages/2.pdf",
+              "type": "application/pdf",
+              "title": "Export as PDF"
+            },
+            "exportPdf": {
+              "href": "/api/v3/work_packages/2/pdf",
+              "type": "application/pdf",
+              "title": "Export as PDF"
+            },
+            "generate_pdf": {
+              "href": "/work_packages/2/generate_pdf_dialog",
+              "type": "text/vnd.turbo-stream.html",
+              "title": "Generate PDF"
+            },
+            "atom": {
+              "href": "/work_packages/2.atom",
+              "type": "application/rss+xml",
+              "title": "Atom feed"
+            },
+            "markdown": {
+              "href": "/work_packages/2.md",
+              "type": "text/markdown",
+              "title": "Markdown version"
+            },
+            "availableRelationCandidates": {
+              "href": "/api/v3/work_packages/2/available_relation_candidates",
+              "title": "Potential work packages to relate to"
+            },
+            "configureForm": {
+              "href": "/types/3/form_configuration/edit",
+              "type": "text/html",
+              "title": "Configure form"
+            },
+            "activities": {
+              "href": "/api/v3/work_packages/2/activities"
+            },
+            "availableWatchers": {
+              "href": "/api/v3/work_packages/2/available_watchers"
+            },
+            "relations": {
+              "href": "/api/v3/work_packages/2/relations"
+            },
+            "watchers": {
+              "href": "/api/v3/work_packages/2/watchers"
+            },
+            "addWatcher": {
+              "href": "/api/v3/work_packages/2/watchers",
+              "method": "post",
+              "payload": {
+                "user": {
+                  "href": "/api/v3/users/{user_id}"
+                }
+              },
+              "templated": true
+            },
+            "removeWatcher": {
+              "href": "/api/v3/work_packages/2/watchers/{user_id}",
+              "method": "delete",
+              "templated": true
+            },
+            "addRelation": {
+              "href": "/api/v3/work_packages/2/relations",
+              "method": "post",
+              "title": "Add relation"
+            },
+            "addChild": {
+              "href": "/api/v3/workspaces/demo-project/work_packages",
+              "method": "post",
+              "title": "Add child of Organize open source conference"
+            },
+            "changeParent": {
+              "href": "/api/v3/work_packages/2",
+              "method": "patch",
+              "title": "Change parent of Organize open source conference"
+            },
+            "addComment": {
+              "href": "/api/v3/work_packages/2/activities",
+              "method": "post",
+              "title": "Add comment"
+            },
+            "previewMarkup": {
+              "href": "/api/v3/render/markdown?context=/api/v3/work_packages/2",
+              "method": "post"
+            },
+            "category": {
+              "href": null
+            },
+            "type": {
+              "href": "/api/v3/types/3",
+              "title": "Summary task"
+            },
+            "priority": {
+              "href": "/api/v3/priorities/8",
+              "title": "Normal"
+            },
+            "projectPhase": {
+              "href": null
+            },
+            "projectPhaseDefinition": {
+              "href": null
+            },
+            "status": {
+              "href": "/api/v3/statuses/7",
+              "title": "B-07 Closed rejected moved"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "targetVersions": [],
+            "observedInVersions": [],
+            "labels": [],
+            "logTime": {
+              "href": "/api/v3/time_entries",
+              "title": "Log time on work package 'Organize open source conference'"
+            },
+            "timeEntries": {
+              "href": "/api/v3/time_entries?filters=%5B%7B%22entity_type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22WorkPackage%22%5D%7D%7D%2C%7B%22entity_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222%22%5D%7D%7D%5D",
+              "title": "Time entries"
+            },
+            "showCosts": {
+              "href": "/projects/1/reporting/cost_reports?filters=work_package_id+%3D+%222%22",
+              "type": "text/html",
+              "title": "Show cost entries"
+            },
+            "github_pull_requests": {
+              "href": "/api/v3/work_packages/2/github_pull_requests",
+              "title": "GitHub pull requests"
+            },
+            "meetings": {
+              "href": "/work_packages/2/tabs/meetings",
+              "title": "meetings"
+            },
+            "fileLinks": {
+              "href": "/api/v3/work_packages/2/file_links"
+            },
+            "addFileLink": {
+              "href": "/api/v3/work_packages/2/file_links",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            },
+            "watch": {
+              "href": "/api/v3/work_packages/2/watchers",
+              "method": "post",
+              "payload": {
+                "user": {
+                  "href": "/api/v3/users/4"
+                }
+              }
+            },
+            "children": [
+              {
+                "href": "/api/v3/work_packages/3",
+                "title": "Set date and location of conference",
+                "displayId": "3"
+              },
+              {
+                "href": "/api/v3/work_packages/7",
+                "title": "Invite attendees to conference",
+                "displayId": "7"
+              },
+              {
+                "href": "/api/v3/work_packages/8",
+                "title": "Setup conference website",
+                "displayId": "8"
+              }
+            ],
+            "ancestors": [],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "parent": {
+              "href": null
+            },
+            "customActions": [],
+            "budget": {
+              "href": null
+            }
+          }
+        }
+      ],
+      "schemas": {
+        "_type": "Collection",
+        "total": 2,
+        "count": 2,
+        "_embedded": {
+          "elements": [
+            {
+              "_attributeGroups": [
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "People",
+                  "attributes": [
+                    "assignee",
+                    "responsible"
+                  ]
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Details",
+                  "attributes": [
+                    "priority",
+                    "labels",
+                    "targetVersions",
+                    "category",
+                    "projectPhase",
+                    "date"
+                  ]
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Other",
+                  "attributes": []
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Costs",
+                  "attributes": [
+                    "laborCosts",
+                    "budget"
+                  ]
+                }
+              ],
+              "_type": "Schema",
+              "_dependencies": [],
+              "lockVersion": {
+                "type": "Integer",
+                "name": "Lock version",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "id": {
+                "type": "Integer",
+                "name": "ID",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "subject": {
+                "type": "String",
+                "name": "Subject",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "minLength": 1,
+                "maxLength": 255,
+                "options": {}
+              },
+              "description": {
+                "type": "Formattable",
+                "name": "Description",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "scheduleManually": {
+                "type": "Boolean",
+                "name": "Manual scheduling",
+                "required": false,
+                "hasDefault": true,
+                "writable": true,
+                "options": {}
+              },
+              "ignoreNonWorkingDays": {
+                "type": "Boolean",
+                "name": "Ignore non working days",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "date": {
+                "type": "Date",
+                "name": "Date",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "options": {}
+              },
+              "estimatedTime": {
+                "type": "Duration",
+                "name": "Work",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "derivedEstimatedTime": {
+                "type": "Duration",
+                "name": "Total work",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "remainingTime": {
+                "type": "Duration",
+                "name": "Remaining work",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "derivedRemainingTime": {
+                "type": "Duration",
+                "name": "Total remaining work",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "percentageDone": {
+                "type": "Integer",
+                "name": "% Complete",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "derivedPercentageDone": {
+                "type": "Integer",
+                "name": "Total % complete",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "createdAt": {
+                "type": "DateTime",
+                "name": "Created on",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "updatedAt": {
+                "type": "DateTime",
+                "name": "Updated on",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "author": {
+                "type": "User",
+                "name": "Author",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {},
+                "location": "_links"
+              },
+              "project": {
+                "type": "Project",
+                "name": "Project",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "projectPhase": {
+                "type": "ProjectPhase",
+                "name": "Project phase",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "parent": {
+                "type": "WorkPackage",
+                "name": "Parent",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "assignee": {
+                "type": "User",
+                "name": "Assignee",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "People",
+                "location": "_links",
+                "_links": {}
+              },
+              "responsible": {
+                "type": "User",
+                "name": "Accountable",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "People",
+                "location": "_links",
+                "_links": {}
+              },
+              "labels": {
+                "type": "[]Label",
+                "name": "Labels",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "type": {
+                "type": "Type",
+                "name": "Type",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "status": {
+                "type": "Status",
+                "name": "Status",
+                "required": true,
+                "hasDefault": true,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "category": {
+                "type": "Category",
+                "name": "Category",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "targetVersions": {
+                "type": "[]Version",
+                "name": "Target versions",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "options": {
+                  "multiple": true
+                },
+                "location": "_links",
+                "_links": {}
+              },
+              "observedInVersions": {
+                "type": "[]Version",
+                "name": "Observed in versions",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "priority": {
+                "type": "Priority",
+                "name": "Priority",
+                "required": true,
+                "hasDefault": true,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "budget": {
+                "type": "Budget",
+                "name": "Budget",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Costs",
+                "location": "_links",
+                "_links": {}
+              },
+              "spentTime": {
+                "type": "Duration",
+                "name": "Spent time",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "laborCosts": {
+                "type": "String",
+                "name": "Labor costs",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "attributeGroup": "Costs",
+                "options": {}
+              },
+              "_links": {
+                "self": {
+                  "href": "/api/v3/work_packages/schemas/1-2"
+                },
+                "attachments": {
+                  "href": null
+                }
+              }
+            },
+            {
+              "_attributeGroups": [
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "People",
+                  "attributes": [
+                    "assignee",
+                    "responsible"
+                  ]
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Estimates and progress",
+                  "attributes": [
+                    "estimatedTime",
+                    "remainingTime",
+                    "percentageDone",
+                    "spentTime"
+                  ]
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Details",
+                  "attributes": [
+                    "priority",
+                    "labels",
+                    "targetVersions",
+                    "category",
+                    "projectPhase",
+                    "date"
+                  ]
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Other",
+                  "attributes": []
+                },
+                {
+                  "_type": "WorkPackageFormAttributeGroup",
+                  "name": "Costs",
+                  "attributes": [
+                    "laborCosts",
+                    "budget"
+                  ]
+                }
+              ],
+              "_type": "Schema",
+              "_dependencies": [],
+              "lockVersion": {
+                "type": "Integer",
+                "name": "Lock version",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "id": {
+                "type": "Integer",
+                "name": "ID",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "subject": {
+                "type": "String",
+                "name": "Subject",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "minLength": 1,
+                "maxLength": 255,
+                "options": {}
+              },
+              "description": {
+                "type": "Formattable",
+                "name": "Description",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "duration": {
+                "type": "Duration",
+                "name": "Duration",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "scheduleManually": {
+                "type": "Boolean",
+                "name": "Manual scheduling",
+                "required": false,
+                "hasDefault": true,
+                "writable": true,
+                "options": {}
+              },
+              "ignoreNonWorkingDays": {
+                "type": "Boolean",
+                "name": "Ignore non working days",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "startDate": {
+                "type": "Date",
+                "name": "Start date",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "dueDate": {
+                "type": "Date",
+                "name": "Finish date",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "options": {}
+              },
+              "derivedStartDate": {
+                "type": "Date",
+                "name": "Derived start date",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "derivedDueDate": {
+                "type": "Date",
+                "name": "Derived finish date",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "estimatedTime": {
+                "type": "Duration",
+                "name": "Work",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Estimates and progress",
+                "options": {}
+              },
+              "derivedEstimatedTime": {
+                "type": "Duration",
+                "name": "Total work",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "remainingTime": {
+                "type": "Duration",
+                "name": "Remaining work",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Estimates and progress",
+                "options": {}
+              },
+              "derivedRemainingTime": {
+                "type": "Duration",
+                "name": "Total remaining work",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "percentageDone": {
+                "type": "Integer",
+                "name": "% Complete",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Estimates and progress",
+                "options": {}
+              },
+              "derivedPercentageDone": {
+                "type": "Integer",
+                "name": "Total % complete",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "createdAt": {
+                "type": "DateTime",
+                "name": "Created on",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "updatedAt": {
+                "type": "DateTime",
+                "name": "Updated on",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {}
+              },
+              "author": {
+                "type": "User",
+                "name": "Author",
+                "required": true,
+                "hasDefault": false,
+                "writable": false,
+                "options": {},
+                "location": "_links"
+              },
+              "project": {
+                "type": "Project",
+                "name": "Project",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "projectPhase": {
+                "type": "ProjectPhase",
+                "name": "Project phase",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "parent": {
+                "type": "WorkPackage",
+                "name": "Parent",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "assignee": {
+                "type": "User",
+                "name": "Assignee",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "People",
+                "location": "_links",
+                "_links": {}
+              },
+              "responsible": {
+                "type": "User",
+                "name": "Accountable",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "People",
+                "location": "_links",
+                "_links": {}
+              },
+              "labels": {
+                "type": "[]Label",
+                "name": "Labels",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "type": {
+                "type": "Type",
+                "name": "Type",
+                "required": true,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "status": {
+                "type": "Status",
+                "name": "Status",
+                "required": true,
+                "hasDefault": true,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "category": {
+                "type": "Category",
+                "name": "Category",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "targetVersions": {
+                "type": "[]Version",
+                "name": "Target versions",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Details",
+                "options": {
+                  "multiple": true
+                },
+                "location": "_links",
+                "_links": {}
+              },
+              "observedInVersions": {
+                "type": "[]Version",
+                "name": "Observed in versions",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "location": "_links",
+                "_links": {}
+              },
+              "priority": {
+                "type": "Priority",
+                "name": "Priority",
+                "required": true,
+                "hasDefault": true,
+                "writable": true,
+                "attributeGroup": "Details",
+                "location": "_links",
+                "_links": {}
+              },
+              "budget": {
+                "type": "Budget",
+                "name": "Budget",
+                "required": false,
+                "hasDefault": false,
+                "writable": true,
+                "attributeGroup": "Costs",
+                "location": "_links",
+                "_links": {}
+              },
+              "spentTime": {
+                "type": "Duration",
+                "name": "Spent time",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "attributeGroup": "Estimates and progress",
+                "options": {}
+              },
+              "laborCosts": {
+                "type": "String",
+                "name": "Labor costs",
+                "required": false,
+                "hasDefault": false,
+                "writable": false,
+                "attributeGroup": "Costs",
+                "options": {}
+              },
+              "_links": {
+                "self": {
+                  "href": "/api/v3/work_packages/schemas/1-3"
+                },
+                "attachments": {
+                  "href": null
+                }
+              }
+            }
+          ]
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/work_packages/schemas?filters=%5B%7Bid%3A+%7Boperator%3A+%22%3D%22%2C+values%3A+%5B%221-2%22%2C+%221-3%22%5D%7D%7D%5D"
+          }
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=2&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "editWorkPackage": {
+        "href": "/api/v3/work_packages/{work_package_id}/form",
+        "method": "post",
+        "templated": true
+      },
+      "createWorkPackage": {
+        "href": "/api/v3/work_packages/form",
+        "method": "post"
+      },
+      "createWorkPackageImmediate": {
+        "href": "/api/v3/work_packages",
+        "method": "post"
+      },
+      "schemas": {
+        "href": "/api/v3/work_packages/schemas?filters=%5B%7Bid%3A+%7Boperator%3A+%22%3D%22%2C+values%3A+%5B%221-2%22%2C+%221-3%22%5D%7D%7D%5D"
+      },
+      "representations": [
+        {
+          "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table",
+          "identifier": "pdf",
+          "type": "application/pdf",
+          "title": "PDF Table"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true",
+          "identifier": "pdf-with-descriptions",
+          "type": "application/pdf",
+          "title": "PDF Report with images"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.pdf?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report",
+          "identifier": "pdf-descr",
+          "type": "application/pdf",
+          "title": "PDF Report"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "xls",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true",
+          "identifier": "xls-with-descriptions",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with descriptions"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.xls?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true",
+          "identifier": "xls-with-relations",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with relations"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.csv?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "csv",
+          "type": "text/csv",
+          "title": "CSV"
+        },
+        {
+          "href": "/projects/demo-project/work_packages.atom?filters=%5B%7B%22assignee%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "atom",
+          "type": "application/atom+xml",
+          "title": "Atom"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "0233e439f705ddc38ab31bf274dc381e43a6018f549b582f85812ded28349375",
+  "case": "wp_list_assignee_eq_ws1_admin"
+}

@@ -950,6 +950,51 @@ fn recurring_meeting_record_from_row(
 
 const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
 
+#[allow(clippy::too_many_arguments)]
+fn push_nullable_id_conditions(
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+    column: &str,
+    in_ids: &[i64],
+    in_null: bool,
+    not_ids: &[i64],
+    any: bool,
+    none: bool,
+) {
+    if !in_ids.is_empty() {
+        let placeholders: Vec<String> = in_ids
+            .iter()
+            .map(|id| next_ph(binds, SqlBind::Int(*id)))
+            .collect();
+        if in_null {
+            conditions.push(format!(
+                "({column} IS NULL OR {column} IN ({}))",
+                placeholders.join(", ")
+            ));
+        } else {
+            conditions.push(format!("{column} IN ({})", placeholders.join(", ")));
+        }
+    } else if in_null {
+        conditions.push(format!("{column} IS NULL"));
+    }
+    if !not_ids.is_empty() {
+        let placeholders: Vec<String> = not_ids
+            .iter()
+            .map(|id| next_ph(binds, SqlBind::Int(*id)))
+            .collect();
+        conditions.push(format!(
+            "({column} IS NULL OR {column} NOT IN ({}))",
+            placeholders.join(", ")
+        ));
+    }
+    if any {
+        conditions.push(format!("{column} IS NOT NULL"));
+    }
+    if none {
+        conditions.push(format!("{column} IS NULL"));
+    }
+}
+
 impl PgStatusRepository {
     async fn resolved_backlog_section(
         &self,
@@ -1318,6 +1363,55 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         rows.iter().map(type_from_row).collect()
+    }
+
+    async fn filter_principal_ids(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<Vec<i64>, RepoError> {
+        let rows = if let Some(project_id) = project_id {
+            sqlx::query(
+                "SELECT DISTINCT u.id FROM members m JOIN users u ON u.id = m.user_id WHERE m.project_id = $1 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') AND u.status NOT IN (3, 5) ORDER BY u.id ASC",
+            )
+            .bind(project_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        } else {
+            let can_view_all = if viewer.active_admin() {
+                true
+            } else {
+                sqlx::query_scalar::<_, bool>(
+                    "SELECT EXISTS (SELECT 1 FROM members gm JOIN member_roles gmr ON gmr.member_id = gm.id JOIN role_permissions grp ON grp.role_id = gmr.role_id WHERE gm.user_id = $1 AND gm.project_id IS NULL AND gm.entity_type IS NULL AND gm.entity_id IS NULL AND grp.permission = 'view_all_principals') OR EXISTS (SELECT 1 FROM roles gr JOIN role_permissions grp ON grp.role_id = gr.id WHERE gr.builtin = 8 AND grp.permission = 'view_all_principals')",
+                )
+                .bind(viewer.id)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?
+            };
+            if can_view_all {
+                sqlx::query(
+                    "SELECT u.id FROM users u WHERE u.status <> 5 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') ORDER BY u.id ASC",
+                )
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+            } else {
+                sqlx::query(
+                    "SELECT DISTINCT u.id FROM users u WHERE u.status <> 5 AND u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = $1 AND gg.group_id = u.id)) ORDER BY u.id ASC",
+                )
+                .bind(viewer.id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+            }
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
     }
 
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError> {
@@ -2676,17 +2770,36 @@ impl StatusRepository for PgStatusRepository {
                 .collect();
             conditions.push(format!("wp.type_id IN ({})", placeholders.join(", ")));
         }
-        if !filters.assignee_ids.is_empty() {
-            let placeholders: Vec<String> = filters
-                .assignee_ids
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!(
-                "wp.assigned_to_id IN ({})",
-                placeholders.join(", ")
-            ));
-        }
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.assigned_to_id",
+            &filters.assignee_ids,
+            filters.assignee_in_null,
+            &filters.assignee_not_ids,
+            filters.assignee_any,
+            filters.assignee_none,
+        );
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.responsible_id",
+            &filters.responsible_ids,
+            filters.responsible_in_null,
+            &filters.responsible_not_ids,
+            filters.responsible_any,
+            filters.responsible_none,
+        );
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.category_id",
+            &filters.category_ids,
+            filters.category_in_null,
+            &filters.category_not_ids,
+            filters.category_any,
+            filters.category_none,
+        );
         if !filters.parent_ids.is_empty() {
             let placeholders: Vec<String> = filters
                 .parent_ids

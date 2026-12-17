@@ -1542,10 +1542,28 @@
 - 脚本 `tools/reference/record_work_package_columns_full.py`；录制 `evidence/T04/reference/work_package_columns_full_run1/2` 共 30 用例（200 18 + 400 12），两次 31 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_columns_full.rs`（2 个测试覆盖 30 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cg. 工作包集合列表类过滤器（第八十五批）
+
+### 已实现
+
+- 集合过滤器新增负责人类 `responsible`（别名 `responsible_id`）与分类 `category`（别名 `category_id`），并为 `assignee`（别名 `assigned_to`/`assigned_to_id`）补齐操作符：`=`、`!`、`*`、`!*`；规范输出键统一为 `assignee`/`responsible`/`category`。
+- 校验与错误文案：主体过滤器支持已登录用户值 `me`（SQL 替换为当前用户 ID）与 `-1` 特殊空值；非空操作符缺少有效值返回 400 `{Assignee|Accountable|Category} can't be blank.`，值不在允许集合返回 400 `{...} filter has invalid values.`，非法操作符返回 400 `{...} Operator is not set to one of the allowed values.`。
+- 允许值范围：全局查询使用 `Principal.visible(viewer).not_builtin`（管理员可见全部非内置未删除主体；其他用户含可见项目成员、自身、同组用户及所属组）；工作区路径使用项目成员（排除锁定/删除与内置主体）；`category` 使用项目分类列表，无项目上下文的全局 category 过滤复现上游 500 internal（含别名与任意操作符）；无分类项目上 `*`/`!*` 可用而非空值返回 400。
+- SQL 语义：`=` 为 `field IN (...)`（含 `-1` 时 `field IS NULL OR ...`）；`!` 为 `(field IS NULL OR field NOT IN (...))`（保留空值行，与上游 NotEquals 一致）；`*` 为 `IS NOT NULL`；`!*` 为 `IS NULL`；多过滤器仍按 AND 组合并回写查询链接。
+
+### 限制
+
+- 其它列表类过滤器（type/status/priority/author/targetVersion/parent/watcher 等）的操作符扩展、自定义字段过滤器、Group/PlaceholderUser 主体（夹具无对应记录）、`-1` 特殊值录制、全局角色 `view_all_principals` 非管理员路径与项目共享成员/锁定用户边界未实现/未验证；主体可见性 SQL 覆盖夹具角色（管理员/项目成员）但未对全部角色组合逐项录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_list_filters.py`；录制 `evidence/T04/reference/work_package_list_filters_run1/2` 共 44 用例（200 28 + 400 14 + 500 2），两次 45 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_list_filters.rs`（2 个测试覆盖 44 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 96 个测试目标（逐一 `--list`，发现 206 个集成测试 + application 5 + web 3 = 214，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **214 passed / 0 failed / 0 ignored**（114 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 97 个测试目标（逐一 `--list`，发现 208 个集成测试 + application 5 + web 3 = 216，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **216 passed / 0 failed / 0 ignored**（115 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1625,4 +1643,5 @@
 - 第八十二批（14 用例）工作包集合多值分组覆盖 targetVersions/observedInVersions/labels/percentageDone 与组内合计、排序、工作区和成员路径；自定义字段分组、groupBy=version 单版本模式与非 ASCII 排序未实现/未验证。
 - 第八十三批（20 用例）工作包集合日期过滤器覆盖 startDate/dueDate 的 =d/>d/<d/<>d/!* 与 createdAt/updatedAt 的 =d/>d/<d/<>d（UTC 日界、datetime_past 语义、400 操作符/非法日期）；相对日期操作符（t/w/t+/t- 等）、datetime !*、非 ISO 日期格式、时区/本地化与边界组合未实现/未验证。
 - 第八十四批（30 用例）工作包集合列/高亮参数覆盖 49 个有效列（30 属性列、11 关系类型列、relationChild、7 个动态 relationsToType 类型列）、驼峰/下划线/特殊别名规范化、重复列去重、c[]/column_names[] 别名、非括号 highlightedAttributes 末值生效与 12 个非法列/高亮路径；非括号 columns/c/column_names 单值参数上游 500 行为、多个非法列 422 MultipleErrors 聚合、空数组 highlightedAttributes[]= 与自定义字段列未实现/未验证。
+- 第八十五批（44 用例）工作包集合列表类过滤器覆盖 assignee/responsible/category 的 `=`/`!`/`*`/`!*`、角色化主体可见范围校验、me 值、别名归一化、空值/非法值/操作符 400 与 category 无项目上下文 500；其他列表过滤器操作符扩展、-1 特殊值、Group/PlaceholderUser 主体与全局角色非管理员路径未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

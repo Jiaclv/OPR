@@ -720,6 +720,20 @@ pub struct QueryExecutionFilters {
     pub status_ids: Vec<i64>,
     pub type_ids: Vec<i64>,
     pub assignee_ids: Vec<i64>,
+    pub assignee_not_ids: Vec<i64>,
+    pub assignee_any: bool,
+    pub assignee_none: bool,
+    pub assignee_in_null: bool,
+    pub responsible_ids: Vec<i64>,
+    pub responsible_not_ids: Vec<i64>,
+    pub responsible_any: bool,
+    pub responsible_none: bool,
+    pub responsible_in_null: bool,
+    pub category_ids: Vec<i64>,
+    pub category_not_ids: Vec<i64>,
+    pub category_any: bool,
+    pub category_none: bool,
+    pub category_in_null: bool,
     pub parent_ids: Vec<i64>,
     pub target_version_ids: Vec<i64>,
     pub id_in: Vec<i64>,
@@ -884,6 +898,8 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "project" | "project_id" => "project",
         "priority" | "priority_id" => "priority",
         "author" | "author_id" => "author",
+        "responsible" | "responsible_id" => "responsible",
+        "category" | "category_id" => "category",
         "subject" => "subject",
         "description" => "description",
         "startDate" | "start_date" => "startDate",
@@ -1972,6 +1988,11 @@ pub trait StatusRepository: Send + Sync {
         user: &UserRecord,
     ) -> Result<bool, RepoError>;
     async fn list_types(&self) -> Result<Vec<TypeView>, RepoError>;
+    async fn filter_principal_ids(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<Vec<i64>, RepoError>;
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
     async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError>;
@@ -5918,19 +5939,73 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                 }
                 "assignee" => {
-                    if filter.operator != "=" {
-                        return Err(ApiError::invalid_query(
-                            "Assignee Operator is not set to one of the allowed values.",
-                        ));
-                    }
-                    for value in &filter.values {
-                        if value.is_empty() {
-                            continue;
+                    let allowed = self
+                        .repo
+                        .filter_principal_ids(viewer, project_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    match parse_list_filter_condition(
+                        "Assignee", filter, &allowed, true, viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.assignee_ids.extend(ids);
+                            exec_filters.assignee_in_null |= include_null;
                         }
-                        let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Assignee is not set to a valid value.")
-                        })?;
-                        exec_filters.assignee_ids.push(id);
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.assignee_not_ids.extend(ids);
+                        }
+                        CollectionListFilterMode::Any => exec_filters.assignee_any = true,
+                        CollectionListFilterMode::None => exec_filters.assignee_none = true,
+                    }
+                }
+                "responsible" => {
+                    let allowed = self
+                        .repo
+                        .filter_principal_ids(viewer, project_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    match parse_list_filter_condition(
+                        "Accountable",
+                        filter,
+                        &allowed,
+                        true,
+                        viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.responsible_ids.extend(ids);
+                            exec_filters.responsible_in_null |= include_null;
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.responsible_not_ids.extend(ids);
+                        }
+                        CollectionListFilterMode::Any => exec_filters.responsible_any = true,
+                        CollectionListFilterMode::None => exec_filters.responsible_none = true,
+                    }
+                }
+                "category" => {
+                    let Some(project_id) = project_id else {
+                        return Err(ApiError::internal());
+                    };
+                    let allowed: Vec<i64> = self
+                        .repo
+                        .list_categories_for_project(project_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .into_iter()
+                        .map(|category| category.id)
+                        .collect();
+                    match parse_list_filter_condition(
+                        "Category", filter, &allowed, false, viewer.id,
+                    )? {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.category_ids.extend(ids);
+                            exec_filters.category_in_null |= include_null;
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.category_not_ids.extend(ids);
+                        }
+                        CollectionListFilterMode::Any => exec_filters.category_any = true,
+                        CollectionListFilterMode::None => exec_filters.category_none = true,
                     }
                 }
                 "targetVersion" => {
@@ -10604,6 +10679,71 @@ fn parse_date_filter_condition(
     }
 }
 
+enum CollectionListFilterMode {
+    In(Vec<i64>, bool),
+    NotIn(Vec<i64>),
+    Any,
+    None,
+}
+
+fn parse_list_filter_condition(
+    label: &str,
+    filter: &CollectionFilterSpec,
+    allowed_ids: &[i64],
+    allow_me: bool,
+    viewer_id: i64,
+) -> Result<CollectionListFilterMode, ApiError> {
+    let blank_error = || ApiError::invalid_query(format!("{label} can't be blank."));
+    let invalid_values = || ApiError::invalid_query(format!("{label} filter has invalid values."));
+    let invalid_operator = || {
+        ApiError::invalid_query(format!(
+            "{label} Operator is not set to one of the allowed values."
+        ))
+    };
+    match filter.operator.as_str() {
+        "*" => Ok(CollectionListFilterMode::Any),
+        "!*" => Ok(CollectionListFilterMode::None),
+        "=" | "!" => {
+            let mut ids: Vec<i64> = Vec::new();
+            let mut include_null = false;
+            let mut has_value = false;
+            for value in &filter.values {
+                let raw = value.trim();
+                if raw.is_empty() {
+                    continue;
+                }
+                has_value = true;
+                if raw == "-1" {
+                    if filter.operator == "=" {
+                        include_null = true;
+                    } else {
+                        ids.push(-1);
+                    }
+                    continue;
+                }
+                if allow_me && raw == "me" {
+                    ids.push(viewer_id);
+                    continue;
+                }
+                let id = raw.parse::<i64>().map_err(|_| invalid_values())?;
+                if !allowed_ids.contains(&id) {
+                    return Err(invalid_values());
+                }
+                ids.push(id);
+            }
+            if !has_value {
+                return Err(blank_error());
+            }
+            if filter.operator == "=" {
+                Ok(CollectionListFilterMode::In(ids, include_null))
+            } else {
+                Ok(CollectionListFilterMode::NotIn(ids))
+            }
+        }
+        _ => Err(invalid_operator()),
+    }
+}
+
 struct ParsedFilter {
     key: String,
     operator: String,
@@ -12221,6 +12361,13 @@ mod tests {
             Ok(false)
         }
         async fn list_types(&self) -> Result<Vec<TypeView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn filter_principal_ids(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: Option<i64>,
+        ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
         async fn find_type(&self, _id: i64) -> Result<Option<TypeView>, RepoError> {
