@@ -453,6 +453,50 @@ pub struct ProjectSchemaView {
     pub parent_required: bool,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecurringMeetingRecord {
+    pub id: i64,
+    pub title: String,
+    pub frequency: i32,
+    pub monthly_day: Option<i32>,
+    pub monthly_ordinal: Option<i32>,
+    pub monthly_weekday: Option<String>,
+    pub interval: i32,
+    pub end_after: i32,
+    pub end_date: Option<String>,
+    pub iterations: Option<i32>,
+    pub time_zone: String,
+    pub start_time: String,
+    pub location: Option<String>,
+    pub duration: Option<f64>,
+    pub notify: Option<bool>,
+    pub project_id: Option<i64>,
+    pub author_id: Option<i64>,
+    pub template_id: Option<i64>,
+    pub template_title: Option<String>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct RecurringMeetingView {
+    pub record: RecurringMeetingRecord,
+    pub frequency: String,
+    pub end_after: String,
+    pub author: Option<UserView>,
+    pub project: ProjectDetailView,
+    pub can_edit: bool,
+    pub can_delete: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct RecurringMeetingsListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<RecurringMeetingView>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
@@ -1905,6 +1949,17 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<MeetingRecord>, RepoError>;
     async fn list_meeting_participant_ids(&self, meeting_id: i64) -> Result<Vec<i64>, RepoError>;
+    async fn list_visible_recurring_meetings_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError>;
+    async fn find_visible_recurring_meeting(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<RecurringMeetingRecord>, RepoError>;
     async fn find_visible_meeting_section(
         &self,
         viewer: &UserRecord,
@@ -3309,6 +3364,114 @@ impl<R: StatusRepository> StatusService<R> {
             return Err(ApiError::not_found());
         }
         Ok(())
+    }
+
+    /// GET /api/v3/recurring_meetings. Mirrors RecurringMeetingsAPI index.
+    pub async fn recurring_meetings_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<RecurringMeetingsListView, ApiError> {
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_visible_recurring_meetings_page(viewer, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_recurring_meeting_view(viewer, record).await?);
+        }
+        Ok(RecurringMeetingsListView {
+            total,
+            page,
+            page_size,
+            elements,
+        })
+    }
+
+    /// GET /api/v3/recurring_meetings/:id. Mirrors RecurringMeetingsAPI show.
+    pub async fn recurring_meeting_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<RecurringMeetingView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_recurring_meeting(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        self.build_recurring_meeting_view(viewer, record).await
+    }
+
+    async fn build_recurring_meeting_view(
+        &self,
+        viewer: &UserRecord,
+        record: RecurringMeetingRecord,
+    ) -> Result<RecurringMeetingView, ApiError> {
+        let Some(project_id) = record.project_id else {
+            return Err(ApiError::internal());
+        };
+        let author = match record.author_id {
+            Some(id) => Some(self.user_detail_view(viewer, id).await?),
+            None => None,
+        };
+        let project = self
+            .project_detail_view(viewer, &project_id.to_string())
+            .await?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let is_admin = viewer.active_admin();
+        let can_edit = is_admin || permissions.iter().any(|p| p == "edit_meetings");
+        let can_delete = is_admin || permissions.iter().any(|p| p == "delete_meetings");
+        let frequency = match record.frequency {
+            0 => "daily",
+            1 => "working_days",
+            2 => "weekly",
+            3 => "monthly_day_of_month",
+            4 => "monthly_nth_weekday",
+            _ => "weekly",
+        }
+        .to_string();
+        let end_after = match record.end_after {
+            0 => "specific_date",
+            1 => "iterations",
+            3 => "never",
+            _ => "never",
+        }
+        .to_string();
+        Ok(RecurringMeetingView {
+            record,
+            frequency,
+            end_after,
+            author,
+            project,
+            can_edit,
+            can_delete,
+        })
+    }
+
+    /// GET /api/v3/versions/:id/projects and /versions/:id/workspaces.
+    /// Mirrors WorkspacesByVersionAPI (Index over all visible projects for ProjectQuery).
+    pub async fn version_workspaces_view(
+        &self,
+        viewer: &UserRecord,
+        version_id: i64,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        let version = self
+            .repo
+            .find_visible_version(viewer, version_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if version.is_none() {
+            return Err(ApiError::not_found());
+        }
+        self.projects_list_view(viewer, params).await
     }
 
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
@@ -9624,6 +9787,21 @@ mod tests {
             _meeting_id: i64,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn list_visible_recurring_meetings_page(
+            &self,
+            _viewer: &UserRecord,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_visible_recurring_meeting(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<RecurringMeetingRecord>, RepoError> {
+            Ok(None)
         }
         async fn find_visible_meeting_section(
             &self,

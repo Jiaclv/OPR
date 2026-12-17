@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings?pageSize=1&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":0,\"pageSize\":1,\"offset\":2,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%5D&offset=2&pageSize=1\"},\"jumpTo\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%5D&offset=%7Boffset%7D&pageSize=1\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%5D&offset=1&pageSize=1\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 0,
+    "pageSize": 1,
+    "offset": 2,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%5D&offset=2&pageSize=1"
+      },
+      "jumpTo": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%5D&offset=%7Boffset%7D&pageSize=1",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%5D&offset=1&pageSize=1"
+      }
+    }
+  },
+  "canonical_body_sha256": "c54099682314f1bc5c4ebfb22e44129367412e8314ef586c22e2b0ed7faa25a5",
+  "case": "recurring_meetings_admin_page_empty"
+}

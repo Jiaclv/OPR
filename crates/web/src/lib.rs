@@ -15,10 +15,10 @@ use oprs_application::{
     LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView, MeetingOutcomeView,
     MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    QueryDetailView, RelationDetailView, RelationView, RoleView, RootView, SessionAuthOutcome,
-    StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
-    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
-    ValueSchemaView, VersionView, WikiPageView, WorkPackageView,
+    QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView,
+    SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView,
+    UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
+    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1523,6 +1523,191 @@ impl<T> UnpaginatedCollectionHal<T> {
             },
         }
     }
+}
+
+#[derive(Debug, Serialize)]
+struct RecurringMeetingEmbeddedHal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<UserHal>,
+    project: ProjectHal,
+}
+
+#[derive(Debug, Serialize)]
+struct RecurringMeetingLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    template: Option<HalLink>,
+    #[serde(rename = "occurrencesUpcoming")]
+    occurrences_upcoming: HalLink,
+    #[serde(rename = "occurrencesPast")]
+    occurrences_past: HalLink,
+    #[serde(rename = "occurrencesCancelled")]
+    occurrences_cancelled: HalLink,
+    #[serde(rename = "occurrencesOpen")]
+    occurrences_open: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<HalLink>,
+    project: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct RecurringMeetingHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<RecurringMeetingEmbeddedHal>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    title: String,
+    frequency: String,
+    #[serde(rename = "monthlyDay", skip_serializing_if = "Option::is_none")]
+    monthly_day: Option<i32>,
+    #[serde(rename = "monthlyOrdinal", skip_serializing_if = "Option::is_none")]
+    monthly_ordinal: Option<i32>,
+    #[serde(rename = "monthlyWeekday", skip_serializing_if = "Option::is_none")]
+    monthly_weekday: Option<String>,
+    interval: i32,
+    #[serde(rename = "endAfter")]
+    end_after: String,
+    #[serde(rename = "endDate")]
+    end_date: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    iterations: Option<i32>,
+    #[serde(rename = "timeZone")]
+    time_zone: String,
+    #[serde(rename = "startTime")]
+    start_time: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    location: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    duration: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    notify: Option<bool>,
+    #[serde(rename = "createdAt")]
+    created_at: String,
+    #[serde(rename = "updatedAt")]
+    updated_at: String,
+    #[serde(rename = "_links")]
+    links: RecurringMeetingLinksHal,
+}
+
+fn recurring_meeting_hal(
+    view: RecurringMeetingView,
+    api_root: &str,
+    embed: bool,
+) -> RecurringMeetingHal {
+    let RecurringMeetingView {
+        record,
+        frequency,
+        end_after,
+        author,
+        project,
+        can_edit,
+        can_delete,
+    } = view;
+    let id = record.id;
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let links = RecurringMeetingLinksHal {
+        self_link: HalLink {
+            href: format!("{api_root}/recurring_meetings/{id}"),
+            title: Some(record.title.clone()),
+            rel_type: None,
+            method: None,
+        },
+        update_immediately: can_edit
+            .then(|| method_link(format!("{api_root}/recurring_meetings/{id}"), "patch")),
+        delete: can_delete
+            .then(|| method_link(format!("{api_root}/recurring_meetings/{id}"), "delete")),
+        template: record.template_id.map(|template_id| HalLink {
+            href: format!("{api_root}/meetings/{template_id}"),
+            title: record.template_title.clone(),
+            rel_type: None,
+            method: None,
+        }),
+        occurrences_upcoming: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{id}/occurrences/upcoming"
+        )),
+        occurrences_past: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{id}/occurrences/past"
+        )),
+        occurrences_cancelled: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{id}/occurrences/cancelled"
+        )),
+        occurrences_open: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{id}/occurrences/open"
+        )),
+        author: author.as_ref().map(|author| HalLink {
+            href: format!("{api_root}/users/{}", author.id),
+            title: Some(author.name.clone()),
+            rel_type: None,
+            method: None,
+        }),
+        project: HalLink {
+            href: format!("{api_root}/projects/{}", project.id),
+            title: project.name.clone(),
+            rel_type: None,
+            method: None,
+        },
+    };
+    let embedded = if embed {
+        Some(RecurringMeetingEmbeddedHal {
+            author: author.map(|author| user_hal(author, api_root)),
+            project: project_hal_inner(project, api_root, false),
+        })
+    } else {
+        None
+    };
+    RecurringMeetingHal {
+        embedded,
+        type_: "RecurringMeeting",
+        id,
+        title: record.title,
+        frequency,
+        monthly_day: record.monthly_day,
+        monthly_ordinal: record.monthly_ordinal,
+        monthly_weekday: record.monthly_weekday,
+        interval: record.interval,
+        end_after,
+        end_date: record.end_date,
+        iterations: record.iterations,
+        time_zone: record.time_zone,
+        start_time: record.start_time,
+        location: record.location,
+        duration: record.duration,
+        notify: record.notify,
+        created_at: record.created_at,
+        updated_at: record.updated_at,
+        links,
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedRecurringMeetings {
+    elements: Vec<RecurringMeetingHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct RecurringMeetingCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedRecurringMeetings,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
 }
 
 #[derive(Debug, Serialize)]
@@ -5171,8 +5356,21 @@ fn json_response<T: Serialize>(
     payload: &T,
     cache_control: &'static str,
 ) -> Response {
+    json_response_with_service_desc(status, payload, cache_control, true)
+}
+
+fn json_response_with_service_desc<T: Serialize>(
+    status: StatusCode,
+    payload: &T,
+    cache_control: &'static str,
+    include_service_desc: bool,
+) -> Response {
     let body = serde_json::to_string(payload).unwrap_or_else(|_| "{}".to_string());
-    let builder = with_common_headers(Response::builder().status(status), cache_control, true);
+    let builder = with_common_headers(
+        Response::builder().status(status),
+        cache_control,
+        include_service_desc,
+    );
     builder
         .body(Body::from(body))
         .unwrap_or_else(|_| Response::new(Body::empty()))
@@ -7113,6 +7311,139 @@ async fn work_package_sums_schema_get(
             let body =
                 schema_bodies::WORK_PACKAGE_SUMS_SCHEMA_BODY.replace("@API_ROOT@", &api_root);
             raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn recurring_meetings_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .recurring_meetings_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<RecurringMeetingHal> = view
+                .elements
+                .into_iter()
+                .map(|element| recurring_meeting_hal(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/recurring_meetings"),
+                "[]",
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = RecurringMeetingCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedRecurringMeetings { elements },
+                links,
+            };
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn recurring_meeting_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(meeting_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .recurring_meeting_detail_view(&user, meeting_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = recurring_meeting_hal(view, &state.config.api_v3_root(), true);
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn version_workspaces_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let Ok(version_id) = id.parse::<i64>() else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .version_workspaces_view(&user, version_id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let representations_base = format!("{}/projects", state.config.url_root);
+            let links = collection_links(
+                &format!("{api_root}/versions/{version_id}/workspaces"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                Some(&representations_base),
+            );
+            let payload = ProjectCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedProjects { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -11237,6 +11568,8 @@ pub fn build_router(state: AppState) -> Router {
     let meetings_path = format!("{api_root_path}/meetings");
     let meeting_detail_path = format!("{api_root_path}/meetings/{{id}}");
     let meetings_schema_path = format!("{api_root_path}/meetings/schema");
+    let recurring_meetings_path = format!("{api_root_path}/recurring_meetings");
+    let recurring_meeting_detail_path = format!("{api_root_path}/recurring_meetings/{{id}}");
     let meeting_agenda_items_path = format!("{api_root_path}/meetings/{{id}}/agenda_items");
     let meeting_agenda_item_detail_path =
         format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}");
@@ -11297,6 +11630,8 @@ pub fn build_router(state: AppState) -> Router {
     let versions_path = format!("{api_root_path}/versions");
     let versions_available_projects_path = format!("{api_root_path}/versions/available_projects");
     let version_detail_path = format!("{api_root_path}/versions/{{id}}");
+    let version_projects_path = format!("{api_root_path}/versions/{{id}}/projects");
+    let version_workspaces_path = format!("{api_root_path}/versions/{{id}}/workspaces");
     let wiki_page_detail_path = format!("{api_root_path}/wiki_pages/{{id}}");
     let wiki_page_attachments_path = format!("{api_root_path}/wiki_pages/{{id}}/attachments");
     let news_path = format!("{api_root_path}/news");
@@ -11405,6 +11740,11 @@ pub fn build_router(state: AppState) -> Router {
         .route(&actions_path, get(actions_list_get))
         .route(&meetings_path, get(meetings_list_get))
         .route(&meetings_schema_path, get(meetings_schema_get))
+        .route(&recurring_meetings_path, get(recurring_meetings_list_get))
+        .route(
+            &recurring_meeting_detail_path,
+            get(recurring_meeting_detail_get),
+        )
         .route(&meeting_detail_path, get(meeting_detail_get))
         .route(&meeting_agenda_items_path, get(meeting_agenda_items_get))
         .route(
@@ -11506,6 +11846,8 @@ pub fn build_router(state: AppState) -> Router {
             get(versions_available_projects_get),
         )
         .route(&version_detail_path, get(version_detail_get))
+        .route(&version_projects_path, get(version_workspaces_get))
+        .route(&version_workspaces_path, get(version_workspaces_get))
         .route(&wiki_page_detail_path, get(wiki_page_detail_get))
         .route(&wiki_page_attachments_path, get(wiki_page_attachments_get))
         .route(&news_path, get(news_list_get))

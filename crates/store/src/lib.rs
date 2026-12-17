@@ -8,11 +8,11 @@ use oprs_application::{
     MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RelationFilterSet,
-    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    ProjectListFilter, ProjectPhaseView, ProjectRecord, QueryRecord, RecurringMeetingRecord,
+    RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError,
+    RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView,
+    SessionRecord, ShareListRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup,
+    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
     UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
     ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
@@ -903,6 +903,36 @@ const MEETING_SECTION_SELECT: &str = r#"SELECT s.id, s.meeting_id, COALESCE(ml.t
 const MEETING_AGENDA_ITEM_SELECT: &str = r#"SELECT ai.id, ai.meeting_id, ai.meeting_section_id, ai.author_id, ai.presenter_id, ai.work_package_id, ai.title, ai.notes, ai.position, ai.duration_in_minutes, ai.item_type, ai.lock_version, to_char(ai.created_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(ai.updated_at, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso, (SELECT COALESCE(SUM(CASE er.reaction WHEN 'thumbs_up' THEN 1 WHEN 'thumbs_down' THEN -1 ELSE 0 END), 0) FROM emoji_reactions er WHERE er.reactable_type = 'MeetingAgendaItem' AND er.reactable_id = ai.id) AS vote_score FROM meeting_agenda_items ai"#;
 
 const MEETING_OUTCOME_SELECT: &str = r#"SELECT o.id, o.kind, o.notes, o.meeting_agenda_item_id, ai.title AS agenda_item_title, o.work_package_id, o.author_id, to_char(o.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(o.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM meeting_outcomes o LEFT JOIN meeting_agenda_items ai ON ai.id = o.meeting_agenda_item_id"#;
+
+fn recurring_meeting_record_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<RecurringMeetingRecord, RepoError> {
+    Ok(RecurringMeetingRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        title: row.try_get("title").map_err(repo_error)?,
+        frequency: row.try_get("frequency").map_err(repo_error)?,
+        monthly_day: row.try_get("monthly_day").map_err(repo_error)?,
+        monthly_ordinal: row.try_get("monthly_ordinal").map_err(repo_error)?,
+        monthly_weekday: row.try_get("monthly_weekday").map_err(repo_error)?,
+        interval: row.try_get("interval").map_err(repo_error)?,
+        end_after: row.try_get("end_after").map_err(repo_error)?,
+        end_date: row.try_get("end_date_iso").map_err(repo_error)?,
+        iterations: row.try_get("iterations").map_err(repo_error)?,
+        time_zone: row.try_get("time_zone").map_err(repo_error)?,
+        start_time: row.try_get("start_time_iso").map_err(repo_error)?,
+        location: row.try_get("location").map_err(repo_error)?,
+        duration: row.try_get("duration").map_err(repo_error)?,
+        notify: row.try_get("notify").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        author_id: row.try_get("author_id").map_err(repo_error)?,
+        template_id: row.try_get("template_id").map_err(repo_error)?,
+        template_title: row.try_get("template_title").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+const RECURRING_MEETING_SELECT: &str = r#"SELECT rm.id, COALESCE(rm.title, '') AS title, rm.frequency, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday, rm.interval, rm.end_after, to_char(rm.end_date, 'YYYY-MM-DD') AS end_date_iso, rm.iterations, rm.time_zone, to_char(rm.start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS start_time_iso, tmpl.location AS location, tmpl.duration AS duration, tmpl.notify AS notify, tmpl.id AS template_id, tmpl.title AS template_title, rm.project_id, rm.author_id, to_char(rm.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(rm.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id LEFT JOIN LATERAL (SELECT m.id, m.title, m.location, m.duration, m.notify FROM meetings m WHERE m.recurring_meeting_id = rm.id AND m.template = true ORDER BY m.id ASC LIMIT 1) tmpl ON true"#;
 
 impl PgStatusRepository {
     async fn resolved_backlog_section(
@@ -3281,6 +3311,58 @@ impl StatusRepository for PgStatusRepository {
         .await
         .map_err(repo_error)?;
         Ok(rows)
+    }
+
+    async fn list_visible_recurring_meetings_page(
+        &self,
+        viewer: &UserRecord,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let count_sql = format!(
+            "SELECT COUNT(*) FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id WHERE {visibility}"
+        );
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "{RECURRING_MEETING_SELECT} WHERE {visibility} ORDER BY rm.start_time ASC, rm.id ASC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(recurring_meeting_record_from_row(row)?);
+        }
+        Ok((total, records))
+    }
+
+    async fn find_visible_recurring_meeting(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<RecurringMeetingRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql =
+            format!("{RECURRING_MEETING_SELECT} WHERE {visibility} AND rm.id = {id_ph} LIMIT 1");
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        match rows.first() {
+            Some(row) => Ok(Some(recurring_meeting_record_from_row(row)?)),
+            None => Ok(None),
+        }
     }
 
     async fn find_visible_meeting_section(
