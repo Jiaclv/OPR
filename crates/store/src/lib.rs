@@ -2241,6 +2241,53 @@ impl StatusRepository for PgStatusRepository {
         Ok(exists)
     }
 
+    async fn user_has_project_module_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+        permissions: &[&str],
+        module_name: &str,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() || permissions.is_empty() {
+            return Ok(false);
+        }
+        let list = permissions
+            .iter()
+            .map(|permission| format!("'{}'", permission.replace('\'', "''")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $1 WHERE p.active = true)",
+            )
+            .bind(module_name)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        if user.is_anonymous() {
+            let sql = format!(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $1 JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE p.active = true AND p.public = true)"
+            );
+            let exists = sqlx::query_scalar::<_, bool>(&sql)
+                .bind(module_name)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = $2 WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission IN ({list}) WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE r.builtin = 1))))"
+        );
+        let exists = sqlx::query_scalar::<_, bool>(&sql)
+            .bind(user.id)
+            .bind(module_name)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
     async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError> {
         let rows = sqlx::query(
             "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM project_phase_definitions ORDER BY position ASC, id DESC",

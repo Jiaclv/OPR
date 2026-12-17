@@ -1,0 +1,154 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings/schema",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"title\":{\"type\":\"String\",\"name\":\"Title\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"minLength\":1,\"options\":{}},\"location\":{\"type\":\"String\",\"name\":\"Location\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"duration\":{\"type\":\"Duration\",\"name\":\"Duration\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"startTime\":{\"type\":\"DateTime\",\"name\":\"Start time\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"endTime\":{\"type\":\"DateTime\",\"name\":\"End time\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"state\":{\"type\":\"String\",\"name\":\"State\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"agendaSortingMode\":{\"type\":\"String\",\"name\":\"Sorting mode\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"sharing\":{\"type\":\"String\",\"name\":\"Sharing\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"template\":{\"type\":\"Boolean\",\"name\":\"Template\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"notify\":{\"type\":\"Boolean\",\"name\":\"Send notifications\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"lockVersion\":{\"type\":\"Integer\",\"name\":\"Lock version\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings/schema\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "id": {
+      "type": "Integer",
+      "name": "ID",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "title": {
+      "type": "String",
+      "name": "Title",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "minLength": 1,
+      "options": {}
+    },
+    "location": {
+      "type": "String",
+      "name": "Location",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "duration": {
+      "type": "Duration",
+      "name": "Duration",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "startTime": {
+      "type": "DateTime",
+      "name": "Start time",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "endTime": {
+      "type": "DateTime",
+      "name": "End time",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "state": {
+      "type": "String",
+      "name": "State",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "agendaSortingMode": {
+      "type": "String",
+      "name": "Sorting mode",
+      "required": true,
+      "hasDefault": true,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "sharing": {
+      "type": "String",
+      "name": "Sharing",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "template": {
+      "type": "Boolean",
+      "name": "Template",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "notify": {
+      "type": "Boolean",
+      "name": "Send notifications",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "project": {
+      "type": "Project",
+      "name": "Project",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "lockVersion": {
+      "type": "Integer",
+      "name": "Lock version",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "name": "Created on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "name": "Updated on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings/schema"
+      }
+    }
+  },
+  "canonical_body_sha256": "2408324682bd1adb2b43bc2d86ae46739240b09efb450e3c359d0e9ccb0b087c",
+  "case": "meetings_schema_admin"
+}

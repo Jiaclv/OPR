@@ -444,6 +444,16 @@ pub struct MeetingAttachmentsView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserSchemaView {
+    pub is_admin: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectSchemaView {
+    pub parent_required: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ActionView {
     pub id: String,
 }
@@ -1651,6 +1661,12 @@ pub trait StatusRepository: Send + Sync {
         &self,
         user: &UserRecord,
         permissions: &[&str],
+    ) -> Result<bool, RepoError>;
+    async fn user_has_project_module_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+        permissions: &[&str],
+        module_name: &str,
     ) -> Result<bool, RepoError>;
     async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError>;
     async fn find_phase_definition(
@@ -3228,6 +3244,71 @@ impl<R: StatusRepository> StatusService<R> {
             views.push(self.build_meeting_agenda_item_view(viewer, record).await?);
         }
         Ok(views)
+    }
+
+    /// GET /api/v3/meetings/schema. Mirrors MeetingSchemaAPI schema endpoint.
+    pub async fn meeting_schema_view(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        let allowed = self
+            .repo
+            .user_has_project_module_permission_in_any_project(
+                viewer,
+                &["view_meetings"],
+                "meetings",
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(())
+    }
+
+    /// GET /api/v3/memberships/schema. Mirrors MembershipSchemaAPI schema endpoint.
+    pub async fn membership_schema_view(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        let allowed = self
+            .repo
+            .user_has_project_permission_in_any_project(viewer, &["view_members", "manage_members"])
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(())
+    }
+
+    /// GET /api/v3/users/schema. Mirrors UserSchemaAPI schema endpoint.
+    pub async fn user_schema_view(&self, viewer: &UserRecord) -> Result<UserSchemaView, ApiError> {
+        Ok(UserSchemaView {
+            is_admin: viewer.active_admin(),
+        })
+    }
+
+    /// GET /api/v3/projects/schema and /api/v3/workspaces/schema.
+    pub async fn project_schema_view(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<ProjectSchemaView, ApiError> {
+        let can_add_project = self
+            .repo
+            .user_has_global_permission(viewer, "add_project")
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(ProjectSchemaView {
+            parent_required: !can_add_project,
+        })
+    }
+
+    /// GET /api/v3/work_packages/schemas/sums.
+    pub async fn work_package_sums_schema_view(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        let can_view = self
+            .repo
+            .user_has_view_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !can_view {
+            return Err(ApiError::not_found());
+        }
+        Ok(())
     }
 
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
@@ -9162,6 +9243,14 @@ mod tests {
             &self,
             _user: &UserRecord,
             _permissions: &[&str],
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn user_has_project_module_permission_in_any_project(
+            &self,
+            _user: &UserRecord,
+            _permissions: &[&str],
+            _module_name: &str,
         ) -> Result<bool, RepoError> {
             Ok(false)
         }

@@ -1,0 +1,150 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/schema",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"login\":{\"type\":\"String\",\"name\":\"Username\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"admin\":{\"type\":\"Boolean\",\"name\":\"Administrator\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"email\":{\"type\":\"String\",\"name\":\"Email\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"firstName\":{\"type\":\"String\",\"name\":\"First name\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"lastName\":{\"type\":\"String\",\"name\":\"Last name\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"avatar\":{\"type\":\"String\",\"name\":\"Avatar\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"status\":{\"type\":\"String\",\"name\":\"Status\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"identityUrl\":{\"type\":\"String\",\"name\":\"Identity URL\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"language\":{\"type\":\"String\",\"name\":\"Language\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"password\":{\"type\":\"Password\",\"name\":\"Password\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/users/schema\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "id": {
+      "type": "Integer",
+      "name": "ID",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "login": {
+      "type": "String",
+      "name": "Username",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "admin": {
+      "type": "Boolean",
+      "name": "Administrator",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "email": {
+      "type": "String",
+      "name": "Email",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "name": {
+      "type": "String",
+      "name": "Name",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "firstName": {
+      "type": "String",
+      "name": "First name",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "lastName": {
+      "type": "String",
+      "name": "Last name",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "avatar": {
+      "type": "String",
+      "name": "Avatar",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "status": {
+      "type": "String",
+      "name": "Status",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "identityUrl": {
+      "type": "String",
+      "name": "Identity URL",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "language": {
+      "type": "String",
+      "name": "Language",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "password": {
+      "type": "Password",
+      "name": "Password",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "name": "Created on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "name": "Updated on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/schema"
+      }
+    }
+  },
+  "canonical_body_sha256": "28cf895ccc7064c21a3388e9bca94d792103606dddbb4b75a9ef1b8d3d23a8be",
+  "case": "users_schema_member"
+}

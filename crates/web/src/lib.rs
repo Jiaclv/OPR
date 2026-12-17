@@ -24,6 +24,8 @@ use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::{Deserialize, Serialize};
 
+mod schema_bodies;
+
 pub const HAL_CONTENT_TYPE: &str = "application/hal+json; charset=utf-8";
 pub const SUCCESS_CACHE_CONTROL: &str = "max-age=0, private, must-revalidate";
 pub const ERROR_CACHE_CONTROL: &str = "no-cache";
@@ -5176,6 +5178,21 @@ fn json_response<T: Serialize>(
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+fn raw_json_response(
+    body: String,
+    cache_control: &'static str,
+    include_service_desc: bool,
+) -> Response {
+    let builder = with_common_headers(
+        Response::builder().status(StatusCode::OK),
+        cache_control,
+        include_service_desc,
+    );
+    builder
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
 fn ruby_json_spaces(input: &str) -> String {
     let mut out = String::with_capacity(input.len() + input.len() / 8);
     let mut in_string = false;
@@ -5218,6 +5235,24 @@ fn error_response(
     locale: &str,
     invalid_auth: Option<AuthFailure>,
 ) -> Response {
+    error_response_with_service_desc(config, error, locale, invalid_auth, None)
+}
+
+fn error_response_without_service_desc(
+    config: &WebConfig,
+    error: &ApiError,
+    locale: &str,
+) -> Response {
+    error_response_with_service_desc(config, error, locale, None, Some(false))
+}
+
+fn error_response_with_service_desc(
+    config: &WebConfig,
+    error: &ApiError,
+    locale: &str,
+    invalid_auth: Option<AuthFailure>,
+    force_include_service_desc: Option<bool>,
+) -> Response {
     let status =
         StatusCode::from_u16(error.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     let payload = ErrorHal {
@@ -5226,7 +5261,8 @@ fn error_response(
         message: error.localized_message(locale),
     };
     let body = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
-    let include_service_desc = error.kind() != ApiErrorKind::InvalidCredentials;
+    let include_service_desc = error.kind() != ApiErrorKind::InvalidCredentials
+        && force_include_service_desc.unwrap_or(true);
     let mut builder = with_common_headers(
         Response::builder().status(status),
         ERROR_CACHE_CONTROL,
@@ -5763,43 +5799,62 @@ async fn require_authenticated_user(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<UserRecord, Response> {
+    require_authenticated_user_with_service_desc(state, headers, true).await
+}
+
+async fn require_authenticated_user_without_service_desc(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<UserRecord, Response> {
+    require_authenticated_user_with_service_desc(state, headers, false).await
+}
+
+async fn require_authenticated_user_with_service_desc(
+    state: &AppState,
+    headers: &HeaderMap,
+    include_service_desc: bool,
+) -> Result<UserRecord, Response> {
     match resolve_auth(headers, state).await {
         ResolvedAuth::User(user) => Ok(user),
         ResolvedAuth::Missing => {
             let locale = resolve_locale(None, headers, &state.config);
-            Err(error_response(
+            Err(error_response_with_service_desc(
                 &state.config,
                 &ApiError::unauthenticated(),
                 &locale,
                 None,
+                Some(include_service_desc),
             ))
         }
         ResolvedAuth::Invalid(scheme) => {
             let locale = resolve_locale(None, headers, &state.config);
-            Err(error_response(
+            Err(error_response_with_service_desc(
                 &state.config,
                 &ApiError::invalid_credentials(),
                 &locale,
                 Some(scheme),
+                Some(include_service_desc),
             ))
         }
         ResolvedAuth::SessionExpired => Err(session_expired_response(&state.config)),
         ResolvedAuth::SessionNotFound => {
             let locale = resolve_locale(None, headers, &state.config);
-            Err(error_response(
+            Err(error_response_with_service_desc(
                 &state.config,
                 &ApiError::not_found(),
                 &locale,
                 None,
+                Some(include_service_desc),
             ))
         }
         ResolvedAuth::Error => {
             let locale = resolve_locale(None, headers, &state.config);
-            Err(error_response(
+            Err(error_response_with_service_desc(
                 &state.config,
                 &ApiError::internal(),
                 &locale,
                 None,
+                Some(include_service_desc),
             ))
         }
     }
@@ -6960,6 +7015,104 @@ async fn work_package_meeting_agenda_items_get(
                 format!("{api_root}/work_packages/{work_package_id}/meeting_agenda_items"),
             );
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn meetings_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.meeting_schema_view(&user).await {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let body = schema_bodies::MEETINGS_SCHEMA_BODY.replace("@API_ROOT@", &api_root);
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn memberships_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.membership_schema_view(&user).await {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let body = schema_bodies::MEMBERSHIPS_SCHEMA_BODY.replace("@API_ROOT@", &api_root);
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn projects_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.project_schema_view(&user).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let body = schema_bodies::PROJECTS_SCHEMA_BODY
+                .replace("@API_ROOT@", &api_root)
+                .replace(
+                    "@PARENT_REQUIRED@",
+                    if view.parent_required {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                );
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn users_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.user_schema_view(&user).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let template = if view.is_admin {
+                schema_bodies::USERS_SCHEMA_ADMIN_BODY
+            } else {
+                schema_bodies::USERS_SCHEMA_NON_ADMIN_BODY
+            };
+            let body = template.replace("@API_ROOT@", &api_root);
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn work_package_sums_schema_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.work_package_sums_schema_view(&user).await {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let body =
+                schema_bodies::WORK_PACKAGE_SUMS_SCHEMA_BODY.replace("@API_ROOT@", &api_root);
+            raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -11060,6 +11213,7 @@ pub fn build_router(state: AppState) -> Router {
     let collection_path = format!("{api_root_path}/statuses");
     let detail_path = format!("{api_root_path}/statuses/{{id}}");
     let users_path = format!("{api_root_path}/users");
+    let users_schema_path = format!("{api_root_path}/users/schema");
     let users_me_path = format!("{api_root_path}/users/me");
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
@@ -11082,6 +11236,7 @@ pub fn build_router(state: AppState) -> Router {
     let actions_path = format!("{api_root_path}/actions");
     let meetings_path = format!("{api_root_path}/meetings");
     let meeting_detail_path = format!("{api_root_path}/meetings/{{id}}");
+    let meetings_schema_path = format!("{api_root_path}/meetings/schema");
     let meeting_agenda_items_path = format!("{api_root_path}/meetings/{{id}}/agenda_items");
     let meeting_agenda_item_detail_path =
         format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}");
@@ -11108,6 +11263,7 @@ pub fn build_router(state: AppState) -> Router {
     let notification_detail_path = format!("{api_root_path}/notifications/{{id}}");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
+    let projects_schema_path = format!("{api_root_path}/projects/schema");
     let projects_available_parent_projects_path =
         format!("{api_root_path}/projects/available_parent_projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
@@ -11146,6 +11302,7 @@ pub fn build_router(state: AppState) -> Router {
     let news_path = format!("{api_root_path}/news");
     let news_detail_path = format!("{api_root_path}/news/{{id}}");
     let memberships_path = format!("{api_root_path}/memberships");
+    let memberships_schema_path = format!("{api_root_path}/memberships/schema");
     let memberships_available_projects_path =
         format!("{api_root_path}/memberships/available_projects");
     let membership_detail_path = format!("{api_root_path}/memberships/{{id}}");
@@ -11164,6 +11321,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_packages_available_projects_path =
         format!("{api_root_path}/work_packages/available_projects");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
     let work_package_meeting_agenda_items_path =
         format!("{api_root_path}/work_packages/{{id}}/meeting_agenda_items");
     let work_package_available_projects_path =
@@ -11180,6 +11338,7 @@ pub fn build_router(state: AppState) -> Router {
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
+    let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
         format!("{api_root_path}/projects/{{id}}/available_assignees");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
@@ -11220,6 +11379,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&collection_path, get(list_statuses))
         .route(&detail_path, get(get_status))
         .route(&users_path, get(users_list_get))
+        .route(&users_schema_path, get(users_schema_get))
         .route(&users_me_path, get(users_me_get))
         .route(&users_detail_path, get(users_detail_get))
         .route(&user_preferences_path, get(user_preferences_get))
@@ -11244,6 +11404,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&ai_text_actions_path, get(ai_text_actions_get))
         .route(&actions_path, get(actions_list_get))
         .route(&meetings_path, get(meetings_list_get))
+        .route(&meetings_schema_path, get(meetings_schema_get))
         .route(&meeting_detail_path, get(meeting_detail_get))
         .route(&meeting_agenda_items_path, get(meeting_agenda_items_get))
         .route(
@@ -11299,6 +11460,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&notification_detail_path, get(notifications_detail_get))
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
+        .route(&projects_schema_path, get(projects_schema_get))
         .route(
             &projects_available_parent_projects_path,
             get(projects_available_parent_projects_get),
@@ -11349,6 +11511,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&news_path, get(news_list_get))
         .route(&news_detail_path, get(news_detail_get))
         .route(&memberships_path, get(memberships_list_get))
+        .route(&memberships_schema_path, get(memberships_schema_get))
         .route(
             &memberships_available_projects_path,
             get(memberships_available_projects_get),
@@ -11374,6 +11537,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &work_packages_available_projects_path,
             get(work_packages_available_projects_get),
+        )
+        .route(
+            &work_package_sums_schema_path,
+            get(work_package_sums_schema_get),
         )
         .route(
             &work_package_available_projects_path,
@@ -11446,6 +11613,7 @@ pub fn build_router(state: AppState) -> Router {
             get(project_available_assignees_get),
         )
         .route(&workspace_detail_path, get(project_detail_get))
+        .route(&workspaces_schema_path, get(projects_schema_get))
         .route(
             &project_available_assignees_path,
             get(project_available_assignees_get),

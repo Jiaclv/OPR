@@ -1,0 +1,125 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects/schema",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"name\":{\"type\":\"String\",\"name\":\"Name\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"identifier\":{\"type\":\"String\",\"name\":\"Identifier\",\"required\":true,\"hasDefault\":true,\"writable\":true,\"minLength\":1,\"maxLength\":100,\"options\":{}},\"description\":{\"type\":\"Formattable\",\"name\":\"Description\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"public\":{\"type\":\"Boolean\",\"name\":\"Public\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"active\":{\"type\":\"Boolean\",\"name\":\"Active\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"status\":{\"type\":\"ProjectStatus\",\"name\":\"Status\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"statusExplanation\":{\"type\":\"Formattable\",\"name\":\"Status description\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"parent\":{\"type\":\"Workspace\",\"name\":\"Subproject of\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"_attributeGroups\":[],\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/schema\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "id": {
+      "type": "Integer",
+      "name": "ID",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "name": {
+      "type": "String",
+      "name": "Name",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "minLength": 1,
+      "maxLength": 255,
+      "options": {}
+    },
+    "identifier": {
+      "type": "String",
+      "name": "Identifier",
+      "required": true,
+      "hasDefault": true,
+      "writable": true,
+      "minLength": 1,
+      "maxLength": 100,
+      "options": {}
+    },
+    "description": {
+      "type": "Formattable",
+      "name": "Description",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "public": {
+      "type": "Boolean",
+      "name": "Public",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "active": {
+      "type": "Boolean",
+      "name": "Active",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "status": {
+      "type": "ProjectStatus",
+      "name": "Status",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "statusExplanation": {
+      "type": "Formattable",
+      "name": "Status description",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "parent": {
+      "type": "Workspace",
+      "name": "Subproject of",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "name": "Created on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "name": "Updated on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "_attributeGroups": [],
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/schema"
+      }
+    }
+  },
+  "canonical_body_sha256": "13e10175ddefd9e3070d9cefb0e5bc9255a9c639eb9d311453a5b2511b078d42",
+  "case": "projects_schema_member"
+}
