@@ -338,10 +338,26 @@
 - 脚本 `tools/reference/record_groups_placeholder.py`；录制 `evidence/T04/reference/groups_placeholder_run1/2` 共 45 用例（groups 列表 14、groups 详情 8、placeholder_users 23），两次一致。
 - 兼容测试 `crates/compat-tests/tests/groups_placeholder.rs`（3 个测试覆盖 45 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2r. 工作包详情非管理员访问与权限裁剪（第十八批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}` 扩展：
+  - 可见性：在项目级 `view_work_packages` 之外加入工作包级共享成员路径（`members.entity_type='WorkPackage'` 且角色含 `view_work_packages`，项目活跃且启用 `work_package_tracking`）；共享用户可读 WP38、读 WP39 返回 404；无权限/匿名/无效令牌/过期会话保持 404/401 语义。
+  - 权限解析：`project_permissions` 白名单扩展为工作包表示器所需权限并按项目启用模块过滤（work_package_tracking/news/wiki/repository；顶层权限如 view_project_phases/manage_versions 不受模块过滤）；新增 `work_package_permissions` 合并项目角色与工作包级角色权限（共享角色 8 的 export_work_packages/view_work_packages）；新增任意项目 `view_meetings` 判断（管理员按启用 meetings 模块的项目、成员按角色权限、公开项目按内置非成员角色）。
+  - 条件链接裁剪：update/updateImmediately（UpdateContract 允许条件：edit_work_packages/assign_versions/change_work_package_status/manage_subtasks/move_work_packages）、delete、move、copy/addChild、pdf/exportPdf/generate_pdf/atom（工作包级 export_work_packages）、configureForm（管理员；全局类型变体）、addAttachment（edit_work_packages/add_work_package_attachments）、availableWatchers/addWatcher/removeWatcher/watchers（项目级 watcher 权限）、addRelation（工作包级 manage_work_package_relations）、changeParent（manage_subtasks）、addComment（工作包级 add_work_package_comments）、projectPhaseDefinition（view_project_phases）、meetings（任意项目 view_meetings）、fileLinks/addFileLink（view/manage_file_links）、watch payload 使用当前查看者；空负责人链接输出 `{"href": null}`（负责人嵌入仍省略）。
+  - 非管理员视角嵌入 project/author 复用既有项目详情与用户表示器裁剪（Reader 成员与共享用户）。
+  - 限制：revisions 链接（repository 模块 view_changesets）尚未实现；watch/unwatch 未判断当前用户是否已监听（夹具无监听者）；configureForm 仅按管理员/全局类型变体实现，项目自有类型变体与 manage_project_variants 未实现；自定义字段、父子/ancestors 非空、派生日期/工时、工作包列表/表单/关系详情仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages_access.py`；录制 `evidence/T04/reference/work_packages_access_run1/2` 共 14 用例（WP38/39 管理员/成员/共享/无权限/会话/匿名/无效令牌/过期），两次一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages_access.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3，无跳过；`cargo test --workspace --locked` 共 **62 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2，无跳过；`cargo test --workspace --locked` 共 **64 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、work_packages 2、work_packages_access 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -357,6 +373,6 @@
 - 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
-- 工作包仅实现管理员成功详情（14 用例）；非管理员权限裁剪、父子/ancestors 非空、语义标识符、派生日期、非整天工时格式、自定义字段与工作包列表/表单/关系详情等仍未实现。
+- 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例）；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、父子/ancestors 非空、语义标识符、派生日期、非整天工时格式、自定义字段与工作包列表/表单/关系详情等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

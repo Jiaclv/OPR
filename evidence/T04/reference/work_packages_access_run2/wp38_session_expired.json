@@ -1,0 +1,22 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=f1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "cache-control": "no-cache",
+    "www-authenticate": "Bearer realm=\"OpenProject API\", resource_metadata=\"http://localhost:18081/.well-known/oauth-protected-resource\", scope=\"api_v3\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "unauthorized",
+  "body_json": null,
+  "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af",
+  "case": "wp38_session_expired"
+}

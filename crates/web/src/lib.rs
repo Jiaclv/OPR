@@ -1827,6 +1827,13 @@ struct NullableHrefLink {
 }
 
 #[derive(Debug, Serialize)]
+struct NullableTitleHrefLink {
+    href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
 struct WorkPackageRelationsHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -1864,44 +1871,50 @@ struct EmbeddedWorkPackage {
 #[derive(Debug, Serialize)]
 struct WorkPackageLinks {
     attachments: HalLink,
-    #[serde(rename = "addAttachment")]
-    add_attachment: HalLink,
-    update: HalLink,
+    #[serde(rename = "addAttachment", skip_serializing_if = "Option::is_none")]
+    add_attachment: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<HalLink>,
     schema: HalLink,
-    #[serde(rename = "updateImmediately")]
-    update_immediately: HalLink,
-    delete: HalLink,
-    #[serde(rename = "move")]
-    move_link: TypedTitleLink,
-    copy: TypedTitleLink,
-    pdf: TypedTitleLink,
-    #[serde(rename = "exportPdf")]
-    export_pdf: TypedTitleLink,
-    #[serde(rename = "generate_pdf")]
-    generate_pdf: TypedTitleLink,
-    atom: TypedTitleLink,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    #[serde(rename = "move", skip_serializing_if = "Option::is_none")]
+    move_link: Option<TypedTitleLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    copy: Option<TypedTitleLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pdf: Option<TypedTitleLink>,
+    #[serde(rename = "exportPdf", skip_serializing_if = "Option::is_none")]
+    export_pdf: Option<TypedTitleLink>,
+    #[serde(rename = "generate_pdf", skip_serializing_if = "Option::is_none")]
+    generate_pdf: Option<TypedTitleLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    atom: Option<TypedTitleLink>,
     markdown: TypedTitleLink,
     #[serde(rename = "availableRelationCandidates")]
     available_relation_candidates: HalLink,
-    #[serde(rename = "configureForm")]
-    configure_form: TypedTitleLink,
+    #[serde(rename = "configureForm", skip_serializing_if = "Option::is_none")]
+    configure_form: Option<TypedTitleLink>,
     activities: HalLink,
-    #[serde(rename = "availableWatchers")]
-    available_watchers: HalLink,
+    #[serde(rename = "availableWatchers", skip_serializing_if = "Option::is_none")]
+    available_watchers: Option<HalLink>,
     relations: HalLink,
-    watchers: HalLink,
-    #[serde(rename = "addWatcher")]
-    add_watcher: AddWatcherLink,
-    #[serde(rename = "removeWatcher")]
-    remove_watcher: RemoveWatcherLink,
-    #[serde(rename = "addRelation")]
-    add_relation: MethodTitleLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    watchers: Option<HalLink>,
+    #[serde(rename = "addWatcher", skip_serializing_if = "Option::is_none")]
+    add_watcher: Option<AddWatcherLink>,
+    #[serde(rename = "removeWatcher", skip_serializing_if = "Option::is_none")]
+    remove_watcher: Option<RemoveWatcherLink>,
+    #[serde(rename = "addRelation", skip_serializing_if = "Option::is_none")]
+    add_relation: Option<MethodTitleLink>,
     #[serde(rename = "addChild", skip_serializing_if = "Option::is_none")]
     add_child: Option<MethodTitleLink>,
-    #[serde(rename = "changeParent")]
-    change_parent: MethodTitleLink,
-    #[serde(rename = "addComment")]
-    add_comment: MethodTitleLink,
+    #[serde(rename = "changeParent", skip_serializing_if = "Option::is_none")]
+    change_parent: Option<MethodTitleLink>,
+    #[serde(rename = "addComment", skip_serializing_if = "Option::is_none")]
+    add_comment: Option<MethodTitleLink>,
     #[serde(rename = "previewMarkup")]
     preview_markup: HalLink,
     category: NullableHrefLink,
@@ -1918,7 +1931,7 @@ struct WorkPackageLinks {
     status: HalLink,
     author: HalLink,
     responsible: NullableHrefLink,
-    assignee: HalLink,
+    assignee: NullableTitleHrefLink,
     #[serde(rename = "targetVersions")]
     target_versions: Vec<HalLink>,
     #[serde(rename = "observedInVersions")]
@@ -1935,11 +1948,12 @@ struct WorkPackageLinks {
     #[serde(rename = "showCosts", skip_serializing_if = "Option::is_none")]
     show_costs: Option<TypedTitleLink>,
     github_pull_requests: HalLink,
-    meetings: HalLink,
-    #[serde(rename = "fileLinks")]
-    file_links: HalLink,
-    #[serde(rename = "addFileLink")]
-    add_file_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    meetings: Option<HalLink>,
+    #[serde(rename = "fileLinks", skip_serializing_if = "Option::is_none")]
+    file_links: Option<HalLink>,
+    #[serde(rename = "addFileLink", skip_serializing_if = "Option::is_none")]
+    add_file_link: Option<HalLink>,
     #[serde(rename = "self")]
     self_link: HalLink,
     watch: WatchLink,
@@ -2156,7 +2170,7 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
             method: None,
         })
         .collect();
-    let add_child = if view.is_milestone {
+    let add_child = if view.is_milestone || !view.can_copy {
         None
     } else {
         Some(method_title(
@@ -2201,44 +2215,64 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
     };
     let links = WorkPackageLinks {
         attachments: HalLink::new(attachments_href.clone()),
-        add_attachment: method_link(attachments_href, "post"),
-        update: method_link(format!("{wp_href}/form"), "post"),
+        add_attachment: view
+            .can_add_attachment
+            .then(|| method_link(attachments_href.clone(), "post")),
+        update: view
+            .can_update
+            .then(|| method_link(format!("{wp_href}/form"), "post")),
         schema: HalLink::new(format!(
             "{api_root}/work_packages/schemas/{project_id}-{}",
             record.type_id
         )),
-        update_immediately: method_link(wp_href.clone(), "patch"),
-        delete: method_link(wp_href.clone(), "delete"),
-        move_link: typed_title(
-            format!("/work_packages/{id}/move/new"),
-            "text/html",
-            format!("Move work package '{subject}'"),
-        ),
-        copy: typed_title(
-            format!("/work_packages/{id}/copy"),
-            "text/html",
-            format!("Copy work package '{subject}'"),
-        ),
-        pdf: typed_title(
-            format!("/work_packages/{id}.pdf"),
-            "application/pdf",
-            "Export as PDF".to_string(),
-        ),
-        export_pdf: typed_title(
-            format!("{api_root}/work_packages/{id}/pdf"),
-            "application/pdf",
-            "Export as PDF".to_string(),
-        ),
-        generate_pdf: typed_title(
-            format!("/work_packages/{id}/generate_pdf_dialog"),
-            "text/vnd.turbo-stream.html",
-            "Generate PDF".to_string(),
-        ),
-        atom: typed_title(
-            format!("/work_packages/{id}.atom"),
-            "application/rss+xml",
-            "Atom feed".to_string(),
-        ),
+        update_immediately: view
+            .can_update
+            .then(|| method_link(wp_href.clone(), "patch")),
+        delete: view
+            .can_delete
+            .then(|| method_link(wp_href.clone(), "delete")),
+        move_link: view.can_move.then(|| {
+            typed_title(
+                format!("/work_packages/{id}/move/new"),
+                "text/html",
+                format!("Move work package '{subject}'"),
+            )
+        }),
+        copy: view.can_copy.then(|| {
+            typed_title(
+                format!("/work_packages/{id}/copy"),
+                "text/html",
+                format!("Copy work package '{subject}'"),
+            )
+        }),
+        pdf: view.can_export.then(|| {
+            typed_title(
+                format!("/work_packages/{id}.pdf"),
+                "application/pdf",
+                "Export as PDF".to_string(),
+            )
+        }),
+        export_pdf: view.can_export.then(|| {
+            typed_title(
+                format!("{api_root}/work_packages/{id}/pdf"),
+                "application/pdf",
+                "Export as PDF".to_string(),
+            )
+        }),
+        generate_pdf: view.can_export.then(|| {
+            typed_title(
+                format!("/work_packages/{id}/generate_pdf_dialog"),
+                "text/vnd.turbo-stream.html",
+                "Generate PDF".to_string(),
+            )
+        }),
+        atom: view.can_export.then(|| {
+            typed_title(
+                format!("/work_packages/{id}.atom"),
+                "application/rss+xml",
+                "Atom feed".to_string(),
+            )
+        }),
         markdown: typed_title(
             format!("/work_packages/{id}.md"),
             "text/markdown",
@@ -2250,44 +2284,56 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
             rel_type: None,
             method: None,
         },
-        configure_form: typed_title(
-            format!("/types/{}/form_configuration/edit", record.type_id),
-            "text/html",
-            "Configure form".to_string(),
-        ),
+        configure_form: view.can_configure_form.then(|| {
+            typed_title(
+                format!("/types/{}/form_configuration/edit", record.type_id),
+                "text/html",
+                "Configure form".to_string(),
+            )
+        }),
         activities: HalLink::new(format!("{wp_href}/activities")),
-        available_watchers: HalLink::new(format!("{wp_href}/available_watchers")),
+        available_watchers: view
+            .can_add_watchers
+            .then(|| HalLink::new(format!("{wp_href}/available_watchers"))),
         relations: HalLink::new(format!("{wp_href}/relations")),
-        watchers: HalLink::new(format!("{wp_href}/watchers")),
-        add_watcher: AddWatcherLink {
+        watchers: view
+            .can_view_watchers
+            .then(|| HalLink::new(format!("{wp_href}/watchers"))),
+        add_watcher: view.can_add_watchers.then(|| AddWatcherLink {
             href: format!("{wp_href}/watchers"),
             method: "post",
             payload: WatchPayload {
                 user: HalLink::new(format!("{api_root}/users/{{user_id}}")),
             },
             templated: true,
-        },
-        remove_watcher: RemoveWatcherLink {
+        }),
+        remove_watcher: view.can_delete_watchers.then(|| RemoveWatcherLink {
             href: format!("{api_root}/work_packages/{id}/watchers/{{user_id}}"),
             method: "delete",
             templated: true,
-        },
-        add_relation: method_title(
-            format!("{wp_href}/relations"),
-            "post",
-            "Add relation".to_string(),
-        ),
+        }),
+        add_relation: view.can_manage_relations.then(|| {
+            method_title(
+                format!("{wp_href}/relations"),
+                "post",
+                "Add relation".to_string(),
+            )
+        }),
         add_child,
-        change_parent: method_title(
-            wp_href.clone(),
-            "patch",
-            format!("Change parent of {subject}"),
-        ),
-        add_comment: method_title(
-            format!("{wp_href}/activities"),
-            "post",
-            "Add comment".to_string(),
-        ),
+        change_parent: view.can_manage_subtasks.then(|| {
+            method_title(
+                wp_href.clone(),
+                "patch",
+                format!("Change parent of {subject}"),
+            )
+        }),
+        add_comment: view.can_add_comment.then(|| {
+            method_title(
+                format!("{wp_href}/activities"),
+                "post",
+                "Add comment".to_string(),
+            )
+        }),
         preview_markup: method_link(
             format!("{api_root}/render/markdown?context={wp_href}"),
             "post",
@@ -2320,14 +2366,18 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
             method: None,
         },
         responsible: NullableHrefLink { href: None },
-        assignee: HalLink {
-            href: format!(
-                "{api_root}/users/{}",
-                record.assigned_to_id.unwrap_or(record.author_id)
-            ),
-            title: view.assignee_view.as_ref().map(|u| u.name.clone()),
-            rel_type: None,
-            method: None,
+        assignee: match view.assignee_view.as_ref() {
+            Some(assignee) => NullableTitleHrefLink {
+                href: Some(format!(
+                    "{api_root}/users/{}",
+                    record.assigned_to_id.unwrap_or(record.author_id)
+                )),
+                title: Some(assignee.name.clone()),
+            },
+            None => NullableTitleHrefLink {
+                href: None,
+                title: None,
+            },
         },
         target_versions: target_versions_links,
         observed_in_versions: observed_versions_links,
@@ -2348,14 +2398,18 @@ fn work_package_hal(view: WorkPackageView, api_root: &str) -> WorkPackageHal {
             rel_type: None,
             method: None,
         },
-        meetings: HalLink {
+        meetings: view.can_view_meetings.then(|| HalLink {
             href: format!("/work_packages/{id}/tabs/meetings"),
             title: Some("meetings".to_string()),
             rel_type: None,
             method: None,
-        },
-        file_links: HalLink::new(format!("{wp_href}/file_links")),
-        add_file_link: method_link(format!("{wp_href}/file_links"), "post"),
+        }),
+        file_links: view
+            .can_view_file_links
+            .then(|| HalLink::new(format!("{wp_href}/file_links"))),
+        add_file_link: view
+            .can_manage_file_links
+            .then(|| method_link(format!("{wp_href}/file_links"), "post")),
         self_link: HalLink {
             href: wp_href.clone(),
             title: Some(subject.clone()),

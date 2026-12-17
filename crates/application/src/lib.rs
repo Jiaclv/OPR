@@ -772,6 +772,22 @@ pub struct WorkPackageView {
     pub any_phase_active: bool,
     pub can_view_project_phases: bool,
     pub can_manage_project_versions: bool,
+    pub can_update: bool,
+    pub can_delete: bool,
+    pub can_move: bool,
+    pub can_copy: bool,
+    pub can_export: bool,
+    pub can_configure_form: bool,
+    pub can_add_attachment: bool,
+    pub can_view_watchers: bool,
+    pub can_add_watchers: bool,
+    pub can_delete_watchers: bool,
+    pub can_manage_relations: bool,
+    pub can_manage_subtasks: bool,
+    pub can_add_comment: bool,
+    pub can_view_file_links: bool,
+    pub can_manage_file_links: bool,
+    pub can_view_meetings: bool,
     pub viewer_id: i64,
     pub viewer_is_admin: bool,
     pub hours_per_day: i64,
@@ -896,6 +912,16 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         project_id: i64,
     ) -> Result<Vec<String>, RepoError>;
+    async fn work_package_permissions(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+        work_package_id: i64,
+    ) -> Result<Vec<String>, RepoError>;
+    async fn user_has_view_meetings_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError>;
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError>;
     async fn user_preferences_record(
         &self,
@@ -2997,11 +3023,40 @@ impl<R: StatusRepository> StatusService<R> {
             .project_permissions(viewer, record.project_id)
             .await
             .map_err(|_| ApiError::internal())?;
-        let has = |name: &str| {
-            viewer.active_admin() || permissions.iter().any(|permission| permission == name)
-        };
-        let can_manage_project_versions = has("manage_versions");
-        let can_view_project_phases = has("view_project_phases");
+        let wp_permissions = self
+            .repo
+            .work_package_permissions(viewer, record.project_id, record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let project_has = |name: &str| permissions.iter().any(|permission| permission == name);
+        let wp_has = |name: &str| wp_permissions.iter().any(|permission| permission == name);
+        let can_manage_project_versions = project_has("manage_versions");
+        let can_view_project_phases = project_has("view_project_phases");
+        let can_update = wp_has("edit_work_packages")
+            || project_has("assign_versions")
+            || project_has("change_work_package_status")
+            || project_has("manage_subtasks")
+            || project_has("move_work_packages");
+        let can_delete = project_has("delete_work_packages");
+        let can_move = project_has("move_work_packages");
+        let can_copy = project_has("add_work_packages");
+        let can_export = wp_has("export_work_packages");
+        let can_configure_form = viewer.active_admin();
+        let can_add_attachment =
+            wp_has("edit_work_packages") || wp_has("add_work_package_attachments");
+        let can_view_watchers = project_has("view_work_package_watchers");
+        let can_add_watchers = project_has("add_work_package_watchers");
+        let can_delete_watchers = project_has("delete_work_package_watchers");
+        let can_manage_relations = wp_has("manage_work_package_relations");
+        let can_manage_subtasks = project_has("manage_subtasks");
+        let can_add_comment = wp_has("add_work_package_comments");
+        let can_view_file_links = project_has("view_file_links");
+        let can_manage_file_links = project_has("manage_file_links");
+        let can_view_meetings = self
+            .repo
+            .user_has_view_meetings_in_any_project(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
         let target_versions = self
             .repo
             .list_work_package_versions(record.id, "target")
@@ -3097,6 +3152,22 @@ impl<R: StatusRepository> StatusService<R> {
             any_phase_active,
             can_view_project_phases,
             can_manage_project_versions,
+            can_update,
+            can_delete,
+            can_move,
+            can_copy,
+            can_export,
+            can_configure_form,
+            can_add_attachment,
+            can_view_watchers,
+            can_add_watchers,
+            can_delete_watchers,
+            can_manage_relations,
+            can_manage_subtasks,
+            can_add_comment,
+            can_view_file_links,
+            can_manage_file_links,
+            can_view_meetings,
             viewer_id: viewer.id,
             viewer_is_admin: viewer.active_admin(),
             hours_per_day: config_settings.hours_per_day,
@@ -4513,6 +4584,20 @@ mod tests {
             _project_id: i64,
         ) -> Result<Vec<String>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn work_package_permissions(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: i64,
+            _work_package_id: i64,
+        ) -> Result<Vec<String>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn user_has_view_meetings_in_any_project(
+            &self,
+            _user: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
         async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {
             Ok(ConfigurationSettingsRecord {

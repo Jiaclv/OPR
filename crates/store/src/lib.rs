@@ -104,8 +104,9 @@ fn work_package_visible_exists(
     wp_id_column: &str,
 ) -> String {
     let clause = project_permission_visibility_clause(binds, viewer, "view_work_packages");
+    let uid_ph = next_ph(binds, SqlBind::Int(viewer.id));
     format!(
-        "EXISTS (SELECT 1 FROM work_packages w JOIN projects p ON p.id = w.project_id WHERE w.id = {wp_id_column} AND p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND {clause})"
+        "EXISTS (SELECT 1 FROM work_packages w JOIN projects p ON p.id = w.project_id WHERE w.id = {wp_id_column} AND p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND ({clause} OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_work_packages' WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type = 'WorkPackage' AND m.entity_id = w.id)))"
     )
 }
 
@@ -399,6 +400,70 @@ async fn fetch_scalar_i64_bound(
         };
     }
     query.fetch_one(pool).await
+}
+
+const PROJECT_PERMISSION_NAMES: &[&str] = &[
+    "view_project",
+    "edit_project",
+    "manage_members",
+    "view_members",
+    "manage_versions",
+    "view_project_phases",
+    "view_work_packages",
+    "add_work_packages",
+    "edit_work_packages",
+    "move_work_packages",
+    "copy_work_packages",
+    "add_work_package_comments",
+    "add_work_package_attachments",
+    "manage_types",
+    "manage_project_variants",
+    "export_work_packages",
+    "delete_work_packages",
+    "manage_work_package_relations",
+    "manage_subtasks",
+    "view_work_package_watchers",
+    "add_work_package_watchers",
+    "delete_work_package_watchers",
+    "assign_versions",
+    "change_work_package_status",
+    "view_file_links",
+    "manage_file_links",
+    "view_news",
+    "manage_news",
+    "view_wiki_pages",
+    "edit_wiki_pages",
+    "view_changesets",
+];
+
+fn permission_enabled_for_modules(permission: &str, modules: &[String]) -> bool {
+    let has = |name: &str| modules.iter().any(|module| module == name);
+    match permission {
+        "view_work_packages"
+        | "add_work_packages"
+        | "edit_work_packages"
+        | "move_work_packages"
+        | "copy_work_packages"
+        | "add_work_package_comments"
+        | "add_work_package_attachments"
+        | "manage_types"
+        | "manage_project_variants"
+        | "export_work_packages"
+        | "delete_work_packages"
+        | "manage_work_package_relations"
+        | "manage_subtasks"
+        | "view_work_package_watchers"
+        | "add_work_package_watchers"
+        | "delete_work_package_watchers"
+        | "assign_versions"
+        | "change_work_package_status"
+        | "view_file_links"
+        | "manage_file_links" => has("work_package_tracking"),
+        "view_news" | "manage_news" => has("news"),
+        "view_wiki_pages" | "edit_wiki_pages" => has("wiki"),
+        "view_changesets" => has("repository"),
+        _ => true,
+    }
 }
 
 fn user_profile_from_row(row: &sqlx::postgres::PgRow) -> Result<UserProfile, RepoError> {
@@ -1086,63 +1151,121 @@ impl StatusRepository for PgStatusRepository {
         if !viewer.authorizable() {
             return Ok(Vec::new());
         }
-        let meta = sqlx::query(
-            "SELECT active, public, EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AS has_wp_module FROM projects p WHERE p.id = $1 LIMIT 1",
-        )
-        .bind(project_id)
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(repo_error)?;
+        let meta = sqlx::query("SELECT active, public FROM projects p WHERE p.id = $1 LIMIT 1")
+            .bind(project_id)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(repo_error)?;
         let Some(meta) = meta else {
             return Ok(Vec::new());
         };
         let active: bool = meta.try_get("active").map_err(repo_error)?;
         let public: bool = meta.try_get("public").map_err(repo_error)?;
-        let has_wp_module: bool = meta.try_get("has_wp_module").map_err(repo_error)?;
         if !active {
             return Ok(Vec::new());
         }
-        let all_permissions = [
-            "view_project",
-            "view_work_packages",
-            "add_work_packages",
-            "view_file_links",
-            "manage_versions",
-            "view_members",
-            "manage_members",
-            "manage_work_package_relations",
-            "manage_types",
-            "edit_project",
-            "view_news",
-            "manage_news",
-            "view_wiki_pages",
-            "edit_wiki_pages",
-            "view_project_phases",
-        ];
+        let modules = self.project_enabled_modules(project_id).await?;
         if viewer.active_admin() {
-            return Ok(all_permissions
+            return Ok(PROJECT_PERMISSION_NAMES
                 .iter()
-                .filter(|permission| {
-                    !matches!(**permission, "view_work_packages" | "add_work_packages")
-                        || has_wp_module
-                })
-                .map(|permission| permission.to_string())
+                .filter(|permission| permission_enabled_for_modules(permission, &modules))
+                .map(|permission| (*permission).to_string())
                 .collect());
         }
         let builtin = if viewer.is_anonymous() { 2 } else { 1 };
-        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_work_package_relations', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages', 'view_project_phases') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
+        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
         let rows = sqlx::query(sql)
             .bind(viewer.id)
             .bind(project_id)
             .bind(public)
             .bind(builtin)
-            .bind(has_wp_module)
             .fetch_all(&self.pool)
             .await
             .map_err(repo_error)?;
-        rows.into_iter()
-            .map(|row| row.try_get::<String, _>("permission").map_err(repo_error))
-            .collect()
+        let mut permissions: Vec<String> = Vec::new();
+        for row in rows {
+            let permission: String = row.try_get("permission").map_err(repo_error)?;
+            if PROJECT_PERMISSION_NAMES.contains(&permission.as_str())
+                && permission_enabled_for_modules(&permission, &modules)
+                && !permissions.contains(&permission)
+            {
+                permissions.push(permission);
+            }
+        }
+        Ok(permissions)
+    }
+
+    async fn work_package_permissions(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+        work_package_id: i64,
+    ) -> Result<Vec<String>, RepoError> {
+        let mut permissions = self.project_permissions(viewer, project_id).await?;
+        if !viewer.authorizable() || viewer.active_admin() {
+            return Ok(permissions);
+        }
+        let modules = self.project_enabled_modules(project_id).await?;
+        if !modules
+            .iter()
+            .any(|module| module == "work_package_tracking")
+        {
+            return Ok(permissions);
+        }
+        let rows = sqlx::query(
+            "SELECT DISTINCT rp.permission FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type = 'WorkPackage' AND m.entity_id = $3",
+        )
+        .bind(viewer.id)
+        .bind(project_id)
+        .bind(work_package_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        for row in rows {
+            let permission: String = row.try_get("permission").map_err(repo_error)?;
+            if PROJECT_PERMISSION_NAMES.contains(&permission.as_str())
+                && permission_enabled_for_modules(&permission, &modules)
+                && !permissions.contains(&permission)
+            {
+                permissions.push(permission);
+            }
+        }
+        Ok(permissions)
+    }
+
+    async fn user_has_view_meetings_in_any_project(
+        &self,
+        user: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'meetings'))",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        if user.is_anonymous() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'meetings') AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 2))",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'meetings') AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_meetings' WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 1))))",
+        )
+        .bind(user.id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
     }
 
     async fn list_users_page(
@@ -2020,11 +2143,9 @@ impl StatusRepository for PgStatusRepository {
         id: i64,
     ) -> Result<Option<WorkPackageRecord>, RepoError> {
         let mut binds: Vec<SqlBind> = Vec::new();
-        let clause = project_permission_visibility_clause(&mut binds, viewer, "view_work_packages");
         let id_ph = next_ph(&mut binds, SqlBind::Int(id));
-        let sql = format!(
-            "{WORK_PACKAGE_SELECT} WHERE w.id = {id_ph} AND EXISTS (SELECT 1 FROM projects p WHERE p.id = w.project_id AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND {clause}) LIMIT 1"
-        );
+        let visible = work_package_visible_exists(&mut binds, viewer, &id_ph);
+        let sql = format!("{WORK_PACKAGE_SELECT} WHERE w.id = {id_ph} AND {visible} LIMIT 1");
         let row = fetch_optional_bound(&sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
