@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_phase_definitions/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"ProjectPhaseDefinition\",\"id\":1,\"name\":\"Initiating\",\"startGate\":false,\"startGateName\":null,\"finishGate\":false,\"finishGateName\":null,\"createdAt\":\"2026-12-16T07:14:21.199Z\",\"updatedAt\":\"2026-12-16T07:14:21.199Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_phase_definitions/1\",\"title\":\"Initiating\"}}}",
+  "body_json": {
+    "_type": "ProjectPhaseDefinition",
+    "id": 1,
+    "name": "Initiating",
+    "startGate": false,
+    "startGateName": null,
+    "finishGate": false,
+    "finishGateName": null,
+    "createdAt": "2026-12-16T07:14:21.199Z",
+    "updatedAt": "2026-12-16T07:14:21.199Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_phase_definitions/1",
+        "title": "Initiating"
+      }
+    }
+  },
+  "canonical_body_sha256": "8f01bf868a1aadd3d9f8bd221cc295dcb29f776c19f7048a60ad734ff49e702b",
+  "case": "ppd_session_member_1"
+}

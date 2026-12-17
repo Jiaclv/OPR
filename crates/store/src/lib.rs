@@ -4,11 +4,11 @@ use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, InstanceSettings,
     ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
-    NewsProjectFilter, NewsRecord, NotificationSettingRecord, PasswordUser, PriorityView,
-    ProjectListFilter, ProjectRecord, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
-    TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
+    NewsProjectFilter, NewsRecord, NotificationSettingRecord, PasswordUser, PhaseDefinitionView,
+    PriorityView, ProjectListFilter, ProjectPhaseView, ProjectRecord, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    StatusRepository, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile,
+    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -94,6 +94,35 @@ fn apply_member_integer_filter(
             }
         }
     }
+}
+
+fn phase_definition_from_row(
+    row: &sqlx::postgres::PgRow,
+) -> Result<PhaseDefinitionView, RepoError> {
+    Ok(PhaseDefinitionView {
+        id: row.try_get("id").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        start_gate: row.try_get("start_gate").map_err(repo_error)?,
+        start_gate_name: row.try_get("start_gate_name").map_err(repo_error)?,
+        finish_gate: row.try_get("finish_gate").map_err(repo_error)?,
+        finish_gate_name: row.try_get("finish_gate_name").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
+}
+
+fn project_phase_from_row(row: &sqlx::postgres::PgRow) -> Result<ProjectPhaseView, RepoError> {
+    Ok(ProjectPhaseView {
+        id: row.try_get("id").map_err(repo_error)?,
+        name: row.try_get("name").map_err(repo_error)?,
+        active: row.try_get("active").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+        definition_id: row.try_get("definition_id").map_err(repo_error)?,
+        definition_name: row.try_get("definition_name").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        project_name: row.try_get("project_name").map_err(repo_error)?,
+    })
 }
 
 fn member_visibility_clause(binds: &mut Vec<SqlBind>, viewer: &UserRecord) -> String {
@@ -1692,6 +1721,91 @@ impl StatusRepository for PgStatusRepository {
             }
         }
         Ok(roles)
+    }
+
+    async fn user_has_project_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+        permissions: &[&str],
+    ) -> Result<bool, RepoError> {
+        if !user.authorizable() || permissions.is_empty() {
+            return Ok(false);
+        }
+        if user.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects WHERE active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let list = permissions
+            .iter()
+            .map(|permission| format!("'{}'", permission.replace('\'', "''")))
+            .collect::<Vec<_>>()
+            .join(", ");
+        if user.is_anonymous() {
+            let sql = format!(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN roles r ON r.builtin = 2 JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE p.active = true AND p.public = true)"
+            );
+            let exists = sqlx::query_scalar::<_, bool>(&sql)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission IN ({list}) WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN ({list}) WHERE r.builtin = 1))))"
+        );
+        let exists = sqlx::query_scalar::<_, bool>(&sql)
+            .bind(user.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM project_phase_definitions ORDER BY position ASC, id DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        rows.iter().map(phase_definition_from_row).collect()
+    }
+
+    async fn find_phase_definition(
+        &self,
+        id: i64,
+    ) -> Result<Option<PhaseDefinitionView>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM project_phase_definitions WHERE id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        row.as_ref().map(phase_definition_from_row).transpose()
+    }
+
+    async fn find_visible_project_phase(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<ProjectPhaseView>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility =
+            project_permission_visibility_clause(&mut binds, viewer, "view_project_phases");
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let sql = format!(
+            "SELECT pp.id, d.name AS name, pp.active, to_char(pp.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(pp.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, pp.definition_id, d.name AS definition_name, pp.project_id, p.name AS project_name FROM project_phases pp JOIN project_phase_definitions d ON d.id = pp.definition_id JOIN projects p ON p.id = pp.project_id WHERE {visibility} AND pp.active = true AND pp.id = {id_ph} LIMIT 1"
+        );
+        let row = fetch_optional_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(project_phase_from_row).transpose()
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

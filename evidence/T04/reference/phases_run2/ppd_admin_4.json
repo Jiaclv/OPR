@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_phase_definitions/4",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"ProjectPhaseDefinition\",\"id\":4,\"name\":\"Closing\",\"startGate\":true,\"startGateName\":\"Ready for Closing\",\"finishGate\":false,\"finishGateName\":null,\"createdAt\":\"2026-12-16T07:14:21.234Z\",\"updatedAt\":\"2026-12-16T07:14:21.234Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_phase_definitions/4\",\"title\":\"Closing\"}}}",
+  "body_json": {
+    "_type": "ProjectPhaseDefinition",
+    "id": 4,
+    "name": "Closing",
+    "startGate": true,
+    "startGateName": "Ready for Closing",
+    "finishGate": false,
+    "finishGateName": null,
+    "createdAt": "2026-12-16T07:14:21.234Z",
+    "updatedAt": "2026-12-16T07:14:21.234Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_phase_definitions/4",
+        "title": "Closing"
+      }
+    }
+  },
+  "canonical_body_sha256": "f3efee1ac96eb7c860bae0bba4997bf4949c299376ce3ef7f91164aee84d42c6",
+  "case": "ppd_admin_4"
+}

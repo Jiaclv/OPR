@@ -32,6 +32,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test wiki_news -- --list
   echo "## memberships test discovery"
   cargo test --locked -p compat-tests --test memberships -- --list
+  echo "## phases test discovery"
+  cargo test --locked -p compat-tests --test phases -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

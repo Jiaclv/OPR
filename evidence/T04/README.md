@@ -206,10 +206,30 @@
 - 脚本 `tools/reference/record_memberships.py`；录制 `evidence/T04/reference/memberships_run1/2` 共 30 用例（列表 18、详情 12），两次一致。
 - 兼容测试 `crates/compat-tests/tests/memberships.rs`（2 个测试覆盖 30 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2k. 阶段定义与项目阶段读取（第十一批）
+
+### 已实现
+
+- `GET /api/v3/project_phase_definitions`（偏移分页集合）：
+  - 授权复刻 `authorize_in_any_project([:view_project_phases, :select_project_phases])`：以通用“任意活跃项目某项权限”仓储查询实现；夹具中管理员与普通成员（其项目角色具备该权限）200，分享/无权限用户 403，匿名/无效令牌/过期会话 401。
+  - Query 无注册过滤/排序：filters 非空 → `Filters {Name} filter does not exist.`，filters/sortBy 格式错误 → malformed 文案，任意合法 sortBy 键 → `Orders {Name} does not exist.`（`id` → `Orders ID does not exist.`）；默认顺序 `position ASC, id DESC`（4 个定义）。
+  - 分页/链接复用偏移分页（filters/offset/pageSize；无 representations）；`pageSize=0` 与第二页均与录制一致。
+  - 元素字段顺序 `_type,id,name,startGate,startGateName,finishGate,finishGateName,createdAt,updatedAt,_links.self(href,title=name)`（gateName 为空时输出 null）。
+- `GET /api/v3/project_phase_definitions/{id}`：先做任意项目权限检查（无权限用户即使 ID 不存在也 403），再按 ID 查找（管理员 1、4 成功；成员 1 成功；未知 999/非法 abc 404；匿名/无效令牌/过期会话 401）。
+- `GET /api/v3/project_phases/{id}`：
+  - 复刻 `Project::Phase.visible.find`：仅 `active = true` 且项目具备 `view_project_phases`（管理员/项目成员角色/公共项目内置角色）；夹具中管理员读取 1、2、4 成功，成员/分享/无权限/成员会话 404，未知/非法 ID 404，匿名/无效令牌/过期会话 401。
+  - 输出 `_type,id,name,active,createdAt,updatedAt,_links{self,definition,project}`，self/definition/project title 分别取阶段名、定义名、项目名。
+  - 限制：非活跃阶段、非管理员的 view_project_phases 项目授权（夹具 Phase 全在 Demo 项目且仅管理员可见）与 Project::Phase 其它作用域未实测；PhaseDefinition 过滤/排序未注册任何键。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_phases.py`；录制 `evidence/T04/reference/phases_run1/2` 共 38 用例（定义列表 15、定义详情 11、项目阶段 12），两次一致。
+- 兼容测试 `crates/compat-tests/tests/phases.rs`（3 个测试覆盖 38 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2，无跳过；`cargo test --workspace --locked` 共 **44 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3，无跳过；`cargo test --workspace --locked` 共 **47 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、phases 3、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -220,4 +240,5 @@
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
+- 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

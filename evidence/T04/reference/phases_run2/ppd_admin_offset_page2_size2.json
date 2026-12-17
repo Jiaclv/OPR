@@ -1,0 +1,82 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_phase_definitions?offset=2&pageSize=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":2,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"ProjectPhaseDefinition\",\"id\":3,\"name\":\"Executing\",\"startGate\":true,\"startGateName\":\"Ready for Executing\",\"finishGate\":false,\"finishGateName\":null,\"createdAt\":\"2026-12-16T07:14:21.227Z\",\"updatedAt\":\"2026-12-16T07:14:21.227Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_phase_definitions/3\",\"title\":\"Executing\"}}},{\"_type\":\"ProjectPhaseDefinition\",\"id\":4,\"name\":\"Closing\",\"startGate\":true,\"startGateName\":\"Ready for Closing\",\"finishGate\":false,\"finishGateName\":null,\"createdAt\":\"2026-12-16T07:14:21.234Z\",\"updatedAt\":\"2026-12-16T07:14:21.234Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_phase_definitions/4\",\"title\":\"Closing\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/project_phase_definitions?filters=%5B%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/project_phase_definitions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/project_phase_definitions?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/project_phase_definitions?filters=%5B%5D&offset=1&pageSize=2\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "ProjectPhaseDefinition",
+          "id": 3,
+          "name": "Executing",
+          "startGate": true,
+          "startGateName": "Ready for Executing",
+          "finishGate": false,
+          "finishGateName": null,
+          "createdAt": "2026-12-16T07:14:21.227Z",
+          "updatedAt": "2026-12-16T07:14:21.227Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/project_phase_definitions/3",
+              "title": "Executing"
+            }
+          }
+        },
+        {
+          "_type": "ProjectPhaseDefinition",
+          "id": 4,
+          "name": "Closing",
+          "startGate": true,
+          "startGateName": "Ready for Closing",
+          "finishGate": false,
+          "finishGateName": null,
+          "createdAt": "2026-12-16T07:14:21.234Z",
+          "updatedAt": "2026-12-16T07:14:21.234Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/project_phase_definitions/4",
+              "title": "Closing"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_phase_definitions?filters=%5B%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/project_phase_definitions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/project_phase_definitions?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/project_phase_definitions?filters=%5B%5D&offset=1&pageSize=2"
+      }
+    }
+  },
+  "canonical_body_sha256": "4ea9060a19bf2e4edfc4bdfdb0c38bb99a69e947a6d06a8148fe9bc8f88d8e6b",
+  "case": "ppd_admin_offset_page2_size2"
+}

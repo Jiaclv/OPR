@@ -1,0 +1,43 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_phases/1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"ProjectPhase\",\"id\":1,\"name\":\"Initiating\",\"active\":true,\"createdAt\":\"2026-12-16T07:14:19.012Z\",\"updatedAt\":\"2026-12-16T07:14:29.994Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/project_phases/1\",\"title\":\"Initiating\"},\"definition\":{\"href\":\"/api/v3/project_phase_definitions/1\",\"title\":\"Initiating\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}",
+  "body_json": {
+    "_type": "ProjectPhase",
+    "id": 1,
+    "name": "Initiating",
+    "active": true,
+    "createdAt": "2026-12-16T07:14:19.012Z",
+    "updatedAt": "2026-12-16T07:14:29.994Z",
+    "_links": {
+      "self": {
+        "href": "/api/v3/project_phases/1",
+        "title": "Initiating"
+      },
+      "definition": {
+        "href": "/api/v3/project_phase_definitions/1",
+        "title": "Initiating"
+      },
+      "project": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      }
+    }
+  },
+  "canonical_body_sha256": "335cf2b02a9360e3a298d20087ee8d096ab996de24682d9f8d8eeffeecbb0302",
+  "case": "pp_admin_1"
+}

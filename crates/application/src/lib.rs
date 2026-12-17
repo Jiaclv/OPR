@@ -578,6 +578,41 @@ pub enum MemberIntegerFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhaseDefinitionView {
+    pub id: i64,
+    pub name: String,
+    pub start_gate: bool,
+    pub start_gate_name: Option<String>,
+    pub finish_gate: bool,
+    pub finish_gate_name: Option<String>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PhaseDefinitionListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<PhaseDefinitionView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectPhaseView {
+    pub id: i64,
+    pub name: String,
+    pub active: bool,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub definition_id: i64,
+    pub definition_name: String,
+    pub project_id: i64,
+    pub project_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -712,6 +747,21 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<MembershipRecord>, RepoError>;
     async fn list_member_roles(&self, member_id: i64) -> Result<Vec<RoleView>, RepoError>;
+    async fn user_has_project_permission_in_any_project(
+        &self,
+        user: &UserRecord,
+        permissions: &[&str],
+    ) -> Result<bool, RepoError>;
+    async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError>;
+    async fn find_phase_definition(
+        &self,
+        id: i64,
+    ) -> Result<Option<PhaseDefinitionView>, RepoError>;
+    async fn find_visible_project_phase(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<ProjectPhaseView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2271,6 +2321,87 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/project_phase_definitions. Mirrors ProjectPhaseDefinitionsAPI index.
+    pub async fn phase_definitions_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<PhaseDefinitionListView, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_project_permission_in_any_project(
+                viewer,
+                &["view_project_phases", "select_project_phases"],
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        validate_no_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let all = self
+            .repo
+            .list_phase_definitions()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let total = all.len() as i64;
+        let elements: Vec<PhaseDefinitionView> = if limit <= 0 {
+            Vec::new()
+        } else {
+            all.into_iter()
+                .skip(offset.max(0) as usize)
+                .take(limit as usize)
+                .collect()
+        };
+        Ok(PhaseDefinitionListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json: None,
+        })
+    }
+
+    /// GET /api/v3/project_phase_definitions/:id. Mirrors ProjectPhaseDefinitionsAPI show.
+    pub async fn phase_definition_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<PhaseDefinitionView, ApiError> {
+        let allowed = self
+            .repo
+            .user_has_project_permission_in_any_project(
+                viewer,
+                &["view_project_phases", "select_project_phases"],
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        self.repo
+            .find_phase_definition(id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
+    /// GET /api/v3/project_phases/:id. Mirrors ProjectPhasesAPI show (Project::Phase.visible.find).
+    pub async fn project_phase_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<ProjectPhaseView, ApiError> {
+        self.repo
+            .find_visible_project_phase(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -3182,6 +3313,35 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_empty_filters(raw: Option<&str>) -> Result<String, ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    if let Some(filter) = parsed.first() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {} filter does not exist.",
+            humanize(&filter.key)
+        )));
+    }
+    Ok("[]".to_string())
+}
+
+fn validate_no_orders(raw: Option<&str>) -> Result<(), ApiError> {
+    if let Some(raw) = raw {
+        let pairs = parse_sort_pairs(raw)?;
+        if let Some((key, _)) = pairs.first() {
+            let snake = camel_to_snake(key);
+            let display = if snake == "id" {
+                "ID".to_string()
+            } else {
+                humanize(key)
+            };
+            return Err(ApiError::invalid_query(format!(
+                "Orders {display} does not exist."
+            )));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3392,6 +3552,29 @@ mod tests {
         }
         async fn list_member_roles(&self, _member_id: i64) -> Result<Vec<RoleView>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn user_has_project_permission_in_any_project(
+            &self,
+            _user: &UserRecord,
+            _permissions: &[&str],
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_phase_definitions(&self) -> Result<Vec<PhaseDefinitionView>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_phase_definition(
+            &self,
+            _id: i64,
+        ) -> Result<Option<PhaseDefinitionView>, RepoError> {
+            Ok(None)
+        }
+        async fn find_visible_project_phase(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<ProjectPhaseView>, RepoError> {
+            Ok(None)
         }
     }
 

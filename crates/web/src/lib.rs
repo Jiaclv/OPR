@@ -12,8 +12,9 @@ use axum::Router;
 use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, MembershipView,
-    NewsView, PriorityView, ProjectDetailView, RoleView, RootView, SessionAuthOutcome,
-    StatusService, TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
+    NewsView, PhaseDefinitionView, PriorityView, ProjectDetailView, ProjectPhaseView, RoleView,
+    RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome, TypeView, UserView, VersionView,
+    WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1379,6 +1380,129 @@ struct MembershipCollectionPageHal {
 }
 
 #[derive(Debug, Serialize)]
+struct PhaseDefinitionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "startGate")]
+    start_gate: bool,
+    #[serde(rename = "startGateName")]
+    start_gate_name: Option<String>,
+    #[serde(rename = "finishGate")]
+    finish_gate: bool,
+    #[serde(rename = "finishGateName")]
+    finish_gate_name: Option<String>,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: StatusLinks,
+}
+
+fn phase_definition_hal(view: PhaseDefinitionView, api_root: &str) -> PhaseDefinitionHal {
+    let href = format!("{api_root}/project_phase_definitions/{}", view.id);
+    PhaseDefinitionHal {
+        type_: "ProjectPhaseDefinition",
+        id: view.id,
+        name: view.name.clone(),
+        start_gate: view.start_gate,
+        start_gate_name: view.start_gate_name,
+        finish_gate: view.finish_gate,
+        finish_gate_name: view.finish_gate_name,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: StatusLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedPhaseDefinitions {
+    elements: Vec<PhaseDefinitionHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct PhaseDefinitionCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedPhaseDefinitions,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectPhaseLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    definition: HalLink,
+    project: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ProjectPhaseHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    active: bool,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: ProjectPhaseLinks,
+}
+
+fn project_phase_hal(view: ProjectPhaseView, api_root: &str) -> ProjectPhaseHal {
+    let href = format!("{api_root}/project_phases/{}", view.id);
+    ProjectPhaseHal {
+        type_: "ProjectPhase",
+        id: view.id,
+        name: view.name.clone(),
+        active: view.active,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: ProjectPhaseLinks {
+            self_link: HalLink {
+                href,
+                title: Some(view.name.clone()),
+                rel_type: None,
+                method: None,
+            },
+            definition: HalLink {
+                href: format!(
+                    "{api_root}/project_phase_definitions/{}",
+                    view.definition_id
+                ),
+                title: Some(view.definition_name),
+                rel_type: None,
+                method: None,
+            },
+            project: HalLink {
+                href: format!("{api_root}/projects/{}", view.project_id),
+                title: Some(view.project_name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -2646,6 +2770,106 @@ async fn projects_list_get(
     }
 }
 
+async fn project_phase_definitions_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .phase_definitions_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let elements: Vec<PhaseDefinitionHal> = view
+                .elements
+                .into_iter()
+                .map(|element| phase_definition_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/project_phase_definitions"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                None,
+                None,
+            );
+            let payload = PhaseDefinitionCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedPhaseDefinitions { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn project_phase_definition_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .phase_definition_detail_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = phase_definition_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn project_phase_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state
+        .service
+        .project_phase_detail_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = project_phase_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn memberships_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -3125,6 +3349,10 @@ pub fn build_router(state: AppState) -> Router {
     let news_detail_path = format!("{api_root_path}/news/{{id}}");
     let memberships_path = format!("{api_root_path}/memberships");
     let membership_detail_path = format!("{api_root_path}/memberships/{{id}}");
+    let project_phase_definitions_path = format!("{api_root_path}/project_phase_definitions");
+    let project_phase_definition_detail_path =
+        format!("{api_root_path}/project_phase_definitions/{{id}}");
+    let project_phase_detail_path = format!("{api_root_path}/project_phases/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -3157,6 +3385,15 @@ pub fn build_router(state: AppState) -> Router {
         .route(&news_detail_path, get(news_detail_get))
         .route(&memberships_path, get(memberships_list_get))
         .route(&membership_detail_path, get(membership_detail_get))
+        .route(
+            &project_phase_definitions_path,
+            get(project_phase_definitions_list_get),
+        )
+        .route(
+            &project_phase_definition_detail_path,
+            get(project_phase_definition_detail_get),
+        )
+        .route(&project_phase_detail_path, get(project_phase_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))
