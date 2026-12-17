@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?columns%5B%5D=bogus&pageSize=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Invalid query column: bogus\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Invalid query column: bogus"
+  },
+  "canonical_body_sha256": "a5d39a62cb5759f3b0d30a69643b38f2fbc8c653f8567f02b528b19ae5b60eb3",
+  "case": "wp_columns_bogus_admin"
+}

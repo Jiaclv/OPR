@@ -1426,16 +1426,36 @@
 - 脚本 `tools/reference/record_work_package_groups.py`；录制 `evidence/T04/reference/work_package_groups_run1/2` 共 14 用例（200 12 + 400 2），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_groups.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ca. 工作包集合列与高亮参数（第七十九批）
+
+### 已实现
+
+- `columns[]`（可重复参数）：从原始查询串按表单规则解码 `columns%5B%5D`；校验列名属于现有可查询列子集（id/type/subject/status/assignee/priority/startDate/dueDate/duration/storyPoints/sprint/position/percentageDone/manualSorting，支持 AR/大小写别名转换），规范化后按请求顺序回写集合链接；非法列返回 400 `Invalid query column: {raw}`。元素与 schemas 嵌入不受 columns 影响（与上游一致）。
+- `highlightedAttributes[]`（可重复参数）：接受完整 href（如 `/api/v3/queries/columns/status`）或裸属性名，取末段并校验可高亮列子集（status/priority/dueDate）；链接中统一回写为 `{api_root}/queries/columns/{v3}` 的 URL 编码形式；非法属性返回 400 `Highlighted attributes Attribute(s) not highlightable: {Humanized}`。元素与 schemas 嵌入不受影响。
+- 集合链接参数顺序复刻上游：`columns[]`（逐项）→ `filters` → `groupBy?` → `highlightedAttributes[]`（逐项）→ `includeSubprojects` → `offset` → `pageSize` → `showHierarchies` → `showSums` → `sortBy`，并同步用于 self/jumpTo/changeSize/previousByOffset/nextByOffset 与导出链接；支持与 filters/groupBy 组合、工作区路径与 member 路径。
+- 请求处理：/api/v3/work_packages、/api/v3/workspaces/{id}/work_packages、/api/v3/work_packages/{id}/available_relation_candidates 通过 RawQuery 解析重复列/高亮参数；应用层新增 columns/highlighted_attributes 校验与规范化字段，Web 层链接构造接入对应参数。
+
+### 限制
+
+- 可校验的列集合与现有查询列元数据子集一致（14 列）；其余上游可用列会被判为 `Invalid query column`，默认列集合等价时省略 `columns[]` 的行为未实现（提供 columns[] 时总是回写）；非 `columns[]` 形式（`columns=`/`c=`/`column_names=`，上游为 500）未复刻，当前忽略；重复列与高亮项的顺序/去重语义未单独录制。
+- 可高亮列仅覆盖 status/priority/dueDate；自定义字段列、其他列元数据扩展、`timestamps`、`timelineVisible`、`valid_subset` 等参数以及 query default 端点上的 columns/highlighted 参数未实现/未验证。
+- 列与高亮参数只验证链接与校验语义，未验证上游对元素自定义字段展示或高亮渲染的影响（夹具元素/ schemas 字节一致）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_columns.py`；录制 `evidence/T04/reference/work_package_columns_run1/2` 共 16 用例（200 13 + 400 3），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_columns.rs`（2 个测试覆盖 16 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 90 个测试目标（逐一 `--list`，发现 194 个集成测试 + application 5 + web 3 = 202，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **202 passed / 0 failed / 0 ignored**（108 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 91 个测试目标（逐一 `--list`，发现 196 个集成测试 + application 5 + web 3 = 204，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **204 passed / 0 failed / 0 ignored**（109 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的其他 groupBy 列及 columns/highlightedAttributes/timestamps 等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的其他 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1503,4 +1523,5 @@
 - 第七十六批（33 用例）工作包 schema 集合覆盖 filters 校验（400/500/空集合）、项目-类型对顺序/重复/缺失过滤、各角色项目可见性与会话路径；元素复用现有静态 schema 模板，动态 schema 依赖与项目可见但无 view_work_packages 权限分支未实现/未验证。
 - 第七十七批（27 用例）工作包集合过滤新增 id/project/priority/author/subject/description 与 version 别名归一化，覆盖多角色可见项目校验、组合过滤、工作区路径与 400 错误分支；日期/可选关系/自定义字段过滤及 columns/groupBy 等参数未实现/未验证。
 - 第七十八批（14 用例）工作包集合分组覆盖 groupBy=status/assignee、组内合计、分组顺序与分页/工作区/成员路径、showHierarchies 互斥校验；其他可分组列、columns/highlightedAttributes/timestamps 参数与真实成本聚合未实现/未验证。
+- 第七十九批（16 用例）工作包集合列与高亮参数覆盖 columns[]/highlightedAttributes[] 校验与链接回写、重复参数/大小写别名、与 filters/groupBy 组合、工作区/成员路径及非法列/高亮错误；非括号 columns 参数、默认列省略、子集外列与 timestamps 等未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -773,6 +773,8 @@ pub struct WorkPackageCollectionView {
     pub schemas: Vec<WorkPackageSchemaView>,
     pub groups: Vec<WorkPackageGroupView>,
     pub group_by_param: Option<String>,
+    pub columns_param: Option<Vec<String>>,
+    pub highlighted_attributes_param: Option<Vec<String>>,
     pub total_sums: Option<WorkPackageSumsView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
@@ -809,6 +811,8 @@ pub struct WorkPackageCollectionParams {
     pub filters: Option<String>,
     pub sort_by: Option<String>,
     pub group_by: Option<String>,
+    pub columns: Option<Vec<String>>,
+    pub highlighted_attributes: Option<Vec<String>>,
     pub offset: Option<String>,
     pub page_size: Option<String>,
     pub show_sums: Option<String>,
@@ -5615,6 +5619,46 @@ impl<R: StatusRepository> StatusService<R> {
             _ => None,
         };
         let group_by_param = group_by.map(|(param, _, _)| param.to_string());
+        let columns_param = match params.columns.as_deref() {
+            Some(values) => {
+                let mut normalized = Vec::with_capacity(values.len());
+                for value in values {
+                    let raw = value.trim();
+                    if raw.is_empty() {
+                        continue;
+                    }
+                    let Some(canonical) = normalize_query_column_value(raw) else {
+                        return Err(ApiError::invalid_query(format!(
+                            "Invalid query column: {raw}"
+                        )));
+                    };
+                    normalized.push(canonical.to_string());
+                }
+                Some(normalized)
+            }
+            None => None,
+        };
+        let highlighted_attributes_param = match params.highlighted_attributes.as_deref() {
+            Some(values) => {
+                let mut normalized = Vec::with_capacity(values.len());
+                for value in values {
+                    let trimmed = value.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let attr = trimmed.rsplit('/').next().unwrap_or(trimmed);
+                    let Some(canonical) = normalize_highlighted_attribute(attr) else {
+                        return Err(ApiError::invalid_query(format!(
+                            "Highlighted attributes Attribute(s) not highlightable: {}",
+                            humanize(attr)
+                        )));
+                    };
+                    normalized.push(canonical.to_string());
+                }
+                Some(normalized)
+            }
+            None => None,
+        };
         let had_filters_param = params.filters.is_some()
             || params.typeahead.is_some()
             || params.relatable_wp_id.is_some();
@@ -6292,6 +6336,8 @@ impl<R: StatusRepository> StatusService<R> {
             schemas,
             groups,
             group_by_param,
+            columns_param,
+            highlighted_attributes_param,
             total_sums,
             filters_param,
             sort_param,
@@ -10309,6 +10355,40 @@ fn query_filter_instance_operator_title(operator: &str) -> &'static str {
         "o" => "open (to-do + in progress)",
         "ow" => "open (to-do + in progress)",
         _ => "",
+    }
+}
+
+fn query_column_ar_from_v3(raw: &str) -> Option<&'static str> {
+    match raw {
+        "id" | "id_id" => Some("id"),
+        "type" | "type_id" => Some("type"),
+        "subject" => Some("subject"),
+        "status" | "status_id" => Some("status"),
+        "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => Some("assigned_to"),
+        "priority" | "priority_id" => Some("priority"),
+        "startDate" | "start_date" => Some("start_date"),
+        "dueDate" | "due_date" => Some("due_date"),
+        "duration" => Some("duration"),
+        "storyPoints" | "story_points" => Some("story_points"),
+        "sprint" => Some("sprint"),
+        "position" => Some("position"),
+        "percentageDone" | "done_ratio" => Some("done_ratio"),
+        "manualSorting" | "manual_sorting" => Some("manual_sorting"),
+        _ => None,
+    }
+}
+
+fn normalize_query_column_value(raw: &str) -> Option<&'static str> {
+    let ar = query_column_ar_from_v3(raw)?;
+    query_column_from_ar(ar).map(|(v3, _)| v3)
+}
+
+fn normalize_highlighted_attribute(raw: &str) -> Option<&'static str> {
+    match raw {
+        "status" | "status_id" => Some("status"),
+        "priority" | "priority_id" => Some("priority"),
+        "dueDate" | "due_date" => Some("dueDate"),
+        _ => None,
     }
 }
 

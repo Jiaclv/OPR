@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::{Form, Path, Query, State};
+use axum::extract::{Form, Path, Query, RawQuery, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::routing::get;
@@ -761,6 +761,72 @@ fn encode_query_component(raw: &str) -> String {
     out
 }
 
+fn hex_nibble(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode_form(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                out.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                if let (Some(high), Some(low)) =
+                    (hex_nibble(bytes[index + 1]), hex_nibble(bytes[index + 2]))
+                {
+                    out.push((high << 4) | low);
+                    index += 3;
+                } else {
+                    out.push(b'%');
+                    index += 1;
+                }
+            }
+            byte => {
+                out.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn parse_collection_column_params(raw: Option<&str>) -> (Option<Vec<String>>, Option<Vec<String>>) {
+    let mut columns = Vec::new();
+    let mut highlighted = Vec::new();
+    let mut has_columns = false;
+    let mut has_highlighted = false;
+    for pair in raw.unwrap_or("").split('&').filter(|part| !part.is_empty()) {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = percent_decode_form(key);
+        let value = percent_decode_form(value);
+        match key.as_str() {
+            "columns[]" => {
+                has_columns = true;
+                columns.push(value);
+            }
+            "highlightedAttributes[]" => {
+                has_highlighted = true;
+                highlighted.push(value);
+            }
+            _ => {}
+        }
+    }
+    (
+        has_columns.then_some(columns),
+        has_highlighted.then_some(highlighted),
+    )
+}
+
 fn collection_query(
     filters_json: &str,
     offset: &str,
@@ -921,6 +987,8 @@ impl WorkPackageCollectionQueryRaw {
             filters: self.filters,
             sort_by: self.sort_by,
             group_by: self.group_by,
+            columns: None,
+            highlighted_attributes: None,
             offset: self.offset,
             page_size: self.page_size,
             show_sums: self.show_sums,
@@ -10348,6 +10416,7 @@ async fn workspace_query_default_get(
 async fn work_packages_collection_get(
     State(state): State<AppState>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -10355,9 +10424,13 @@ async fn work_packages_collection_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let mut params = query.into_params(20);
+    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    params.columns = columns;
+    params.highlighted_attributes = highlighted;
     match state
         .service
-        .work_package_collection_view(&user, None, query.into_params(20))
+        .work_package_collection_view(&user, None, params)
         .await
     {
         Ok(view) => {
@@ -10376,6 +10449,7 @@ async fn workspace_work_packages_get(
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -10383,9 +10457,13 @@ async fn workspace_work_packages_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let mut params = query.into_params(20);
+    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    params.columns = columns;
+    params.highlighted_attributes = highlighted;
     match state
         .service
-        .work_package_collection_view(&user, Some(&workspace_id), query.into_params(20))
+        .work_package_collection_view(&user, Some(&workspace_id), params)
         .await
     {
         Ok(view) => {
@@ -10404,6 +10482,7 @@ async fn work_package_available_relation_candidates_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -10421,13 +10500,13 @@ async fn work_package_available_relation_candidates_get(
             None,
         );
     };
+    let mut params = query.into_candidate_params(parsed_id);
+    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    params.columns = columns;
+    params.highlighted_attributes = highlighted;
     match state
         .service
-        .available_relation_candidates_view(
-            &user,
-            parsed_id,
-            query.into_candidate_params(parsed_id),
-        )
+        .available_relation_candidates_view(&user, parsed_id, params)
         .await
     {
         Ok(view) => {
@@ -12322,6 +12401,9 @@ fn schema_link_and_collection(
 
 #[allow(clippy::too_many_arguments)]
 fn build_work_package_collection_params(
+    api_root: &str,
+    columns: Option<&[String]>,
+    highlighted_attributes: Option<&[String]>,
     filters_json: &str,
     group_by: Option<&str>,
     sort_json: Option<&str>,
@@ -12332,9 +12414,23 @@ fn build_work_package_collection_params(
     show_sums: bool,
 ) -> String {
     let mut parts: Vec<String> = Vec::new();
+    if let Some(columns) = columns {
+        for column in columns {
+            parts.push(format!("columns%5B%5D={}", encode_query_component(column)));
+        }
+    }
     parts.push(format!("filters={}", encode_query_component(filters_json)));
     if let Some(group_by) = group_by {
         parts.push(format!("groupBy={}", encode_query_component(group_by)));
+    }
+    if let Some(highlighted_attributes) = highlighted_attributes {
+        for attribute in highlighted_attributes {
+            let href = format!("{api_root}/queries/columns/{attribute}");
+            parts.push(format!(
+                "highlightedAttributes%5B%5D={}",
+                encode_query_component(&href)
+            ));
+        }
     }
     parts.push(format!(
         "includeSubprojects={}",
@@ -12601,6 +12697,8 @@ fn work_package_collection_hal(
         schemas,
         groups,
         group_by_param,
+        columns_param,
+        highlighted_attributes_param,
         total_sums,
         filters_param,
         sort_param,
@@ -12620,6 +12718,9 @@ fn work_package_collection_hal(
     let page_str = page.to_string();
     let page_size_str = page_size.to_string();
     let self_params = build_work_package_collection_params(
+        api_root,
+        columns_param.as_deref(),
+        highlighted_attributes_param.as_deref(),
         &filters_param,
         group_by_param.as_deref(),
         sort_param.as_deref(),
@@ -12630,6 +12731,9 @@ fn work_package_collection_hal(
         show_sums,
     );
     let jump_params = build_work_package_collection_params(
+        api_root,
+        columns_param.as_deref(),
+        highlighted_attributes_param.as_deref(),
         &filters_param,
         group_by_param.as_deref(),
         sort_param.as_deref(),
@@ -12640,6 +12744,9 @@ fn work_package_collection_hal(
         show_sums,
     );
     let size_params = build_work_package_collection_params(
+        api_root,
+        columns_param.as_deref(),
+        highlighted_attributes_param.as_deref(),
         &filters_param,
         group_by_param.as_deref(),
         sort_param.as_deref(),
@@ -12654,6 +12761,9 @@ fn work_package_collection_hal(
         HalLink::new(format!(
             "{base}?{}",
             build_work_package_collection_params(
+                api_root,
+                columns_param.as_deref(),
+                highlighted_attributes_param.as_deref(),
                 &filters_param,
                 group_by_param.as_deref(),
                 sort_param.as_deref(),
@@ -12670,6 +12780,9 @@ fn work_package_collection_hal(
         HalLink::new(format!(
             "{base}?{}",
             build_work_package_collection_params(
+                api_root,
+                columns_param.as_deref(),
+                highlighted_attributes_param.as_deref(),
                 &filters_param,
                 group_by_param.as_deref(),
                 sort_param.as_deref(),
