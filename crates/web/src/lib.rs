@@ -5461,6 +5461,172 @@ async fn authenticated_not_found_get(
     error_response(&state.config, &ApiError::not_found(), &locale, None)
 }
 
+#[derive(Debug, Deserialize, Default)]
+struct ProjectAiTextActionsQuery {
+    #[serde(rename = "typeId")]
+    type_id: Option<String>,
+}
+
+async fn work_package_ai_text_actions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .work_package_ai_text_actions_view(&user, &id)
+        .await
+    {
+        Ok(view) => {
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{}/work_packages/{}/ai_text_actions",
+                        state.config.api_v3_root(),
+                        view.work_package_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn project_ai_text_actions_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ProjectAiTextActionsQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let type_id = match query.type_id.as_deref() {
+        None | Some("") => {
+            return error_response(
+                &state.config,
+                &ApiError::bad_request("Bad request: typeId is missing"),
+                &locale,
+                None,
+            );
+        }
+        Some(raw) => match raw.parse::<i64>() {
+            Ok(value) => value,
+            Err(_) => {
+                return error_response(
+                    &state.config,
+                    &ApiError::bad_request("Bad request: typeId is invalid"),
+                    &locale,
+                    None,
+                );
+            }
+        },
+    };
+    match state
+        .service
+        .project_ai_text_actions_view(&user, &id, type_id)
+        .await
+    {
+        Ok(view) => {
+            let payload = EmptyCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{}/projects/{}/ai_text_actions?typeId={}",
+                        state.config.api_v3_root(),
+                        view.project_id,
+                        view.type_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn oauth_client_credentials_get(
+    State(state): State<AppState>,
+    Path(_id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if !user.active_admin() {
+        return error_response(
+            &state.config,
+            &ApiError::missing_permission(),
+            &locale,
+            None,
+        );
+    }
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn custom_field_items_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    }
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
+async fn custom_field_item_branch_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    if id.parse::<i64>().is_err() {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    }
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
 async fn value_schema_get(
     State(state): State<AppState>,
     Path(property): Path<String>,
@@ -9255,6 +9421,14 @@ pub fn build_router(state: AppState) -> Router {
     let user_non_working_times_record_path =
         format!("{api_root_path}/users/{{id}}/non_working_times/{{non_working_time_id}}");
     let value_schema_path = format!("{api_root_path}/values/schemas/{{property}}");
+    let work_package_ai_text_actions_path =
+        format!("{api_root_path}/work_packages/{{id}}/ai_text_actions");
+    let project_ai_text_actions_path = format!("{api_root_path}/projects/{{id}}/ai_text_actions");
+    let ai_text_transform_run_path = format!("{api_root_path}/ai_text_transform_runs/{{uuid}}");
+    let oauth_client_credentials_path = format!("{api_root_path}/oauth_client_credentials/{{id}}");
+    let custom_field_items_path = format!("{api_root_path}/custom_fields/{{id}}/items");
+    let custom_field_item_path = format!("{api_root_path}/custom_field_items/{{id}}");
+    let custom_field_item_branch_path = format!("{api_root_path}/custom_field_items/{{id}}/branch");
     let capability_global_context_path = format!("{api_root_path}/capabilities/contexts/global");
     let ai_text_actions_path = format!("{api_root_path}/ai_text_actions");
     let revision_detail_path = format!("{api_root_path}/revisions/{{id}}");
@@ -9396,6 +9570,28 @@ pub fn build_router(state: AppState) -> Router {
             get(capability_global_context_get),
         )
         .route(&ai_text_actions_path, get(ai_text_actions_get))
+        .route(
+            &work_package_ai_text_actions_path,
+            get(work_package_ai_text_actions_get),
+        )
+        .route(
+            &project_ai_text_actions_path,
+            get(project_ai_text_actions_get),
+        )
+        .route(
+            &ai_text_transform_run_path,
+            get(authenticated_not_found_get),
+        )
+        .route(
+            &oauth_client_credentials_path,
+            get(oauth_client_credentials_get),
+        )
+        .route(&custom_field_items_path, get(custom_field_items_get))
+        .route(&custom_field_item_path, get(authenticated_not_found_get))
+        .route(
+            &custom_field_item_branch_path,
+            get(custom_field_item_branch_get),
+        )
         .route(&revision_detail_path, get(authenticated_not_found_get))
         .route(&custom_field_detail_path, get(authenticated_not_found_get))
         .route(&custom_option_detail_path, get(authenticated_not_found_get))

@@ -300,6 +300,17 @@ pub struct QuerySortByView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WorkPackageAiActionsView {
+    pub work_package_id: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectAiActionsView {
+    pub project_id: i64,
+    pub type_id: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryFilterValueView {
     pub path: String,
     pub title: Option<String>,
@@ -2527,6 +2538,84 @@ impl<R: StatusRepository> StatusService<R> {
             column_name: column_name.to_string(),
             direction: direction.to_string(),
             direction_name: direction_name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/work_packages/:id/ai_text_actions. Mirrors AI::TextActionsByWorkPackageAPI.
+    pub async fn work_package_ai_text_actions_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<WorkPackageAiActionsView, ApiError> {
+        let not_found = || {
+            ApiError::not_found_with(
+                "The work package you are looking for cannot be found or has been deleted.",
+            )
+        };
+        let Ok(id) = key.parse::<i64>() else {
+            return Err(not_found());
+        };
+        let record = self
+            .repo
+            .find_visible_work_package(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(not_found)?;
+        if !viewer.active_admin() {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, record.project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            if !permissions
+                .iter()
+                .any(|permission| permission == "edit_work_packages")
+            {
+                return Err(ApiError::missing_permission());
+            }
+        }
+        Ok(WorkPackageAiActionsView {
+            work_package_id: record.id,
+        })
+    }
+
+    /// GET /api/v3/projects/:id/ai_text_actions?typeId=:id. Mirrors AI::TextActionsByProjectAPI.
+    pub async fn project_ai_text_actions_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        type_id: i64,
+    ) -> Result<ProjectAiActionsView, ApiError> {
+        let project = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        if !viewer.active_admin() {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, project.id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            if !permissions
+                .iter()
+                .any(|permission| permission == "add_work_packages")
+            {
+                return Err(ApiError::missing_permission());
+            }
+        }
+        let enabled = self
+            .repo
+            .list_enabled_types(project.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !enabled.iter().any(|item| item.id == type_id) {
+            return Err(ApiError::not_found());
+        }
+        Ok(ProjectAiActionsView {
+            project_id: project.id,
+            type_id,
         })
     }
 
