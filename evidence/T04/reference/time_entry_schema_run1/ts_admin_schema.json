@@ -1,0 +1,137 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries/schema",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"spentOn\":{\"type\":\"Date\",\"name\":\"Date\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"startTime\":{\"type\":\"DateTime\",\"name\":\"Start time\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"endTime\":{\"type\":\"DateTime\",\"name\":\"Finish time\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"hours\":{\"type\":\"Duration\",\"name\":\"Hours\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"comment\":{\"type\":\"Formattable\",\"name\":\"Comment\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"ongoing\":{\"type\":\"Boolean\",\"name\":\"Ongoing\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"user\":{\"type\":\"User\",\"name\":\"User\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"entity\":{\"type\":\"Entity\",\"name\":\"Logged for\",\"required\":true,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"activity\":{\"type\":\"TimeEntriesActivity\",\"name\":\"Activity\",\"required\":false,\"hasDefault\":true,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/time_entries/schema\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "id": {
+      "type": "Integer",
+      "name": "ID",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "createdAt": {
+      "type": "DateTime",
+      "name": "Created on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "updatedAt": {
+      "type": "DateTime",
+      "name": "Updated on",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "spentOn": {
+      "type": "Date",
+      "name": "Date",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "startTime": {
+      "type": "DateTime",
+      "name": "Start time",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "endTime": {
+      "type": "DateTime",
+      "name": "Finish time",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "hours": {
+      "type": "Duration",
+      "name": "Hours",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "comment": {
+      "type": "Formattable",
+      "name": "Comment",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "ongoing": {
+      "type": "Boolean",
+      "name": "Ongoing",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "options": {}
+    },
+    "user": {
+      "type": "User",
+      "name": "User",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "entity": {
+      "type": "Entity",
+      "name": "Logged for",
+      "required": true,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "project": {
+      "type": "Project",
+      "name": "Project",
+      "required": false,
+      "hasDefault": false,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "activity": {
+      "type": "TimeEntriesActivity",
+      "name": "Activity",
+      "required": false,
+      "hasDefault": true,
+      "writable": true,
+      "location": "_links",
+      "_links": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/time_entries/schema"
+      }
+    }
+  },
+  "canonical_body_sha256": "2c6ee5c0e018f8db0eaee0341ba6676494c0d7438a7b5fe04503b89a7feb25cc",
+  "case": "ts_admin_schema"
+}

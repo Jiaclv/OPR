@@ -1457,6 +1457,8 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ShareListRecord>), RepoError>;
+    async fn user_can_view_time_entry_schema(&self, viewer: &UserRecord)
+        -> Result<bool, RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -5405,6 +5407,19 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/time_entries/schema. Mirrors TimeEntrySchemaAPI authorization.
+    pub async fn time_entry_schema_view(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        if !self
+            .repo
+            .user_can_view_time_entry_schema(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(())
+    }
+
     /// GET /api/v3/time_entries/:id. Fixture has no time entries; only the 404 path is observable.
     pub async fn time_entry_detail_view(
         &self,
@@ -7356,6 +7371,12 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<ShareListRecord>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn user_can_view_time_entry_schema(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
         async fn list_projects_visible_with_activated_time_activity(
             &self,

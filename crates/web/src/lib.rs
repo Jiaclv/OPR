@@ -1115,6 +1115,55 @@ struct SchemaDependencyHal<T> {
 }
 
 #[derive(Debug, Serialize)]
+struct TimeEntrySchemaHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "_dependencies")]
+    dependencies: Vec<EmptyObject>,
+    id: SchemaPropertyHal,
+    #[serde(rename = "createdAt")]
+    created_at: SchemaPropertyHal,
+    #[serde(rename = "updatedAt")]
+    updated_at: SchemaPropertyHal,
+    #[serde(rename = "spentOn")]
+    spent_on: SchemaPropertyHal,
+    #[serde(rename = "startTime")]
+    start_time: SchemaPropertyHal,
+    #[serde(rename = "endTime")]
+    end_time: SchemaPropertyHal,
+    hours: SchemaPropertyHal,
+    comment: SchemaPropertyHal,
+    ongoing: SchemaPropertyHal,
+    user: SchemaPropertyHal,
+    entity: SchemaPropertyHal,
+    project: SchemaPropertyHal,
+    activity: SchemaPropertyHal,
+    #[serde(rename = "_links")]
+    links: QueryMetadataLinks,
+}
+
+fn schema_property(
+    type_: &'static str,
+    name: &'static str,
+    required: bool,
+    has_default: bool,
+    writable: bool,
+    options: bool,
+    links: bool,
+) -> SchemaPropertyHal {
+    SchemaPropertyHal {
+        type_,
+        name,
+        required,
+        has_default,
+        writable,
+        location: links.then_some("_links"),
+        options: options.then_some(EmptyObject {}),
+        links: links.then_some(EmptyObject {}),
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct QueryFilterInstanceSchemaHal<T> {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -6031,6 +6080,81 @@ async fn work_package_revisions_get(
     }
 }
 
+async fn time_entry_schema_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.time_entry_schema_view(&user).await {
+        Ok(()) => {
+            let api_root = state.config.api_v3_root();
+            let payload = TimeEntrySchemaHal {
+                type_: "Schema",
+                dependencies: Vec::new(),
+                id: schema_property("Integer", "ID", true, false, false, true, false),
+                created_at: schema_property(
+                    "DateTime",
+                    "Created on",
+                    true,
+                    false,
+                    false,
+                    true,
+                    false,
+                ),
+                updated_at: schema_property(
+                    "DateTime",
+                    "Updated on",
+                    true,
+                    false,
+                    false,
+                    true,
+                    false,
+                ),
+                spent_on: schema_property("Date", "Date", true, false, true, true, false),
+                start_time: schema_property(
+                    "DateTime",
+                    "Start time",
+                    false,
+                    false,
+                    false,
+                    true,
+                    false,
+                ),
+                end_time: schema_property(
+                    "DateTime",
+                    "Finish time",
+                    true,
+                    false,
+                    false,
+                    true,
+                    false,
+                ),
+                hours: schema_property("Duration", "Hours", true, false, true, true, false),
+                comment: schema_property("Formattable", "Comment", false, false, true, true, false),
+                ongoing: schema_property("Boolean", "Ongoing", false, false, true, true, false),
+                user: schema_property("User", "User", true, false, true, false, true),
+                entity: schema_property("Entity", "Logged for", true, false, true, false, true),
+                project: schema_property("Project", "Project", false, false, true, false, true),
+                activity: schema_property(
+                    "TimeEntriesActivity",
+                    "Activity",
+                    false,
+                    true,
+                    true,
+                    false,
+                    true,
+                ),
+                links: QueryMetadataLinks {
+                    self_link: HalLink::new(format!("{api_root}/time_entries/schema")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn time_entry_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7801,6 +7925,7 @@ pub fn build_router(state: AppState) -> Router {
     let days_non_working_day_path = format!("{api_root_path}/days/non_working/{{date}}");
     let time_entries_available_projects_path =
         format!("{api_root_path}/time_entries/available_projects");
+    let time_entry_schema_path = format!("{api_root_path}/time_entries/schema");
     let time_entry_detail_path = format!("{api_root_path}/time_entries/{{id}}");
     let time_entries_activity_path = format!("{api_root_path}/time_entries/activities/{{id}}");
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
@@ -7913,6 +8038,7 @@ pub fn build_router(state: AppState) -> Router {
             &time_entries_available_projects_path,
             get(time_entries_available_projects_get),
         )
+        .route(&time_entry_schema_path, get(time_entry_schema_get))
         .route(&time_entry_detail_path, get(time_entry_detail_get))
         .route(&time_entries_activity_path, get(time_entries_activity_get))
         .route(

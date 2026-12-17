@@ -2970,6 +2970,45 @@ impl StatusRepository for PgStatusRepository {
         Ok((total, records))
     }
 
+    async fn user_can_view_time_entry_schema(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        if viewer.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let inner = "('log_time', 'view_time_entries', 'edit_time_entries')";
+        let wp_perms = "('log_own_time', 'edit_own_time_entries')";
+        if viewer.is_anonymous() {
+            let sql = format!(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND p.public = true AND (EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN {inner} WHERE r.builtin = 2) OR (EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = p.id) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN {wp_perms} WHERE r.builtin = 2))))"
+            );
+            let exists = sqlx::query_scalar::<_, bool>(&sql)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN {inner}) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN {inner} WHERE r.builtin = 1)) OR (EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = p.id) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN {wp_perms}) OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type = 'WorkPackage' AND rp.permission IN {wp_perms} AND EXISTS (SELECT 1 FROM work_packages wp2 WHERE wp2.id = m.entity_id AND wp2.project_id = p.id))))))"
+        );
+        let exists = sqlx::query_scalar::<_, bool>(&sql)
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
