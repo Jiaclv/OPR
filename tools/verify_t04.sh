@@ -36,6 +36,8 @@ log=/work/evidence/T04/cargo-verification.txt
   cargo test --locked -p compat-tests --test phases -- --list
   echo "## oauth_help test discovery"
   cargo test --locked -p compat-tests --test oauth_help -- --list
+  echo "## relations test discovery"
+  cargo test --locked -p compat-tests --test relations -- --list
   echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

@@ -661,6 +661,65 @@ pub struct HelpTextView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationRecord {
+    pub id: i64,
+    pub from_id: i64,
+    pub from_subject: String,
+    pub from_project_id: i64,
+    pub to_id: i64,
+    pub to_subject: String,
+    pub relation_type: String,
+    pub lag: Option<i32>,
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationView {
+    pub id: i64,
+    pub name: String,
+    pub relation_type: String,
+    pub reverse_type: String,
+    pub lag: Option<i32>,
+    pub show_lag: bool,
+    pub description: Option<String>,
+    pub from_id: i64,
+    pub from_subject: String,
+    pub to_id: i64,
+    pub to_subject: String,
+    pub can_manage: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RelationListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<RelationView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RelationFilterSet {
+    pub involved: Option<RelationIdFilter>,
+    pub from: Option<RelationIdFilter>,
+    pub to: Option<RelationIdFilter>,
+    pub relation_type: Option<RelationTypeFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelationIdFilter {
+    Equals(Vec<i64>),
+    NotEquals(Vec<i64>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RelationTypeFilter {
+    Equals(Vec<String>),
+    NotEquals(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -823,6 +882,14 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<HelpTextRecord>, RepoError>;
+    async fn list_relations_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &RelationFilterSet,
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<RelationRecord>), RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2539,6 +2606,58 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(help_text_to_view(record))
     }
 
+    /// GET /api/v3/relations. Mirrors RelationsAPI index (RelationPaginatedCollectionRepresenter).
+    pub async fn relations_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<RelationListView, ApiError> {
+        let (filters, filters_json) = parse_relation_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_relation_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_relations_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, record.from_project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let can_manage = permissions
+                .iter()
+                .any(|permission| permission == "manage_work_package_relations");
+            let name = relation_label(&record.relation_type).to_string();
+            let reverse_type = relation_reverse_type(&record.relation_type).to_string();
+            let show_lag = matches!(record.relation_type.as_str(), "follows" | "precedes");
+            elements.push(RelationView {
+                id: record.id,
+                name,
+                relation_type: record.relation_type,
+                reverse_type,
+                lag: record.lag,
+                show_lag,
+                description: record.description,
+                from_id: record.from_id,
+                from_subject: record.from_subject,
+                to_id: record.to_id,
+                to_subject: record.to_subject,
+                can_manage,
+            });
+        }
+        Ok(RelationListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -3532,6 +3651,181 @@ fn property_name_to_camel(name: &str) -> String {
     out
 }
 
+fn relation_label(relation_type: &str) -> &'static str {
+    match relation_type {
+        "relates" => "relates to",
+        "follows" => "follows",
+        "precedes" => "precedes",
+        "duplicates" => "duplicates",
+        "duplicated" => "duplicated by",
+        "blocks" => "blocks",
+        "blocked" => "blocked by",
+        "includes" => "includes",
+        "partof" => "part of",
+        "requires" => "requires",
+        "required" => "required by",
+        _ => "unknown",
+    }
+}
+
+fn relation_reverse_type(relation_type: &str) -> &'static str {
+    match relation_type {
+        "relates" => "relates",
+        "follows" => "precedes",
+        "precedes" => "follows",
+        "duplicates" => "duplicated",
+        "duplicated" => "duplicates",
+        "blocks" => "blocked",
+        "blocked" => "blocks",
+        "includes" => "partof",
+        "partof" => "includes",
+        "requires" => "required",
+        "required" => "requires",
+        _ => "unknown",
+    }
+}
+
+fn relation_canonical_type(value: &str) -> &str {
+    match value {
+        "precedes" => "follows",
+        "duplicated" => "duplicates",
+        "blocked" => "blocks",
+        "partof" => "includes",
+        "required" => "requires",
+        other => other,
+    }
+}
+
+fn parse_relation_id_filter(
+    filter: &ParsedFilter,
+    label: &str,
+) -> Result<RelationIdFilter, ApiError> {
+    let mut ids: Vec<i64> = Vec::with_capacity(filter.values.len());
+    for value in &filter.values {
+        let Ok(id) = value.parse::<i64>() else {
+            return Err(ApiError::invalid_query(format!(
+                "Filters {label} filter has invalid values."
+            )));
+        };
+        ids.push(id);
+    }
+    match filter.operator.as_str() {
+        "=" => Ok(RelationIdFilter::Equals(ids)),
+        "!" => Ok(RelationIdFilter::NotEquals(ids)),
+        _ => Err(ApiError::invalid_query(format!(
+            "Filters {label} is not set to one of the allowed values."
+        ))),
+    }
+}
+
+fn parse_relation_filters(raw: Option<&str>) -> Result<(RelationFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = RelationFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "involved" => {
+                set.involved = Some(parse_relation_id_filter(&filter, "Involved")?);
+                "involved"
+            }
+            "from" | "from_id" => {
+                set.from = Some(parse_relation_id_filter(&filter, "From")?);
+                "from"
+            }
+            "to" | "to_id" => {
+                set.to = Some(parse_relation_id_filter(&filter, "To")?);
+                "to"
+            }
+            "type" => {
+                if filter.operator != "=" && filter.operator != "!" {
+                    return Err(ApiError::invalid_query(
+                        "Filters Type is not set to one of the allowed values.",
+                    ));
+                }
+                for value in &filter.values {
+                    if relation_label(value) == "unknown" {
+                        return Err(ApiError::invalid_query(
+                            "Filters Type filter has invalid values.",
+                        ));
+                    }
+                }
+                let canonical: Vec<String> = filter
+                    .values
+                    .iter()
+                    .map(|value| relation_canonical_type(value).to_string())
+                    .collect();
+                let mapped = if filter.operator == "=" {
+                    RelationTypeFilter::Equals(canonical)
+                } else {
+                    RelationTypeFilter::NotEquals(canonical)
+                };
+                set.relation_type = Some(mapped);
+                "type"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_relation_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "from" | "from_id" => "from_id",
+            "to" | "to_id" => "to_id",
+            "type" => "relation_type",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        let v3_name = match column {
+            "from_id" => "from",
+            "to_id" => "to",
+            "relation_type" => "type",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3784,6 +4078,16 @@ mod tests {
             _id: i64,
         ) -> Result<Option<HelpTextRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_relations_page(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &RelationFilterSet,
+            _orders: &[ListOrder],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<RelationRecord>), RepoError> {
+            Ok((0, Vec::new()))
         }
     }
 

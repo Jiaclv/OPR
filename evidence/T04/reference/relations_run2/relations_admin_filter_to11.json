@@ -1,0 +1,76 @@
+{
+  "method": "GET",
+  "path": "/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Relation\",\"id\":1,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/1\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/1\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/14\",\"title\":\"End of project\"},\"to\":{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Relation",
+          "id": 1,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/1"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/1",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/14",
+              "title": "End of project"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/11",
+              "title": "Follow-up tasks"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/relations?filters=%5B%7B%22to%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "8bdc3f305c0b58b9c64210d80e3803034bf23ba3f4178b8e01cdc6608bb93420",
+  "case": "relations_admin_filter_to11"
+}

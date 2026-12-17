@@ -1,0 +1,231 @@
+{
+  "method": "GET",
+  "path": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":6,\"count\":6,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Relation\",\"id\":8,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/8\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/8\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/8\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/33\",\"title\":\"Release v1.0\"},\"to\":{\"href\":\"/api/v3/work_packages/32\",\"title\":\"Develop v1.0\"}}},{\"_type\":\"Relation\",\"id\":7,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/7\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/7\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/7\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/35\",\"title\":\"Release v1.1\"},\"to\":{\"href\":\"/api/v3/work_packages/34\",\"title\":\"Develop v1.1\"}}},{\"_type\":\"Relation\",\"id\":6,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/6\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/6\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/6\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/37\",\"title\":\"Release v2.0\"},\"to\":{\"href\":\"/api/v3/work_packages/36\",\"title\":\"Develop v2.0\"}}},{\"_type\":\"Relation\",\"id\":3,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/3\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/3\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/3\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/9\",\"title\":\"Test and quality-check the conference website\"},\"to\":{\"href\":\"/api/v3/work_packages/8\",\"title\":\"Setup conference website\"}}},{\"_type\":\"Relation\",\"id\":2,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/2\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/2\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/10\",\"title\":\"Conference\"},\"to\":{\"href\":\"/api/v3/work_packages/2\",\"title\":\"Organize open source conference\"}}},{\"_type\":\"Relation\",\"id\":1,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/1\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/1\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/14\",\"title\":\"End of project\"},\"to\":{\"href\":\"/api/v3/work_packages/11\",\"title\":\"Follow-up tasks\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 6,
+    "count": 6,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Relation",
+          "id": 8,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/8"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/8",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/8",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/33",
+              "title": "Release v1.0"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/32",
+              "title": "Develop v1.0"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 7,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/7"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/7",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/7",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/35",
+              "title": "Release v1.1"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/34",
+              "title": "Develop v1.1"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 6,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/6"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/6",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/6",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/37",
+              "title": "Release v2.0"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/36",
+              "title": "Develop v2.0"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 3,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/3"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/3",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/3",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/9",
+              "title": "Test and quality-check the conference website"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/8",
+              "title": "Setup conference website"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 2,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/2"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/2",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/2",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/10",
+              "title": "Conference"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/2",
+              "title": "Organize open source conference"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 1,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/1"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/1",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/14",
+              "title": "End of project"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/11",
+              "title": "Follow-up tasks"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/relations?filters=%5B%7B%22involved%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "eb4a48cfd5c2b4475599e32ff4c06ec7d3860405feb99c45b080f072758ddc34",
+  "case": "relations_admin_filter_involved_not3"
+}

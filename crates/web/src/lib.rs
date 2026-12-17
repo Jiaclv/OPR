@@ -13,8 +13,8 @@ use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, CategoryView, HelpTextView, ListQueryParams, LoginOutcome,
     MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView, PriorityView,
-    ProjectDetailView, ProjectPhaseView, RoleView, RootView, SessionAuthOutcome, StatusService,
-    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
+    ProjectDetailView, ProjectPhaseView, RelationView, RoleView, RootView, SessionAuthOutcome,
+    StatusService, TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1628,6 +1628,104 @@ struct HelpTextCollectionHal {
 }
 
 #[derive(Debug, Serialize)]
+struct RelationDeleteLink {
+    href: String,
+    method: String,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct RelationLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<RelationDeleteLink>,
+    from: HalLink,
+    to: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct RelationHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    #[serde(rename = "type")]
+    relation_type: String,
+    #[serde(rename = "reverseType")]
+    reverse_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lag: Option<Option<i32>>,
+    description: Option<String>,
+    #[serde(rename = "_links")]
+    links: RelationLinks,
+}
+
+fn relation_hal(view: RelationView, api_root: &str) -> RelationHal {
+    let href = format!("{api_root}/relations/{}", view.id);
+    let update_immediately = view.can_manage.then(|| HalLink {
+        href: href.clone(),
+        title: None,
+        rel_type: None,
+        method: Some("patch".to_string()),
+    });
+    let delete = view.can_manage.then(|| RelationDeleteLink {
+        href: href.clone(),
+        method: "delete".to_string(),
+        title: "Remove relation".to_string(),
+    });
+    let lag = if view.show_lag { Some(view.lag) } else { None };
+    RelationHal {
+        type_: "Relation",
+        id: view.id,
+        name: view.name,
+        relation_type: view.relation_type,
+        reverse_type: view.reverse_type,
+        lag,
+        description: view.description,
+        links: RelationLinks {
+            self_link: HalLink::new(href),
+            update_immediately,
+            delete,
+            from: HalLink {
+                href: format!("{api_root}/work_packages/{}", view.from_id),
+                title: Some(view.from_subject),
+                rel_type: None,
+                method: None,
+            },
+            to: HalLink {
+                href: format!("{api_root}/work_packages/{}", view.to_id),
+                title: Some(view.to_subject),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedRelations {
+    elements: Vec<RelationHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct RelationCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedRelations,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct DailyRemindersHal {
     enabled: bool,
     times: Vec<String>,
@@ -2895,6 +2993,55 @@ async fn projects_list_get(
     }
 }
 
+async fn relations_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .relations_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<RelationHal> = view
+                .elements
+                .into_iter()
+                .map(|element| relation_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/relations"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = RelationCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedRelations { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn oauth_application_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -3552,6 +3699,7 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/project_phase_definitions/{{id}}");
     let project_phase_detail_path = format!("{api_root_path}/project_phases/{{id}}");
     let oauth_application_path = format!("{api_root_path}/oauth_applications/{{id}}");
+    let relations_path = format!("{api_root_path}/relations");
     let help_texts_path = format!("{api_root_path}/help_texts");
     let help_text_detail_path = format!("{api_root_path}/help_texts/{{id}}");
     let types_path = format!("{api_root_path}/types");
@@ -3596,6 +3744,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&project_phase_detail_path, get(project_phase_detail_get))
         .route(&oauth_application_path, get(oauth_application_get))
+        .route(&relations_path, get(relations_list_get))
         .route(&help_texts_path, get(help_texts_list_get))
         .route(&help_text_detail_path, get(help_text_detail_get))
         .route(&types_path, get(types_list_get))

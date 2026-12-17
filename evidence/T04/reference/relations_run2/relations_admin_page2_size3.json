@@ -1,0 +1,144 @@
+{
+  "method": "GET",
+  "path": "/api/v3/relations?offset=2&pageSize=3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":8,\"count\":3,\"pageSize\":3,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Relation\",\"id\":5,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/5\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/5\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/5\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/7\",\"title\":\"Invite attendees to conference\"},\"to\":{\"href\":\"/api/v3/work_packages/3\",\"title\":\"Set date and location of conference\"}}},{\"_type\":\"Relation\",\"id\":4,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/4\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/4\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/4\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/8\",\"title\":\"Setup conference website\"},\"to\":{\"href\":\"/api/v3/work_packages/3\",\"title\":\"Set date and location of conference\"}}},{\"_type\":\"Relation\",\"id\":3,\"name\":\"follows\",\"type\":\"follows\",\"reverseType\":\"precedes\",\"lag\":null,\"description\":null,\"_links\":{\"self\":{\"href\":\"/api/v3/relations/3\"},\"updateImmediately\":{\"href\":\"/api/v3/relations/3\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/relations/3\",\"method\":\"delete\",\"title\":\"Remove relation\"},\"from\":{\"href\":\"/api/v3/work_packages/9\",\"title\":\"Test and quality-check the conference website\"},\"to\":{\"href\":\"/api/v3/work_packages/8\",\"title\":\"Setup conference website\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/relations?filters=%5B%5D&offset=2&pageSize=3\"},\"jumpTo\":{\"href\":\"/api/v3/relations?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/relations?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/relations?filters=%5B%5D&offset=1&pageSize=3\"},\"nextByOffset\":{\"href\":\"/api/v3/relations?filters=%5B%5D&offset=3&pageSize=3\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 8,
+    "count": 3,
+    "pageSize": 3,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Relation",
+          "id": 5,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/5"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/5",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/5",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/7",
+              "title": "Invite attendees to conference"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/3",
+              "title": "Set date and location of conference"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 4,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/4"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/4",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/4",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/8",
+              "title": "Setup conference website"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/3",
+              "title": "Set date and location of conference"
+            }
+          }
+        },
+        {
+          "_type": "Relation",
+          "id": 3,
+          "name": "follows",
+          "type": "follows",
+          "reverseType": "precedes",
+          "lag": null,
+          "description": null,
+          "_links": {
+            "self": {
+              "href": "/api/v3/relations/3"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/relations/3",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/relations/3",
+              "method": "delete",
+              "title": "Remove relation"
+            },
+            "from": {
+              "href": "/api/v3/work_packages/9",
+              "title": "Test and quality-check the conference website"
+            },
+            "to": {
+              "href": "/api/v3/work_packages/8",
+              "title": "Setup conference website"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/relations?filters=%5B%5D&offset=2&pageSize=3"
+      },
+      "jumpTo": {
+        "href": "/api/v3/relations?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/relations?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/relations?filters=%5B%5D&offset=1&pageSize=3"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/relations?filters=%5B%5D&offset=3&pageSize=3"
+      }
+    }
+  },
+  "canonical_body_sha256": "ea7debde69a3f7f49cebe42a426583c9dabf525029b992cb9289a7288f0daf3f",
+  "case": "relations_admin_page2_size3"
+}

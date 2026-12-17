@@ -246,10 +246,28 @@
 - 脚本 `tools/reference/record_oauth_help.py`；录制 `evidence/T04/reference/oauth_help_run1/2` 共 26 用例（OAuth 应用 10、帮助文本列表 8、帮助文本详情 8），两次一致。
 - 兼容测试 `crates/compat-tests/tests/oauth_help.rs`（3 个测试覆盖 26 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2m. 关系列表读取（第十三批）
+
+### 已实现
+
+- `GET /api/v3/relations`（偏移分页集合）：
+  - 可见性复刻 `Relation.visible`：`from` 与 `to` 工作包均须对当前用户可见（项目活跃、启用 `work_package_tracking` 模块且具备 `view_work_packages` 权限）；夹具中管理员 8 条（id DESC），成员/分享/无权限/成员会话为空集合；匿名/无效令牌/过期会话 401。
+  - 分页/链接复用偏移分页（`_type,total,count,pageSize,offset,_embedded,_links`，无 representations）。
+  - 过滤（实现子集）：`involved`（`=`/`!`，任一侧工作包）、`from`（`from_id IN/NOT IN`）、`to`（`to_id IN/NOT IN`）、`type`（`=`/`!`，经 `Relation.canonical_type` 规范化，如 `precedes`→`follows`、`relates` 保留）；规范化 filters 回写链接。未知过滤 → `Filters Bogus filter does not exist.`，filters/sortBy 格式错误 → malformed 文案。
+  - 排序（实现子集）：`id`、`from`、`to`、`type` 的 asc/desc，规范化 sortBy 回写链接；未知键 → `Orders Bogus does not exist.`。
+  - 元素字段顺序 `_type,id,name,type,reverseType,lag?,description,_links`：`lag` 仅在 follows/precedes 输出（空值输出 null），`description` 恒输出（可为 null）；`name` 为 relation_type 对应英文标签；`reverseType` 为反向类型映射；链接顺序 `self(仅 href),updateImmediately?,delete?,from,to`，其中 `delete` 的序列化顺序为 `href,method,title("Remove relation")`，`updateImmediately/delete` 仅在 `from` 工作包所属项目具备 `manage_work_package_relations` 时输出。
+  - 扩展 `project_permissions` 白名单加入 `manage_work_package_relations`；修复 relations.from_id/to_id 为 int4 的 sqlx 解码问题（查询中显式转 bigint）。
+  - 限制：`GET /api/v3/relations/{id}` 尚未实现（需嵌入完整 WorkPackageRepresenter，随工作包读取一并补齐）；排序键 `involved` 未实现（会返回 Orders 不存在，原版支持）；关系类型为其它类型时的标签/反向类型（blocks/duplicates/includes/requires 等）未在夹具录制中逐一验证；`type` 非法值/非法操作符的本地化错误文案未逐字对照。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_relations.py`；录制 `evidence/T04/reference/relations_run1/2` 共 23 用例，两次一致。
+- 兼容测试 `crates/compat-tests/tests/relations.rs`（2 个测试覆盖 23 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3，无跳过；`cargo test --workspace --locked` 共 **50 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2，无跳过；`cargo test --workspace --locked` 共 **52 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、oauth_help 3、phases 3、project_detail 1、relations 2、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -262,4 +280,5 @@
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
+- 关系详情 `GET /api/v3/relations/{id}`（依赖完整工作包表示器）与排序键 `involved`、非 follows 关系类型标签尚未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

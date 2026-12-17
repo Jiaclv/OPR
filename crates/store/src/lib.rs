@@ -6,7 +6,8 @@ use oprs_application::{
     InstanceSettings, ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord,
     NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PriorityView, ProjectListFilter,
-    ProjectPhaseView, ProjectRecord, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
+    ProjectPhaseView, ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord,
+    RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter,
     RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository, TokenLookup,
     TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
     VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
@@ -95,6 +96,31 @@ fn apply_member_integer_filter(
             }
         }
     }
+}
+
+fn work_package_visible_exists(
+    binds: &mut Vec<SqlBind>,
+    viewer: &UserRecord,
+    wp_id_column: &str,
+) -> String {
+    let clause = project_permission_visibility_clause(binds, viewer, "view_work_packages");
+    format!(
+        "EXISTS (SELECT 1 FROM work_packages w JOIN projects p ON p.id = w.project_id WHERE w.id = {wp_id_column} AND p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'work_package_tracking') AND {clause})"
+    )
+}
+
+fn relation_record_from_row(row: &sqlx::postgres::PgRow) -> Result<RelationRecord, RepoError> {
+    Ok(RelationRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        from_id: row.try_get("from_id").map_err(repo_error)?,
+        from_subject: row.try_get("from_subject").map_err(repo_error)?,
+        from_project_id: row.try_get("from_project_id").map_err(repo_error)?,
+        to_id: row.try_get("to_id").map_err(repo_error)?,
+        to_subject: row.try_get("to_subject").map_err(repo_error)?,
+        relation_type: row.try_get("relation_type").map_err(repo_error)?,
+        lag: row.try_get("lag").map_err(repo_error)?,
+        description: row.try_get("description").map_err(repo_error)?,
+    })
 }
 
 fn help_text_visibility_sql(viewer: &UserRecord) -> String {
@@ -1038,6 +1064,7 @@ impl StatusRepository for PgStatusRepository {
             "manage_versions",
             "view_members",
             "manage_members",
+            "manage_work_package_relations",
             "manage_types",
             "edit_project",
             "view_news",
@@ -1056,7 +1083,7 @@ impl StatusRepository for PgStatusRepository {
                 .collect());
         }
         let builtin = if viewer.is_anonymous() { 2 } else { 1 };
-        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
+        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_work_package_relations', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
         let rows = sqlx::query(sql)
             .bind(viewer.id)
             .bind(project_id)
@@ -1834,6 +1861,147 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(project_phase_from_row).transpose()
+    }
+
+    async fn list_relations_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &RelationFilterSet,
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<RelationRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let from_visible = work_package_visible_exists(&mut binds, viewer, "r.from_id");
+        let to_visible = work_package_visible_exists(&mut binds, viewer, "r.to_id");
+        let mut conditions: Vec<String> = vec![from_visible, to_visible];
+        if let Some(filter) = &filters.involved {
+            match filter {
+                RelationIdFilter::Equals(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        let list = placeholders.join(", ");
+                        conditions.push(format!("(r.from_id IN ({list}) OR r.to_id IN ({list}))"));
+                    }
+                }
+                RelationIdFilter::NotEquals(ids) => {
+                    if !ids.is_empty() {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        let list = placeholders.join(", ");
+                        conditions.push(format!(
+                            "(r.from_id NOT IN ({list}) AND r.to_id NOT IN ({list}))"
+                        ));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.from {
+            match filter {
+                RelationIdFilter::Equals(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        conditions.push(format!("r.from_id IN ({})", placeholders.join(", ")));
+                    }
+                }
+                RelationIdFilter::NotEquals(ids) => {
+                    if !ids.is_empty() {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        conditions.push(format!("r.from_id NOT IN ({})", placeholders.join(", ")));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.to {
+            match filter {
+                RelationIdFilter::Equals(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        conditions.push(format!("r.to_id IN ({})", placeholders.join(", ")));
+                    }
+                }
+                RelationIdFilter::NotEquals(ids) => {
+                    if !ids.is_empty() {
+                        let placeholders: Vec<String> = ids
+                            .iter()
+                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                            .collect();
+                        conditions.push(format!("r.to_id NOT IN ({})", placeholders.join(", ")));
+                    }
+                }
+            }
+        }
+        if let Some(filter) = &filters.relation_type {
+            match filter {
+                RelationTypeFilter::Equals(values) => {
+                    if values.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions
+                            .push(format!("r.relation_type IN ({})", placeholders.join(", ")));
+                    }
+                }
+                RelationTypeFilter::NotEquals(values) => {
+                    if !values.is_empty() {
+                        let placeholders: Vec<String> = values
+                            .iter()
+                            .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                            .collect();
+                        conditions.push(format!(
+                            "r.relation_type NOT IN ({})",
+                            placeholders.join(", ")
+                        ));
+                    }
+                }
+            }
+        }
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM relations r WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let order_sql = order_by_sql(orders, "r");
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT r.id, r.from_id::bigint AS from_id, wf.subject AS from_subject, wf.project_id AS from_project_id, r.to_id::bigint AS to_id, wt.subject AS to_subject, r.relation_type, r.lag, r.description FROM relations r JOIN work_packages wf ON wf.id = r.from_id JOIN work_packages wt ON wt.id = r.to_id WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(relation_record_from_row(row)?);
+        }
+        Ok((total, records))
     }
 
     async fn find_oauth_application(
