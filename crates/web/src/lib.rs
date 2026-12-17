@@ -16,7 +16,8 @@ use oprs_application::{
     PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationDetailView,
     RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
     TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
-    UserWorkingHoursRecord, UserWorkingHoursView, VersionView, WikiPageView, WorkPackageView,
+    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
+    WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -984,6 +985,80 @@ struct ShareCollectionPageHal {
 
 #[derive(Debug, Serialize)]
 struct WorkPackageReminderCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmptyEmbeddedElements,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct ValueSchemaPropertyHal {
+    #[serde(rename = "type")]
+    type_: String,
+    name: String,
+    required: bool,
+    #[serde(rename = "hasDefault")]
+    has_default: bool,
+    writable: bool,
+    options: serde_json::Value,
+}
+
+#[derive(Debug, Serialize)]
+struct ValueSchemaLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct ValueSchemaHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "_dependencies")]
+    dependencies: Vec<serde_json::Value>,
+    property: ValueSchemaPropertyHal,
+    value: ValueSchemaPropertyHal,
+    #[serde(rename = "_links")]
+    links: ValueSchemaLinks,
+}
+
+fn value_schema_hal(view: ValueSchemaView, api_root: &str) -> ValueSchemaHal {
+    let empty_options = || serde_json::json!({});
+    let property = ValueSchemaPropertyHal {
+        type_: "String".to_string(),
+        name: "Property".to_string(),
+        required: true,
+        has_default: false,
+        writable: false,
+        options: empty_options(),
+    };
+    let value = ValueSchemaPropertyHal {
+        type_: view.value_type,
+        name: view.value_name,
+        required: true,
+        has_default: false,
+        writable: false,
+        options: empty_options(),
+    };
+    ValueSchemaHal {
+        type_: "Schema",
+        dependencies: Vec::new(),
+        property,
+        value,
+        links: ValueSchemaLinks {
+            self_link: HalLink::new(format!("{api_root}/values/schemas/{}", view.property)),
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmptyOffsetCollectionHal {
     #[serde(rename = "_type")]
     type_: &'static str,
     total: i64,
@@ -4965,6 +5040,111 @@ async fn user_non_working_times_get(
     }
 }
 
+async fn value_schema_get(
+    State(state): State<AppState>,
+    Path(property): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.value_schema_view(&property) {
+        Ok(view) => {
+            let payload = value_schema_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn reminders_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let _user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let api_root = state.config.api_v3_root();
+    let base = format!("{api_root}/reminders");
+    let payload = EmptyOffsetCollectionHal {
+        type_: "Collection",
+        total: 0,
+        count: 0,
+        page_size: 30,
+        offset: 1,
+        embedded: EmptyEmbeddedElements {
+            elements: Vec::new(),
+        },
+        links: OffsetCollectionLinks {
+            self_link: HalLink::new(format!("{base}?offset=1&pageSize=30")),
+            jump_to: TemplatedLink {
+                href: format!("{base}?offset=%7Boffset%7D&pageSize=30"),
+                templated: true,
+            },
+            change_size: TemplatedLink {
+                href: format!("{base}?offset=1&pageSize=%7Bsize%7D"),
+                templated: true,
+            },
+            previous: None,
+            next: None,
+            representations: None,
+        },
+    };
+    json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+}
+
+async fn notifications_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .notifications_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let base = format!("{api_root}/notifications");
+            let payload = EmptyOffsetCollectionHal {
+                type_: "Collection",
+                total: 0,
+                count: 0,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmptyEmbeddedElements {
+                    elements: Vec::new(),
+                },
+                links: collection_links(
+                    &base,
+                    &view.filters_json,
+                    view.page,
+                    view.page_size,
+                    0,
+                    view.sort_json.as_deref(),
+                    None,
+                ),
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn notifications_detail_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    error_response(&state.config, &ApiError::not_found(), &locale, None)
+}
+
 async fn my_preferences_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let _user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
@@ -8168,6 +8348,10 @@ pub fn build_router(state: AppState) -> Router {
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
     let user_working_hours_path = format!("{api_root_path}/users/{{id}}/working_hours");
     let user_non_working_times_path = format!("{api_root_path}/users/{{id}}/non_working_times");
+    let value_schema_path = format!("{api_root_path}/values/schemas/{{property}}");
+    let reminders_path = format!("{api_root_path}/reminders");
+    let notifications_path = format!("{api_root_path}/notifications");
+    let notification_detail_path = format!("{api_root_path}/notifications/{{id}}");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let projects_available_parent_projects_path =
@@ -8283,6 +8467,10 @@ pub fn build_router(state: AppState) -> Router {
             &user_non_working_times_path,
             get(user_non_working_times_get),
         )
+        .route(&value_schema_path, get(value_schema_get))
+        .route(&reminders_path, get(reminders_get))
+        .route(&notifications_path, get(notifications_list_get))
+        .route(&notification_detail_path, get(notifications_detail_get))
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
         .route(

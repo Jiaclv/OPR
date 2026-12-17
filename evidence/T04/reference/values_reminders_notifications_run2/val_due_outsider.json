@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/values/schemas/dueDate",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-outsider-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"property\":{\"type\":\"String\",\"name\":\"Property\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"value\":{\"type\":\"Date\",\"name\":\"Finish date\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/values/schemas/dueDate\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "property": {
+      "type": "String",
+      "name": "Property",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "value": {
+      "type": "Date",
+      "name": "Finish date",
+      "required": true,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/values/schemas/dueDate"
+      }
+    }
+  },
+  "canonical_body_sha256": "87f3a4c5cab03460e0765c5ea6fedc82deb45a7113ffbc9b9caf96e54333eb73",
+  "case": "val_due_outsider"
+}

@@ -383,6 +383,21 @@ pub struct UserNonWorkingTimeRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueSchemaView {
+    pub property: String,
+    pub value_type: String,
+    pub value_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NotificationsListView {
+    pub page: i64,
+    pub page_size: i64,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserNonWorkingTimesView {
     pub user_id: i64,
     pub user_name: String,
@@ -2638,6 +2653,45 @@ impl<R: StatusRepository> StatusService<R> {
             user_id: profile.id,
             user_name,
             elements,
+        })
+    }
+
+    /// GET /api/v3/values/schemas/:property. Mirrors Values::Schemas::ValueSchemaAPI.
+    pub fn value_schema_view(&self, property: &str) -> Result<ValueSchemaView, ApiError> {
+        let mut chars = property.chars();
+        let valid = matches!(chars.next(), Some(first) if first.is_ascii_lowercase())
+            && chars.all(|ch| ch.is_ascii_alphanumeric());
+        if !valid {
+            return Err(ApiError::bad_request("Bad request: property is invalid"));
+        }
+        let (value_type, value_name) = match property {
+            "startDate" => ("Date", "Start date"),
+            "dueDate" => ("Date", "Finish date"),
+            "date" => ("Date", "Date"),
+            "note" => ("String", "Note"),
+            _ => return Err(ApiError::not_found()),
+        };
+        Ok(ValueSchemaView {
+            property: property.to_string(),
+            value_type: value_type.to_string(),
+            value_name: value_name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/notifications. Mirrors NotificationsAPI index (empty fixture subset).
+    pub async fn notifications_list_view(
+        &self,
+        _viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<NotificationsListView, ApiError> {
+        let filters_json = parse_empty_filters(params.filters.as_deref())?;
+        let sort_json = parse_notification_orders(params.sort_by.as_deref())?;
+        let (page, page_size, _limit, _offset) = self.resolve_list_window(&params).await?;
+        Ok(NotificationsListView {
+            page,
+            page_size,
+            filters_json,
+            sort_json,
         })
     }
 
@@ -6762,6 +6816,45 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
         normalized.push((v3_name.to_string(), direction_lower));
     }
     Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
+fn parse_notification_orders(raw: Option<&str>) -> Result<Option<String>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(None);
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let display = if snake == "id" {
+            "ID".to_string()
+        } else {
+            humanize(&key)
+        };
+        let canonical = match snake.as_str() {
+            "id" => "id",
+            "reason" => "reason",
+            "project" => "project",
+            "read_i_a_n" => "readIan",
+            _ if key.eq_ignore_ascii_case("readian") => "readIan",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} does not exist."
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        if direction_lower != "asc" && direction_lower != "desc" {
+            return Err(ApiError::invalid_query(format!(
+                "Orders {display} is not set to one of the allowed values."
+            )));
+        }
+        normalized.push((canonical.to_string(), direction_lower));
+    }
+    if normalized.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(normalized_sort_json(&normalized)))
 }
 
 fn parse_empty_filters(raw: Option<&str>) -> Result<String, ApiError> {

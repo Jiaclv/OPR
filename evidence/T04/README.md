@@ -860,10 +860,33 @@
 - 脚本 `tools/reference/record_working_times.py`；录制 `evidence/T04/reference/working_times_run1/2` 共 43 用例（working_hours 19 + non_working_times 24，含 `year` 缺省/2024/2025/空/非法），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/working_times.rs`（2 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2ay. 值 schema、提醒与通知集合（第五十一批）
+
+### 已实现
+
+- `GET /api/v3/values/schemas/{property}`：
+  - 登录用户可访问（匿名/无效令牌/过期会话 401）；`property` 须匹配 `^[a-z][a-zA-Z0-9]*$`，不匹配（大写开头、下划线等）返回 400 `BadRequest` `Bad request: property is invalid`。
+  - 支持 `startDate`（Start date/Date）、`dueDate`（Finish date/Date）、`date`（Date/Date）、`note`（Note/String）四个静态 schema；其余合法标识返回 404。
+  - 响应 `_type=Schema`、`_dependencies=[]`，`property`/`value` 两段 schema（type/name/required=true/hasDefault=false/writable=false/options={}），`_links.self` 为 `/api/v3/values/schemas/{property}`。
+  - 限制：仅覆盖 4 个静态 property 且名称固定英文；Values 写入端点未实现。
+- `GET /api/v3/reminders`：
+  - 任意登录用户返回空 OffsetPaginatedCollection（pageSize=30、offset=1，无 previous/next）；完全忽略查询参数（pageSize/offset/filters 等）；匿名/无效令牌/过期会话 401。
+  - 限制：夹具 `reminders` 为空；非空 Reminder 元素、upcoming_and_visible_to 过滤与更新/删除未实现/未验证。
+- `GET /api/v3/notifications` 与 `GET /api/v3/notifications/{id}`：
+  - 任意登录用户访问集合返回空通知集合：默认 pageSize=20（settings per_page_options 首项）、offset=1；`pageSize=-1`/超最大值取最大页大小，非数字 pageSize 得 0，offset<=0/非数字得 1；仅在 page>1 时输出 previousByOffset。
+  - `filters` 支持空数组 `[]`，malformed/空值/未知过滤器返回 400 `InvalidQuery`（如 `Filters Foo filter does not exist.`）；`sortBy` 支持 id/reason/project/readIAN（readIAN 规范化输出 readIan）与 asc/desc，空数组省略 sortBy，非法 JSON/未知列/非法方向返回对应 400 `InvalidQuery`。
+  - 集合 links 按 filters、offset、pageSize、sortBy 的顺序编码；详情路由对任意 id（含非数字）返回通用 404；匿名/无效令牌/过期会话 401。
+  - 限制：夹具 `notifications` 为空；非空 Notification 元素、detailsSchemas 嵌入、NotificationQuery 非空过滤器值校验与分页/排序全量列未实现/未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_values_reminders_notifications.py`；录制 `evidence/T04/reference/values_reminders_notifications_run1/2` 共 54 用例（values 13 + reminders 10 + notifications 31），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/values_reminders_notifications.rs`（2 个测试覆盖 54 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2、work_package_reminders 2、shares_list 2、query_columns 2、query_group_bys 2、query_operators 2、query_sort_bys 2、query_filters 2、query_filter_schemas 2、help_text_attachments 2、time_entry_schema 2、workspace_detail 2、working_times 2，无跳过；`cargo test --workspace --locked` 共 **146 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、help_text_attachments 2、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、query_columns 2、query_filter_schemas 2、query_filters 2、query_group_bys 2、query_operators 2、query_sort_bys 2、relations 2、relations_detail 2、roles 2、root_me 2、shares_list 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、time_entry_schema 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_package_reminders 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、working_times 2、workspace_detail 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2、work_package_reminders 2、shares_list 2、query_columns 2、query_group_bys 2、query_operators 2、query_sort_bys 2、query_filters 2、query_filter_schemas 2、help_text_attachments 2、time_entry_schema 2、workspace_detail 2、working_times 2、values_reminders_notifications 2，无跳过；`cargo test --workspace --locked` 共 **148 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、help_text_attachments 2、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、query_columns 2、query_filter_schemas 2、query_filters 2、query_group_bys 2、query_operators 2、query_sort_bys 2、relations 2、relations_detail 2、roles 2、root_me 2、shares_list 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、time_entry_schema 2、types_priorities 2、user_detail 1、user_preferences 2、values_reminders_notifications 2、versions_available_projects 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_package_reminders 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、working_times 2、workspace_detail 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -909,4 +932,5 @@
 - 时间条目 schema 仅覆盖静态 schema 与管理员成功路径；非管理员带时间权限成功路径、自定义字段注入、依赖项与 form_embedded 未验证。
 - 工作区详情仅覆盖 GET 别名；workspaces 的 PATCH/DELETE/update_form 等写入别名未实现。
 - 用户工作时间/非工作时间集合仅覆盖权限/鉴权、空集合与 `year` 参数路径；非管理员带 `manage_working_times` 成功路径、极端年份、非空持久夹具样本与 POST/PATCH/DELETE/单条 GET 未实现/未验证。
+- 值 schema 仅覆盖 startDate/dueDate/date/note 四个静态属性；提醒与通知集合夹具为空，非空 Reminder/Notification 元素、detailsSchemas、通知非空过滤器值校验与排序全量列未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
