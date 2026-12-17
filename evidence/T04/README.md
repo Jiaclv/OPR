@@ -1630,10 +1630,27 @@
 - 脚本 `tools/reference/record_work_package_version_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_version_filters_run1/2` 共 40 用例（200 28 + 400 12），两次 41 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_version_filters.rs`（2 个测试覆盖 40 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cl. 工作包集合观察者过滤器（第九十批）
+
+### 已实现
+
+- 新增 `watcher`（别名 `watcher_id`）过滤器，仅支持 `=` 与 `!`，规范输出键 `watcher`；非法操作符返回 `Watcher Operator is not set to one of the allowed values.`。
+- 候选取值：始终接受已登录用户的 `me`；拥有 `view_work_package_watchers` 权限（管理员、或项目/任意活跃项目角色含该权限）时额外接受可见 User 主体（复用 `filter_principal_ids(user_only=true)`），无权限成员仅接受 `me`；校验空白/非法值/重复值并返回 `Watcher can't be blank.`/`Watcher filter has invalid values.`。
+- 存储层新增 `can_view_work_package_watchers(viewer, project_id)`（管理员直接允许；项目上下文复用 `project_permissions`；全局按活跃项目成员角色/公开项目内置角色检查权限），并新增 `watcher_ids`/`watcher_not_ids` 字段及基于 `watchers` 表 WorkPackage 观察记录的 `IN`/`NOT IN` SQL（包含 `!` 对未观察工作包的语义、`-1` 特殊值及多值支持）。
+
+### 限制
+
+- 夹具 `watchers` 表 8 条均属 News/Meeting、无 WorkPackage 观察记录，故本批响应仅验证 0 条与全部工作包路径；非管理员拥有 `view_work_package_watchers` 权限时对其他用户观察值叠加项目白名单过滤与自观察 OR 组合的上游细节未单独验证；关系/自定义字段过滤器与 `timestamps`/`select` 仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_watcher_filter.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_watcher_filter_run1/2` 共 24 用例（200 13 + 400 11），两次 25 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_watcher_filter.rs`（2 个测试覆盖 24 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 101 个测试目标（逐一 `--list`，发现 216 个集成测试 + application 5 + web 3 = 224，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **224 passed / 0 failed / 0 ignored**（119 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 102 个测试目标（逐一 `--list`，发现 218 个集成测试 + application 5 + web 3 = 226，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **226 passed / 0 failed / 0 ignored**（120 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1718,4 +1735,5 @@
 - 第八十七批（60 用例）工作包集合扩展列表过滤器覆盖 type/priority/author 的 `=`/`!`/允许值/空白/重复/`-1`/`me` 与仅 User 主体范围、status 的 `o`/`to_do`/`in_progress`/`c`/`*`/`=`/`!` 及状态类别 SQL、NULL 包容与别名归一化；project rolled_up_types 差异化、parent/watcher/version/关系/自定义字段过滤器未实现/未验证。
 - 第八十八批（27 用例）工作包集合父级过滤器覆盖 parent/parent_id 的 `=`/`!`、可见工作包候选校验、工作区子树范围、`{id}`/`templated` 占位值与数字混合、重复值、错误聚合与 NULL 包含语义；语义标识符解析、watcher/version 其余操作符、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
 - 第八十九批（40 用例）工作包集合版本类过滤器覆盖 targetVersion/observedInVersion 的 `=`/`!`/`*`/`!*`/`o`/`c`/`l`、可见版本/项目共享版本候选校验、`-1`、别名归一化、错误文案及工作区/成员路径；closed/locked 状态空结果路径已录，watcher、关系/自定义字段过滤器与 timestamps/select 未实现/未验证。
+- 第九十批（24 用例）工作包集合 watcher 过滤器覆盖 `=`/`!`、`me`/可见 User 候选与 view_work_package_watchers 权限、空白/非法/重复校验、管理员与普通成员及工作区路径；夹具无 WorkPackage 观察记录，非管理员有权限时的项目白名单/混合 OR 语义与关系/自定义字段过滤器、timestamps/select 未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

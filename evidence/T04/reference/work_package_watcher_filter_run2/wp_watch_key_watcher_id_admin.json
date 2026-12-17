@@ -1,0 +1,107 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&filters=%5B%7B%22watcher_id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"WorkPackageCollection\",\"total\":0,\"count\":0,\"pageSize\":2,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"editWorkPackage\":{\"href\":\"/api/v3/work_packages/{work_package_id}/form\",\"method\":\"post\",\"templated\":true},\"createWorkPackage\":{\"href\":\"/api/v3/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediate\":{\"href\":\"/api/v3/work_packages\",\"method\":\"post\"},\"representations\":[{\"href\":\"/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table\",\"identifier\":\"pdf\",\"type\":\"application/pdf\",\"title\":\"PDF Table\"},{\"href\":\"/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true\",\"identifier\":\"pdf-with-descriptions\",\"type\":\"application/pdf\",\"title\":\"PDF Report with images\"},{\"href\":\"/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report\",\"identifier\":\"pdf-descr\",\"type\":\"application/pdf\",\"title\":\"PDF Report\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true\",\"identifier\":\"xls-with-descriptions\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with descriptions\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true\",\"identifier\":\"xls-with-relations\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with relations\"},{\"href\":\"/work_packages.csv?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/work_packages.atom?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"atom\",\"type\":\"application/atom+xml\",\"title\":\"Atom\"}]}}",
+  "body_json": {
+    "_type": "WorkPackageCollection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 2,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "editWorkPackage": {
+        "href": "/api/v3/work_packages/{work_package_id}/form",
+        "method": "post",
+        "templated": true
+      },
+      "createWorkPackage": {
+        "href": "/api/v3/work_packages/form",
+        "method": "post"
+      },
+      "createWorkPackageImmediate": {
+        "href": "/api/v3/work_packages",
+        "method": "post"
+      },
+      "representations": [
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table",
+          "identifier": "pdf",
+          "type": "application/pdf",
+          "title": "PDF Table"
+        },
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true",
+          "identifier": "pdf-with-descriptions",
+          "type": "application/pdf",
+          "title": "PDF Report with images"
+        },
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report",
+          "identifier": "pdf-descr",
+          "type": "application/pdf",
+          "title": "PDF Report"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "xls",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true",
+          "identifier": "xls-with-descriptions",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with descriptions"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true",
+          "identifier": "xls-with-relations",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with relations"
+        },
+        {
+          "href": "/work_packages.csv?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "csv",
+          "type": "text/csv",
+          "title": "CSV"
+        },
+        {
+          "href": "/work_packages.atom?filters=%5B%7B%22watcher%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "atom",
+          "type": "application/atom+xml",
+          "title": "Atom"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "0562923849422233394f93c5afb906d01263b24563b4d3db6f728fad9ad11f7f",
+  "case": "wp_watch_key_watcher_id_admin"
+}

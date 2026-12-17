@@ -1512,6 +1512,33 @@ impl StatusRepository for PgStatusRepository {
         Ok(ids)
     }
 
+    async fn can_view_work_package_watchers(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        if viewer.active_admin() {
+            return Ok(true);
+        }
+        if let Some(project_id) = project_id {
+            let permissions = self.project_permissions(viewer, project_id).await?;
+            return Ok(permissions
+                .iter()
+                .any(|permission| permission == "view_work_package_watchers"));
+        }
+        let exists = sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS (SELECT 1 FROM projects p WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_work_package_watchers' WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_work_package_watchers' WHERE r.builtin = 1))))",
+        )
+        .bind(viewer.id)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(exists)
+    }
+
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError> {
         let sql = "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t LEFT JOIN colors c ON c.id = t.color_id WHERE t.id = $1 LIMIT 1";
         let row = sqlx::query(sql)
@@ -3057,6 +3084,28 @@ impl StatusRepository for PgStatusRepository {
             false,
             false,
         );
+        if !filters.watcher_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .watcher_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.id IN (SELECT watchable_id FROM watchers WHERE watchable_type = 'WorkPackage' AND user_id IN ({}))",
+                placeholders.join(", ")
+            ));
+        }
+        if !filters.watcher_not_ids.is_empty() {
+            let placeholders: Vec<String> = filters
+                .watcher_not_ids
+                .iter()
+                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
+                .collect();
+            conditions.push(format!(
+                "wp.id NOT IN (SELECT watchable_id FROM watchers WHERE watchable_type = 'WorkPackage' AND user_id IN ({}))",
+                placeholders.join(", ")
+            ));
+        }
         for term in &filters.subject_terms {
             let pattern = format!("%{}%", escape_like_term(term));
             let ph = next_ph(&mut binds, SqlBind::Text(pattern));

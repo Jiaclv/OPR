@@ -778,6 +778,8 @@ pub struct QueryExecutionFilters {
     pub author_in: Vec<i64>,
     pub author_not_in: Vec<i64>,
     pub author_in_null: bool,
+    pub watcher_ids: Vec<i64>,
+    pub watcher_not_ids: Vec<i64>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -941,6 +943,7 @@ fn normalize_collection_filter_key(key: &str) -> String {
         }
         "duration" => "duration",
         "isMilestone" | "is_milestone" => "isMilestone",
+        "watcher" | "watcher_id" => "watcher",
         "subject" => "subject",
         "description" => "description",
         "startDate" | "start_date" => "startDate",
@@ -2035,6 +2038,11 @@ pub trait StatusRepository: Send + Sync {
         project_id: Option<i64>,
         user_only: bool,
     ) -> Result<Vec<i64>, RepoError>;
+    async fn can_view_work_package_watchers(
+        &self,
+        viewer: &UserRecord,
+        project_id: Option<i64>,
+    ) -> Result<bool, RepoError>;
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
     async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError>;
@@ -6431,6 +6439,43 @@ impl<R: StatusRepository> StatusService<R> {
                 "isMilestone" => {
                     exec_filters.is_milestone =
                         Some(parse_boolean_filter_condition("Is milestone", filter)?);
+                }
+                "watcher" => {
+                    if !matches!(filter.operator.as_str(), "=" | "!") {
+                        return Err(ApiError::invalid_query(
+                            "Watcher Operator is not set to one of the allowed values.",
+                        ));
+                    }
+                    let mut allowed = Vec::new();
+                    if self
+                        .repo
+                        .can_view_work_package_watchers(viewer, project_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                    {
+                        allowed = self
+                            .repo
+                            .filter_principal_ids(viewer, project_id, true)
+                            .await
+                            .map_err(|_| ApiError::internal())?;
+                    }
+                    match parse_list_filter_condition("Watcher", filter, &allowed, true, viewer.id)?
+                    {
+                        CollectionListFilterMode::In(ids, include_null) => {
+                            exec_filters.watcher_ids.extend(ids);
+                            if include_null {
+                                exec_filters.watcher_ids.push(-1);
+                            }
+                        }
+                        CollectionListFilterMode::NotIn(ids) => {
+                            exec_filters.watcher_not_ids.extend(ids);
+                        }
+                        _ => {
+                            return Err(ApiError::invalid_query(
+                                "Watcher Operator is not set to one of the allowed values.",
+                            ))
+                        }
+                    }
                 }
                 "parent" => {
                     let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
@@ -12790,6 +12835,13 @@ mod tests {
             _user_only: bool,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
+        }
+        async fn can_view_work_package_watchers(
+            &self,
+            _viewer: &UserRecord,
+            _project_id: Option<i64>,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
         }
         async fn find_type(&self, _id: i64) -> Result<Option<TypeView>, RepoError> {
             Ok(None)
