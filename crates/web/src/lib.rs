@@ -20,7 +20,7 @@ use oprs_application::{
     TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
     UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
     ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
-    WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageView,
+    WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -2895,6 +2895,42 @@ struct WorkPackageCollectionLinksHal {
 }
 
 #[derive(Debug, Serialize)]
+struct WorkPackageSumsHal {
+    #[serde(rename = "estimatedTime", skip_serializing_if = "Option::is_none")]
+    estimated_time: Option<String>,
+    #[serde(rename = "storyPoints")]
+    story_points: Option<i64>,
+    #[serde(rename = "percentageDone")]
+    percentage_done: Option<i64>,
+    #[serde(rename = "remainingTime")]
+    remaining_time: Option<String>,
+    #[serde(rename = "overallCosts", skip_serializing_if = "Option::is_none")]
+    overall_costs: Option<String>,
+    #[serde(rename = "laborCosts", skip_serializing_if = "Option::is_none")]
+    labor_costs: Option<String>,
+    #[serde(rename = "materialCosts", skip_serializing_if = "Option::is_none")]
+    material_costs: Option<String>,
+}
+
+fn work_package_sums_hal(view: WorkPackageSumsView) -> WorkPackageSumsHal {
+    let estimated_time = view
+        .estimated_hours
+        .and_then(|hours| format_iso_duration(Some(hours), 24));
+    let remaining_time = view
+        .remaining_hours
+        .and_then(|hours| format_iso_duration(Some(hours), 24));
+    WorkPackageSumsHal {
+        estimated_time,
+        story_points: view.story_points,
+        percentage_done: view.percentage_done,
+        remaining_time,
+        overall_costs: view.include_costs.then_some(view.overall_costs),
+        labor_costs: view.include_costs.then_some(view.labor_costs),
+        material_costs: view.include_costs.then_some(view.material_costs),
+    }
+}
+
+#[derive(Debug, Serialize)]
 struct WorkPackageCollectionHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -2903,6 +2939,8 @@ struct WorkPackageCollectionHal {
     #[serde(rename = "pageSize")]
     page_size: i64,
     offset: i64,
+    #[serde(rename = "totalSums", skip_serializing_if = "Option::is_none")]
+    total_sums: Option<WorkPackageSumsHal>,
     #[serde(rename = "_embedded")]
     embedded: QueryResultsEmbeddedHal,
     #[serde(rename = "_links")]
@@ -12065,6 +12103,7 @@ fn work_package_collection_hal(
         page_size,
         elements,
         schemas,
+        total_sums,
         filters_param,
         sort_param,
         include_subprojects,
@@ -12188,6 +12227,7 @@ fn work_package_collection_hal(
         count,
         page_size,
         offset: page,
+        total_sums: total_sums.map(work_package_sums_hal),
         embedded: QueryResultsEmbeddedHal {
             elements: element_hals,
             schemas: schemas_embedded,

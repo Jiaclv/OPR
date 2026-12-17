@@ -1283,10 +1283,30 @@
 - 脚本 `tools/reference/record_query_defaults.py`；录制 `evidence/T04/reference/query_defaults_run1/2` 共 29 用例（200 19 + 401 4 + 403 1 + 404 5），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/query_defaults.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bt. 工作包合计与合计 Schema（第七十二批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/schemas/sums`：复核并纳入录制（静态 946 字节 schema，含 estimatedTime/storyPoints/remainingTime/percentageDone/overallCosts/laborCosts/materialCosts 与 `{self}` 链接）；授权需任意可见工作包（admin/member/share 200，无权限 outsider 404 NotFound，匿名/无效令牌 401 HAL，过期会话 401 plain）。
+- `showSums=true` 支持覆盖工作包全局列表、工作区列表、关联候选以及默认查询嵌入结果：结果集合顶层在 `offset` 与 `_embedded` 之间插入 `totalSums`，基于全部过滤/可见结果（分页切片前，越界页/`pageSize=0`/空结果仍输出）聚合；默认查询顶层 `sums` 字段随参数为 true，`totalSums` 位于其嵌入 `results` 集合内（Query 顶层本身无 totalSums）。
+- `totalSums` 字段顺序与口径：`estimatedTime` 仅在工时合计非空时输出（复用 ISO 时长格式化，24 小时/天，如 `P10DT16H`/`P11D`）；`storyPoints`（整数合计或 null）、`percentageDone`（按 `SUM(estimated_hours)`/`SUM(remaining_hours)` 复刻上游加权 CASE：无工时/<=0 为 null，remaining<=0 为 100，<=1% 为 99，>=estimated 为 0，>=99% 为 1，否则 `round((1-remaining/estimated)*100)`）、`remainingTime`（合计或 null）；`overallCosts`/`laborCosts`/`materialCosts` 在全局查询或项目启用 costs 模块时输出，按 `costs_currency_format`/`costs_currency` 设置格式化（夹具为 `0.00 €`），未启用 costs 的项目省略该三字段。
+- 新增仓储方法 `work_package_sums(ids)`（按过滤结果 ID 聚合 estimated_hours/remaining_hours/story_points）与 `cost_currency_settings()`；应用层新增 `WorkPackageAggregate`/`WorkPackageSumsView` 与加权完成率/货币格式化辅助；Web 层新增 `WorkPackageSumsHal` 并接入 `WorkPackageCollectionHal`（默认查询嵌入结果复用同一集合表示）。
+
+### 限制
+
+- 费用合计固定输出零值（夹具无 time_entries/budgets/成本记录）；未实现真实 labor/material/overall 成本聚合与其他 `costs_currency_format` 变体（如 `%u%n` 已按替换实现但未录制验证）。
+- 仅实现非分组 totalSums；`groupBy` 分组合计（all_group_sums）、自定义可合计字段、`work_package_done_ratio=status`/`simple_average` 模式未实现/未验证；默认查询与集合的 sums 仅在夹具 24 条录制组合（含 costs/backlogs/无模块项目、admin/member/share）验证。
+- 查询详情 `queries/{id}` 的 QueryResults 仍未输出 totalSums（查询 3–28 的 `sums` 均为 false）；`columns`/`groupBy` 等参数仍不支持。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_sums.py`；录制 `evidence/T04/reference/work_package_sums_run1/2` 共 24 用例（200 20 + 401 3 + 404 1），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_sums.rs`（2 个测试覆盖 24 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 83 个测试目标（逐一 `--list`，发现 180 个集成测试 + application 5 + web 3 = 188，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **188 passed / 0 failed / 0 ignored**（101 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 84 个测试目标（逐一 `--list`，发现 182 个集成测试 + application 5 + web 3 = 190，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **190 passed / 0 failed / 0 ignored**（102 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1353,4 +1373,5 @@
 - 第六十九批（37 用例）项目查询 3–28 覆盖夹具查询使用的过滤器（status open/=/type/assignee/parent/targetVersion/manualSort ow）、排序（id/status/manualSorting）与 status 分组、结果 WorkPackageCollection/schemas 嵌入与导出链接；其余查询过滤器/排序/分组、查询 URL 参数覆盖、非管理员成功路径、分页与查询写路径未实现/未验证；children 顺序按 PostgreSQL 物理堆顺序匹配上游无序关联。
 - 第七十批（62 用例）工作包列表与关联候选覆盖默认/显式 filters、id/status 多列排序、分页（含 pageSize 0/-1 与越界页）、schemas/representations 链接权限与 relatable relates/typeahead；sums、columns/groupBy 等参数、其他 relate 关系类型、公开项目角色、项目层级与候选自定义 filters 未实现/未验证。
 - 第七十一批（29 用例）默认查询覆盖全局/工作区默认 Query 表示、项目嵌入、过滤/排序/分页参数、save_queries 链接裁剪与结果集合；valid_subset、sums、其他查询参数/过滤器、queries/schema 与 filter_instance_schemas 未实现/未验证。
+- 第七十二批（24 用例）合计与 sums schema 覆盖非分组 totalSums 聚合（工时/故事点/加权完成率/费用零值及成本模块字段集合）、默认查询与关联候选嵌入合计及 sums schema 权限；分组合计、真实成本聚合、自定义合计字段与其他完成率模式未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

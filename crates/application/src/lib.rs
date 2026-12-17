@@ -652,12 +652,32 @@ pub struct QueryExecutionFilters {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageAggregate {
+    pub estimated_hours: Option<f64>,
+    pub remaining_hours: Option<f64>,
+    pub story_points: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WorkPackageSumsView {
+    pub estimated_hours: Option<f64>,
+    pub story_points: Option<i64>,
+    pub percentage_done: Option<i64>,
+    pub remaining_hours: Option<f64>,
+    pub include_costs: bool,
+    pub overall_costs: String,
+    pub labor_costs: String,
+    pub material_costs: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageCollectionView {
     pub total: usize,
     pub page: i64,
     pub page_size: i64,
     pub elements: Vec<WorkPackageView>,
     pub schemas: Vec<WorkPackageSchemaView>,
+    pub total_sums: Option<WorkPackageSumsView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
     pub include_subprojects: bool,
@@ -748,6 +768,32 @@ fn v3_sort_column(column: &str) -> &str {
         "manual_sorting" => "manualSorting",
         other => other,
     }
+}
+
+fn format_currency_value(amount: f64, format: &str, unit: &str) -> String {
+    let number = format!("{amount:.2}");
+    let template = if format.is_empty() { "%n %u" } else { format };
+    template.replace("%n", &number).replace("%u", unit)
+}
+
+fn weighted_percentage_done(estimated: Option<f64>, remaining: Option<f64>) -> Option<i64> {
+    let (estimated, remaining) = (estimated?, remaining?);
+    if estimated <= 0.0 {
+        return None;
+    }
+    if remaining <= 0.0 {
+        return Some(100);
+    }
+    if remaining <= estimated * 0.01 {
+        return Some(99);
+    }
+    if remaining >= estimated {
+        return Some(0);
+    }
+    if remaining >= estimated * 0.99 {
+        return Some(1);
+    }
+    Some(((1.0 - remaining / estimated) * 100.0).round() as i64)
 }
 
 fn parse_collection_bool(value: Option<&str>, default: bool) -> bool {
@@ -2001,6 +2047,8 @@ pub trait StatusRepository: Send + Sync {
         user: &UserRecord,
         permission: &str,
     ) -> Result<bool, RepoError>;
+    async fn work_package_sums(&self, ids: &[i64]) -> Result<WorkPackageAggregate, RepoError>;
+    async fn cost_currency_settings(&self) -> Result<(String, String), RepoError>;
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -5407,6 +5455,44 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?;
         let total = ids.len();
+        let total_sums = if show_sums {
+            let include_costs = match project_id {
+                Some(project_id) => self
+                    .repo
+                    .project_enabled_modules(project_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .iter()
+                    .any(|module| module == "costs"),
+                None => true,
+            };
+            let aggregate = self
+                .repo
+                .work_package_sums(&ids)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let (currency_format, currency_unit) = self
+                .repo
+                .cost_currency_settings()
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let zero = format_currency_value(0.0, &currency_format, &currency_unit);
+            Some(WorkPackageSumsView {
+                estimated_hours: aggregate.estimated_hours,
+                story_points: aggregate.story_points,
+                percentage_done: weighted_percentage_done(
+                    aggregate.estimated_hours,
+                    aggregate.remaining_hours,
+                ),
+                remaining_hours: aggregate.remaining_hours,
+                include_costs,
+                overall_costs: zero.clone(),
+                labor_costs: zero.clone(),
+                material_costs: zero,
+            })
+        } else {
+            None
+        };
         let selected_ids: Vec<i64> = if resolved_page_size <= 0 {
             Vec::new()
         } else {
@@ -5490,6 +5576,7 @@ impl<R: StatusRepository> StatusService<R> {
             page_size: resolved_page_size,
             elements,
             schemas,
+            total_sums,
             filters_param,
             sort_param,
             include_subprojects,
@@ -11163,6 +11250,16 @@ mod tests {
             _permission: &str,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        async fn work_package_sums(&self, _ids: &[i64]) -> Result<WorkPackageAggregate, RepoError> {
+            Ok(WorkPackageAggregate {
+                estimated_hours: None,
+                remaining_hours: None,
+                story_points: None,
+            })
+        }
+        async fn cost_currency_settings(&self) -> Result<(String, String), RepoError> {
+            Ok(("%n %u".to_string(), "€".to_string()))
         }
         #[allow(clippy::too_many_arguments)]
         async fn query_work_package_ids(

@@ -1,0 +1,86 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/schemas/sums",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Schema\",\"_dependencies\":[],\"estimatedTime\":{\"type\":\"Duration\",\"name\":\"Work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"storyPoints\":{\"type\":\"Integer\",\"name\":\"Story Points\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"remainingTime\":{\"type\":\"Duration\",\"name\":\"Remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"percentageDone\":{\"type\":\"Integer\",\"name\":\"% Complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"overallCosts\":{\"type\":\"String\",\"name\":\"Overall costs\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"laborCosts\":{\"type\":\"String\",\"name\":\"Labor costs\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"materialCosts\":{\"type\":\"String\",\"name\":\"Unit costs\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas/sums\"}}}",
+  "body_json": {
+    "_type": "Schema",
+    "_dependencies": [],
+    "estimatedTime": {
+      "type": "Duration",
+      "name": "Work",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "storyPoints": {
+      "type": "Integer",
+      "name": "Story Points",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "remainingTime": {
+      "type": "Duration",
+      "name": "Remaining work",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "percentageDone": {
+      "type": "Integer",
+      "name": "% Complete",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "overallCosts": {
+      "type": "String",
+      "name": "Overall costs",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "laborCosts": {
+      "type": "String",
+      "name": "Labor costs",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "materialCosts": {
+      "type": "String",
+      "name": "Unit costs",
+      "required": false,
+      "hasDefault": false,
+      "writable": false,
+      "options": {}
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/schemas/sums"
+      }
+    }
+  },
+  "canonical_body_sha256": "9f5ec1cf8296c623499269b3498668b9fc614335ebec623cd1f3bb04d8201c2e",
+  "case": "sums_schema_admin"
+}

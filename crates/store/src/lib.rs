@@ -15,7 +15,7 @@ use oprs_application::{
     TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
     UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
     VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
-    WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    WorkPackageAggregate, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2374,6 +2374,44 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         Ok(exists)
+    }
+
+    async fn work_package_sums(&self, ids: &[i64]) -> Result<WorkPackageAggregate, RepoError> {
+        let row = sqlx::query(
+            "SELECT SUM(estimated_hours)::float8 AS estimated_hours, SUM(remaining_hours)::float8 AS remaining_hours, SUM(story_points)::bigint AS story_points FROM work_packages WHERE id = ANY($1)",
+        )
+        .bind(ids)
+        .fetch_one(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(WorkPackageAggregate {
+            estimated_hours: row.try_get("estimated_hours").map_err(repo_error)?,
+            remaining_hours: row.try_get("remaining_hours").map_err(repo_error)?,
+            story_points: row.try_get("story_points").map_err(repo_error)?,
+        })
+    }
+
+    async fn cost_currency_settings(&self) -> Result<(String, String), RepoError> {
+        let rows = sqlx::query(
+            "SELECT name, value FROM settings WHERE name IN ('costs_currency_format', 'costs_currency')",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut format = "%n %u".to_string();
+        let mut unit = "€".to_string();
+        for row in &rows {
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+            if let Some(value) = value {
+                if name == "costs_currency_format" && !value.is_empty() {
+                    format = value;
+                } else if name == "costs_currency" && !value.is_empty() {
+                    unit = value;
+                }
+            }
+        }
+        Ok((format, unit))
     }
 
     #[allow(clippy::too_many_arguments)]
