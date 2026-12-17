@@ -4648,6 +4648,68 @@ impl StatusRepository for PgStatusRepository {
         }
     }
 
+    async fn list_visible_queries(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<QueryRecord>, RepoError> {
+        let columns = "q.id, q.project_id, p.name AS project_title, p.identifier AS project_identifier, q.user_id, q.name, COALESCE(q.filters, '') AS filters, q.public, q.starred, q.include_subprojects, q.display_sums, q.timeline_visible, q.show_hierarchies, q.timeline_zoom_level, q.timeline_labels, q.highlighting_mode, q.highlighted_attributes, COALESCE(q.column_names, '') AS column_names, COALESCE(q.sort_criteria, '') AS sort_criteria, q.group_by, to_char(q.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(q.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, q.timestamps, EXISTS (SELECT 1 FROM views v WHERE v.query_id = q.id) AS has_views";
+        let rows = if viewer.active_admin() {
+            sqlx::query(&format!(
+                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id ORDER BY q.id DESC"
+            ))
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        } else {
+            let mut binds: Vec<SqlBind> = Vec::new();
+            let visibility =
+                project_permission_visibility_clause(&mut binds, viewer, "view_work_packages");
+            let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+            let any_project = self
+                .user_has_view_work_packages_in_any_project(viewer)
+                .await?;
+            let any_ph = next_ph(&mut binds, SqlBind::Bool(any_project));
+            let sql = format!(
+                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id WHERE (((q.user_id = {uid_ph} OR q.public = true) AND q.project_id IS NOT NULL AND EXISTS (SELECT 1 FROM projects p WHERE p.id = q.project_id AND {visibility}))) OR ({any_ph}::boolean AND q.project_id IS NULL AND (q.public = true OR q.user_id = {uid_ph})) ORDER BY q.id DESC"
+            );
+            fetch_all_bound(&sql, &binds, &self.pool)
+                .await
+                .map_err(repo_error)?
+        };
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(QueryRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+                project_title: row.try_get("project_title").map_err(repo_error)?,
+                project_identifier: row.try_get("project_identifier").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                filters: row.try_get("filters").map_err(repo_error)?,
+                public: row.try_get("public").map_err(repo_error)?,
+                starred: row.try_get("starred").map_err(repo_error)?,
+                include_subprojects: row.try_get("include_subprojects").map_err(repo_error)?,
+                display_sums: row.try_get("display_sums").map_err(repo_error)?,
+                timeline_visible: row.try_get("timeline_visible").map_err(repo_error)?,
+                show_hierarchies: row.try_get("show_hierarchies").map_err(repo_error)?,
+                timeline_zoom_level: row.try_get("timeline_zoom_level").map_err(repo_error)?,
+                timeline_labels: row.try_get("timeline_labels").map_err(repo_error)?,
+                highlighting_mode: row.try_get("highlighting_mode").map_err(repo_error)?,
+                highlighted_attributes: row
+                    .try_get("highlighted_attributes")
+                    .map_err(repo_error)?,
+                column_names: row.try_get("column_names").map_err(repo_error)?,
+                sort_criteria: row.try_get("sort_criteria").map_err(repo_error)?,
+                group_by: row.try_get("group_by").map_err(repo_error)?,
+                created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+                updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+                timestamps: row.try_get("timestamps").map_err(repo_error)?,
+                has_views: row.try_get("has_views").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
+    }
+
     async fn user_preferences_record(
         &self,
         user_id: i64,

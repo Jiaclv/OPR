@@ -3018,6 +3018,29 @@ struct QueryDefaultHal {
 }
 
 #[derive(Debug, Serialize)]
+struct QueryCollectionEmbeddedHal {
+    elements: Vec<QueryDetailHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryCollectionLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: QueryCollectionEmbeddedHal,
+    #[serde(rename = "_links")]
+    links: QueryCollectionLinksHal,
+}
+
+#[derive(Debug, Serialize)]
 struct QueryDetailHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -9951,6 +9974,36 @@ async fn placeholder_user_detail_get(
     }
 }
 
+async fn queries_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.queries_list_view(&user).await {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let url_root = state.config.url_root.clone();
+            let elements: Vec<QueryDetailHal> = views
+                .into_iter()
+                .map(|view| query_detail_hal(view, &api_root, &url_root, false))
+                .collect();
+            let count = elements.len();
+            let payload = QueryCollectionHal {
+                type_: "Collection",
+                total: count,
+                count,
+                embedded: QueryCollectionEmbeddedHal { elements },
+                links: QueryCollectionLinksHal {
+                    self_link: HalLink::new(format!("{api_root}/queries")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn query_default_get(
     State(state): State<AppState>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
@@ -13841,6 +13894,7 @@ pub fn build_router(state: AppState) -> Router {
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
     let query_detail_path = format!("{api_root_path}/queries/{{id}}");
     let queries_default_path = format!("{api_root_path}/queries/default");
+    let queries_collection_path = format!("{api_root_path}/queries");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -14177,6 +14231,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&query_group_by_path, get(query_group_by_get))
         .route(&query_operator_path, get(query_operator_get))
         .route(&query_sort_by_path, get(query_sort_by_get))
+        .route(&queries_collection_path, get(queries_list_get))
         .route(&queries_default_path, get(query_default_get))
         .route(&query_detail_path, get(query_detail_get))
         .route(&roles_path, get(roles_list_get))

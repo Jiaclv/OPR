@@ -2167,6 +2167,10 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<PlaceholderUserView>, RepoError>;
     async fn find_query_record(&self, id: i64) -> Result<Option<QueryRecord>, RepoError>;
+    async fn list_visible_queries(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<QueryRecord>, RepoError>;
     async fn find_visible_share(
         &self,
         viewer: &UserRecord,
@@ -4262,11 +4266,50 @@ impl<R: StatusRepository> StatusService<R> {
         self.build_query_detail_view(viewer, record, true).await
     }
 
+    /// GET /api/v3/queries. Mirrors QueriesAPI index + QueryCollectionRepresenter.
+    pub async fn queries_list_view(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<QueryDetailView>, ApiError> {
+        if !self
+            .repo
+            .user_has_any_visible_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let records = self
+            .repo
+            .list_visible_queries(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut views = Vec::with_capacity(records.len());
+        for record in records {
+            views.push(
+                self.build_query_detail_view_inner(viewer, record, true, false)
+                    .await?,
+            );
+        }
+        Ok(views)
+    }
+
     async fn build_query_detail_view(
         &self,
         viewer: &UserRecord,
         record: QueryRecord,
         include_highlighted_in_results: bool,
+    ) -> Result<QueryDetailView, ApiError> {
+        self.build_query_detail_view_inner(viewer, record, include_highlighted_in_results, true)
+            .await
+    }
+
+    async fn build_query_detail_view_inner(
+        &self,
+        viewer: &UserRecord,
+        record: QueryRecord,
+        include_highlighted_in_results: bool,
+        load_results: bool,
     ) -> Result<QueryDetailView, ApiError> {
         let settings = self
             .repo
@@ -4584,7 +4627,7 @@ impl<R: StatusRepository> StatusService<R> {
         let mut result_elements = Vec::new();
         let mut result_schemas = Vec::new();
         let mut result_groups = Vec::new();
-        if record.project_id.is_some() {
+        if load_results && record.project_id.is_some() {
             let mut exec_sorts: Vec<(String, String)> = Vec::new();
             if let Some(item) = sort_by.first() {
                 let column = match item.column_id.as_str() {
@@ -4664,12 +4707,16 @@ impl<R: StatusRepository> StatusService<R> {
                 }
             }
         }
-        let project = match record.project_id {
-            Some(project_id) => Some(
-                self.project_detail_view(viewer, &project_id.to_string())
-                    .await?,
-            ),
-            None => None,
+        let project = if load_results {
+            match record.project_id {
+                Some(project_id) => Some(
+                    self.project_detail_view(viewer, &project_id.to_string())
+                        .await?,
+                ),
+                None => None,
+            }
+        } else {
+            None
         };
         Ok(QueryDetailView {
             id: record.id,
@@ -11453,6 +11500,12 @@ mod tests {
         }
         async fn find_query_record(&self, _id: i64) -> Result<Option<QueryRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_visible_queries(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<Vec<QueryRecord>, RepoError> {
+            Ok(Vec::new())
         }
         async fn find_visible_share(
             &self,

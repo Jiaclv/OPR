@@ -1303,10 +1303,30 @@
 - 脚本 `tools/reference/record_work_package_sums.py`；录制 `evidence/T04/reference/work_package_sums_run1/2` 共 24 用例（200 20 + 401 3 + 404 1），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_sums.rs`（2 个测试覆盖 24 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bu. 查询列表（第七十三批）
+
+### 已实现
+
+- `GET /api/v3/queries`：无分页集合 `_type:"Collection"`、`total`/`count`、`_embedded.elements`、`_links.self=/api/v3/queries`；元素按 `id DESC` 排序（夹具 1–28 共 28 条）。
+- 权限与可见范围：鉴权同现有链路（匿名/无效令牌 401 HAL，过期会话 401 plain）；任意可见工作包校验（无权限 outsider 403 MissingPermission）。管理员可见全部查询；非管理员按 `Query.visible` 语义筛选（本人或公开查询且所属项目具备 `view_work_packages`，另含全局本人/公开查询分支；夹具 member/share 返回空集合，已录制）。
+- 元素复用现有 `query_detail_hal(..., embed_embedded=false)`：不含 `_embedded`，其余字段与 `GET /api/v3/queries/{id}` 完全一致（filters/links/results/star-or-unstar/delete/user/sortBy/groupBy/columns/highlightedAttributes；查询 1–28 与既有详情录制逐字段一致）；`build_query_detail_view_inner(..., load_results=false)` 跳过结果集执行与项目嵌入，仅构造列表所需元数据。
+- 存储层新增 `list_visible_queries(viewer)`（复用查询记录字段与 `project_permission_visibility_clause`/`user_has_view_work_packages_in_any_project` 可见性判定）。
+
+### 限制
+
+- 集合为不分页契约，未实现 `pageSize`/`offset`；`Queries::Queries::QueryQuery` 的 filters/sortBy/groupBy 参数未实现（当前 handler 忽略请求参数，仅录制默认列表）。
+- 非管理员非空可见查询（本人私有查询、项目内公开查询、全局公开查询）与管理员隐藏/删除/星标权限组合未在夹具验证；share 用户仅实体工作包分享时的项目可见性按项目级权限近似处理。
+- 列表元素的 `valid_subset!` 规范化仅通过夹具 28 条查询与既有详情输出一致间接验证；查询写操作（创建/更新/删除/star/unstar/order）未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_lists.py`；录制 `evidence/T04/reference/query_lists_run1/2` 共 8 用例（200 4 + 401 3 + 403 1），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/query_lists.rs`（2 个测试覆盖 8 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 84 个测试目标（逐一 `--list`，发现 182 个集成测试 + application 5 + web 3 = 190，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **190 passed / 0 failed / 0 ignored**（102 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 85 个测试目标（逐一 `--list`，发现 184 个集成测试 + application 5 + web 3 = 192，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **192 passed / 0 failed / 0 ignored**（103 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1374,4 +1394,5 @@
 - 第七十批（62 用例）工作包列表与关联候选覆盖默认/显式 filters、id/status 多列排序、分页（含 pageSize 0/-1 与越界页）、schemas/representations 链接权限与 relatable relates/typeahead；sums、columns/groupBy 等参数、其他 relate 关系类型、公开项目角色、项目层级与候选自定义 filters 未实现/未验证。
 - 第七十一批（29 用例）默认查询覆盖全局/工作区默认 Query 表示、项目嵌入、过滤/排序/分页参数、save_queries 链接裁剪与结果集合；valid_subset、sums、其他查询参数/过滤器、queries/schema 与 filter_instance_schemas 未实现/未验证。
 - 第七十二批（24 用例）合计与 sums schema 覆盖非分组 totalSums 聚合（工时/故事点/加权完成率/费用零值及成本模块字段集合）、默认查询与关联候选嵌入合计及 sums schema 权限；分组合计、真实成本聚合、自定义合计字段与其他完成率模式未实现/未验证。
+- 第七十三批（8 用例）查询列表覆盖管理员 28 条查询元素与 member/share 空列表、outsider 403、401 鉴权与会话过期；集合过滤/排序参数、非管理员非空可见查询与查询写操作未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
