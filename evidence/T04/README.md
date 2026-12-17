@@ -1735,10 +1735,28 @@
 - 脚本 `tools/reference/record_work_package_text_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_text_filters_run1/2` 共 29 用例（200 18 + 400 11），两次 30 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_text_filters.rs`（2 个测试覆盖 29 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cr. 工作包集合祖先/成员组/角色过滤器（第九十六批）
+
+### 已实现
+
+- 新增 `ancestor`（别名 `ancestor_id`）：沿用 HugeList 校验（`=`/`!`、可见工作包候选、`{id}`/`templated`、重复允许、错误聚合，标签 `Descendants of`）；SQL 通过 `work_package_hierarchies` 取选定祖先的后代并排除所选祖先本身，`!` 使用 `NOT IN` 子查询；纯占位 `=` 返回 0 条。
+- 新增 `memberOfGroup`（别名 `member_of_group`，标签 `Assignee's group`）：按可见用户组校验，支持 `=`/`!`/`*`/`!*`；将组映射为 `group_users` 成员用户集合后，按 `assigned_to_id` 的 IN/NOT IN（NULL 包容、空集合 1=0/1=1）过滤。
+- 新增 `assignedToRole`（别名 `assigned_to_role`，标签 `Assignee's role`）：候选角色为具有 `work_package_assigned` 权限的角色，支持 `=`/`!`/`*`/`!*` 与重复/空白/非法值错误；通过 `member_roles`/`members` 映射用户（`=`/`!` 按项目上下文限制成员项目，`*`/`!*` 取全局角色成员）后按 `assigned_to_id` 过滤。
+- 新增仓储方法 `group_member_user_ids`、`assigned_role_ids`、`role_member_user_ids`，以及 `parse_list_optional_filter` 统一列表类错误聚合与解析。
+
+### 限制
+
+- 夹具用户组为空，`memberOfGroup` 正向仅验证 0 条与全部路径；`assignedToRole` 非管理员/项目角色范围仅覆盖夹具角色（Member/Reader/Project admin）；成员过滤未区分实体成员（WorkPackage share 角色），`ancestor` 语义标识符值与跨项目层级未验证；自定义字段过滤器与 `timestamps`/`select` 未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_ancestor_group_role.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_ancestor_group_role_run1/2` 共 44 用例（200 26 + 400 18），两次 45 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_ancestor_group_role.rs`（2 个测试覆盖 44 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 107 个测试目标（逐一 `--list`，发现 228 个集成测试 + application 5 + web 3 = 236，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **236 passed / 0 failed / 0 ignored**（125 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 108 个测试目标（逐一 `--list`，发现 230 个集成测试 + application 5 + web 3 = 238，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **238 passed / 0 failed / 0 ignored**（126 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1829,4 +1847,5 @@
 - 第九十三批（17 用例）用户列表覆盖 sortBy `name` 升降序/多键/非法方向与 `consentedAt` 的 `=d/>d/<d/<>d` 绝对日期（UTC 日界、单端开放、400 文案）；consented_at 相对操作符、group 排序、`select` 投影与自定义字段过滤器未实现/未验证。
 - 第九十四批（60 用例）项目列表新增 public/templated/favorited/favored 布尔单值、name、id、projectStatusCode 过滤器及错误聚合与组合路径；其余项目过滤器/排序、非管理员与公开/模板/收藏非空场景未实现/未验证。
 - 第九十五批（29 用例）工作包集合文本/附件过滤器覆盖 subjectOr（`**` 分词+ID OR）、comment（`~`/`!~` 审计备注）、search（`**` subject/description/comment OR）与 attachmentFileName/attachmentContent（`~`/`!~`）；TSV 分词、内部备注权限分支、自定义字段与附件非空样本未实现/未验证。
+- 第九十六批（44 用例）工作包集合覆盖 ancestor/ancestor_id 层级后代、memberOfGroup 组成员映射与 assignedToRole 角色成员映射（`=`/`!`/`*`/`!*`、项目上下文、NULL 包容与错误聚合）；空用户组、非管理员角色范围、实体成员角色与语义标识符未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

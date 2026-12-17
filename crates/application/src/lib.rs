@@ -820,6 +820,12 @@ pub struct QueryExecutionFilters {
     pub search_filter: Option<String>,
     pub attachment_file_name_filter: Option<TextFilterCondition>,
     pub attachment_content_filter: Option<TextFilterCondition>,
+    pub ancestor_ids: Vec<i64>,
+    pub ancestor_not_ids: Vec<i64>,
+    pub group_assignee_in: Option<Vec<i64>>,
+    pub group_assignee_not_in: Option<Vec<i64>>,
+    pub role_assignee_in: Option<Vec<i64>>,
+    pub role_assignee_not_in: Option<Vec<i64>>,
     pub subject_terms: Vec<String>,
     pub subject_not_terms: Vec<String>,
     pub description_terms: Vec<String>,
@@ -996,6 +1002,9 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "requires" | "requires_id" => "requires",
         "required" | "required_id" => "required",
         "subjectOr" | "subject_or_id" | "subjectOrId" => "subjectOr",
+        "ancestor" | "ancestor_id" => "ancestor",
+        "memberOfGroup" | "member_of_group" => "memberOfGroup",
+        "assignedToRole" | "assigned_to_role" => "assignedToRole",
         "attachmentFileName" | "attachment_file_name" => "attachmentFileName",
         "attachmentContent" | "attachment_content" => "attachmentContent",
         "subject" => "subject",
@@ -2127,6 +2136,13 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         project_id: Option<i64>,
     ) -> Result<bool, RepoError>;
+    async fn group_member_user_ids(&self, group_ids: &[i64]) -> Result<Vec<i64>, RepoError>;
+    async fn assigned_role_ids(&self) -> Result<Vec<i64>, RepoError>;
+    async fn role_member_user_ids(
+        &self,
+        role_ids: &[i64],
+        project_id: Option<i64>,
+    ) -> Result<Vec<i64>, RepoError>;
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError>;
     async fn list_priorities(&self) -> Result<Vec<PriorityView>, RepoError>;
     async fn find_priority(&self, id: i64) -> Result<Option<PriorityView>, RepoError>;
@@ -6559,6 +6575,98 @@ impl<R: StatusRepository> StatusService<R> {
                             return Err(ApiError::invalid_query(
                                 "Watcher Operator is not set to one of the allowed values.",
                             ))
+                        }
+                    }
+                }
+                "ancestor" => {
+                    let visible_ids: Vec<i64> = self
+                        .repo
+                        .query_work_package_ids(
+                            viewer,
+                            0,
+                            project_id,
+                            true,
+                            &QueryExecutionFilters::default(),
+                            &[("id".to_string(), "asc".to_string())],
+                            None,
+                        )
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let (negated, ids) =
+                        parse_huge_list_filter("Descendants of", filter, &visible_ids)?;
+                    if negated {
+                        exec_filters.ancestor_not_ids.extend(ids);
+                    } else {
+                        if ids.is_empty() {
+                            exec_filters.impossible = true;
+                        }
+                        exec_filters.ancestor_ids.extend(ids);
+                    }
+                }
+                "memberOfGroup" => {
+                    let (_, groups) = self
+                        .repo
+                        .list_groups_page(10_000, 0)
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let allowed: Vec<i64> = groups.into_iter().map(|group| group.id).collect();
+                    let mode = parse_list_optional_filter("Assignee's group", filter, &allowed)?;
+                    let group_ids: Vec<i64> = match &mode {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::None => {
+                            allowed.clone()
+                        }
+                        CollectionListFilterMode::In(ids, _)
+                        | CollectionListFilterMode::NotIn(ids) => ids.clone(),
+                    };
+                    let user_ids = if group_ids.is_empty() {
+                        Vec::new()
+                    } else {
+                        self.repo
+                            .group_member_user_ids(&group_ids)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                    };
+                    match mode {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::In(_, _) => {
+                            exec_filters.group_assignee_in = Some(user_ids);
+                        }
+                        CollectionListFilterMode::None | CollectionListFilterMode::NotIn(_) => {
+                            exec_filters.group_assignee_not_in = Some(user_ids);
+                        }
+                    }
+                }
+                "assignedToRole" => {
+                    let allowed = self
+                        .repo
+                        .assigned_role_ids()
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let mode = parse_list_optional_filter("Assignee's role", filter, &allowed)?;
+                    let role_ids: Vec<i64> = match &mode {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::None => {
+                            allowed.clone()
+                        }
+                        CollectionListFilterMode::In(ids, _)
+                        | CollectionListFilterMode::NotIn(ids) => ids.clone(),
+                    };
+                    let effective_project_id = match mode {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::None => None,
+                        _ => project_id,
+                    };
+                    let user_ids = if role_ids.is_empty() {
+                        Vec::new()
+                    } else {
+                        self.repo
+                            .role_member_user_ids(&role_ids, effective_project_id)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                    };
+                    match mode {
+                        CollectionListFilterMode::Any | CollectionListFilterMode::In(_, _) => {
+                            exec_filters.role_assignee_in = Some(user_ids);
+                        }
+                        CollectionListFilterMode::None | CollectionListFilterMode::NotIn(_) => {
+                            exec_filters.role_assignee_not_in = Some(user_ids);
                         }
                     }
                 }
@@ -11309,6 +11417,78 @@ fn parse_list_filter_condition(
     }
 }
 
+fn parse_list_optional_filter(
+    label: &str,
+    filter: &CollectionFilterSpec,
+    allowed_ids: &[i64],
+) -> Result<CollectionListFilterMode, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("Operator is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .collect();
+    if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for raw in &present {
+        if seen.contains(raw) {
+            values_valid = false;
+        }
+        seen.push(raw);
+        if *raw == "-1" {
+            continue;
+        }
+        match raw.parse::<i64>() {
+            Ok(id) if allowed_ids.contains(&id) => {}
+            _ => values_valid = false,
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "{label} {}",
+            errors.join(" and ")
+        )));
+    }
+    if filter.operator == "*" {
+        return Ok(CollectionListFilterMode::Any);
+    }
+    if filter.operator == "!*" {
+        return Ok(CollectionListFilterMode::None);
+    }
+    let mut ids = Vec::new();
+    let mut include_null = false;
+    for raw in present {
+        if raw == "-1" {
+            if filter.operator == "=" {
+                include_null = true;
+            } else {
+                ids.push(-1);
+            }
+            continue;
+        }
+        let id = raw
+            .parse::<i64>()
+            .map_err(|_| ApiError::invalid_query(format!("{label} filter has invalid values.")))?;
+        ids.push(id);
+    }
+    if filter.operator == "=" {
+        Ok(CollectionListFilterMode::In(ids, include_null))
+    } else {
+        Ok(CollectionListFilterMode::NotIn(ids))
+    }
+}
+
 fn validate_optional_list_values(
     label: &str,
     filter: &CollectionFilterSpec,
@@ -13568,6 +13748,19 @@ mod tests {
             _project_id: Option<i64>,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        async fn group_member_user_ids(&self, _group_ids: &[i64]) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn assigned_role_ids(&self) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn role_member_user_ids(
+            &self,
+            _role_ids: &[i64],
+            _project_id: Option<i64>,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
         }
         async fn find_type(&self, _id: i64) -> Result<Option<TypeView>, RepoError> {
             Ok(None)

@@ -1627,6 +1627,71 @@ impl StatusRepository for PgStatusRepository {
         Ok(exists)
     }
 
+    async fn group_member_user_ids(&self, group_ids: &[i64]) -> Result<Vec<i64>, RepoError> {
+        if group_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = sqlx::query(
+            "SELECT DISTINCT user_id FROM group_users WHERE group_id = ANY($1) ORDER BY user_id ASC",
+        )
+        .bind(group_ids)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("user_id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn assigned_role_ids(&self) -> Result<Vec<i64>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT DISTINCT r.id FROM roles r JOIN role_permissions rp ON rp.role_id = r.id WHERE rp.permission = 'work_package_assigned' ORDER BY r.id ASC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn role_member_user_ids(
+        &self,
+        role_ids: &[i64],
+        project_id: Option<i64>,
+    ) -> Result<Vec<i64>, RepoError> {
+        if role_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows = if let Some(project_id) = project_id {
+            sqlx::query(
+                "SELECT DISTINCT m.user_id FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE mr.role_id = ANY($1) AND m.project_id = $2 ORDER BY m.user_id ASC",
+            )
+            .bind(role_ids)
+            .bind(project_id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        } else {
+            sqlx::query(
+                "SELECT DISTINCT m.user_id FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE mr.role_id = ANY($1) ORDER BY m.user_id ASC",
+            )
+            .bind(role_ids)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("user_id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     async fn find_type(&self, id: i64) -> Result<Option<TypeView>, RepoError> {
         let sql = "SELECT t.id, t.name, t.description, c.hexcode AS color_hexcode, t.position, t.is_milestone, EXISTS (SELECT 1 FROM type_variants v WHERE v.type_id = t.id AND v.enabled_in_new_projects) AS is_default, to_char(t.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(t.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM types t LEFT JOIN colors c ON c.id = t.color_id WHERE t.id = $1 LIMIT 1";
         let row = sqlx::query(sql)
@@ -3414,6 +3479,60 @@ impl StatusRepository for PgStatusRepository {
         );
         for relation_filter in &filters.relation_filters {
             push_relation_filter_condition(&mut conditions, &mut binds, relation_filter);
+        }
+        if !filters.ancestor_ids.is_empty() {
+            let ancestors = int_in_clause_i64(&filters.ancestor_ids, &mut binds);
+            let excluded = int_in_clause_i64(&filters.ancestor_ids, &mut binds);
+            conditions.push(format!(
+                "wp.id IN (SELECT descendant_id FROM work_package_hierarchies WHERE ancestor_id IN ({ancestors}) AND descendant_id NOT IN ({excluded}))"
+            ));
+        }
+        if !filters.ancestor_not_ids.is_empty() {
+            let ancestors = int_in_clause_i64(&filters.ancestor_not_ids, &mut binds);
+            let excluded = int_in_clause_i64(&filters.ancestor_not_ids, &mut binds);
+            conditions.push(format!(
+                "wp.id NOT IN (SELECT descendant_id FROM work_package_hierarchies WHERE ancestor_id IN ({ancestors}) AND descendant_id NOT IN ({excluded}))"
+            ));
+        }
+        if let Some(users) = &filters.group_assignee_in {
+            if users.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!(
+                    "wp.assigned_to_id IN ({})",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
+        }
+        if let Some(users) = &filters.group_assignee_not_in {
+            if users.is_empty() {
+                conditions.push("1 = 1".to_string());
+            } else {
+                conditions.push(format!(
+                    "(wp.assigned_to_id IS NULL OR wp.assigned_to_id NOT IN ({}))",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
+        }
+        if let Some(users) = &filters.role_assignee_in {
+            if users.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                conditions.push(format!(
+                    "wp.assigned_to_id IN ({})",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
+        }
+        if let Some(users) = &filters.role_assignee_not_in {
+            if users.is_empty() {
+                conditions.push("1 = 1".to_string());
+            } else {
+                conditions.push(format!(
+                    "(wp.assigned_to_id IS NULL OR wp.assigned_to_id NOT IN ({}))",
+                    int_in_clause_i64(users, &mut binds)
+                ));
+            }
         }
         if let Some(subject_or) = &filters.subject_or {
             let mut parts: Vec<String> = Vec::new();
