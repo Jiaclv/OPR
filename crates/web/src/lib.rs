@@ -1059,6 +1059,41 @@ fn view_type_name(raw: &str) -> String {
 }
 
 #[derive(Debug, Serialize)]
+struct QueryMetadataLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryMetadataHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    name: String,
+    #[serde(rename = "_links")]
+    links: QueryMetadataLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct QuerySortByLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    column: HalLink,
+    direction: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct QuerySortByHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: String,
+    name: String,
+    displayable: bool,
+    #[serde(rename = "_links")]
+    links: QuerySortByLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct WeekDayLinks {
     #[serde(rename = "self")]
     self_link: HalLink,
@@ -6573,6 +6608,157 @@ async fn news_detail_get(
     }
 }
 
+async fn query_column_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_column_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let title = view.name.clone();
+            let payload = QueryMetadataHal {
+                type_: "QueryColumn::Property",
+                id: view.id.clone(),
+                name: view.name,
+                links: QueryMetadataLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/queries/columns/{}", view.id),
+                        title: Some(title),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn query_group_by_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_group_by_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let title = view.name.clone();
+            let payload = QueryMetadataHal {
+                type_: "QueryGroupBy",
+                id: view.id.clone(),
+                name: view.name,
+                links: QueryMetadataLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/queries/group_bys/{}", view.id),
+                        title: Some(title),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn query_operator_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_operator_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let title = view.name.clone();
+            let payload = QueryMetadataHal {
+                type_: "QueryOperator",
+                id: view.id.clone(),
+                name: view.name,
+                links: QueryMetadataLinks {
+                    self_link: HalLink {
+                        href: format!(
+                            "{api_root}/queries/operators/{}",
+                            encode_query_component(&view.id)
+                        ),
+                        title: Some(title),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn query_sort_by_get(
+    State(state): State<AppState>,
+    Path(spec): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_sort_by_view(&user, &spec).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let title = view.name.clone();
+            let payload = QuerySortByHal {
+                type_: "QuerySortBy",
+                id: view.id.clone(),
+                name: view.name,
+                displayable: view.displayable,
+                links: QuerySortByLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/queries/sort_bys/{}", view.id),
+                        title: Some(title),
+                        rel_type: None,
+                        method: None,
+                    },
+                    column: HalLink {
+                        href: format!("{api_root}/queries/columns/{}", view.column_id),
+                        title: Some(view.column_name),
+                        rel_type: None,
+                        method: None,
+                    },
+                    direction: HalLink {
+                        href: format!(
+                            "urn:openproject-org:api:v3:queries:directions:{}",
+                            view.direction
+                        ),
+                        title: Some(view.direction_name),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn shares_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -7290,6 +7476,10 @@ pub fn build_router(state: AppState) -> Router {
     let time_entry_detail_path = format!("{api_root_path}/time_entries/{{id}}");
     let time_entries_activity_path = format!("{api_root_path}/time_entries/activities/{{id}}");
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
+    let query_column_path = format!("{api_root_path}/queries/columns/{{id}}");
+    let query_group_by_path = format!("{api_root_path}/queries/group_bys/{{id}}");
+    let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
+    let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -7397,6 +7587,10 @@ pub fn build_router(state: AppState) -> Router {
             &query_available_projects_path,
             get(query_available_projects_get),
         )
+        .route(&query_column_path, get(query_column_get))
+        .route(&query_group_by_path, get(query_group_by_get))
+        .route(&query_operator_path, get(query_operator_get))
+        .route(&query_sort_by_path, get(query_sort_by_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))

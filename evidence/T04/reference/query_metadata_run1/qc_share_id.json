@@ -1,0 +1,32 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/columns/id",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"QueryColumn::Property\",\"id\":\"id\",\"name\":\"ID\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"}}}",
+  "body_json": {
+    "_type": "QueryColumn::Property",
+    "id": "id",
+    "name": "ID",
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/columns/id",
+        "title": "ID"
+      }
+    }
+  },
+  "canonical_body_sha256": "4e32a4dd01011add534430149916f21e493777d2be0c4ca74100f673b0a8a17a",
+  "case": "qc_share_id"
+}

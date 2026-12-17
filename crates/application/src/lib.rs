@@ -276,6 +276,23 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QueryMetadataItemView {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QuerySortByView {
+    pub id: String,
+    pub name: String,
+    pub displayable: bool,
+    pub column_id: String,
+    pub column_name: String,
+    pub direction: String,
+    pub direction_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShareListRecord {
     pub id: i64,
     pub project_id: i64,
@@ -2219,6 +2236,89 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    async fn authorize_query_metadata(&self, viewer: &UserRecord) -> Result<(), ApiError> {
+        if !self
+            .repo
+            .user_has_any_visible_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        Ok(())
+    }
+
+    /// GET /api/v3/queries/columns/:id. Mirrors QueryColumnsAPI (property column subset).
+    pub async fn query_column_view(
+        &self,
+        viewer: &UserRecord,
+        id: &str,
+    ) -> Result<QueryMetadataItemView, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        let caption = query_column_caption(id).ok_or_else(ApiError::not_found)?;
+        Ok(QueryMetadataItemView {
+            id: id.to_string(),
+            name: caption.to_string(),
+        })
+    }
+
+    /// GET /api/v3/queries/group_bys/:id. Mirrors QueryGroupBysAPI (subset).
+    pub async fn query_group_by_view(
+        &self,
+        viewer: &UserRecord,
+        id: &str,
+    ) -> Result<QueryMetadataItemView, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        let caption = query_group_by_caption(id).ok_or_else(ApiError::not_found)?;
+        Ok(QueryMetadataItemView {
+            id: id.to_string(),
+            name: caption.to_string(),
+        })
+    }
+
+    /// GET /api/v3/queries/operators/:id. Mirrors QueryOperatorsAPI (subset).
+    pub async fn query_operator_view(
+        &self,
+        viewer: &UserRecord,
+        id: &str,
+    ) -> Result<QueryMetadataItemView, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        let name = query_operator_name(id).ok_or_else(ApiError::not_found)?;
+        Ok(QueryMetadataItemView {
+            id: id.to_string(),
+            name: name.to_string(),
+        })
+    }
+
+    /// GET /api/v3/queries/sort_bys/:id-:direction. Mirrors QuerySortBysAPI (subset).
+    pub async fn query_sort_by_view(
+        &self,
+        viewer: &UserRecord,
+        spec: &str,
+    ) -> Result<QuerySortByView, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        let Some((column_id, direction)) = spec.rsplit_once('-') else {
+            return Err(ApiError::not_found());
+        };
+        let direction_name = match direction {
+            "asc" => "Ascending",
+            "desc" => "Descending",
+            _ => return Err(ApiError::not_found()),
+        };
+        let column_name = query_column_caption(column_id).ok_or_else(ApiError::not_found)?;
+        let id = format!("{column_id}-{direction}");
+        let name = format!("{column_name} ({direction_name})");
+        Ok(QuerySortByView {
+            id,
+            name,
+            displayable: true,
+            column_id: column_id.to_string(),
+            column_name: column_name.to_string(),
+            direction: direction.to_string(),
+            direction_name: direction_name.to_string(),
         })
     }
 
@@ -5715,6 +5815,39 @@ fn parse_user_filters(raw: Option<&str>) -> Result<(Vec<UserListFilter>, String)
         }
     }
     Ok((applied, normalized_filters_json(&normalized)))
+}
+
+fn query_column_caption(id: &str) -> Option<&'static str> {
+    match id {
+        "id" => Some("ID"),
+        "type" => Some("Type"),
+        "subject" => Some("Subject"),
+        "status" => Some("Status"),
+        "startDate" => Some("Start date"),
+        "dueDate" => Some("Finish date"),
+        "duration" => Some("Duration"),
+        "assignee" => Some("Assignee"),
+        _ => None,
+    }
+}
+
+fn query_group_by_caption(id: &str) -> Option<&'static str> {
+    match id {
+        "status" => Some("Status"),
+        "assignee" => Some("Assignee"),
+        "priority" => Some("Priority"),
+        _ => None,
+    }
+}
+
+fn query_operator_name(id: &str) -> Option<&'static str> {
+    match id {
+        "o" => Some("open (to-do + in progress)"),
+        "=" => Some("is"),
+        "!" => Some("is not"),
+        "**" => Some("everywhere"),
+        _ => None,
+    }
 }
 
 fn weekday_name(day: i64) -> &'static str {
