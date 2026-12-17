@@ -1,0 +1,168 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "work_package_parent_filter",
+  "cases": [
+    {
+      "case": "wp_parent_eq_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "538369d7b81e8663fc0684190f62f429462e3892f472dd08246982f83e52bb18"
+    },
+    {
+      "case": "wp_parent_not_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c812ab84f51982d43fc778add3e936cf2e5aa16dbf4da25d69ae70da8a01ae5d"
+    },
+    {
+      "case": "wp_parent_eq_multi_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "361e1d886cf14aaf10293fe6ce8f647fad7358ec47a7bfef2051d4a330e481a7"
+    },
+    {
+      "case": "wp_parent_not_multi_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a6737123795b17610069bf2fbcbdb57cb6d7a60691317551f1a9770b33b909fa"
+    },
+    {
+      "case": "wp_parent_invalid_value_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_invalid_text_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d711e6cc36970201b69214c98c3a751f921b736aec3514dfc5678bcf11bc569"
+    },
+    {
+      "case": "wp_parent_dup_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "108f50c97f82803789ef2970ff401c240cd31388075764c2e0e23e82d2342334"
+    },
+    {
+      "case": "wp_parent_not_dup_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "23ad5ad8f418159bd4f2c3faf89b5d12ce73f1c8f873cb3caab906f39b6b149a"
+    },
+    {
+      "case": "wp_parent_any_invalid_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9888964dfdedb959d114bc5076252473bc48c1c1f2d222bfb95fbdb7b86b2c71"
+    },
+    {
+      "case": "wp_parent_none_invalid_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9888964dfdedb959d114bc5076252473bc48c1c1f2d222bfb95fbdb7b86b2c71"
+    },
+    {
+      "case": "wp_parent_tilde_invalid_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "30cf4f081fa7a8435750b426136edc284159094df3aec268ffbd2fcdb7403fd8"
+    },
+    {
+      "case": "wp_parent_minus1_invalid_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_alias_id_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "538369d7b81e8663fc0684190f62f429462e3892f472dd08246982f83e52bb18"
+    },
+    {
+      "case": "wp_parent_templated_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5606b270046002206d1dffec77d9137ce8b3cf6b1af0618c927ad6781ccf922f"
+    },
+    {
+      "case": "wp_parent_templated_deprecated_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "64e666e2985340548ad5a84236b255ce889fe49f5765fb9db097fcf3e31e1b3f"
+    },
+    {
+      "case": "wp_parent_templated_and_id_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2a52de3b912e3093088a431bb2e19d568e51ce2149ced90373c48efddf75a011"
+    },
+    {
+      "case": "wp_parent_templated_dup_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "821accc52a84927e81b2d0a5616e01e25fad40d3787d0c3965c2ff65e3e080af"
+    },
+    {
+      "case": "wp_parent_semantic_invalid_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_member_eq_38",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14d286c05e86e27ab44c8f467840d50e6fca77d5971b7ba29309d104bad5088"
+    },
+    {
+      "case": "wp_parent_member_not_38",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "40aadcd8676636417480516e3f172e0e462a421f5ee399a6eeb7b25b2b231301"
+    },
+    {
+      "case": "wp_parent_invalid_member",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_blank_member",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d711e6cc36970201b69214c98c3a751f921b736aec3514dfc5678bcf11bc569"
+    },
+    {
+      "case": "wp_parent_ws1_eq_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "55cf4f11c5f639a7abf58411251f47be3feee18747fbf6afa3344bb93b6d1fb0"
+    },
+    {
+      "case": "wp_parent_ws1_invalid_15_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b9a06c10e36f0a1f93a761d56ac81b4ee5384d957e5f809e8b4a77ad67116cb"
+    },
+    {
+      "case": "wp_parent_ws1_not_2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "62064d4700851dcd3173e07da8c9e096fc2db8dfcf38914ec52d07cf1f67d1b9"
+    },
+    {
+      "case": "wp_parent_ws1_alias_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "55cf4f11c5f639a7abf58411251f47be3feee18747fbf6afa3344bb93b6d1fb0"
+    }
+  ]
+}

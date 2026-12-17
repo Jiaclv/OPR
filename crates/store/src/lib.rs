@@ -2923,14 +2923,16 @@ impl StatusRepository for PgStatusRepository {
                 );
             }
         }
-        if !filters.parent_ids.is_empty() {
-            let placeholders: Vec<String> = filters
-                .parent_ids
-                .iter()
-                .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                .collect();
-            conditions.push(format!("wp.parent_id IN ({})", placeholders.join(", ")));
-        }
+        push_nullable_id_conditions(
+            &mut conditions,
+            &mut binds,
+            "wp.parent_id",
+            &filters.parent_ids,
+            false,
+            &filters.parent_not_ids,
+            false,
+            false,
+        );
         if !filters.target_version_ids.is_empty() {
             let placeholders: Vec<String> = filters
                 .target_version_ids

@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&filters=%5B%7B%22parent%22%3A%7B%22operator%22%3A%22%21%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Parent Operator is not set to one of the allowed values. and filter has invalid values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Parent Operator is not set to one of the allowed values. and filter has invalid values."
+  },
+  "canonical_body_sha256": "9888964dfdedb959d114bc5076252473bc48c1c1f2d222bfb95fbdb7b86b2c71",
+  "case": "wp_parent_none_invalid_admin"
+}

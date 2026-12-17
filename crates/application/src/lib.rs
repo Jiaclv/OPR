@@ -757,6 +757,7 @@ pub struct QueryExecutionFilters {
     pub duration_filter: Option<NumericFilterCondition>,
     pub is_milestone: Option<bool>,
     pub parent_ids: Vec<i64>,
+    pub parent_not_ids: Vec<i64>,
     pub target_version_ids: Vec<i64>,
     pub id_in: Vec<i64>,
     pub id_not_in: Vec<i64>,
@@ -6337,23 +6338,67 @@ impl<R: StatusRepository> StatusService<R> {
                         Some(parse_boolean_filter_condition("Is milestone", filter)?);
                 }
                 "parent" => {
-                    if filter.operator != "=" {
-                        return Err(ApiError::invalid_query(
-                            "Parent Operator is not set to one of the allowed values.",
-                        ));
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
                     }
+                    let request_present =
+                        filter.values.iter().any(|value| !value.trim().is_empty());
+                    if operator_valid && !request_present {
+                        errors.push("can't be blank.");
+                    }
+                    let visible_ids: Vec<i64> = self
+                        .repo
+                        .query_work_package_ids(
+                            viewer,
+                            0,
+                            project_id,
+                            true,
+                            &QueryExecutionFilters::default(),
+                            &[("id".to_string(), "asc".to_string())],
+                            None,
+                        )
+                        .await
+                        .map_err(|_| ApiError::internal())?;
+                    let visible_strings: Vec<String> =
+                        visible_ids.iter().map(|id| id.to_string()).collect();
+                    let mut unique_values: Vec<&str> = Vec::new();
                     for value in &filter.values {
-                        if value == "{id}" {
-                            exec_filters.impossible = true;
-                            continue;
+                        let raw = value.as_str();
+                        if !unique_values.contains(&raw) {
+                            unique_values.push(raw);
                         }
-                        if value.is_empty() {
+                    }
+                    let values_valid = unique_values.iter().all(|value| {
+                        *value == "{id}"
+                            || *value == "templated"
+                            || visible_strings.iter().any(|id| id == value)
+                    });
+                    if !values_valid {
+                        errors.push("filter has invalid values.");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Parent {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    for value in unique_values {
+                        if value == "{id}" || value == "templated" {
                             continue;
                         }
                         let id = value.parse::<i64>().map_err(|_| {
-                            ApiError::invalid_query("Parent is not set to a valid value.")
+                            ApiError::invalid_query("Parent filter has invalid values.")
                         })?;
-                        exec_filters.parent_ids.push(id);
+                        if filter.operator == "=" {
+                            exec_filters.parent_ids.push(id);
+                        } else {
+                            exec_filters.parent_not_ids.push(id);
+                        }
+                    }
+                    if filter.operator == "=" && exec_filters.parent_ids.is_empty() {
+                        exec_filters.impossible = true;
                     }
                 }
                 "manualSort" => {
