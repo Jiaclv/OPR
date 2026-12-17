@@ -1,0 +1,171 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?groupBy=targetVersions&pageSize=0",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"WorkPackageCollection\",\"total\":22,\"count\":0,\"groups\":[{\"value\":\"1.0\",\"count\":2,\"_links\":{\"valueLink\":[{\"href\":\"/api/v3/versions/1\",\"title\":\"1.0\"}],\"groupBy\":{\"href\":\"/api/v3/queries/group_bys/targetVersions\",\"title\":\"Target versions\"}}},{\"value\":\"1.1\",\"count\":4,\"_links\":{\"valueLink\":[{\"href\":\"/api/v3/versions/2\",\"title\":\"1.1\"}],\"groupBy\":{\"href\":\"/api/v3/queries/group_bys/targetVersions\",\"title\":\"Target versions\"}}},{\"value\":\"2.0\",\"count\":4,\"_links\":{\"valueLink\":[{\"href\":\"/api/v3/versions/3\",\"title\":\"2.0\"}],\"groupBy\":{\"href\":\"/api/v3/queries/group_bys/targetVersions\",\"title\":\"Target versions\"}}},{\"value\":null,\"count\":12,\"_links\":{\"valueLink\":[],\"groupBy\":{\"href\":\"/api/v3/queries/group_bys/targetVersions\",\"title\":\"Target versions\"}}}],\"pageSize\":0,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=%7Boffset%7D&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"nextByOffset\":{\"href\":\"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=2&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"editWorkPackage\":{\"href\":\"/api/v3/work_packages/{work_package_id}/form\",\"method\":\"post\",\"templated\":true},\"createWorkPackage\":{\"href\":\"/api/v3/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediate\":{\"href\":\"/api/v3/work_packages\",\"method\":\"post\"},\"representations\":[{\"href\":\"/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table\",\"identifier\":\"pdf\",\"type\":\"application/pdf\",\"title\":\"PDF Table\"},{\"href\":\"/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true\",\"identifier\":\"pdf-with-descriptions\",\"type\":\"application/pdf\",\"title\":\"PDF Report with images\"},{\"href\":\"/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report\",\"identifier\":\"pdf-descr\",\"type\":\"application/pdf\",\"title\":\"PDF Report\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true\",\"identifier\":\"xls-with-descriptions\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with descriptions\"},{\"href\":\"/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true\",\"identifier\":\"xls-with-relations\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with relations\"},{\"href\":\"/work_packages.csv?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/work_packages.atom?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"identifier\":\"atom\",\"type\":\"application/atom+xml\",\"title\":\"Atom\"}]}}",
+  "body_json": {
+    "_type": "WorkPackageCollection",
+    "total": 22,
+    "count": 0,
+    "groups": [
+      {
+        "value": "1.0",
+        "count": 2,
+        "_links": {
+          "valueLink": [
+            {
+              "href": "/api/v3/versions/1",
+              "title": "1.0"
+            }
+          ],
+          "groupBy": {
+            "href": "/api/v3/queries/group_bys/targetVersions",
+            "title": "Target versions"
+          }
+        }
+      },
+      {
+        "value": "1.1",
+        "count": 4,
+        "_links": {
+          "valueLink": [
+            {
+              "href": "/api/v3/versions/2",
+              "title": "1.1"
+            }
+          ],
+          "groupBy": {
+            "href": "/api/v3/queries/group_bys/targetVersions",
+            "title": "Target versions"
+          }
+        }
+      },
+      {
+        "value": "2.0",
+        "count": 4,
+        "_links": {
+          "valueLink": [
+            {
+              "href": "/api/v3/versions/3",
+              "title": "2.0"
+            }
+          ],
+          "groupBy": {
+            "href": "/api/v3/queries/group_bys/targetVersions",
+            "title": "Target versions"
+          }
+        }
+      },
+      {
+        "value": null,
+        "count": 12,
+        "_links": {
+          "valueLink": [],
+          "groupBy": {
+            "href": "/api/v3/queries/group_bys/targetVersions",
+            "title": "Target versions"
+          }
+        }
+      }
+    ],
+    "pageSize": 0,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=%7Boffset%7D&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=2&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "editWorkPackage": {
+        "href": "/api/v3/work_packages/{work_package_id}/form",
+        "method": "post",
+        "templated": true
+      },
+      "createWorkPackage": {
+        "href": "/api/v3/work_packages/form",
+        "method": "post"
+      },
+      "createWorkPackageImmediate": {
+        "href": "/api/v3/work_packages",
+        "method": "post"
+      },
+      "representations": [
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=table",
+          "identifier": "pdf",
+          "type": "application/pdf",
+          "title": "PDF Table"
+        },
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true",
+          "identifier": "pdf-with-descriptions",
+          "type": "application/pdf",
+          "title": "PDF Report with images"
+        },
+        {
+          "href": "/work_packages.pdf?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&pdf_export_type=report",
+          "identifier": "pdf-descr",
+          "type": "application/pdf",
+          "title": "PDF Report"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "xls",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_descriptions=true",
+          "identifier": "xls-with-descriptions",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with descriptions"
+        },
+        {
+          "href": "/work_packages.xls?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D&show_relations=true",
+          "identifier": "xls-with-relations",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS with relations"
+        },
+        {
+          "href": "/work_packages.csv?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "csv",
+          "type": "text/csv",
+          "title": "CSV"
+        },
+        {
+          "href": "/work_packages.atom?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=target_versions&includeSubprojects=true&offset=1&pageSize=0&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+          "identifier": "atom",
+          "type": "application/atom+xml",
+          "title": "Atom"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "b055b5f9348a9c8b4e7d1b2d07050589717c58cce016a4542880b2152417b3f9",
+  "case": "wp_group_target_versions_page_zero_admin"
+}

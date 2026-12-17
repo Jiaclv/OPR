@@ -2571,6 +2571,10 @@ impl StatusRepository for PgStatusRepository {
             "author" => "SELECT wp.author_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.author_id WHERE wp.id = ANY($1) GROUP BY wp.author_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
             "responsible" => "SELECT wp.responsible_id AS key_id, NULL::text AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN users u ON u.id = wp.responsible_id WHERE wp.id = ANY($1) GROUP BY wp.responsible_id, u.lastname, u.firstname, u.id ORDER BY u.lastname ASC NULLS LAST, u.firstname ASC NULLS LAST, u.id ASC NULLS LAST",
             "category" => "SELECT wp.category_id AS key_id, c.name AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp LEFT JOIN categories c ON c.id = wp.category_id WHERE wp.id = ANY($1) GROUP BY wp.category_id, c.name, c.id ORDER BY LOWER(c.name) ASC NULLS LAST, c.id ASC NULLS LAST",
+            "target_versions" => "WITH wp_keys AS (SELECT wp.id AS wp_id, wp.estimated_hours, wp.remaining_hours, wp.story_points, (SELECT STRING_AGG(wpv.version_id::text, '.' ORDER BY LOWER(v.name), wpv.version_id) FROM work_package_versions wpv JOIN versions v ON v.id = wpv.version_id WHERE wpv.work_package_id = wp.id AND wpv.kind = 'target') AS group_key FROM work_packages wp WHERE wp.id = ANY($1)) SELECT NULL::bigint AS key_id, group_key AS value, COUNT(*)::bigint AS group_count, SUM(estimated_hours)::float8 AS estimated_hours, SUM(remaining_hours)::float8 AS remaining_hours, SUM(story_points)::bigint AS story_points FROM wp_keys GROUP BY group_key",
+            "observed_in_versions" => "WITH wp_keys AS (SELECT wp.id AS wp_id, wp.estimated_hours, wp.remaining_hours, wp.story_points, (SELECT STRING_AGG(wpv.version_id::text, '.' ORDER BY LOWER(v.name), wpv.version_id) FROM work_package_versions wpv JOIN versions v ON v.id = wpv.version_id WHERE wpv.work_package_id = wp.id AND wpv.kind = 'observed_in') AS group_key FROM work_packages wp WHERE wp.id = ANY($1)) SELECT NULL::bigint AS key_id, group_key AS value, COUNT(*)::bigint AS group_count, SUM(estimated_hours)::float8 AS estimated_hours, SUM(remaining_hours)::float8 AS remaining_hours, SUM(story_points)::bigint AS story_points FROM wp_keys GROUP BY group_key",
+            "labels" => "WITH wp_keys AS (SELECT wp.id AS wp_id, wp.estimated_hours, wp.remaining_hours, wp.story_points, (SELECT STRING_AGG(l.id::text, '.' ORDER BY LOWER(l.name), l.id) FROM labelings lg JOIN labels l ON l.id = lg.label_id WHERE lg.labelable_id = wp.id AND lg.labelable_type = 'WorkPackage') AS group_key FROM work_packages wp WHERE wp.id = ANY($1)) SELECT NULL::bigint AS key_id, group_key AS value, COUNT(*)::bigint AS group_count, SUM(estimated_hours)::float8 AS estimated_hours, SUM(remaining_hours)::float8 AS remaining_hours, SUM(story_points)::bigint AS story_points FROM wp_keys GROUP BY group_key",
+            "done_ratio" => "SELECT CAST(wp.done_ratio AS bigint) AS key_id, CAST(wp.done_ratio AS text) AS value, COUNT(*)::bigint AS group_count, SUM(wp.estimated_hours)::float8 AS estimated_hours, SUM(wp.remaining_hours)::float8 AS remaining_hours, SUM(wp.story_points)::bigint AS story_points FROM work_packages wp WHERE wp.id = ANY($1) GROUP BY wp.done_ratio ORDER BY wp.done_ratio ASC NULLS LAST",
             _ => return Ok(Vec::new()),
         };
         let rows = sqlx::query(sql)
@@ -2898,6 +2902,19 @@ impl StatusRepository for PgStatusRepository {
                     "(SELECT LOWER(gc.name) FROM categories gc WHERE gc.id = wp.category_id) ASC NULLS LAST"
                         .to_string(),
                 ),
+                "target_versions" => order_parts.push(
+                    "(SELECT STRING_AGG(LOWER(gv.name), ' ' ORDER BY LOWER(gv.name), gwpv.version_id) FROM work_package_versions gwpv JOIN versions gv ON gv.id = gwpv.version_id WHERE gwpv.work_package_id = wp.id AND gwpv.kind = 'target') ASC NULLS LAST"
+                        .to_string(),
+                ),
+                "observed_in_versions" => order_parts.push(
+                    "(SELECT STRING_AGG(LOWER(gv.name), ' ' ORDER BY LOWER(gv.name), gwpv.version_id) FROM work_package_versions gwpv JOIN versions gv ON gv.id = gwpv.version_id WHERE gwpv.work_package_id = wp.id AND gwpv.kind = 'observed_in') ASC NULLS LAST"
+                        .to_string(),
+                ),
+                "labels" => order_parts.push(
+                    "(SELECT STRING_AGG(LOWER(gl.name), ' ' ORDER BY LOWER(gl.name), gl.id) FROM labelings glg JOIN labels gl ON gl.id = glg.label_id WHERE glg.labelable_id = wp.id AND glg.labelable_type = 'WorkPackage') ASC NULLS LAST"
+                        .to_string(),
+                ),
+                "done_ratio" => order_parts.push("wp.done_ratio ASC NULLS LAST".to_string()),
                 _ => {}
             }
         }

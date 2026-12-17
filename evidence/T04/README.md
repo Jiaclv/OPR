@@ -1486,16 +1486,36 @@
 - 脚本 `tools/reference/record_query_metadata_full.py`；录制 `evidence/T04/reference/query_metadata_full_run1/2` 共 236 用例（200 236），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/query_metadata_full.rs`（2 个测试覆盖 236 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cd. 版本、标签与完成率分组（第八十二批）
+
+### 已实现
+
+- `groupBy` 新增 `targetVersions`（归一化参数 `target_versions`）、`observedInVersions`（`observed_in_versions`）、`labels` 与 `percentageDone`（`done_ratio`）；配合既有分组列，查询元数据注册表中的 12 个 groupable 列全部可用。
+- 多值分组：target/observed versions 以 `STRING_AGG(version_id::text, '.' ORDER BY LOWER(name), id)` 作为分组键，labels 以 `STRING_AGG(label_id::text, '.' ORDER BY LOWER(name), id)` 作为分组键；`value` 为按名称排序后逗号连接的名称，`valueLink` 按分组键顺序输出带 `title` 的 `/versions/{id}` 或 `/labels/{id}` 链接数组；空值组 `value=null`、`valueLink=[]`。
+- 完成率分组：`value` 为 `{done_ratio}%` 或 null，`valueLink=[{"href":null}]`，按 done_ratio 升序且 null 最后；groupBy 标题 `% Complete`。
+- 分组排序与聚合：目标/观察版本与标签分组按名称小写串升序、空组最后；存储层新增对应分组聚合 SQL 与 `query_work_package_ids` 分组排序前缀；`showSums=true` 按组输出既有 WorkPackageSums；工作区与 member 路径复刻自链接参数与分组链接。
+- 分组链接标题：Target versions / Observed in versions / Labels / % Complete，路径使用 `/api/v3/queries/group_bys/{targetVersions|observedInVersions|labels|percentageDone}`；`valueLink` 支持多元素数组与可选 `title` 字段。
+
+### 限制
+
+- 自定义字段 groupable 列、模块/插件运行期额外分组列与 `groupBy=version`（仅在 WorkPackageMultipleVersions 关闭时启用的单版本别名）未实现/未验证；不同 locale 的 LOWER 排序与标签/版本名称含非 ASCII 或多字节字符未覆盖。
+- 多值组合去重/同名标签、超多版本组合与空结果组未单独验证；`showSums` 的组内成本仍沿用零值占位；此前 columns/highlightedAttributes/timestamps 与日期/关系过滤限制保持不变。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_groups_multi.py`；录制 `evidence/T04/reference/work_package_groups_multi_run1/2` 共 14 用例（200 14），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_groups_multi.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 93 个测试目标（逐一 `--list`，发现 200 个集成测试 + application 5 + web 3 = 208，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **208 passed / 0 failed / 0 ignored**（111 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 94 个测试目标（逐一 `--list`，发现 202 个集成测试 + application 5 + web 3 = 210，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **210 passed / 0 failed / 0 ignored**（112 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的 version/labels/自定义字段等 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮子集外参数等完整参数。
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
@@ -1566,4 +1586,5 @@
 - 第七十九批（16 用例）工作包集合列与高亮参数覆盖 columns[]/highlightedAttributes[] 校验与链接回写、重复参数/大小写别名、与 filters/groupBy 组合、工作区/成员路径及非法列/高亮错误；非括号 columns 参数、默认列省略、子集外列与 timestamps 等未实现/未验证。
 - 第八十批（15 用例）工作包集合扩展分组列覆盖 priority/type/project/author/responsible/category 分组、组内合计、排序与工作区/成员路径；version/labels/自定义字段等分组列与多值分组键未实现/未验证。
 - 第八十一批（236 用例）查询元数据全量覆盖 53 列（含特殊关系列）、12 分组键、51 操作符、66 过滤器与 54 排序项；自定义字段元数据、运行期注册变化与本地化未实现/未验证。
+- 第八十二批（14 用例）工作包集合多值分组覆盖 targetVersions/observedInVersions/labels/percentageDone 与组内合计、排序、工作区和成员路径；自定义字段分组、groupBy=version 单版本模式与非 ASCII 排序未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

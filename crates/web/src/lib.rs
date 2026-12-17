@@ -3003,6 +3003,8 @@ struct WorkPackageCollectionLinksHal {
 #[derive(Debug, Serialize)]
 struct WorkPackageGroupValueLinkHal {
     href: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    title: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -12845,9 +12847,14 @@ fn work_package_collection_hal(
                 count: group.count,
                 sums: group.sums.map(work_package_sums_hal),
                 links: WorkPackageGroupLinksHal {
-                    value_link: vec![WorkPackageGroupValueLinkHal {
-                        href: group.path.map(|path| format!("{api_root}{path}")),
-                    }],
+                    value_link: group
+                        .links
+                        .into_iter()
+                        .map(|link| WorkPackageGroupValueLinkHal {
+                            href: link.path.map(|path| format!("{api_root}{path}")),
+                            title: link.title,
+                        })
+                        .collect(),
                     group_by: HalLink {
                         href: format!("{api_root}/queries/group_bys/{}", group.group_by_link),
                         title: Some(group.group_by_title),
