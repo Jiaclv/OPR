@@ -112,6 +112,15 @@ pub struct ProjectRecord {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TimeEntryActivityRecord {
+    pub id: i64,
+    pub name: String,
+    pub position: Option<i32>,
+    pub is_default: bool,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectDetailView {
     pub favorited: bool,
     pub id: i64,
@@ -871,6 +880,15 @@ pub struct TimeEntryListView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct TimeEntriesActivityView {
+    pub id: i64,
+    pub name: String,
+    pub position: Option<i32>,
+    pub is_default: bool,
+    pub projects: Vec<ProjectDetailView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct QueryAvailableProjectsView {
     pub total: i64,
     pub elements: Vec<ProjectDetailView>,
@@ -1227,6 +1245,20 @@ pub trait StatusRepository: Send + Sync {
     async fn list_projects_with_visible_work_packages(
         &self,
         viewer: &UserRecord,
+    ) -> Result<Vec<i64>, RepoError>;
+    async fn find_shared_time_entry_activity(
+        &self,
+        id: i64,
+    ) -> Result<Option<TimeEntryActivityRecord>, RepoError>;
+    async fn user_can_access_time_entries_activity(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError>;
+    async fn list_projects_visible_with_activated_time_activity(
+        &self,
+        viewer: &UserRecord,
+        activity_id: i64,
+        activity_active: bool,
     ) -> Result<Vec<i64>, RepoError>;
     async fn list_available_watcher_profiles(
         &self,
@@ -2411,6 +2443,55 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let total = elements.len() as i64;
         Ok(QueryAvailableProjectsView { total, elements })
+    }
+
+    /// GET /api/v3/time_entries/activities/:id. Mirrors TimeEntriesActivityAPI + TimeEntriesActivityRepresenter.
+    pub async fn time_entries_activity_view(
+        &self,
+        viewer: &UserRecord,
+        id: &str,
+    ) -> Result<TimeEntriesActivityView, ApiError> {
+        if !self
+            .repo
+            .user_can_access_time_entries_activity(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::not_found());
+        }
+        let activity_id = id.parse::<i64>().map_err(|_| ApiError::not_found())?;
+        let activity = self
+            .repo
+            .find_shared_time_entry_activity(activity_id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let project_ids = self
+            .repo
+            .list_projects_visible_with_activated_time_activity(
+                viewer,
+                activity.id,
+                activity.active,
+            )
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut projects = Vec::with_capacity(project_ids.len());
+        for project_id in project_ids {
+            let record = self
+                .repo
+                .visible_project_detail_record(viewer, &project_id.to_string())
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::internal)?;
+            projects.push(self.build_project_detail(viewer, record).await?);
+        }
+        Ok(TimeEntriesActivityView {
+            id: activity.id,
+            name: activity.name,
+            position: activity.position,
+            is_default: activity.is_default,
+            projects,
+        })
     }
 
     /// GET /api/v3/time_entries. Mirrors TimeEntriesAPI index (OffsetPaginated TimeEntryCollectionRepresenter).
@@ -6091,6 +6172,26 @@ mod tests {
         async fn list_projects_with_visible_work_packages(
             &self,
             _viewer: &UserRecord,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn find_shared_time_entry_activity(
+            &self,
+            _id: i64,
+        ) -> Result<Option<TimeEntryActivityRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn user_can_access_time_entries_activity(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_projects_visible_with_activated_time_activity(
+            &self,
+            _viewer: &UserRecord,
+            _activity_id: i64,
+            _activity_active: bool,
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }

@@ -9,9 +9,10 @@ use oprs_application::{
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView,
     ProjectRecord, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
     RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, StatusRepository, TokenLookup, TypeView, UserListFilter,
-    UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter,
-    VersionRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
+    RoleView, SessionRecord, StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter,
+    VersionNameFilter, VersionRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2472,6 +2473,122 @@ impl StatusRepository for PgStatusRepository {
             ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
         }
         Ok(ids)
+    }
+
+    async fn find_shared_time_entry_activity(
+        &self,
+        id: i64,
+    ) -> Result<Option<TimeEntryActivityRecord>, RepoError> {
+        let row = sqlx::query(
+            "SELECT id, name, position, is_default, active FROM enumerations WHERE type = 'TimeEntryActivity' AND project_id IS NULL AND id = $1 ORDER BY position ASC LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(TimeEntryActivityRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+                position: row.try_get("position").map_err(repo_error)?,
+                is_default: row.try_get("is_default").map_err(repo_error)?,
+                active: row.try_get("active").map_err(repo_error)?,
+            })),
+        }
+    }
+
+    async fn user_can_access_time_entries_activity(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        if viewer.active_admin() {
+            let exists = sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true)",
+            )
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let perms = "('edit_own_time_entries', 'log_time', 'view_time_entries', 'edit_time_entries', 'manage_project_activities')";
+        if viewer.is_anonymous() {
+            let sql = format!(
+                "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN {perms} WHERE r.builtin = 2))"
+            );
+            let exists = sqlx::query_scalar::<_, bool>(&sql)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return Ok(exists);
+        }
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission IN {perms}) OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $1 AND m.project_id = p.id AND m.entity_type = 'WorkPackage' AND rp.permission = 'edit_own_time_entries') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission IN {perms} WHERE r.builtin = 1))))"
+        );
+        let exists = sqlx::query_scalar::<_, bool>(&sql)
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn list_projects_visible_with_activated_time_activity(
+        &self,
+        viewer: &UserRecord,
+        activity_id: i64,
+        activity_active: bool,
+    ) -> Result<Vec<i64>, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(Vec::new());
+        }
+        let activated = "((EXISTS (SELECT 1 FROM time_entry_activities_projects tp WHERE tp.project_id = p.id AND tp.activity_id = $1 AND tp.active = true)) OR ($2::boolean AND NOT EXISTS (SELECT 1 FROM time_entry_activities_projects tp2 WHERE tp2.project_id = p.id AND tp2.activity_id = $1)))";
+        if viewer.active_admin() {
+            let sql = format!(
+                "SELECT p.id FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND {activated} ORDER BY p.id ASC"
+            );
+            let rows = sqlx::query(&sql)
+                .bind(activity_id)
+                .bind(activity_active)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return rows
+                .iter()
+                .map(|row| row.try_get::<i64, _>("id").map_err(repo_error))
+                .collect();
+        }
+        if viewer.is_anonymous() {
+            let sql = format!(
+                "SELECT p.id FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND p.public = true AND {activated} AND (EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_time_entries' WHERE r.builtin = 2) OR (EXISTS (SELECT 1 FROM work_packages wp WHERE wp.project_id = p.id) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_own_time_entries' WHERE r.builtin = 2))) ORDER BY p.id ASC"
+            );
+            let rows = sqlx::query(&sql)
+                .bind(activity_id)
+                .bind(activity_active)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            return rows
+                .iter()
+                .map(|row| row.try_get::<i64, _>("id").map_err(repo_error))
+                .collect();
+        }
+        let sql = format!(
+            "SELECT p.id FROM projects p JOIN enabled_modules em ON em.project_id = p.id AND em.name = 'costs' WHERE p.active = true AND {activated} AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $3 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_time_entries') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $3 AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_time_entries' WHERE r.builtin = 1)) OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $3 AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_own_time_entries') OR EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = $3 AND m.project_id = p.id AND m.entity_type = 'WorkPackage' AND rp.permission = 'view_own_time_entries')) ORDER BY p.id ASC"
+        );
+        let rows = sqlx::query(&sql)
+            .bind(activity_id)
+            .bind(activity_active)
+            .bind(viewer.id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        rows.iter()
+            .map(|row| row.try_get::<i64, _>("id").map_err(repo_error))
+            .collect()
     }
 
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {

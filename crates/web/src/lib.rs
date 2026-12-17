@@ -14,8 +14,8 @@ use oprs_application::{
     extract_cookie, AuthService, CategoryView, GroupView, HelpTextView, LabelView, ListQueryParams,
     LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationDetailView,
-    RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome,
-    TypeView, UserView, VersionView, WikiPageView, WorkPackageView,
+    RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
+    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -2135,6 +2135,39 @@ struct TimeEntryCollectionHal {
     embedded: EmptyEmbeddedElements,
     #[serde(rename = "_links")]
     links: TimeEntryCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct TimeEntriesActivityProjectLink {
+    href: String,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct TimeEntriesActivityLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    projects: Vec<TimeEntriesActivityProjectLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedTimeEntriesActivityProjects {
+    projects: Vec<ProjectHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct TimeEntriesActivityHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    name: String,
+    position: Option<i32>,
+    #[serde(rename = "default")]
+    is_default: bool,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedTimeEntriesActivityProjects,
+    #[serde(rename = "_links")]
+    links: TimeEntriesActivityLinks,
 }
 
 #[derive(Debug, Serialize)]
@@ -4274,6 +4307,68 @@ async fn time_entries_list_get(
     }
 }
 
+async fn time_entries_activity_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.time_entries_activity_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let TimeEntriesActivityView {
+                id,
+                name,
+                position,
+                is_default,
+                projects,
+            } = view;
+            let project_links: Vec<TimeEntriesActivityProjectLink> = projects
+                .iter()
+                .map(|project| TimeEntriesActivityProjectLink {
+                    href: format!(
+                        "{api_root}/projects/{}",
+                        project
+                            .identifier
+                            .clone()
+                            .unwrap_or_else(|| project.id.to_string())
+                    ),
+                    title: project.name.clone().unwrap_or_default(),
+                })
+                .collect();
+            let project_hal: Vec<ProjectHal> = projects
+                .into_iter()
+                .map(|project| project_hal_inner(project, &api_root, false))
+                .collect();
+            let payload = TimeEntriesActivityHal {
+                type_: "TimeEntriesActivity",
+                id,
+                name: name.clone(),
+                position,
+                is_default,
+                embedded: EmbeddedTimeEntriesActivityProjects {
+                    projects: project_hal,
+                },
+                links: TimeEntriesActivityLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/time_entries/activities/{id}"),
+                        title: Some(name),
+                        rel_type: None,
+                        method: None,
+                    },
+                    projects: project_links,
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn users_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -5978,6 +6073,7 @@ pub fn build_router(state: AppState) -> Router {
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
+    let time_entries_activity_path = format!("{api_root_path}/time_entries/activities/{{id}}");
     let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
@@ -6049,6 +6145,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
         .route(&time_entries_path, get(time_entries_list_get))
+        .route(&time_entries_activity_path, get(time_entries_activity_get))
         .route(
             &query_available_projects_path,
             get(query_available_projects_get),
