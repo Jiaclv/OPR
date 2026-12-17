@@ -1,0 +1,60 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries/available_projects?pageSize=2&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":0,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/projects?filters=%5B%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/projects?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/projects?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/projects?filters=%5B%5D&offset=1&pageSize=2\"},\"representations\":[{\"href\":\"/projects.csv?filters=%5B%5D&offset=2&pageSize=2\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/projects.xls?filters=%5B%5D&offset=2&pageSize=2\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 0,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=1&pageSize=2"
+      },
+      "representations": [
+        {
+          "href": "/projects.csv?filters=%5B%5D&offset=2&pageSize=2",
+          "identifier": "csv",
+          "type": "text/csv",
+          "title": "CSV"
+        },
+        {
+          "href": "/projects.xls?filters=%5B%5D&offset=2&pageSize=2",
+          "identifier": "xls",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "a493979688d278f836f10c8e736b8899b5395d539391111059e5633a685ad750",
+  "case": "ap_admin_page2"
+}

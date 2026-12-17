@@ -334,6 +334,7 @@ pub enum ProjectListFilter {
     NameIdentifierNotEquals(Vec<String>),
     NameIdentifierContains(Vec<String>),
     NameIdentifierNotContains(Vec<String>),
+    TimeEntryAvailable,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1251,6 +1252,10 @@ pub trait StatusRepository: Send + Sync {
         id: i64,
     ) -> Result<Option<TimeEntryActivityRecord>, RepoError>;
     async fn user_can_access_time_entries_activity(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError>;
+    async fn user_can_list_time_entry_available_projects(
         &self,
         viewer: &UserRecord,
     ) -> Result<bool, RepoError>;
@@ -2443,6 +2448,43 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let total = elements.len() as i64;
         Ok(QueryAvailableProjectsView { total, elements })
+    }
+
+    /// GET /api/v3/time_entries/available_projects. Mirrors AvailableProjectsAPI + ProjectCollectionRepresenter.
+    pub async fn time_entries_available_projects_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<ProjectListView, ApiError> {
+        if !self
+            .repo
+            .user_can_list_time_entry_available_projects(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let (mut filters, filters_json) = parse_project_filters(params.filters.as_deref())?;
+        filters.push(ProjectListFilter::TimeEntryAvailable);
+        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_projects_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_project_detail(viewer, record).await?);
+        }
+        Ok(ProjectListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
     }
 
     /// GET /api/v3/time_entries/activities/:id. Mirrors TimeEntriesActivityAPI + TimeEntriesActivityRepresenter.
@@ -6182,6 +6224,12 @@ mod tests {
             Ok(None)
         }
         async fn user_can_access_time_entries_activity(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn user_can_list_time_entry_available_projects(
             &self,
             _viewer: &UserRecord,
         ) -> Result<bool, RepoError> {
