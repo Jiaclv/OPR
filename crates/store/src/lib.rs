@@ -11,9 +11,9 @@ use oprs_application::{
     RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
     RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
     StatusRepository, TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter,
-    UserPreferencesRecord, UserProfile, VersionFilterSet, VersionListFilter, VersionNameFilter,
-    VersionRecord, ViewListRecord, WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord,
-    WorkPackageRecord,
+    UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile, UserWorkingHoursRecord,
+    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord,
+    WikiPageRecord, WorkPackageChild, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -1038,7 +1038,7 @@ impl StatusRepository for PgStatusRepository {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<UserProfile>, RepoError> {
-        let sql = "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.id = $2 AND u.\"type\" = 'User' AND u.status <> 5 AND ($3::boolean OR u.id = $1 OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id)) LIMIT 1";
+        let sql = "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.id = $2 AND u.\"type\" = 'User' AND u.status <> 5 AND ($3::boolean OR EXISTS (SELECT 1 FROM members gm JOIN member_roles gmr ON gmr.member_id = gm.id JOIN role_permissions grp ON grp.role_id = gmr.role_id WHERE gm.user_id = $1 AND gm.project_id IS NULL AND gm.entity_type IS NULL AND gm.entity_id IS NULL AND grp.permission = 'view_all_principals') OR EXISTS (SELECT 1 FROM roles gr JOIN role_permissions grp ON grp.role_id = gr.id WHERE gr.builtin = 8 AND grp.permission = 'view_all_principals') OR u.id = $1 OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id)) LIMIT 1";
         let row = sqlx::query(sql)
             .bind(viewer.id)
             .bind(id)
@@ -3500,6 +3500,61 @@ impl StatusRepository for PgStatusRepository {
             days_per_month: parse_i64("days_per_month", 20),
             allowed_link_protocols,
         })
+    }
+
+    async fn list_user_working_hours(
+        &self,
+        user_id: i64,
+    ) -> Result<Vec<UserWorkingHoursRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT id, user_id, to_char(valid_from, 'YYYY-MM-DD') AS valid_from, monday, tuesday, wednesday, thursday, friday, saturday, sunday, availability_factor FROM user_working_hours WHERE user_id = $1 ORDER BY valid_from DESC, id ASC",
+        )
+        .bind(user_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(UserWorkingHoursRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                valid_from: row.try_get("valid_from").map_err(repo_error)?,
+                monday: row.try_get("monday").map_err(repo_error)?,
+                tuesday: row.try_get("tuesday").map_err(repo_error)?,
+                wednesday: row.try_get("wednesday").map_err(repo_error)?,
+                thursday: row.try_get("thursday").map_err(repo_error)?,
+                friday: row.try_get("friday").map_err(repo_error)?,
+                saturday: row.try_get("saturday").map_err(repo_error)?,
+                sunday: row.try_get("sunday").map_err(repo_error)?,
+                availability_factor: row.try_get("availability_factor").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
+    }
+
+    async fn list_user_non_working_times(
+        &self,
+        user_id: i64,
+        year: Option<i32>,
+    ) -> Result<Vec<UserNonWorkingTimeRecord>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT t.id, t.user_id, to_char(t.start_date, 'YYYY-MM-DD') AS start_date, to_char(t.end_date, 'YYYY-MM-DD') AS end_date FROM user_non_working_times t, (SELECT COALESCE($2::integer, EXTRACT(YEAR FROM CURRENT_DATE)::integer) AS year) y WHERE t.user_id = $1 AND t.start_date <= make_date(y.year, 12, 31) AND t.end_date >= make_date(y.year, 1, 1) ORDER BY t.start_date ASC, t.id ASC",
+        )
+        .bind(user_id)
+        .bind(year)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(UserNonWorkingTimeRecord {
+                id: row.try_get("id").map_err(repo_error)?,
+                user_id: row.try_get("user_id").map_err(repo_error)?,
+                start_date: row.try_get("start_date").map_err(repo_error)?,
+                end_date: row.try_get("end_date").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
     }
 
     async fn user_preferences_record(

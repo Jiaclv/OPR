@@ -353,6 +353,43 @@ pub struct WikiPageAttachmentsView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserWorkingHoursRecord {
+    pub id: i64,
+    pub user_id: i64,
+    pub valid_from: String,
+    pub monday: i32,
+    pub tuesday: i32,
+    pub wednesday: i32,
+    pub thursday: i32,
+    pub friday: i32,
+    pub saturday: i32,
+    pub sunday: i32,
+    pub availability_factor: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserWorkingHoursView {
+    pub user_id: i64,
+    pub user_name: String,
+    pub elements: Vec<UserWorkingHoursRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserNonWorkingTimeRecord {
+    pub id: i64,
+    pub user_id: i64,
+    pub start_date: String,
+    pub end_date: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserNonWorkingTimesView {
+    pub user_id: i64,
+    pub user_name: String,
+    pub elements: Vec<UserNonWorkingTimeRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewListRecord {
     pub id: i64,
     pub view_type: String,
@@ -1518,6 +1555,15 @@ pub trait StatusRepository: Send + Sync {
         &self,
         id: i64,
     ) -> Result<Option<PlaceholderUserView>, RepoError>;
+    async fn list_user_working_hours(
+        &self,
+        user_id: i64,
+    ) -> Result<Vec<UserWorkingHoursRecord>, RepoError>;
+    async fn list_user_non_working_times(
+        &self,
+        user_id: i64,
+        year: Option<i32>,
+    ) -> Result<Vec<UserNonWorkingTimeRecord>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2493,6 +2539,105 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(WikiPageAttachmentsView {
             wiki_page_id: record.id,
             total,
+        })
+    }
+
+    async fn resolve_working_time_target(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<UserProfile, ApiError> {
+        let profile = if key == "me" {
+            self.repo
+                .visible_user_profile(viewer, viewer.id)
+                .await
+                .map_err(|_| ApiError::internal())?
+        } else {
+            let by_id = if let Ok(id) = key.parse::<i64>() {
+                self.repo
+                    .visible_user_profile(viewer, id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+            } else {
+                None
+            };
+            match by_id {
+                Some(profile) => Some(profile),
+                None => match self
+                    .repo
+                    .find_user_by_login(key)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    Some(user) => self
+                        .repo
+                        .visible_user_profile(viewer, user.id)
+                        .await
+                        .map_err(|_| ApiError::internal())?,
+                    None => None,
+                },
+            }
+        }
+        .ok_or_else(ApiError::not_found)?;
+        if profile.id != viewer.id
+            && !self
+                .repo
+                .user_has_global_permission(viewer, "manage_working_times")
+                .await
+                .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::not_found());
+        }
+        Ok(profile)
+    }
+
+    async fn working_time_target_name(&self, profile: &UserProfile) -> Result<String, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(Self::format_user_name(profile, &settings.user_format))
+    }
+
+    /// GET /api/v3/users/:id/working_hours. Mirrors WorkingHoursByUserAPI index.
+    pub async fn user_working_hours_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+    ) -> Result<UserWorkingHoursView, ApiError> {
+        let profile = self.resolve_working_time_target(viewer, key).await?;
+        let user_name = self.working_time_target_name(&profile).await?;
+        let elements = self
+            .repo
+            .list_user_working_hours(profile.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(UserWorkingHoursView {
+            user_id: profile.id,
+            user_name,
+            elements,
+        })
+    }
+
+    /// GET /api/v3/users/:id/non_working_times. Mirrors NonWorkingTimesByUserAPI index.
+    pub async fn user_non_working_times_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        year: Option<i32>,
+    ) -> Result<UserNonWorkingTimesView, ApiError> {
+        let profile = self.resolve_working_time_target(viewer, key).await?;
+        let user_name = self.working_time_target_name(&profile).await?;
+        let elements = self
+            .repo
+            .list_user_non_working_times(profile.id, year)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(UserNonWorkingTimesView {
+            user_id: profile.id,
+            user_name,
+            elements,
         })
     }
 
@@ -7472,6 +7617,19 @@ mod tests {
             _id: i64,
         ) -> Result<Option<PlaceholderUserView>, RepoError> {
             Ok(None)
+        }
+        async fn list_user_working_hours(
+            &self,
+            _user_id: i64,
+        ) -> Result<Vec<UserWorkingHoursRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_user_non_working_times(
+            &self,
+            _user_id: i64,
+            _year: Option<i32>,
+        ) -> Result<Vec<UserNonWorkingTimeRecord>, RepoError> {
+            Ok(Vec::new())
         }
     }
 

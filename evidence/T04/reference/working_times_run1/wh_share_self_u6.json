@@ -1,0 +1,34 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/6/working_hours",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-share-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/users/6/working_hours\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/users/6/working_hours"
+      }
+    }
+  },
+  "canonical_body_sha256": "7365ece24bb1978bd446f6910ab521a085322036dde1b0e4c6bc6cab8ad1066d",
+  "case": "wh_share_self_u6"
+}

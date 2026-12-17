@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users/5/non_working_times?year=abc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:BadRequest\",\"message\":\"Bad request: year is invalid\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:BadRequest",
+    "message": "Bad request: year is invalid"
+  },
+  "canonical_body_sha256": "155e4245f4f8b31c0cad67bc3d3265850d598414c5c314cb7ddea9c2603360e8",
+  "case": "nwt_year_invalid"
+}

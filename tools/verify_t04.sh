@@ -128,6 +128,8 @@ echo "## time_entry_schema test discovery"
 cargo test --locked -p compat-tests --test time_entry_schema -- --list
 echo "## workspace_detail test discovery"
 cargo test --locked -p compat-tests --test workspace_detail -- --list
+echo "## working_times test discovery"
+cargo test --locked -p compat-tests --test working_times -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

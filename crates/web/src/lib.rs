@@ -15,7 +15,8 @@ use oprs_application::{
     LoginOutcome, MembershipView, NewsView, OAuthApplicationView, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView, RelationDetailView,
     RelationView, RoleView, RootView, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
-    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView, WorkPackageView,
+    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
+    UserWorkingHoursRecord, UserWorkingHoursView, VersionView, WikiPageView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -994,6 +995,156 @@ struct WorkPackageReminderCollectionHal {
     embedded: EmptyEmbeddedElements,
     #[serde(rename = "_links")]
     links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct UserWorkingHoursLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    user: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct UserWorkingHoursHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "validFrom")]
+    valid_from: String,
+    #[serde(rename = "mondayHours")]
+    monday_hours: f64,
+    #[serde(rename = "tuesdayHours")]
+    tuesday_hours: f64,
+    #[serde(rename = "wednesdayHours")]
+    wednesday_hours: f64,
+    #[serde(rename = "thursdayHours")]
+    thursday_hours: f64,
+    #[serde(rename = "fridayHours")]
+    friday_hours: f64,
+    #[serde(rename = "saturdayHours")]
+    saturday_hours: f64,
+    #[serde(rename = "sundayHours")]
+    sunday_hours: f64,
+    #[serde(rename = "availabilityFactor")]
+    availability_factor: i32,
+    #[serde(rename = "_links")]
+    links: UserWorkingHoursLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedUserWorkingHours {
+    elements: Vec<UserWorkingHoursHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct UserWorkingHoursCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedUserWorkingHours,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct UserNonWorkingTimeLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    user: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct UserNonWorkingTimeHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "startDate")]
+    start_date: String,
+    #[serde(rename = "endDate")]
+    end_date: String,
+    #[serde(rename = "_links")]
+    links: UserNonWorkingTimeLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedUserNonWorkingTimes {
+    elements: Vec<UserNonWorkingTimeHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct UserNonWorkingTimesCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: usize,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedUserNonWorkingTimes,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+fn minutes_to_hours(minutes: i32) -> f64 {
+    ((f64::from(minutes) / 60.0) * 100.0).round() / 100.0
+}
+
+fn user_working_hours_hal(
+    record: UserWorkingHoursRecord,
+    user_name: &str,
+    api_root: &str,
+) -> UserWorkingHoursHal {
+    let user_link = |user_id: i64| HalLink {
+        href: format!("{api_root}/users/{user_id}"),
+        title: Some(user_name.to_string()),
+        rel_type: None,
+        method: None,
+    };
+    UserWorkingHoursHal {
+        type_: "UserWorkingHours",
+        id: record.id,
+        valid_from: record.valid_from,
+        monday_hours: minutes_to_hours(record.monday),
+        tuesday_hours: minutes_to_hours(record.tuesday),
+        wednesday_hours: minutes_to_hours(record.wednesday),
+        thursday_hours: minutes_to_hours(record.thursday),
+        friday_hours: minutes_to_hours(record.friday),
+        saturday_hours: minutes_to_hours(record.saturday),
+        sunday_hours: minutes_to_hours(record.sunday),
+        availability_factor: record.availability_factor,
+        links: UserWorkingHoursLinks {
+            self_link: HalLink::new(format!(
+                "{api_root}/users/{}/working_hours/{}",
+                record.user_id, record.id
+            )),
+            user: user_link(record.user_id),
+        },
+    }
+}
+
+fn user_non_working_time_hal(
+    record: UserNonWorkingTimeRecord,
+    user_name: &str,
+    api_root: &str,
+) -> UserNonWorkingTimeHal {
+    UserNonWorkingTimeHal {
+        type_: "UserNonWorkingTime",
+        id: record.id,
+        start_date: record.start_date,
+        end_date: record.end_date,
+        links: UserNonWorkingTimeLinks {
+            self_link: HalLink::new(format!(
+                "{api_root}/users/{}/non_working_times/{}",
+                record.user_id, record.id
+            )),
+            user: HalLink {
+                href: format!("{api_root}/users/{}", record.user_id),
+                title: Some(user_name.to_string()),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -4711,6 +4862,109 @@ async fn user_preferences_get(
     }
 }
 
+#[derive(Debug, Deserialize, Default)]
+struct NonWorkingTimesQuery {
+    year: Option<String>,
+}
+
+async fn user_working_hours_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.user_working_hours_view(&user, &id).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let UserWorkingHoursView {
+                user_id,
+                user_name,
+                elements,
+            } = view;
+            let mapped: Vec<UserWorkingHoursHal> = elements
+                .into_iter()
+                .map(|record| user_working_hours_hal(record, &user_name, &api_root))
+                .collect();
+            let count = mapped.len();
+            let payload = UserWorkingHoursCollectionHal {
+                type_: "Collection",
+                total: count,
+                count,
+                embedded: EmbeddedUserWorkingHours { elements: mapped },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!("{api_root}/users/{user_id}/working_hours")),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn user_non_working_times_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<NonWorkingTimesQuery>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let year = match query.year {
+        None => None,
+        Some(value) if value.is_empty() => None,
+        Some(value) => match value.parse::<i32>() {
+            Ok(parsed) => Some(parsed),
+            Err(_) => {
+                return error_response(
+                    &state.config,
+                    &ApiError::bad_request("Bad request: year is invalid"),
+                    &locale,
+                    None,
+                );
+            }
+        },
+    };
+    match state
+        .service
+        .user_non_working_times_view(&user, &id, year)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let UserNonWorkingTimesView {
+                user_id,
+                user_name,
+                elements,
+            } = view;
+            let mapped: Vec<UserNonWorkingTimeHal> = elements
+                .into_iter()
+                .map(|record| user_non_working_time_hal(record, &user_name, &api_root))
+                .collect();
+            let count = mapped.len();
+            let payload = UserNonWorkingTimesCollectionHal {
+                type_: "Collection",
+                total: count,
+                count,
+                embedded: EmbeddedUserNonWorkingTimes { elements: mapped },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/users/{user_id}/non_working_times"
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn my_preferences_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
     let _user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
@@ -7912,6 +8166,8 @@ pub fn build_router(state: AppState) -> Router {
     let users_me_path = format!("{api_root_path}/users/me");
     let users_detail_path = format!("{api_root_path}/users/{{id}}");
     let user_preferences_path = format!("{api_root_path}/users/{{id}}/preferences");
+    let user_working_hours_path = format!("{api_root_path}/users/{{id}}/working_hours");
+    let user_non_working_times_path = format!("{api_root_path}/users/{{id}}/non_working_times");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let projects_available_parent_projects_path =
@@ -8022,6 +8278,11 @@ pub fn build_router(state: AppState) -> Router {
         .route(&users_me_path, get(users_me_get))
         .route(&users_detail_path, get(users_detail_get))
         .route(&user_preferences_path, get(user_preferences_get))
+        .route(&user_working_hours_path, get(user_working_hours_get))
+        .route(
+            &user_non_working_times_path,
+            get(user_non_working_times_get),
+        )
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
         .route(
