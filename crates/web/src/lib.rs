@@ -6316,6 +6316,51 @@ async fn membership_detail_get(
     }
 }
 
+async fn wiki_page_attachments_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+            None,
+        );
+    };
+    match state
+        .service
+        .wiki_page_attachments_view(&user, parsed_id)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let payload = WorkPackageAttachmentCollectionHal {
+                type_: "Collection",
+                total: view.total,
+                count: 0,
+                embedded: AttachmentCollectionElements {
+                    elements: Vec::new(),
+                },
+                links: CollectionLinks {
+                    self_link: HalLink::new(format!(
+                        "{api_root}/wiki_pages/{}/attachments",
+                        view.wiki_page_id
+                    )),
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn wiki_page_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -7036,6 +7081,7 @@ pub fn build_router(state: AppState) -> Router {
     let versions_available_projects_path = format!("{api_root_path}/versions/available_projects");
     let version_detail_path = format!("{api_root_path}/versions/{{id}}");
     let wiki_page_detail_path = format!("{api_root_path}/wiki_pages/{{id}}");
+    let wiki_page_attachments_path = format!("{api_root_path}/wiki_pages/{{id}}/attachments");
     let news_path = format!("{api_root_path}/news");
     let news_detail_path = format!("{api_root_path}/news/{{id}}");
     let memberships_path = format!("{api_root_path}/memberships");
@@ -7143,6 +7189,7 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(&version_detail_path, get(version_detail_get))
         .route(&wiki_page_detail_path, get(wiki_page_detail_get))
+        .route(&wiki_page_attachments_path, get(wiki_page_attachments_get))
         .route(&news_path, get(news_list_get))
         .route(&news_detail_path, get(news_detail_get))
         .route(&memberships_path, get(memberships_list_get))

@@ -104,6 +104,8 @@ echo "## days_non_working test discovery"
 cargo test --locked -p compat-tests --test days_non_working -- --list
 echo "## views_list test discovery"
 cargo test --locked -p compat-tests --test views_list -- --list
+echo "## wiki_page_attachments test discovery"
+cargo test --locked -p compat-tests --test wiki_page_attachments -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

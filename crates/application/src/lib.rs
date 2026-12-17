@@ -276,6 +276,12 @@ pub struct ConfigurationView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WikiPageAttachmentsView {
+    pub wiki_page_id: i64,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewListRecord {
     pub id: i64,
     pub view_type: String,
@@ -2166,6 +2172,29 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/wiki_pages/:id/attachments. Mirrors AttachmentsByWikiPageAPI read.
+    pub async fn wiki_page_attachments_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WikiPageAttachmentsView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_wiki_page(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let total = self
+            .repo
+            .count_attachments_for("WikiPage", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(WikiPageAttachmentsView {
+            wiki_page_id: record.id,
+            total,
         })
     }
 

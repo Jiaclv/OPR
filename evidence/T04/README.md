@@ -708,10 +708,25 @@
 - 脚本 `tools/reference/record_views_list.py`；录制 `evidence/T04/reference/views_list_run1/2` 共 10 用例（管理员成功 3 + 角色空集合/鉴权 7），两次一致。
 - 兼容测试 `crates/compat-tests/tests/views_list.rs`（2 个测试覆盖 10 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2ao. Wiki 页面附件集合（第四十一批）
+
+### 已实现
+
+- `GET /api/v3/wiki_pages/{id}/attachments`：
+  - 要求已登录（匿名/无效令牌/过期会话 401）；非数字 id 返回 400 `Bad request: id is invalid`；缺失/不可见 Wiki 页面返回通用 404。
+  - 可见性复用既有 `find_visible_wiki_page`（`WikiPage.visible`，要求项目 `view_wiki_pages` 权限）：管理员可访问 Wiki 页面 1/2/3，成员/仅共享成员/无权限用户访问项目 1 页面及会话成员均 404。
+  - 返回未分页空集合（`_type=Collection`、`total=0`、`count=0`、`_embedded.elements=[]`、`_links.self=/api/v3/wiki_pages/{id}/attachments`）。
+  - 限制：夹具附件仅挂在 `Grids::Grid`，Wiki 页面附件为空，仅覆盖空集合；非空 Attachment 元素、Wiki 附件上传/prepare 与项目 3 含 Wiki 页面的成员成功路径未实现/未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_wiki_page_attachments.py`；录制 `evidence/T04/reference/wiki_page_attachments_run1/2` 共 12 用例（管理员成功 3 + 不可见/缺失/非法/鉴权 9），两次一致。
+- 兼容测试 `crates/compat-tests/tests/wiki_page_attachments.rs`（2 个测试覆盖 12 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2，无跳过；`cargo test --workspace --locked` 共 **120 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2、project_types 2、project_categories 2、project_versions 2、days_week 2、days_non_working 2、views_list 2、wiki_page_attachments 2，无跳过；`cargo test --workspace --locked` 共 **122 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、days_non_working 2、days_week 2、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_categories 2、project_configuration 2、project_detail 1、project_types 2、project_versions 2、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、views_list 2、wiki_news 3、wiki_page_attachments 2、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -747,4 +762,5 @@
 - 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
 - 星期/非工作日仅覆盖 week 列表/详情与空 non_working 集合/404 详情；日期范围依赖的 `/days` 与 `/days/{date}`、非法日期 400、本地化星期名、非空非工作日元素与 filters 未验证/未实现。
 - 视图列表仅覆盖默认空过滤与分页；`views/{id}` 详情（嵌入 Query）未实现；非管理员自有/全局/私有查询可见性与 filters/sortBy 未验证。
+- Wiki 页面附件仅覆盖空集合（夹具附件挂 Grids::Grid）；非空 Attachment 元素、上传/prepare 与含 Wiki 页面的项目成员成功路径未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
