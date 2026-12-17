@@ -2419,6 +2419,61 @@ impl StatusRepository for PgStatusRepository {
         rows.iter().map(user_profile_from_row).collect()
     }
 
+    async fn user_has_any_visible_work_package(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError> {
+        if !viewer.authorizable() {
+            return Ok(false);
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visible = work_package_visible_exists(&mut binds, viewer, "wp.id");
+        let sql = format!("SELECT EXISTS (SELECT 1 FROM work_packages wp WHERE {visible})");
+        let mut query = sqlx::query_scalar::<_, bool>(&sql);
+        for bind in &binds {
+            query = match bind {
+                SqlBind::Int(value) => query.bind(*value),
+                SqlBind::Bool(value) => query.bind(*value),
+                SqlBind::Text(value) => query.bind(value.clone()),
+            };
+        }
+        let exists = query.fetch_one(&self.pool).await.map_err(repo_error)?;
+        Ok(exists)
+    }
+
+    async fn list_projects_with_visible_work_packages(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<i64>, RepoError> {
+        if viewer.active_admin() {
+            let rows = sqlx::query(
+                "SELECT projects.id FROM projects WHERE (projects.id IN (SELECT work_packages.project_id FROM work_packages WHERE work_packages.id IN (SELECT work_packages.id FROM work_packages INNER JOIN projects ON projects.id = work_packages.project_id INNER JOIN enabled_modules ON projects.id = enabled_modules.project_id AND enabled_modules.name IN ('work_package_tracking') AND projects.active = TRUE WHERE projects.active = TRUE)) OR projects.id IN (SELECT projects.id FROM projects INNER JOIN enabled_modules ON projects.id = enabled_modules.project_id AND enabled_modules.name IN ('work_package_tracking') AND projects.active = TRUE WHERE projects.active = TRUE))",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            return rows
+                .iter()
+                .map(|row| row.try_get::<i64, _>("id").map_err(repo_error))
+                .collect();
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let wp_visible = work_package_visible_exists(&mut binds, viewer, "wp.id");
+        let project_visible =
+            project_permission_visibility_clause(&mut binds, viewer, "view_work_packages");
+        let sql = format!(
+            "SELECT pr.id FROM projects pr WHERE (pr.id IN (SELECT wp.project_id FROM work_packages wp WHERE {wp_visible}) OR pr.id IN (SELECT p.id FROM projects p WHERE {project_visible}))"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError> {
         let rows =
             sqlx::query("SELECT name FROM enabled_modules WHERE project_id = $1 ORDER BY name")

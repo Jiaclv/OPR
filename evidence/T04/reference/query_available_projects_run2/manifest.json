@@ -1,0 +1,66 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "query_available_projects",
+  "cases": [
+    {
+      "case": "qp_admin_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d3dd6afa406cd2f25faa041e201157c6426d20b491f8c666a75dd1f0aeb1ca35"
+    },
+    {
+      "case": "qp_admin_params",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d3dd6afa406cd2f25faa041e201157c6426d20b491f8c666a75dd1f0aeb1ca35"
+    },
+    {
+      "case": "qp_member_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "968d22562bcbb2c2805ef6088727d74929fa505db753cb8fb5d90912f3f4d4f2"
+    },
+    {
+      "case": "qp_share_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a73befbb0f1cba7ab137f2be7273ecb08f506f2062c24cdd2988bd89aa1055a"
+    },
+    {
+      "case": "qp_outsider_default",
+      "status": 403,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "26e64824351c10fcc613853af4e6563b52e842a4cf741fd1beb59073d3cb614f"
+    },
+    {
+      "case": "qp_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "qp_invalid",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "qp_session_member_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "968d22562bcbb2c2805ef6088727d74929fa505db753cb8fb5d90912f3f4d4f2"
+    },
+    {
+      "case": "qp_session_share_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a73befbb0f1cba7ab137f2be7273ecb08f506f2062c24cdd2988bd89aa1055a"
+    },
+    {
+      "case": "qp_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

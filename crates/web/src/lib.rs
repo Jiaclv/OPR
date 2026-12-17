@@ -697,6 +697,32 @@ struct EmbeddedProjects {
 }
 
 #[derive(Debug, Serialize)]
+struct QueryAvailableProjectsLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(rename = "jumpTo")]
+    jump_to: TemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: TemplatedLink,
+    representations: Vec<RepresentationLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct QueryAvailableProjectsHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedProjects,
+    #[serde(rename = "_links")]
+    links: QueryAvailableProjectsLinks,
+}
+
+#[derive(Debug, Serialize)]
 struct ProjectCollectionPageHal {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -4112,6 +4138,66 @@ async fn my_preferences_get(State(state): State<AppState>, headers: HeaderMap) -
         .unwrap_or_else(|_| Response::new(Body::empty()))
 }
 
+async fn query_available_projects_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.query_available_projects_view(&user).await {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<ProjectHal> = view
+                .elements
+                .into_iter()
+                .map(|element| project_hal_inner(element, &api_root, false))
+                .collect();
+            let count = elements.len();
+            let base = format!("{api_root}/queries/available_projects");
+            let query = "offset=1&pageSize=30";
+            let export_base = format!("{}/projects", state.config.url_root);
+            let payload = QueryAvailableProjectsHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: 30,
+                offset: 1,
+                embedded: EmbeddedProjects { elements },
+                links: QueryAvailableProjectsLinks {
+                    self_link: HalLink::new(format!("{base}?{query}")),
+                    jump_to: TemplatedLink {
+                        href: format!("{base}?offset=%7Boffset%7D&pageSize=30"),
+                        templated: true,
+                    },
+                    change_size: TemplatedLink {
+                        href: format!("{base}?offset=1&pageSize=%7Bsize%7D"),
+                        templated: true,
+                    },
+                    representations: vec![
+                        RepresentationLink {
+                            href: format!("{export_base}.csv?{query}"),
+                            identifier: "csv",
+                            rel_type: "text/csv",
+                            title: "CSV",
+                        },
+                        RepresentationLink {
+                            href: format!("{export_base}.xls?{query}"),
+                            identifier: "xls",
+                            rel_type: "application/vnd.ms-excel",
+                            title: "XLS",
+                        },
+                    ],
+                },
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn time_entries_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -5892,6 +5978,7 @@ pub fn build_router(state: AppState) -> Router {
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
     let time_entries_path = format!("{api_root_path}/time_entries");
+    let query_available_projects_path = format!("{api_root_path}/queries/available_projects");
     let roles_path = format!("{api_root_path}/roles");
     let role_detail_path = format!("{api_root_path}/roles/{{id}}");
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
@@ -5962,6 +6049,10 @@ pub fn build_router(state: AppState) -> Router {
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
         .route(&time_entries_path, get(time_entries_list_get))
+        .route(
+            &query_available_projects_path,
+            get(query_available_projects_get),
+        )
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))

@@ -871,6 +871,12 @@ pub struct TimeEntryListView {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct QueryAvailableProjectsView {
+    pub total: i64,
+    pub elements: Vec<ProjectDetailView>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct ProjectAvailableAssigneesView {
     pub elements: Vec<UserView>,
 }
@@ -1214,6 +1220,14 @@ pub trait StatusRepository: Send + Sync {
         &self,
         project_id: i64,
     ) -> Result<Vec<UserProfile>, RepoError>;
+    async fn user_has_any_visible_work_package(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<bool, RepoError>;
+    async fn list_projects_with_visible_work_packages(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<i64>, RepoError>;
     async fn list_available_watcher_profiles(
         &self,
         work_package_id: i64,
@@ -2365,6 +2379,38 @@ impl<R: StatusRepository> StatusService<R> {
             workdays,
             notifications,
         })
+    }
+
+    /// GET /api/v3/queries/available_projects. Mirrors QueriesAPI available_projects.
+    pub async fn query_available_projects_view(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<QueryAvailableProjectsView, ApiError> {
+        if !self
+            .repo
+            .user_has_any_visible_work_package(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            return Err(ApiError::missing_permission());
+        }
+        let ids = self
+            .repo
+            .list_projects_with_visible_work_packages(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(ids.len());
+        for id in ids {
+            let record = self
+                .repo
+                .visible_project_detail_record(viewer, &id.to_string())
+                .await
+                .map_err(|_| ApiError::internal())?
+                .ok_or_else(ApiError::internal)?;
+            elements.push(self.build_project_detail(viewer, record).await?);
+        }
+        let total = elements.len() as i64;
+        Ok(QueryAvailableProjectsView { total, elements })
     }
 
     /// GET /api/v3/time_entries. Mirrors TimeEntriesAPI index (OffsetPaginated TimeEntryCollectionRepresenter).
@@ -6034,6 +6080,18 @@ mod tests {
             &self,
             _project_id: i64,
         ) -> Result<Vec<UserProfile>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn user_has_any_visible_work_package(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<bool, RepoError> {
+            Ok(false)
+        }
+        async fn list_projects_with_visible_work_packages(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
         async fn list_available_watcher_profiles(
