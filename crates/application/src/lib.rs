@@ -275,6 +275,13 @@ pub struct ConfigurationView {
     pub user_preferences: UserPreferencesView,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectConfigurationView {
+    pub project_id: i64,
+    pub configuration: ConfigurationView,
+    pub enabled_internal_comments: bool,
+}
+
 pub fn project_status_by_code(code: &str) -> Option<(&'static str, &'static str)> {
     match code {
         "on_track" => Some(("on_track", "On track")),
@@ -1281,6 +1288,7 @@ pub trait StatusRepository: Send + Sync {
         permission: &str,
     ) -> Result<bool, RepoError>;
     async fn project_workspace_type(&self, id: i64) -> Result<Option<String>, RepoError>;
+    async fn project_enabled_internal_comments(&self, id: i64) -> Result<Option<bool>, RepoError>;
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,
@@ -2073,6 +2081,33 @@ impl<R: StatusRepository> StatusService<R> {
             can_edit_project: has("edit_project"),
             is_admin,
             is_logged_in: viewer.logged_in(),
+        })
+    }
+
+    /// GET /api/v3/projects/:id/configuration. Mirrors ProjectConfigurationAPI.
+    pub async fn project_configuration_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        host_name: &str,
+    ) -> Result<ProjectConfigurationView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let configuration = self.configuration_view(viewer, host_name).await?;
+        let enabled_internal_comments = self
+            .repo
+            .project_enabled_internal_comments(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        Ok(ProjectConfigurationView {
+            project_id: record.id,
+            configuration,
+            enabled_internal_comments,
         })
     }
 
@@ -6519,6 +6554,12 @@ mod tests {
             Ok(false)
         }
         async fn project_workspace_type(&self, _id: i64) -> Result<Option<String>, RepoError> {
+            Ok(None)
+        }
+        async fn project_enabled_internal_comments(
+            &self,
+            _id: i64,
+        ) -> Result<Option<bool>, RepoError> {
             Ok(None)
         }
         async fn list_projects_visible_with_activated_time_activity(

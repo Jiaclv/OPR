@@ -1,0 +1,90 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "project_configuration",
+  "cases": [
+    {
+      "case": "pcfg_admin_project1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b889a4dda052fb0e6c6a3651e327c30451e923bd01bc4229959c9bcb40fbb71"
+    },
+    {
+      "case": "pcfg_admin_project3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "679dd23acb2a4a76e46adf25e3e56f99bf9e757941a9cd6687916ade0e43df0c"
+    },
+    {
+      "case": "pcfg_admin_identifier",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "679dd23acb2a4a76e46adf25e3e56f99bf9e757941a9cd6687916ade0e43df0c"
+    },
+    {
+      "case": "pcfg_admin_missing",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "pcfg_admin_invalid",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "pcfg_member_project3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "497f3e3bdf957df22f825a34493a7a6be791f1cc8efd6f3c82e70bf76cb7872c"
+    },
+    {
+      "case": "pcfg_member_project1",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "pcfg_share_project3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4254eb04bbd80a52bb9db9600e3d50a22f5a4c0bfbbf832d7bc1d072f631788b"
+    },
+    {
+      "case": "pcfg_share_project1",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "pcfg_outsider_project3",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "pcfg_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "pcfg_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "pcfg_session_member_project3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "497f3e3bdf957df22f825a34493a7a6be791f1cc8efd6f3c82e70bf76cb7872c"
+    },
+    {
+      "case": "pcfg_session_expired",
+      "status": 401,
+      "content_type": "text/plain; charset=utf-8",
+      "canonical_body_sha256": "e9d83f01c9aff03af6380e341aad90a5547d378ef54582383c6c9a35c53181af"
+    }
+  ]
+}

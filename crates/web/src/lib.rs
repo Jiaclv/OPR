@@ -3141,8 +3141,13 @@ struct ConfigurationHal {
     allowed_link_protocols: Vec<String>,
     #[serde(rename = "wikisAvailable")]
     wikis_available: bool,
-    #[serde(rename = "_embedded")]
-    embedded: EmbeddedConfiguration,
+    #[serde(
+        rename = "enabledInternalComments",
+        skip_serializing_if = "Option::is_none"
+    )]
+    enabled_internal_comments: Option<bool>,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedConfiguration>,
     #[serde(rename = "_links")]
     links: ConfigurationLinks,
 }
@@ -3250,8 +3255,26 @@ fn configuration_hal(
     view: oprs_application::ConfigurationView,
     api_root: &str,
 ) -> ConfigurationHal {
+    configuration_hal_from_parts(
+        view,
+        api_root,
+        format!("{api_root}/configuration"),
+        true,
+        None,
+    )
+}
+
+fn configuration_hal_from_parts(
+    view: oprs_application::ConfigurationView,
+    api_root: &str,
+    self_href: String,
+    embed_user_preferences: bool,
+    enabled_internal_comments: Option<bool>,
+) -> ConfigurationHal {
     let prefs_user_id = view.user_preferences.user_id;
-    let user_preferences = user_preferences_hal(view.user_preferences, api_root);
+    let embedded = embed_user_preferences.then(|| EmbeddedConfiguration {
+        user_preferences: user_preferences_hal(view.user_preferences, api_root),
+    });
     ConfigurationHal {
         type_: "Configuration",
         maximum_attachment_file_size: view.maximum_attachment_file_size,
@@ -3270,9 +3293,10 @@ fn configuration_hal(
         trialling_features: view.trialling_features,
         allowed_link_protocols: view.allowed_link_protocols,
         wikis_available: view.wikis_available,
-        embedded: EmbeddedConfiguration { user_preferences },
+        enabled_internal_comments,
+        embedded,
         links: ConfigurationLinks {
-            self_link: HalLink::new(format!("{api_root}/configuration")),
+            self_link: HalLink::new(self_href),
             user_preferences: HalLink::new(format!("{api_root}/users/{prefs_user_id}/preferences")),
         },
     }
@@ -4094,6 +4118,37 @@ async fn project_status_get(
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
         None => error_response(&state.config, &ApiError::not_found(), &locale, None),
+    }
+}
+
+async fn project_configuration_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .project_configuration_view(&user, &id, &state.config.host_name)
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let self_href = format!("{api_root}/projects/{}/configuration", view.project_id);
+            let payload = configuration_hal_from_parts(
+                view.configuration,
+                &api_root,
+                self_href,
+                false,
+                Some(view.enabled_internal_comments),
+            );
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
     }
 }
 
@@ -6549,6 +6604,7 @@ pub fn build_router(state: AppState) -> Router {
     let priorities_path = format!("{api_root_path}/priorities");
     let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
     let project_detail_path = format!("{api_root_path}/projects/{{id}}");
+    let project_configuration_path = format!("{api_root_path}/projects/{{id}}/configuration");
     let configuration_path = format!("{api_root_path}/configuration");
     let project_status_path = format!("{api_root_path}/project_statuses/{{id}}");
     let login_path = format!("{url_root}/login");
@@ -6672,6 +6728,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&priorities_path, get(priorities_list_get))
         .route(&priority_detail_path, get(priority_detail_get))
         .route(&project_detail_path, get(project_detail_get))
+        .route(&project_configuration_path, get(project_configuration_get))
         .route(
             &workspace_available_assignees_path,
             get(project_available_assignees_get),

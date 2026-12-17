@@ -90,6 +90,8 @@ echo "## time_entries_detail test discovery"
 cargo test --locked -p compat-tests --test time_entries_detail -- --list
 echo "## projects_available_parent_projects test discovery"
 cargo test --locked -p compat-tests --test projects_available_parent_projects -- --list
+echo "## project_configuration test discovery"
+cargo test --locked -p compat-tests --test project_configuration -- --list
 echo "## cargo test workspace"
   cargo test --workspace --locked
 } > "$log" 2>&1

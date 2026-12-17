@@ -2714,6 +2714,17 @@ impl StatusRepository for PgStatusRepository {
         Ok(value)
     }
 
+    async fn project_enabled_internal_comments(&self, id: i64) -> Result<Option<bool>, RepoError> {
+        let value = sqlx::query_scalar::<_, bool>(
+            "SELECT COALESCE((settings ->> 'enabled_internal_comments')::boolean, false) FROM projects WHERE id = $1 LIMIT 1",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        Ok(value)
+    }
+
     async fn list_projects_visible_with_activated_time_activity(
         &self,
         viewer: &UserRecord,

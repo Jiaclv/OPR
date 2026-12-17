@@ -1,0 +1,62 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects/3/configuration",
+  "role": "anonymous",
+  "extra_headers": {
+    "Cookie": "_open_project_session=a1b2c3d4e5f60718293a4b5c6d7e8f90"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Configuration\",\"maximumAttachmentFileSize\":5242880,\"maximumAPIV3PageSize\":1000,\"perPageOptions\":[20,100],\"dateFormat\":null,\"durationFormat\":\"hours_only\",\"timeFormat\":null,\"userDefaultTimezone\":null,\"startOfWeek\":null,\"hoursPerDay\":8,\"daysPerMonth\":20,\"hostName\":\"localhost:18081\",\"activeFeatureFlags\":[\"builtInOAuthApplications\",\"sprintReports\",\"aiTextActions\",\"projectSettingsEstimationUnit\",\"llmConnection\"],\"availableFeatures\":[],\"triallingFeatures\":[],\"allowedLinkProtocols\":[\"http\",\"https\",\"mailto\"],\"wikisAvailable\":true,\"enabledInternalComments\":false,\"_links\":{\"self\":{\"href\":\"/api/v3/projects/3/configuration\"},\"userPreferences\":{\"href\":\"/api/v3/users/5/preferences\"}}}",
+  "body_json": {
+    "_type": "Configuration",
+    "maximumAttachmentFileSize": 5242880,
+    "maximumAPIV3PageSize": 1000,
+    "perPageOptions": [
+      20,
+      100
+    ],
+    "dateFormat": null,
+    "durationFormat": "hours_only",
+    "timeFormat": null,
+    "userDefaultTimezone": null,
+    "startOfWeek": null,
+    "hoursPerDay": 8,
+    "daysPerMonth": 20,
+    "hostName": "localhost:18081",
+    "activeFeatureFlags": [
+      "builtInOAuthApplications",
+      "sprintReports",
+      "aiTextActions",
+      "projectSettingsEstimationUnit",
+      "llmConnection"
+    ],
+    "availableFeatures": [],
+    "triallingFeatures": [],
+    "allowedLinkProtocols": [
+      "http",
+      "https",
+      "mailto"
+    ],
+    "wikisAvailable": true,
+    "enabledInternalComments": false,
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects/3/configuration"
+      },
+      "userPreferences": {
+        "href": "/api/v3/users/5/preferences"
+      }
+    }
+  },
+  "canonical_body_sha256": "497f3e3bdf957df22f825a34493a7a6be791f1cc8efd6f3c82e70bf76cb7872c",
+  "case": "pcfg_session_member_project3"
+}

@@ -640,10 +640,25 @@
 - 脚本 `tools/reference/record_projects_available_parent_projects.py`；录制 `evidence/T04/reference/projects_available_parent_projects_run1/2` 共 15 用例（管理员成功 6 + `of` 错误/权限/鉴权 9），两次一致。
 - 兼容测试 `crates/compat-tests/tests/projects_available_parent_projects.rs`（2 个测试覆盖 15 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2ak. 项目配置（第三十七批）
+
+### 已实现
+
+- `GET /api/v3/projects/{id}/configuration`：
+  - 要求已登录（匿名/无效令牌/过期会话 401）；项目按 id 或 identifier 解析且遵循项目可见性：管理员任意项目、成员与仅共享成员可读取其可见项目（3）；不可见项目（成员/共享访问项目 1、outsider 访问项目 3）、缺失与非数字 id 返回通用 404。
+  - 响应 `_type=Configuration`，复用全局配置字段与值，但省略 `_embedded.userPreferences`，追加 `enabledInternalComments`（读取 `projects.settings->>'enabled_internal_comments'`，夹具为 `false`）；`_links.self` 为 `/api/v3/projects/{numeric_id}/configuration`（identifier 访问也使用数字 id），`userPreferences` 指向当前用户偏好。
+  - 抽取共享 `configuration_hal_from_parts` 支持全局配置（带嵌入用户偏好、self 为 `/api/v3/configuration`）与项目配置两种输出。
+  - 限制：夹具 `enabled_internal_comments` 均为 false，true 值与 Enterprise 授权交互未验证；管理员访问非活跃项目、其他项目级配置覆盖项与配置字段其余限制沿用全局配置端点说明。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_configuration.py`；录制 `evidence/T04/reference/project_configuration_run1/2` 共 14 用例（可见项目成功 6 + 缺失/不可见/鉴权 8），两次一致。
+- 兼容测试 `crates/compat-tests/tests/project_configuration.rs`（2 个测试覆盖 14 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2，无跳过；`cargo test --workspace --locked` 共 **106 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_detail 1、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2、phases 3、oauth_help 3、relations 2、labels 2、principals_string_objects 3、work_packages 2、groups_placeholder 3、work_packages_access 2、relations_detail 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、activity_detail 2、available_assignees 2、user_preferences 2、project_available_assignees 2、activity_subresources 2、time_entries 2、query_available_projects 2、time_entries_activity 2、time_entries_available_projects 2、memberships_available_projects 2、versions_available_projects 2、work_packages_available_projects 2、work_package_available_projects 2、work_packages_revisions 2、time_entries_detail 2、projects_available_parent_projects 2、project_configuration 2，无跳过；`cargo test --workspace --locked` 共 **108 passed / 0 failed / 0 ignored**（activity_detail 2、activity_subresources 2、auth 6、available_assignees 2、cat_versions 3、groups_placeholder 3、labels 2、lists 2、login 2、memberships 2、memberships_available_projects 2、misc_reads 2、oauth_help 3、phases 3、principals_string_objects 3、project_available_assignees 2、project_configuration 2、project_detail 1、projects_available_parent_projects 2、query_available_projects 2、relations 2、relations_detail 2、roles 2、root_me 2、statuses 8、time_entries 2、time_entries_activity 2、time_entries_available_projects 2、time_entries_detail 2、types_priorities 2、user_detail 1、user_preferences 2、versions_available_projects 2、wiki_news 3、work_package_available_projects 2、work_packages 2、work_packages_access 2、work_packages_available_projects 2、work_packages_revisions 2、work_packages_subresources 2、work_packages_attachments 2、work_packages_available_watchers 2、work_packages_activities 2、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -675,4 +690,5 @@
 - 工作包可用项目（创建与编辑）仅覆盖管理员成功路径；非管理员带 add_work_packages/edit_work_packages/move_work_packages 权限、共享角色编辑成功路径、ProjectQuery 其余过滤器/排序、select 投影与 CSV/XLS 导出未验证。
 - 工作包修订仅覆盖空集合（夹具无 repositories/changesets）；非空 Revision 表示与 changesets 可见性未实现。时间条目详情仅覆盖 404 路径（夹具无时间条目），非空详情表示未实现/未验证。
 - 可指派父项目仅覆盖管理员与全 project 类型、无层级夹具；program/portfolio 父级过滤与后代排除未验证，非管理员成功路径、`of` identifier、非法 `workspace_type`、ProjectQuery 其余过滤/排序/select/导出未验证。
+- 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
