@@ -11,9 +11,9 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, NewsView,
-    PriorityView, ProjectDetailView, RoleView, RootView, SessionAuthOutcome, StatusService,
-    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
+    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, MembershipView,
+    NewsView, PriorityView, ProjectDetailView, RoleView, RootView, SessionAuthOutcome,
+    StatusService, TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1238,6 +1238,142 @@ struct NewsCollectionPageHal {
     offset: i64,
     #[serde(rename = "_embedded")]
     embedded: EmbeddedNewsList,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedMembership {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectHal>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    principal: Option<UserHal>,
+    roles: Vec<RoleHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct MembershipLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    schema: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    update: Option<HalLink>,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    principal: Option<HalLink>,
+    roles: Vec<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct MembershipHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedMembership>,
+    #[serde(rename = "_links")]
+    links: MembershipLinks,
+}
+
+fn membership_hal(view: MembershipView, api_root: &str) -> MembershipHal {
+    let membership_href = format!("{api_root}/memberships/{}", view.id);
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let update = view
+        .can_manage_members
+        .then(|| method_link(format!("{membership_href}/form"), "post"));
+    let update_immediately = view
+        .can_manage_members
+        .then(|| method_link(membership_href.clone(), "patch"));
+    let embedded = view.embedded_project.map(|project| {
+        let project_hal = project_hal_inner(project, api_root, false);
+        let principal_hal = view
+            .embedded_principal
+            .map(|principal| user_hal(principal, api_root));
+        let roles = view
+            .roles
+            .iter()
+            .cloned()
+            .map(|role| role_hal(role, api_root))
+            .collect();
+        EmbeddedMembership {
+            project: Some(project_hal),
+            principal: principal_hal,
+            roles,
+        }
+    });
+    let project_link = view.project_id.map(|project_id| HalLink {
+        href: format!("{api_root}/projects/{project_id}"),
+        title: view.project_name.clone(),
+        rel_type: None,
+        method: None,
+    });
+    let principal_link = view.principal_id.map(|principal_id| HalLink {
+        href: format!("{api_root}/users/{principal_id}"),
+        title: view.principal_name.clone(),
+        rel_type: None,
+        method: None,
+    });
+    let role_links = view
+        .roles
+        .iter()
+        .map(|role| HalLink {
+            href: format!("{api_root}/roles/{}", role.id),
+            title: Some(role.name.clone()),
+            rel_type: None,
+            method: None,
+        })
+        .collect();
+    MembershipHal {
+        type_: "Membership",
+        id: view.id,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        embedded,
+        links: MembershipLinks {
+            self_link: HalLink {
+                href: membership_href,
+                title: view.principal_name,
+                rel_type: None,
+                method: None,
+            },
+            schema: HalLink::new(format!("{api_root}/memberships/schema")),
+            update,
+            update_immediately,
+            project: project_link,
+            principal: principal_link,
+            roles: role_links,
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedMemberships {
+    elements: Vec<MembershipHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct MembershipCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedMemberships,
     #[serde(rename = "_links")]
     links: OffsetCollectionLinks,
 }
@@ -2510,6 +2646,77 @@ async fn projects_list_get(
     }
 }
 
+async fn memberships_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .memberships_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<MembershipHal> = view
+                .elements
+                .into_iter()
+                .map(|element| membership_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/memberships"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = MembershipCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedMemberships { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn membership_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.membership_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = membership_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn wiki_page_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -2916,6 +3123,8 @@ pub fn build_router(state: AppState) -> Router {
     let wiki_page_detail_path = format!("{api_root_path}/wiki_pages/{{id}}");
     let news_path = format!("{api_root_path}/news");
     let news_detail_path = format!("{api_root_path}/news/{{id}}");
+    let memberships_path = format!("{api_root_path}/memberships");
+    let membership_detail_path = format!("{api_root_path}/memberships/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -2946,6 +3155,8 @@ pub fn build_router(state: AppState) -> Router {
         .route(&wiki_page_detail_path, get(wiki_page_detail_get))
         .route(&news_path, get(news_list_get))
         .route(&news_detail_path, get(news_detail_get))
+        .route(&memberships_path, get(memberships_list_get))
+        .route(&membership_detail_path, get(membership_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

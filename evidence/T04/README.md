@@ -185,10 +185,31 @@
 - 脚本 `tools/reference/record_wiki_news.py`；录制 `evidence/T04/reference/wiki_news_run1/2` 共 43 用例（Wiki 12、新闻列表 20、新闻详情 11），两次一致。
 - 兼容测试 `crates/compat-tests/tests/wiki_news.rs`（3 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2j. 成员关系读取（第十批）
+
+### 已实现
+
+- `GET /api/v3/memberships`（偏移分页集合）：
+  - 范围复刻 `MembershipsAPI` index + `MemberQuery`：`Member.visible(current_user)` 且强制 `entity_type IS NULL AND entity_id IS NULL`（排除工作包分享实体成员行）；管理员可见全部普通成员（夹具 11 条，id DESC，实体成员 id 5 不在集合中）；成员/分享/无权限/成员会话为空集合（夹具无 view_members 权限项目）；匿名/无效令牌/过期会话 401。
+  - 分页/链接复用偏移分页（`_type,total,count,pageSize,offset,_embedded,_links`，self/jumpTo/changeSize/previousByOffset/nextByOffset，无 representations）。
+  - 过滤（实现子集）：`project`（`=`/`!`，项目 ID 列表）、`principal`（`=`/`!`，用户 ID 列表，作用于 `members.user_id`）；规范化 filters 回写链接。未知过滤 → `Filters Bogus filter does not exist.`，filters/sortBy 格式错误 → malformed 文案。
+  - 排序（实现子集）：`id`、`createdAt`、`updatedAt` 的 asc/desc，规范化 sortBy 回写链接；未知键 → `Orders Bogus does not exist.`。
+  - 元素字段顺序 `_type,id,createdAt,updatedAt,_links`，列表元素不嵌入 project/principal/roles；链接顺序 `self(href,title=principal 姓名),schema,update?,updateImmediately?,project,principal,roles[]`，update/updateImmediately 仅在项目 `manage_members` 时输出。
+- `GET /api/v3/memberships/{id}`：
+  - 复刻 show：`MemberQuery.new(user).results.find(id)`；管理员可读任意成员行（含实体成员 id 5，返回 200），非管理员受可见范围约束（夹具中成员/分享/无权限/成员会话 404）；未知/非法 ID 404；匿名/无效令牌/过期会话 401。
+  - 顶层顺序 `_type,id,createdAt,updatedAt,_embedded,_links`；`_embedded.project` 复用项目列表元素表示（不嵌入 ProjectStatus），`_embedded.principal` 按当前用户视角生成 UserRepresenter（与用户详情规则一致），`_embedded.roles` 为最小 Role 表示列表（`_links.self` 带 title）。
+  - 扩展 `project_permissions` 白名单加入 `manage_members` 以生成条件链接。
+  - 限制：非管理员具备 `view_members` 的可见成员路径与 `shared_work_package_members`（通过可见工作包分享）未实现/未实测（夹具无非管理员 view_members）；Group/PlaceholderUser 主体表示器未实现（夹具成员主体均为 User）；全局成员（project_id 为空）未实测；成员过滤器仅实现 project/principal，排序仅三种键。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_memberships.py`；录制 `evidence/T04/reference/memberships_run1/2` 共 30 用例（列表 18、详情 12），两次一致。
+- 兼容测试 `crates/compat-tests/tests/memberships.rs`（2 个测试覆盖 30 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3，无跳过；`cargo test --workspace --locked` 共 **42 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3、memberships 2，无跳过；`cargo test --workspace --locked` 共 **44 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、memberships 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
@@ -198,4 +219,5 @@
 - 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
+- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

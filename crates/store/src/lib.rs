@@ -3,11 +3,12 @@
 use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, InstanceSettings,
-    ListOrder, NewsFilterSet, NewsProjectFilter, NewsRecord, NotificationSettingRecord,
-    PasswordUser, PriorityView, ProjectListFilter, ProjectRecord, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    StatusRepository, TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile,
-    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
+    ListOrder, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
+    NewsProjectFilter, NewsRecord, NotificationSettingRecord, PasswordUser, PriorityView,
+    ProjectListFilter, ProjectRecord, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, StatusRepository,
+    TokenLookup, TypeView, UserListFilter, UserPreferencesRecord, UserProfile, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, WikiPageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -63,6 +64,58 @@ fn text_in_clause(values: &[String], binds: &mut Vec<SqlBind>) -> String {
         .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
         .collect::<Vec<_>>()
         .join(", ")
+}
+
+fn apply_member_integer_filter(
+    column: &str,
+    filter: &MemberIntegerFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    match filter {
+        MemberIntegerFilter::Equals(ids) => {
+            if ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders: Vec<String> = ids
+                    .iter()
+                    .map(|id| next_ph(binds, SqlBind::Int(*id)))
+                    .collect();
+                conditions.push(format!("{column} IN ({})", placeholders.join(", ")));
+            }
+        }
+        MemberIntegerFilter::NotEquals(ids) => {
+            if !ids.is_empty() {
+                let placeholders: Vec<String> = ids
+                    .iter()
+                    .map(|id| next_ph(binds, SqlBind::Int(*id)))
+                    .collect();
+                conditions.push(format!("{column} NOT IN ({})", placeholders.join(", ")));
+            }
+        }
+    }
+}
+
+fn member_visibility_clause(binds: &mut Vec<SqlBind>, viewer: &UserRecord) -> String {
+    if viewer.active_admin() {
+        return "TRUE".to_string();
+    }
+    let uid_ph = next_ph(binds, SqlBind::Int(viewer.id));
+    let anon_ph = next_ph(binds, SqlBind::Bool(viewer.is_anonymous()));
+    format!(
+        "(NOT {anon_ph}::boolean AND EXISTS (SELECT 1 FROM projects p WHERE p.id = m.project_id AND p.active = true AND (EXISTS (SELECT 1 FROM members mm JOIN member_roles mr ON mr.member_id = mm.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_members' WHERE mm.user_id = {uid_ph} AND mm.project_id = p.id AND mm.entity_type IS NULL AND mm.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members mm2 WHERE mm2.user_id = {uid_ph} AND mm2.project_id = p.id AND mm2.entity_type IS NULL AND mm2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_members' WHERE r.builtin = 1)))))"
+    )
+}
+
+fn membership_record_from_row(row: &sqlx::postgres::PgRow) -> Result<MembershipRecord, RepoError> {
+    Ok(MembershipRecord {
+        id: row.try_get("id").map_err(repo_error)?,
+        project_id: row.try_get("project_id").map_err(repo_error)?,
+        project_name: row.try_get("project_name").map_err(repo_error)?,
+        user_id: row.try_get("user_id").map_err(repo_error)?,
+        created_at: row.try_get("created_at_iso").map_err(repo_error)?,
+        updated_at: row.try_get("updated_at_iso").map_err(repo_error)?,
+    })
 }
 
 fn project_permission_visibility_clause(
@@ -927,6 +980,7 @@ impl StatusRepository for PgStatusRepository {
             "view_file_links",
             "manage_versions",
             "view_members",
+            "manage_members",
             "manage_types",
             "edit_project",
             "view_news",
@@ -945,7 +999,7 @@ impl StatusRepository for PgStatusRepository {
                 .collect());
         }
         let builtin = if viewer.is_anonymous() { 2 } else { 1 };
-        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
+        let sql = "SELECT DISTINCT rp.permission FROM role_permissions rp WHERE rp.permission IN ('view_project', 'view_work_packages', 'add_work_packages', 'view_file_links', 'manage_versions', 'view_members', 'manage_members', 'manage_types', 'edit_project', 'view_news', 'manage_news', 'view_wiki_pages', 'edit_wiki_pages') AND (rp.permission NOT IN ('view_work_packages', 'add_work_packages') OR $5::boolean) AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id WHERE m.user_id = $1 AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL AND mr.role_id = rp.role_id) OR ($3::boolean AND EXISTS (SELECT 1 FROM roles r WHERE r.builtin = $4 AND r.id = rp.role_id) AND ($4 = 2 OR NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = $1 AND m2.project_id = $2 AND m2.entity_type IS NULL AND m2.entity_id IS NULL))))";
         let rows = sqlx::query(sql)
             .bind(viewer.id)
             .bind(project_id)
@@ -1549,6 +1603,95 @@ impl StatusRepository for PgStatusRepository {
             .await
             .map_err(repo_error)?;
         row.as_ref().map(news_record_from_row).transpose()
+    }
+
+    async fn list_memberships_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &MemberFilterSet,
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<MembershipRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = member_visibility_clause(&mut binds, viewer);
+        let mut conditions: Vec<String> = vec![
+            "m.entity_type IS NULL".to_string(),
+            "m.entity_id IS NULL".to_string(),
+            visibility,
+        ];
+        if let Some(filter) = &filters.project {
+            apply_member_integer_filter("m.project_id", filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.principal {
+            apply_member_integer_filter("m.user_id", filter, &mut conditions, &mut binds);
+        }
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM members m WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let order_sql = order_by_sql(orders, "m");
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m LEFT JOIN projects p ON p.id = m.project_id WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(membership_record_from_row(row)?);
+        }
+        Ok((total, records))
+    }
+
+    async fn find_visible_membership(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MembershipRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let visibility = member_visibility_clause(&mut binds, viewer);
+        let id_ph = next_ph(&mut binds, SqlBind::Int(id));
+        let entity_guard = if viewer.active_admin() {
+            String::new()
+        } else {
+            " AND m.entity_type IS NULL AND m.entity_id IS NULL".to_string()
+        };
+        let sql = format!(
+            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m LEFT JOIN projects p ON p.id = m.project_id WHERE m.id = {id_ph}{entity_guard} AND {visibility} LIMIT 1"
+        );
+        let row = fetch_optional_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        row.as_ref().map(membership_record_from_row).transpose()
+    }
+
+    async fn list_member_roles(&self, member_id: i64) -> Result<Vec<RoleView>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT r.id, r.name FROM member_roles mr JOIN roles r ON r.id = mr.role_id WHERE mr.member_id = $1 ORDER BY mr.id ASC",
+        )
+        .bind(member_id)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut roles: Vec<RoleView> = Vec::new();
+        for row in &rows {
+            let role = RoleView {
+                id: row.try_get("id").map_err(repo_error)?,
+                name: row.try_get("name").map_err(repo_error)?,
+            };
+            if !roles.iter().any(|existing| existing.id == role.id) {
+                roles.push(role);
+            }
+        }
+        Ok(roles)
     }
 
     async fn configuration_settings(&self) -> Result<ConfigurationSettingsRecord, RepoError> {

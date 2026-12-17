@@ -531,6 +531,53 @@ pub enum NewsProjectFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembershipRecord {
+    pub id: i64,
+    pub project_id: Option<i64>,
+    pub project_name: Option<String>,
+    pub user_id: Option<i64>,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembershipView {
+    pub id: i64,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub project_id: Option<i64>,
+    pub project_name: Option<String>,
+    pub principal_id: Option<i64>,
+    pub principal_name: Option<String>,
+    pub roles: Vec<RoleView>,
+    pub can_manage_members: bool,
+    pub embedded_project: Option<ProjectDetailView>,
+    pub embedded_principal: Option<UserView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MembershipListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<MembershipView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MemberFilterSet {
+    pub project: Option<MemberIntegerFilter>,
+    pub principal: Option<MemberIntegerFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberIntegerFilter {
+    Equals(Vec<i64>),
+    NotEquals(Vec<i64>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -651,6 +698,20 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         id: i64,
     ) -> Result<Option<NewsRecord>, RepoError>;
+    async fn list_memberships_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &MemberFilterSet,
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<MembershipRecord>), RepoError>;
+    async fn find_visible_membership(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<MembershipRecord>, RepoError>;
+    async fn list_member_roles(&self, member_id: i64) -> Result<Vec<RoleView>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -2083,6 +2144,133 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/memberships. Mirrors MembershipsAPI index (OffsetPaginatedCollection + MemberQuery).
+    pub async fn memberships_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<MembershipListView, ApiError> {
+        let (filters, filters_json) = parse_member_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_member_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_memberships_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            elements.push(self.build_membership_view(viewer, record, false).await?);
+        }
+        Ok(MembershipListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    /// GET /api/v3/memberships/:id. Mirrors MembershipsAPI show (MemberQuery results.find + embed links).
+    pub async fn membership_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<MembershipView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_membership(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        self.build_membership_view(viewer, record, true).await
+    }
+
+    async fn build_membership_view(
+        &self,
+        viewer: &UserRecord,
+        record: MembershipRecord,
+        embed: bool,
+    ) -> Result<MembershipView, ApiError> {
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let roles = self
+            .repo
+            .list_member_roles(record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_manage_members = match record.project_id {
+            Some(project_id) => {
+                let permissions = self
+                    .repo
+                    .project_permissions(viewer, project_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                permissions
+                    .iter()
+                    .any(|permission| permission == "manage_members")
+            }
+            None => false,
+        };
+        let principal_profile = match record.user_id {
+            Some(user_id) => self
+                .repo
+                .user_profile(user_id)
+                .await
+                .map_err(|_| ApiError::internal())?,
+            None => None,
+        };
+        let principal_name = principal_profile
+            .as_ref()
+            .map(|profile| Self::format_user_name(profile, &settings.user_format));
+        let embedded_principal = if embed {
+            match principal_profile {
+                Some(profile) => Some(
+                    self.build_user_view(viewer, profile, &settings.user_format)
+                        .await?,
+                ),
+                None => None,
+            }
+        } else {
+            None
+        };
+        let embedded_project = if embed {
+            match record.project_id {
+                Some(project_id) => match self
+                    .repo
+                    .visible_project_detail_record(viewer, &project_id.to_string())
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                {
+                    Some(project_record) => {
+                        Some(self.build_project_detail(viewer, project_record).await?)
+                    }
+                    None => None,
+                },
+                None => None,
+            }
+        } else {
+            None
+        };
+        Ok(MembershipView {
+            id: record.id,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            project_id: record.project_id,
+            project_name: record.project_name,
+            principal_id: record.user_id,
+            principal_name,
+            roles,
+            can_manage_members,
+            embedded_project,
+            embedded_principal,
+        })
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -2896,6 +3084,104 @@ fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_member_integer_filter(
+    filter: &ParsedFilter,
+    filter_label: &str,
+) -> Result<MemberIntegerFilter, ApiError> {
+    let mut ids: Vec<i64> = Vec::with_capacity(filter.values.len());
+    for value in &filter.values {
+        let Ok(id) = value.parse::<i64>() else {
+            return Err(ApiError::invalid_query(format!(
+                "Filters {filter_label} filter has invalid values."
+            )));
+        };
+        ids.push(id);
+    }
+    match filter.operator.as_str() {
+        "=" => Ok(MemberIntegerFilter::Equals(ids)),
+        "!" => Ok(MemberIntegerFilter::NotEquals(ids)),
+        _ => Err(ApiError::invalid_query(format!(
+            "Filters {filter_label} is not set to one of the allowed values."
+        ))),
+    }
+}
+
+fn parse_member_filters(raw: Option<&str>) -> Result<(MemberFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = MemberFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "project" | "project_id" => {
+                set.project = Some(parse_member_integer_filter(&filter, "Project")?);
+                "project"
+            }
+            "principal" | "principal_id" | "user" | "user_id" => {
+                set.principal = Some(parse_member_integer_filter(&filter, "Principal")?);
+                "principal"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "created_at" => "created_at",
+            "updated_at" => "updated_at",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        let v3_name = match column {
+            "created_at" => "createdAt",
+            "updated_at" => "updatedAt",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3086,6 +3372,26 @@ mod tests {
             _id: i64,
         ) -> Result<Option<NewsRecord>, RepoError> {
             Ok(None)
+        }
+        async fn list_memberships_page(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &MemberFilterSet,
+            _orders: &[ListOrder],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<MembershipRecord>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_visible_membership(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<MembershipRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn list_member_roles(&self, _member_id: i64) -> Result<Vec<RoleView>, RepoError> {
+            Ok(Vec::new())
         }
     }
 

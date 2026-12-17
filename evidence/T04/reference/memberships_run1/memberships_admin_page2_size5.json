@@ -1,0 +1,236 @@
+{
+  "method": "GET",
+  "path": "/api/v3/memberships?offset=2&pageSize=5",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":11,\"count\":5,\"pageSize\":5,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Membership\",\"id\":7,\"createdAt\":\"2026-12-16T07:43:00.555Z\",\"updatedAt\":\"2026-12-16T07:43:00.559Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/7\",\"title\":\"Ref LangZh\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/7/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/7\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/10\",\"title\":\"Ref LangZh\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":6,\"createdAt\":\"2026-12-16T07:43:00.498Z\",\"updatedAt\":\"2026-12-16T07:43:00.526Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/6\",\"title\":\"Ref LangDe\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/6/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/6\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/9\",\"title\":\"Ref LangDe\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":4,\"createdAt\":\"2026-12-16T07:19:54.613Z\",\"updatedAt\":\"2026-12-16T07:19:54.621Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/4\",\"title\":\"Ref P2Member\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/4/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/4\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/4\",\"title\":\"Reference P2\"},\"principal\":{\"href\":\"/api/v3/users/8\",\"title\":\"Ref P2Member\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":3,\"createdAt\":\"2026-12-16T07:19:54.549Z\",\"updatedAt\":\"2026-12-16T07:19:54.573Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/3\",\"title\":\"Ref Member\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/3/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/3\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/5\",\"title\":\"Ref Member\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":2,\"createdAt\":\"2026-12-16T07:14:34.699Z\",\"updatedAt\":\"2026-12-16T07:14:34.704Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/2\",\"title\":\"OpenProject Admin\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/2/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/2\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"principal\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"roles\":[{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=5\"},\"jumpTo\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=%7Boffset%7D&pageSize=5\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=1&pageSize=5\"},\"nextByOffset\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=3&pageSize=5\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 11,
+    "count": 5,
+    "pageSize": 5,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Membership",
+          "id": 7,
+          "createdAt": "2026-12-16T07:43:00.555Z",
+          "updatedAt": "2026-12-16T07:43:00.559Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/7",
+              "title": "Ref LangZh"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/7/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/7",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 6,
+          "createdAt": "2026-12-16T07:43:00.498Z",
+          "updatedAt": "2026-12-16T07:43:00.526Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/6",
+              "title": "Ref LangDe"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/6/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/6",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/9",
+              "title": "Ref LangDe"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 4,
+          "createdAt": "2026-12-16T07:19:54.613Z",
+          "updatedAt": "2026-12-16T07:19:54.621Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/4",
+              "title": "Ref P2Member"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/4/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/4",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/8",
+              "title": "Ref P2Member"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 3,
+          "createdAt": "2026-12-16T07:19:54.549Z",
+          "updatedAt": "2026-12-16T07:19:54.573Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/3",
+              "title": "Ref Member"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/3/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/3",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 2,
+          "createdAt": "2026-12-16T07:14:34.699Z",
+          "updatedAt": "2026-12-16T07:14:34.704Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/2",
+              "title": "OpenProject Admin"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/2/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/2",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/5",
+                "title": "Project admin"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=5"
+      },
+      "jumpTo": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=%7Boffset%7D&pageSize=5",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=1&pageSize=5"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=3&pageSize=5"
+      }
+    }
+  },
+  "canonical_body_sha256": "a30d465f29fbd594ae2df157706e3c44e0b97d06376787eabf512fff8cd118e6",
+  "case": "memberships_admin_page2_size5"
+}
