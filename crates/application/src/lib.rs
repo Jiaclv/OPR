@@ -463,6 +463,74 @@ pub enum VersionNameFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WikiPageRecord {
+    pub id: i64,
+    pub title: String,
+    pub project_id: i64,
+    pub project_name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WikiPageView {
+    pub id: i64,
+    pub title: String,
+    pub project: Option<ProjectDetailView>,
+    pub attachments_total: i64,
+    pub can_add_attachment: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewsRecord {
+    pub id: i64,
+    pub project_id: i64,
+    pub project_name: String,
+    pub author_id: i64,
+    pub title: String,
+    pub summary: String,
+    pub description: String,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewsView {
+    pub id: i64,
+    pub title: String,
+    pub summary: String,
+    pub description: FormattedText,
+    pub created_at: Option<String>,
+    pub updated_at: Option<String>,
+    pub project_id: i64,
+    pub project_name: String,
+    pub author_id: i64,
+    pub author_name: String,
+    pub can_manage_news: bool,
+    pub embedded_project: Option<ProjectDetailView>,
+    pub embedded_author: Option<UserView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewsListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<NewsView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct NewsFilterSet {
+    pub project: Option<NewsProjectFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NewsProjectFilter {
+    Equals(Vec<i64>),
+    NotEquals(Vec<i64>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -560,6 +628,29 @@ pub trait StatusRepository: Send + Sync {
         &self,
         user: &UserRecord,
     ) -> Result<bool, RepoError>;
+    async fn find_visible_wiki_page(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<WikiPageRecord>, RepoError>;
+    async fn count_attachments_for(
+        &self,
+        container_type: &str,
+        container_id: i64,
+    ) -> Result<i64, RepoError>;
+    async fn list_news_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &NewsFilterSet,
+        orders: &[ListOrder],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<NewsRecord>), RepoError>;
+    async fn find_visible_news(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<Option<NewsRecord>, RepoError>;
 }
 
 /// Authentication settings loaded from the OpenProject settings table.
@@ -1803,6 +1894,195 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/wiki_pages/:id. Mirrors WikiPagesAPI + WikiPageRepresenter (embed_links: true).
+    pub async fn wiki_page_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<WikiPageView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_wiki_page(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_add_attachment = viewer.active_admin()
+            || permissions
+                .iter()
+                .any(|permission| permission == "edit_wiki_pages");
+        let attachments_total = self
+            .repo
+            .count_attachments_for("WikiPage", record.id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let project = match self
+            .repo
+            .visible_project_detail_record(viewer, &record.project_id.to_string())
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            Some(project_record) => Some(self.build_project_detail(viewer, project_record).await?),
+            None => None,
+        };
+        Ok(WikiPageView {
+            id: record.id,
+            title: record.title,
+            project,
+            attachments_total,
+            can_add_attachment,
+        })
+    }
+
+    /// GET /api/v3/news. Mirrors NewsAPI index (OffsetPaginatedCollection + NewsQuery).
+    pub async fn news_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+    ) -> Result<NewsListView, ApiError> {
+        let (filters, filters_json) = parse_news_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_news_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, records) = self
+            .repo
+            .list_news_page(viewer, &filters, &orders, limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let mut elements = Vec::with_capacity(records.len());
+        for record in records {
+            let permissions = self
+                .repo
+                .project_permissions(viewer, record.project_id)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            let can_manage_news = viewer.active_admin()
+                || permissions
+                    .iter()
+                    .any(|permission| permission == "manage_news");
+            let author_name = self
+                .news_author_name(record.author_id, &settings.user_format)
+                .await?;
+            let description = Self::format_plain_markdown(&record.description);
+            elements.push(NewsView {
+                id: record.id,
+                title: record.title,
+                summary: record.summary,
+                description,
+                created_at: record.created_at,
+                updated_at: record.updated_at,
+                project_id: record.project_id,
+                project_name: record.project_name,
+                author_id: record.author_id,
+                author_name,
+                can_manage_news,
+                embedded_project: None,
+                embedded_author: None,
+            });
+        }
+        Ok(NewsListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
+    }
+
+    /// GET /api/v3/news/:id. Mirrors NewsAPI show (News.visible.find + NewsRepresenter).
+    pub async fn news_detail_view(
+        &self,
+        viewer: &UserRecord,
+        id: i64,
+    ) -> Result<NewsView, ApiError> {
+        let record = self
+            .repo
+            .find_visible_news(viewer, id)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let permissions = self
+            .repo
+            .project_permissions(viewer, record.project_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let can_manage_news = viewer.active_admin()
+            || permissions
+                .iter()
+                .any(|permission| permission == "manage_news");
+        let author_profile = self
+            .repo
+            .user_profile(record.author_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let author_name = match &author_profile {
+            Some(profile) => Self::format_user_name(profile, &settings.user_format),
+            None => String::new(),
+        };
+        let embedded_author = match author_profile {
+            Some(profile) => Some(
+                self.build_user_view(viewer, profile, &settings.user_format)
+                    .await?,
+            ),
+            None => None,
+        };
+        let embedded_project = match self
+            .repo
+            .visible_project_detail_record(viewer, &record.project_id.to_string())
+            .await
+            .map_err(|_| ApiError::internal())?
+        {
+            Some(project_record) => Some(self.build_project_detail(viewer, project_record).await?),
+            None => None,
+        };
+        let description = Self::format_plain_markdown(&record.description);
+        Ok(NewsView {
+            id: record.id,
+            title: record.title,
+            summary: record.summary,
+            description,
+            created_at: record.created_at,
+            updated_at: record.updated_at,
+            project_id: record.project_id,
+            project_name: record.project_name,
+            author_id: record.author_id,
+            author_name,
+            can_manage_news,
+            embedded_project,
+            embedded_author,
+        })
+    }
+
+    async fn news_author_name(
+        &self,
+        author_id: i64,
+        user_format: &str,
+    ) -> Result<String, ApiError> {
+        let profile = self
+            .repo
+            .user_profile(author_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(match profile {
+            Some(profile) => Self::format_user_name(&profile, user_format),
+            None => String::new(),
+        })
+    }
+
     async fn authorize_roles_access(&self, viewer: &UserRecord) -> Result<(), ApiError> {
         let allowed = self
             .repo
@@ -2526,6 +2806,96 @@ fn parse_version_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_news_filters(raw: Option<&str>) -> Result<(NewsFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = NewsFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "project" | "project_id" => {
+                let mut ids: Vec<i64> = Vec::with_capacity(filter.values.len());
+                for value in &filter.values {
+                    let Ok(id) = value.parse::<i64>() else {
+                        return Err(ApiError::invalid_query(
+                            "Filters Project filter has invalid values.",
+                        ));
+                    };
+                    ids.push(id);
+                }
+                let mapped = match filter.operator.as_str() {
+                    "=" => NewsProjectFilter::Equals(ids),
+                    "!" => NewsProjectFilter::NotEquals(ids),
+                    _ => {
+                        return Err(ApiError::invalid_query(
+                            "Filters Project is not set to one of the allowed values.",
+                        ))
+                    }
+                };
+                set.project = Some(mapped);
+                "project"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let Some(raw) = raw else {
+        return Ok((
+            vec![ListOrder {
+                column: "id",
+                descending: true,
+            }],
+            None,
+        ));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "created_at" => "created_at",
+            "updated_at" => "updated_at",
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} does not exist.",
+                    humanize(&key)
+                )))
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {} is not set to one of the allowed values.",
+                    humanize(&key)
+                )))
+            }
+        };
+        orders.push(ListOrder { column, descending });
+        let v3_name = match column {
+            "created_at" => "createdAt",
+            "updated_at" => "updatedAt",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2685,6 +3055,37 @@ mod tests {
             _user: &UserRecord,
         ) -> Result<bool, RepoError> {
             Ok(false)
+        }
+        async fn find_visible_wiki_page(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<WikiPageRecord>, RepoError> {
+            Ok(None)
+        }
+        async fn count_attachments_for(
+            &self,
+            _container_type: &str,
+            _container_id: i64,
+        ) -> Result<i64, RepoError> {
+            Ok(0)
+        }
+        async fn list_news_page(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &NewsFilterSet,
+            _orders: &[ListOrder],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<NewsRecord>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn find_visible_news(
+            &self,
+            _viewer: &UserRecord,
+            _id: i64,
+        ) -> Result<Option<NewsRecord>, RepoError> {
+            Ok(None)
         }
     }
 

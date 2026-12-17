@@ -11,9 +11,9 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, PriorityView,
-    ProjectDetailView, RoleView, RootView, SessionAuthOutcome, StatusService, TokenAuthOutcome,
-    TypeView, UserView, VersionView,
+    extract_cookie, AuthService, CategoryView, ListQueryParams, LoginOutcome, NewsView,
+    PriorityView, ProjectDetailView, RoleView, RootView, SessionAuthOutcome, StatusService,
+    TokenAuthOutcome, TypeView, UserView, VersionView, WikiPageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -1032,6 +1032,214 @@ fn filters_sort_query(filters_json: &str, sort_json: Option<&str>) -> String {
         query.push_str(&encode_query_component(sort_json));
     }
     query
+}
+
+#[derive(Debug, Serialize)]
+struct WikiAttachmentsHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedWikiAttachmentElements,
+    #[serde(rename = "_links")]
+    links: CollectionLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedWikiAttachmentElements {
+    elements: Vec<serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedWikiPage {
+    attachments: WikiAttachmentsHal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<ProjectHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct WikiPageLinks {
+    attachments: HalLink,
+    #[serde(rename = "addAttachment", skip_serializing_if = "Option::is_none")]
+    add_attachment: Option<HalLink>,
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    project: Option<HalLink>,
+}
+
+#[derive(Debug, Serialize)]
+struct WikiPageHal {
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedWikiPage,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    title: String,
+    #[serde(rename = "_links")]
+    links: WikiPageLinks,
+}
+
+fn wiki_page_hal(view: WikiPageView, api_root: &str) -> WikiPageHal {
+    let attachments_href = format!("{api_root}/wiki_pages/{}/attachments", view.id);
+    let attachments = WikiAttachmentsHal {
+        type_: "Collection",
+        total: view.attachments_total,
+        count: 0,
+        embedded: EmbeddedWikiAttachmentElements {
+            elements: Vec::new(),
+        },
+        links: CollectionLinks {
+            self_link: HalLink::new(attachments_href.clone()),
+        },
+    };
+    let project_hal = view
+        .project
+        .map(|project| project_hal_inner(project, api_root, false));
+    let project_link = project_hal.as_ref().map(|project| HalLink {
+        href: format!("{api_root}/projects/{}", project.id),
+        title: project.name.clone(),
+        rel_type: None,
+        method: None,
+    });
+    let add_attachment = view.can_add_attachment.then(|| HalLink {
+        href: attachments_href.clone(),
+        title: None,
+        rel_type: None,
+        method: Some("post".to_string()),
+    });
+    WikiPageHal {
+        embedded: EmbeddedWikiPage {
+            attachments,
+            project: project_hal,
+        },
+        type_: "WikiPage",
+        id: view.id,
+        title: view.title,
+        links: WikiPageLinks {
+            attachments: HalLink::new(attachments_href),
+            add_attachment,
+            self_link: HalLink::new(format!("{api_root}/wiki_pages/{}", view.id)),
+            project: project_link,
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedNews {
+    project: ProjectHal,
+    author: UserHal,
+}
+
+#[derive(Debug, Serialize)]
+struct NewsLinks {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    author: HalLink,
+    #[serde(rename = "updateImmediately", skip_serializing_if = "Option::is_none")]
+    update_immediately: Option<HalLink>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    delete: Option<HalLink>,
+    project: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct NewsHal {
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<EmbeddedNews>,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    id: i64,
+    title: String,
+    summary: String,
+    description: FormattedTextHal,
+    #[serde(rename = "createdAt")]
+    created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    updated_at: Option<String>,
+    #[serde(rename = "_links")]
+    links: NewsLinks,
+}
+
+fn news_hal(view: NewsView, api_root: &str) -> NewsHal {
+    let news_href = format!("{api_root}/news/{}", view.id);
+    let method_link = |href: String, method: &str| HalLink {
+        href,
+        title: None,
+        rel_type: None,
+        method: Some(method.to_string()),
+    };
+    let embedded = match (view.embedded_project, view.embedded_author) {
+        (Some(project), Some(author)) => Some(EmbeddedNews {
+            project: project_hal_inner(project, api_root, false),
+            author: user_hal(author, api_root),
+        }),
+        _ => None,
+    };
+    let update_immediately = view
+        .can_manage_news
+        .then(|| method_link(news_href.clone(), "patch"));
+    let delete = view
+        .can_manage_news
+        .then(|| method_link(news_href.clone(), "delete"));
+    let description = FormattedTextHal {
+        format: "markdown",
+        raw: view.description.raw.clone(),
+        html: view.description.html.clone(),
+    };
+    NewsHal {
+        embedded,
+        type_: "News",
+        id: view.id,
+        title: view.title.clone(),
+        summary: view.summary,
+        description,
+        created_at: view.created_at,
+        updated_at: view.updated_at,
+        links: NewsLinks {
+            self_link: HalLink {
+                href: news_href,
+                title: Some(view.title),
+                rel_type: None,
+                method: None,
+            },
+            author: HalLink {
+                href: format!("{api_root}/users/{}", view.author_id),
+                title: Some(view.author_name),
+                rel_type: None,
+                method: None,
+            },
+            update_immediately,
+            delete,
+            project: HalLink {
+                href: format!("{api_root}/projects/{}", view.project_id),
+                title: Some(view.project_name),
+                rel_type: None,
+                method: None,
+            },
+        },
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct EmbeddedNewsList {
+    elements: Vec<NewsHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct NewsCollectionPageHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    total: i64,
+    count: usize,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    offset: i64,
+    #[serde(rename = "_embedded")]
+    embedded: EmbeddedNewsList,
+    #[serde(rename = "_links")]
+    links: OffsetCollectionLinks,
 }
 
 #[derive(Debug, Serialize)]
@@ -2302,6 +2510,99 @@ async fn projects_list_get(
     }
 }
 
+async fn wiki_page_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.wiki_page_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = wiki_page_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn news_list_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .news_list_view(&user, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<NewsHal> = view
+                .elements
+                .into_iter()
+                .map(|element| news_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/news"),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = NewsCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedNewsList { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn news_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let Ok(parsed_id) = id.parse::<i64>() else {
+        return error_response(&state.config, &ApiError::not_found(), &locale, None);
+    };
+    match state.service.news_detail_view(&user, parsed_id).await {
+        Ok(view) => {
+            let payload = news_hal(view, &state.config.api_v3_root());
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn category_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
@@ -2612,6 +2913,9 @@ pub fn build_router(state: AppState) -> Router {
     let category_detail_path = format!("{api_root_path}/categories/{{id}}");
     let versions_path = format!("{api_root_path}/versions");
     let version_detail_path = format!("{api_root_path}/versions/{{id}}");
+    let wiki_page_detail_path = format!("{api_root_path}/wiki_pages/{{id}}");
+    let news_path = format!("{api_root_path}/news");
+    let news_detail_path = format!("{api_root_path}/news/{{id}}");
     let types_path = format!("{api_root_path}/types");
     let type_detail_path = format!("{api_root_path}/types/{{id}}");
     let priorities_path = format!("{api_root_path}/priorities");
@@ -2639,6 +2943,9 @@ pub fn build_router(state: AppState) -> Router {
         .route(&category_detail_path, get(category_detail_get))
         .route(&versions_path, get(versions_list_get))
         .route(&version_detail_path, get(version_detail_get))
+        .route(&wiki_page_detail_path, get(wiki_page_detail_get))
+        .route(&news_path, get(news_list_get))
+        .route(&news_detail_path, get(news_detail_get))
         .route(&types_path, get(types_list_get))
         .route(&type_detail_path, get(type_detail_get))
         .route(&priorities_path, get(priorities_list_get))

@@ -159,16 +159,43 @@
 - 脚本 `tools/reference/record_cat_versions.py`；录制 `evidence/T04/reference/cat_versions_run1/2` 共 43 用例（分类 12、版本列表 20、版本详情 11），两次一致。
 - 兼容测试 `crates/compat-tests/tests/cat_versions.rs`（3 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
 
+## 2i. Wiki 页面详情与新闻读取（第九批）
+
+### 已实现
+
+- `GET /api/v3/wiki_pages/{id}`（API 无列表端点）：
+  - 可见范围复刻 `WikiPage.visible` 的 `Project.allowed_to(user, :view_wiki_pages)`：项目活跃且（管理员，或成员角色具备 `view_wiki_pages`，或公共项目对应内置角色具备该权限）；夹具中管理员读取页面 1、2、3 成功，成员/分享/无权限/成员会话 404，未知/非法 ID 404，匿名/无效令牌/过期会话 401。
+  - 顶层顺序 `_embedded,_type,id,title,_links`；`_embedded.attachments` 为 `AttachmentCollectionRepresenter` 形态（`_type:Collection,total,count,_embedded.elements,_links.self`，夹具 0 个附件），`_embedded.project` 复用项目列表元素表示（不嵌入 `_embedded.status`），与项目列表元素逐字节一致。
+  - 链接顺序 `attachments,addAttachment?,self,project`；`self` 无 title（title_getter 返回空）；`addAttachment` 在具备编辑 wiki 权限（管理员）时输出。
+  - 限制：`prepareAttachment` 在原版开启 direct uploads 时才会出现，本次参照配置未开启故未实现；非空附件元素未渲染（只统计 total，夹具为空）；重定向/已删除页面等边角未覆盖。
+- `GET /api/v3/news`（分页集合，`OffsetPaginatedCollection`，self_path `/api/v3/news`）：
+  - 可见范围复刻 `News.visible` 的 `Project.allowed_to(user, :view_news)`（活跃项目、管理员/成员角色/公共内置角色）；夹具管理员 2 条（id 2、1，默认 `id DESC`），成员/分享/无权限为空集合；匿名/无效令牌/过期会话 401，成员会话为空集合。
+  - 分页/链接完全复用偏移分页（`_type,total,count,pageSize,offset,_embedded,_links`，self/jumpTo/changeSize/previousByOffset/nextByOffset；无 representations）；`pageSize=0`、`offset=abc` 等边界与列表接口一致。
+  - 过滤（实现子集）：`project`（`=`/`!`，项目 ID 列表，链接规范化为 `project`）；未知过滤 → `Filters Bogus filter does not exist.`，filters/sortBy 格式错误 → malformed 文案。
+  - 排序（实现子集）：`id`、`createdAt`、`updatedAt` 的 asc/desc，规范化 sortBy 回写链接；未知键 → `Orders Bogus does not exist.`。
+  - 元素字段顺序 `_type,id,title,summary,description{format:markdown,raw,html},createdAt,updatedAt,_links`；列表元素不嵌入 project/author；链接顺序 `self,author,updateImmediately?,delete?,project`，update/delete 仅在 `manage_news` 时输出（夹具管理员有）。
+- `GET /api/v3/news/{id}`：
+  - `News.visible.find` 语义（成员/分享/无权限/成员会话 404，未知/非法 ID 404，匿名/无效令牌/过期会话 401）。
+  - 详情顶层顺序 `_embedded{project,author},_type,id,title,summary,description,createdAt,updatedAt,_links`；`_embedded.project` 与项目列表元素一致，`_embedded.author` 为按当前用户视角生成的 UserRepresenter（夹具中与 `GET /api/v3/users/4` 管理员自查看响应逐字节一致）。
+  - 描述 Markdown 使用现有纯段落渲染（夹具两条新闻均为单段落，与录制一致）。
+  - 限制：复杂 Markdown（链接/列表/强调/附件等）未移植；`manage_news` 仅管理员路径实测；hidden/锁定项目等边角未覆盖。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_wiki_news.py`；录制 `evidence/T04/reference/wiki_news_run1/2` 共 43 用例（Wiki 12、新闻列表 20、新闻详情 11），两次一致。
+- 兼容测试 `crates/compat-tests/tests/wiki_news.rs`（3 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体与核心响应头）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3，无跳过；`cargo test --workspace --locked` 共 **39 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、application 5、web 3）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现 statuses 8、auth 6、login 2、root_me 2、types_priorities 2、user_detail 1、project_detail 1、misc_reads 2、lists 2、roles 2、cat_versions 3、wiki_news 3，无跳过；`cargo test --workspace --locked` 共 **42 passed / 0 failed / 0 ignored**（auth 6、cat_versions 3、lists 2、login 2、misc_reads 2、project_detail 1、roles 2、root_me 2、statuses 8、types_priorities 2、user_detail 1、wiki_news 3、application 5、web 3）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取：列表、详情（含大量嵌入资源、schema、可执行操作、时间戳历史查询）、表单/描述接口。
-- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、新闻/Wiki/关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、角色 `allows_becoming_assignee` 过滤与错误文案细节、用户偏好独立端点、附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
+- Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
