@@ -1,0 +1,319 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/schemas?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223-2%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_attributeGroups\":[{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"People\",\"attributes\":[\"assignee\",\"responsible\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Details\",\"attributes\":[\"priority\",\"labels\",\"targetVersions\",\"category\",\"projectPhase\",\"date\"]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Other\",\"attributes\":[]},{\"_type\":\"WorkPackageFormAttributeGroup\",\"name\":\"Costs\",\"attributes\":[]}],\"_type\":\"Schema\",\"_dependencies\":[],\"lockVersion\":{\"type\":\"Integer\",\"name\":\"Lock version\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"id\":{\"type\":\"Integer\",\"name\":\"ID\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"subject\":{\"type\":\"String\",\"name\":\"Subject\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"minLength\":1,\"maxLength\":255,\"options\":{}},\"description\":{\"type\":\"Formattable\",\"name\":\"Description\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"scheduleManually\":{\"type\":\"Boolean\",\"name\":\"Manual scheduling\",\"required\":false,\"hasDefault\":true,\"writable\":false,\"options\":{}},\"ignoreNonWorkingDays\":{\"type\":\"Boolean\",\"name\":\"Ignore non working days\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"date\":{\"type\":\"Date\",\"name\":\"Date\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"options\":{}},\"estimatedTime\":{\"type\":\"Duration\",\"name\":\"Work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"derivedEstimatedTime\":{\"type\":\"Duration\",\"name\":\"Total work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"remainingTime\":{\"type\":\"Duration\",\"name\":\"Remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"options\":{}},\"derivedRemainingTime\":{\"type\":\"Duration\",\"name\":\"Total remaining work\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"percentageDone\":{\"type\":\"Integer\",\"name\":\"% Complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"derivedPercentageDone\":{\"type\":\"Integer\",\"name\":\"Total % complete\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"createdAt\":{\"type\":\"DateTime\",\"name\":\"Created on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"updatedAt\":{\"type\":\"DateTime\",\"name\":\"Updated on\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{}},\"author\":{\"type\":\"User\",\"name\":\"Author\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"options\":{},\"location\":\"_links\"},\"project\":{\"type\":\"Project\",\"name\":\"Project\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"parent\":{\"type\":\"WorkPackage\",\"name\":\"Parent\",\"required\":false,\"hasDefault\":false,\"writable\":true,\"location\":\"_links\",\"_links\":{}},\"assignee\":{\"type\":\"User\",\"name\":\"Assignee\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"responsible\":{\"type\":\"User\",\"name\":\"Accountable\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"People\",\"location\":\"_links\",\"_links\":{}},\"labels\":{\"type\":\"[]Label\",\"name\":\"Labels\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"type\":{\"type\":\"Type\",\"name\":\"Type\",\"required\":true,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"status\":{\"type\":\"Status\",\"name\":\"Status\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"category\":{\"type\":\"Category\",\"name\":\"Category\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"targetVersions\":{\"type\":\"[]Version\",\"name\":\"Target versions\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"attributeGroup\":\"Details\",\"options\":{\"multiple\":true},\"location\":\"_links\",\"_links\":{}},\"observedInVersions\":{\"type\":\"[]Version\",\"name\":\"Observed in versions\",\"required\":false,\"hasDefault\":false,\"writable\":false,\"location\":\"_links\",\"_links\":{}},\"priority\":{\"type\":\"Priority\",\"name\":\"Priority\",\"required\":true,\"hasDefault\":true,\"writable\":false,\"attributeGroup\":\"Details\",\"location\":\"_links\",\"_links\":{}},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas/3-2\"},\"attachments\":{\"href\":null}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages/schemas?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223-2%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_attributeGroups": [
+            {
+              "_type": "WorkPackageFormAttributeGroup",
+              "name": "People",
+              "attributes": [
+                "assignee",
+                "responsible"
+              ]
+            },
+            {
+              "_type": "WorkPackageFormAttributeGroup",
+              "name": "Details",
+              "attributes": [
+                "priority",
+                "labels",
+                "targetVersions",
+                "category",
+                "projectPhase",
+                "date"
+              ]
+            },
+            {
+              "_type": "WorkPackageFormAttributeGroup",
+              "name": "Other",
+              "attributes": []
+            },
+            {
+              "_type": "WorkPackageFormAttributeGroup",
+              "name": "Costs",
+              "attributes": []
+            }
+          ],
+          "_type": "Schema",
+          "_dependencies": [],
+          "lockVersion": {
+            "type": "Integer",
+            "name": "Lock version",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "id": {
+            "type": "Integer",
+            "name": "ID",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "subject": {
+            "type": "String",
+            "name": "Subject",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "minLength": 1,
+            "maxLength": 255,
+            "options": {}
+          },
+          "description": {
+            "type": "Formattable",
+            "name": "Description",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "scheduleManually": {
+            "type": "Boolean",
+            "name": "Manual scheduling",
+            "required": false,
+            "hasDefault": true,
+            "writable": false,
+            "options": {}
+          },
+          "ignoreNonWorkingDays": {
+            "type": "Boolean",
+            "name": "Ignore non working days",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "date": {
+            "type": "Date",
+            "name": "Date",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "Details",
+            "options": {}
+          },
+          "estimatedTime": {
+            "type": "Duration",
+            "name": "Work",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "derivedEstimatedTime": {
+            "type": "Duration",
+            "name": "Total work",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "remainingTime": {
+            "type": "Duration",
+            "name": "Remaining work",
+            "required": false,
+            "hasDefault": false,
+            "writable": true,
+            "options": {}
+          },
+          "derivedRemainingTime": {
+            "type": "Duration",
+            "name": "Total remaining work",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "percentageDone": {
+            "type": "Integer",
+            "name": "% Complete",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "derivedPercentageDone": {
+            "type": "Integer",
+            "name": "Total % complete",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "createdAt": {
+            "type": "DateTime",
+            "name": "Created on",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "updatedAt": {
+            "type": "DateTime",
+            "name": "Updated on",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "options": {}
+          },
+          "author": {
+            "type": "User",
+            "name": "Author",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "options": {},
+            "location": "_links"
+          },
+          "project": {
+            "type": "Project",
+            "name": "Project",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "location": "_links",
+            "_links": {}
+          },
+          "parent": {
+            "type": "WorkPackage",
+            "name": "Parent",
+            "required": false,
+            "hasDefault": false,
+            "writable": true,
+            "location": "_links",
+            "_links": {}
+          },
+          "assignee": {
+            "type": "User",
+            "name": "Assignee",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "People",
+            "location": "_links",
+            "_links": {}
+          },
+          "responsible": {
+            "type": "User",
+            "name": "Accountable",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "People",
+            "location": "_links",
+            "_links": {}
+          },
+          "labels": {
+            "type": "[]Label",
+            "name": "Labels",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "Details",
+            "location": "_links",
+            "_links": {}
+          },
+          "type": {
+            "type": "Type",
+            "name": "Type",
+            "required": true,
+            "hasDefault": false,
+            "writable": false,
+            "location": "_links",
+            "_links": {}
+          },
+          "status": {
+            "type": "Status",
+            "name": "Status",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "location": "_links",
+            "_links": {}
+          },
+          "category": {
+            "type": "Category",
+            "name": "Category",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "Details",
+            "location": "_links",
+            "_links": {}
+          },
+          "targetVersions": {
+            "type": "[]Version",
+            "name": "Target versions",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "attributeGroup": "Details",
+            "options": {
+              "multiple": true
+            },
+            "location": "_links",
+            "_links": {}
+          },
+          "observedInVersions": {
+            "type": "[]Version",
+            "name": "Observed in versions",
+            "required": false,
+            "hasDefault": false,
+            "writable": false,
+            "location": "_links",
+            "_links": {}
+          },
+          "priority": {
+            "type": "Priority",
+            "name": "Priority",
+            "required": true,
+            "hasDefault": true,
+            "writable": false,
+            "attributeGroup": "Details",
+            "location": "_links",
+            "_links": {}
+          },
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/schemas/3-2"
+            },
+            "attachments": {
+              "href": null
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages/schemas?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223-2%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "d7751000160061168e9373b8224e99719dc151c0ebe2d6f5fb652568276e798f",
+  "case": "schemas_member_3_2"
+}

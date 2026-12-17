@@ -4349,6 +4349,54 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/work_packages/schemas?filters=...
+    pub async fn work_package_schema_collection_view(
+        &self,
+        viewer: &UserRecord,
+        filters: Option<&str>,
+    ) -> Result<Vec<WorkPackageSchemaView>, ApiError> {
+        self.authorize_query_metadata(viewer).await?;
+        let malformed =
+            || ApiError::invalid_query("The query parameter 'filters' is missing or malformed.");
+        let Some(raw) = filters else {
+            return Err(malformed());
+        };
+        let pairs = parse_schema_filter_pairs(raw)?;
+        let mut schemas = Vec::new();
+        for (project_id, type_id) in pairs {
+            if project_id <= 0 || type_id <= 0 {
+                continue;
+            }
+            let project_visible = self
+                .repo
+                .visible_project_detail_record(viewer, &project_id.to_string())
+                .await
+                .map_err(|_| ApiError::internal())?
+                .is_some();
+            if !project_visible {
+                continue;
+            }
+            if self
+                .repo
+                .find_type(type_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .is_none()
+            {
+                continue;
+            }
+            match self
+                .work_package_schema_view(viewer, project_id, type_id)
+                .await
+            {
+                Ok(view) => schemas.push(view),
+                Err(error) if error.status_code() == 404 => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(schemas)
+    }
+
     /// GET /api/v3/actions. Mirrors ActionsAPI index (static v18.0.2 action list).
     pub async fn actions_list_view(
         &self,
@@ -9721,6 +9769,90 @@ fn humanize(name: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join("")
+}
+
+fn contains_schema_pair_pattern(text: &str) -> bool {
+    let chars: Vec<char> = text.chars().collect();
+    let mut index = 0;
+    while index < chars.len() {
+        if chars[index].is_ascii_digit() {
+            let mut digits_end = index;
+            while digits_end < chars.len() && chars[digits_end].is_ascii_digit() {
+                digits_end += 1;
+            }
+            if digits_end < chars.len() && chars[digits_end] == '-' {
+                let next = digits_end + 1;
+                if next < chars.len() && chars[next].is_ascii_digit() {
+                    return true;
+                }
+            }
+            index = digits_end;
+        } else {
+            index += 1;
+        }
+    }
+    false
+}
+
+fn schema_pair_component(text: &str) -> i64 {
+    let mut value: i64 = 0;
+    let mut any = false;
+    for ch in text.trim_start().chars() {
+        let Some(digit) = ch.to_digit(10) else {
+            break;
+        };
+        any = true;
+        value = value.saturating_mul(10).saturating_add(i64::from(digit));
+    }
+    if any {
+        value
+    } else {
+        0
+    }
+}
+
+fn parse_schema_filter_pairs(raw: &str) -> Result<Vec<(i64, i64)>, ApiError> {
+    let malformed =
+        || ApiError::invalid_query("The query parameter 'filters' is missing or malformed.");
+    let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|_| malformed())?;
+    let Some(items) = parsed.as_array() else {
+        return Err(ApiError::internal());
+    };
+    let Some(first) = items.first() else {
+        return Err(ApiError::internal());
+    };
+    let Some(first_obj) = first.as_object() else {
+        return Err(ApiError::internal());
+    };
+    let Some(id_value) = first_obj.get("id") else {
+        return Err(malformed());
+    };
+    let Some(id_obj) = id_value.as_object() else {
+        return Err(malformed());
+    };
+    if id_obj.get("operator").and_then(|value| value.as_str()) != Some("=") {
+        return Err(malformed());
+    }
+    let Some(values) = id_obj.get("values").and_then(|value| value.as_array()) else {
+        return Err(ApiError::internal());
+    };
+    let mut pairs = Vec::with_capacity(values.len());
+    for value in values {
+        let Some(text) = value.as_str() else {
+            return Err(ApiError::internal());
+        };
+        if !contains_schema_pair_pattern(text) {
+            return Err(malformed());
+        }
+        let mut parts = text.split('-');
+        let project_part = parts.next().unwrap_or("");
+        let type_part = parts.next().unwrap_or("");
+        pairs.push((
+            schema_pair_component(project_part),
+            schema_pair_component(type_part),
+        ));
+    }
+    Ok(pairs)
 }
 
 struct ParsedFilter {

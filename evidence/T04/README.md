@@ -1076,7 +1076,7 @@
 ### 限制
 
 - 仅覆盖夹具无自定义字段场景：项目/用户/工作包 schema 的自定义字段注入与项目 `_attributeGroups` 非空分支未实现；项目 status/statusExplanation 的按对象 writable 判断（如归档项目）与其他非 root 上下文未验证。
-- 会议/成员 schema 仅实现默认 schema 端点，未实现 form 端点与 form_embedded 变体；工作包 schema 集合（filters 查询）、特定项目-类型 schema `/work_packages/schemas/{project}-{type}`、queries/users/projects 的其余嵌套 schema 端点未实现。
+- 会议/成员 schema 仅实现默认 schema 端点，未实现 form 端点与 form_embedded 变体；queries/users/projects 的其余嵌套 schema 端点未实现。
 - Document、Grid、Portfolios/Programs、RecurringMeetings、Queries schema（约 54KB）与工作包列表/查询结果（约 80–146KB，含嵌入 schemas/非空 WorkPackageCollection）等更大响应端点尚未实现。
 - Schema 内容为 v18.0.2 静态属性集合与固定 options/links；企业/模块动态扩展字段未纳入。
 
@@ -1207,7 +1207,7 @@
 
 - 模板基于夹具 v18.0.2 静态属性集合与夹具配置：未实现自定义字段注入、项目/类型创建的行级表单配置变更、Backlogs+Costs/Budgets 组合模块、仅启用 costs 或 budgets 的组合，以及非管理员在 costs/budgets 项目时 `spentTime`/`laborCosts`/`budget`/`projectPhase` 的按权限显示隐藏。
 - 类型变体按夹具固定映射 type id 5/6/7 与 `is_milestone`；其他类型变体配置、嵌入式子查询内容随查询配置变化未覆盖；非编辑者转换对 Epic/User story 查询链接与 sprint 列的裁剪基于夹具权限组合，非编辑者具备 query 编辑或 `view_sprints` 权限的组合未验证（夹具 project1/2 对非管理员均 404）。
-- ETag 响应头未实现（录制未纳入）；工作包 schema 集合端点 `GET /api/v3/work_packages/schemas?filters=...` 未实现。
+- ETag 响应头未实现（录制未纳入）；工作包 schema 集合已在第七十六批覆盖夹具 filters 路径，动态 schema 依赖（自定义字段/类型变体配置）未实现。
 
 ### 录制与验证
 
@@ -1364,10 +1364,29 @@
 - 脚本 `tools/reference/record_grids_attachments.py`；录制 `evidence/T04/reference/grids_attachments_run1/2` 共 61 用例（200 26 + 404 21 + 401 12 + 400 2），两次逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/grids_attachments.rs`（2 个测试覆盖 61 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2bx. 工作包 Schema 集合（第七十六批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/schemas`：全局需要任一可见工作包（outsider 403 MissingPermission；匿名/无效令牌 401 HAL；过期会话 401 plain），鉴权先于 filters 校验（outsider/匿名缺 filters 仍为 403/401）。解析 `filters` JSON 仅取首个过滤器：缺失、空字符串、非法 JSON、缺少 `id`、`operator` 非 `=`、`values` 含不满足 `\d+-\d+` 模式的值返回 400 InvalidQuery（`The query parameter 'filters' is missing or malformed.`）；空数组、空对象、非数组 JSON（如 `123`）复现上游 500 InternalServerError；`values=[]` 返回 200 空集合。
+- 合法 `project-type` 对按请求顺序保留并允许重复：仅保留查看者可见项目（admin 全部；member 按项目成员关系；share 按实体工作包共享所在项目）且类型存在的组合，缺失项目/类型对静默跳过；每个组合复用既有单条 schema 表示（CostsBudgets/Backlogs/Base × Normal/Milestone/Epic/UserStory/Bug 录制模板及非编辑者 `writable=false` 转换，元素 `_links.self` 为 `{api_root}/work_packages/schemas/{project}-{type}`），集合内元素与既有单条 schema 响应体逐字节一致。
+- 响应为无分页 `Collection`（`_type,total,count,_embedded.elements,_links.self`）；`_links.self` 为 `{api_root}/work_packages/schemas?filters=<encode_query_component(decoded filters)>`（空格编码为 `+` 与上游 to_query 一致）；成功响应用 `max-age=0, private, must-revalidate`。
+
+### 限制
+
+- 集合授权复用全局可见工作包判定，元素生成复用 `work_package_schema_view`（项目可见 + 类型存在 + 项目 `view_work_packages` 权限）；项目可见但缺少 `view_work_packages` 权限时的上游输出、非活跃项目/停用类型与类型未启用组合未验证/未覆盖。
+- schema 元素仍为夹具静态模板；自定义字段注入、类型变体配置变化、项目属性组动态变化、ETag 与实时权限差异未实现/未验证；`filters` 中非字符串 values、多过滤器组合与异常结构仅覆盖上述录制分支。
+- 项目可见性沿用现有 `visible_project_detail_record` 近似 Project.visible；公开项目内置角色与匿名/成员组合的集合 schema 行为未单独录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_schema_collection.py`；录制 `evidence/T04/reference/work_package_schema_collection_run1/2` 共 33 用例（200 18 + 400 6 + 500 3 + 403 2 + 401 4），两次逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_schema_collection.rs`（2 个测试覆盖 33 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 87 个测试目标（逐一 `--list`，发现 188 个集成测试 + application 5 + web 3 = 196，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **196 passed / 0 failed / 0 ignored**（105 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 88 个测试目标（逐一 `--list`，发现 190 个集成测试 + application 5 + web 3 = 198，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **198 passed / 0 failed / 0 ignored**（106 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1424,7 +1443,7 @@
 - Actions 目录为 v18.0.2 静态 89 条 action 列表（含重复项），仅支持 id 过滤与默认 select；插件权限动态变化、其他过滤/排序与自定义 select 字段未实现/未验证。
 - 会议读取仅覆盖夹具 6 条会议（1 条模板 + 5 条非模板，均 project1/meetings 模块）、空 filters/分页与默认排序；MeetingQuery 过滤器/排序、会议大纲/重复会议与写操作未实现/未验证。
 - 会议子资源仅覆盖 81 个录制用例：结论夹具为空，非空结论表示/作者/工作包嵌入仅按源码实现未验证；会议附件元素恒为空（仅 total 计数），非空附件/过滤排序/上传未实现；议程项 upvote/downvote 仅 vote_based 分支未在夹具验证；议程笔记 Markdown 仅段落与加粗；议程项/章节/结论写操作未实现；工作包议程项通过 meeting_outcomes 间接关联的分支夹具为空未验证。
-- 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、工作包 schema 集合与 `/work_packages/schemas/{project}-{type}`、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
+- 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
 - 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。版本 `/projects`/`/workspaces` 仅在管理员可见版本成功路径验证；非管理员可见版本与 filters/sortBy 未验证。
 - 空集合子集（85 用例）覆盖 documents/项目预算/小时费率/sprints/工作包 file_links 与 budgets/rates/sprints/file_links 的 404 详情：夹具对应表均为空，非空元素表示、filters/sortBy 校验、写入与 budgets/portfolios/programs 其余嵌套端点未实现/未验证。
 - 第六十五批（55 用例）覆盖 portfolios/programs 空列表与详情 404、custom_actions 权限 403/404、notification details/attachment uploaded/users schema/posts attachments 的 404 路径；上述夹具均为空，非空表示与写入未实现。
@@ -1438,4 +1457,5 @@
 - 第七十三批（8 用例）查询列表覆盖管理员 28 条查询元素与 member/share 空列表、outsider 403、401 鉴权与会话过期；集合过滤/排序参数、非管理员非空可见查询与查询写操作未实现/未验证。
 - 第七十四批（66 用例）过滤/查询 schema 覆盖 filter_instance_schemas 集合（全局/工作区数字 id 与 identifier、多角色权限/404/401）、单条扩展模板（category/budget 复现 500、未知 ID 404）与 queries/schema（public.writable、嵌入 filtersSchemas、self 链接）；schema 模板为夹具静态捕获，自定义字段/动态选项值与查询写操作未实现/未验证。
 - 第七十五批（61 用例）网格与附件覆盖 grids 列表分页/权限、网格详情、网格附件集合与附件元数据详情（容器可见性、400/401/404/会话路径）；网格与附件响应体为夹具静态模板，通用网格部件/YAML 动态序列化、Markdown 实时渲染、附件内容下载与 WorkPackage/Wiki/Meeting 等容器可见性未实现/未验证。
+- 第七十六批（33 用例）工作包 schema 集合覆盖 filters 校验（400/500/空集合）、项目-类型对顺序/重复/缺失过滤、各角色项目可见性与会话路径；元素复用现有静态 schema 模板，动态 schema 依赖与项目可见但无 view_work_packages 权限分支未实现/未验证。
 - OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。

@@ -9158,6 +9158,42 @@ fn work_package_schema_body(view: &WorkPackageSchemaView, api_root: &str) -> Str
     body
 }
 
+async fn work_packages_schemas_get(
+    State(state): State<AppState>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    let schemas = match state
+        .service
+        .work_package_schema_collection_view(&user, query.filters.as_deref())
+        .await
+    {
+        Ok(schemas) => schemas,
+        Err(error) => return error_response(&state.config, &error, &locale, None),
+    };
+    let api_root = state.config.api_v3_root();
+    let elements: Vec<String> = schemas
+        .iter()
+        .map(|schema| work_package_schema_body(schema, &api_root))
+        .collect();
+    let count = elements.len();
+    let filters_raw = query.filters.as_deref().unwrap_or("");
+    let self_href = format!(
+        "{api_root}/work_packages/schemas?filters={}",
+        encode_query_component(filters_raw)
+    );
+    let body = format!(
+        "{{\"_type\":\"Collection\",\"total\":{count},\"count\":{count},\"_embedded\":{{\"elements\":[{}]}},\"_links\":{{\"self\":{{\"href\":\"{self_href}\"}}}}}}",
+        elements.join(",")
+    );
+    raw_json_response(body, SUCCESS_CACHE_CONTROL, true)
+}
+
 async fn work_package_schema_get(
     State(state): State<AppState>,
     Path(identifier): Path<String>,
@@ -14340,6 +14376,7 @@ pub fn build_router(state: AppState) -> Router {
     let work_package_available_relation_candidates_path =
         format!("{api_root_path}/work_packages/{{id}}/available_relation_candidates");
     let work_package_detail_path = format!("{api_root_path}/work_packages/{{id}}");
+    let work_package_schemas_path = format!("{api_root_path}/work_packages/schemas");
     let work_package_sums_schema_path = format!("{api_root_path}/work_packages/schemas/sums");
     let work_package_schema_identifier_path =
         format!("{api_root_path}/work_packages/schemas/{{identifier}}");
@@ -14672,6 +14709,7 @@ pub fn build_router(state: AppState) -> Router {
             &work_packages_available_projects_path,
             get(work_packages_available_projects_get),
         )
+        .route(&work_package_schemas_path, get(work_packages_schemas_get))
         .route(
             &work_package_sums_schema_path,
             get(work_package_sums_schema_get),
