@@ -1,0 +1,285 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 12, \"total\": 12, \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}}, \"offset\": 1, \"pageSize\": 20, \"_embedded\": {\"elements\": [{\"id\": \"default_hourly_rates/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"default_hourly_rates/destroy/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/destroy/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/destroy\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"default_hourly_rates/edit/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/edit/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/edit\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/read/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/read/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/read\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/update/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/update/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/update\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"portfolios/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/portfolios/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/portfolios/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"programs/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/programs/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/programs/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/read/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/read/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/read\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/update/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/update/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/update\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 12,
+    "total": 12,
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      }
+    },
+    "offset": 1,
+    "pageSize": 20,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "default_hourly_rates/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/destroy/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/destroy/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/destroy"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/edit/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/edit/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/edit"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/read/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/read/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/read"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/update/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/update/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/update"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "portfolios/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/portfolios/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/portfolios/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "programs/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/programs/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/programs/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/read/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/read/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/read"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/update/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/update/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/update"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "529950c70c013bed5c9d2af789bb609bd2897dc15806067ed98c56bda77a5ddb",
+  "case": "cap_context_w_admin"
+}

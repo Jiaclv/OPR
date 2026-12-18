@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities/default_hourly_rates%2Fcreate%2Fg-4",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"id\": \"default_hourly_rates/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}",
+  "body_json": {
+    "id": "default_hourly_rates/create/g-4",
+    "_type": "Capability",
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities/default_hourly_rates/create/g-4"
+      },
+      "action": {
+        "href": "/api/v3/actions/default_hourly_rates/create"
+      },
+      "context": {
+        "href": "/api/v3/capabilities/contexts/global",
+        "title": "Global"
+      },
+      "principal": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      }
+    }
+  },
+  "canonical_body_sha256": "04aaf824b645b6902f2d241d4ebecdc451371ad159a2368db3abecfe01a25a0c",
+  "case": "cap_detail_g4_admin"
+}

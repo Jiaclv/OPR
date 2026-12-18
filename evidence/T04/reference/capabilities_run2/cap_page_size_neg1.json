@@ -1,0 +1,2965 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?pageSize=-1&offset=1&filters=%5B%7B%22principalId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 146, \"total\": 146, \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=1&pageSize=1000&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=1000&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}}, \"offset\": 1, \"pageSize\": 1000, \"_embedded\": {\"elements\": [{\"id\": \"boards/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/destroy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/destroy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/read/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/read/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/read\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"boards/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/boards/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/boards/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"default_hourly_rates/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"default_hourly_rates/destroy/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/destroy/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/destroy\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"default_hourly_rates/edit/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/default_hourly_rates/edit/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/default_hourly_rates/edit\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/manage/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/manage/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/manage/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/manage/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/manage/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/manage/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/manage/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/manage/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/view/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/view/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/view\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/view/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/view/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/view\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/view/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/view/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/view\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"file_links/view/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/view/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/view\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/create_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/create_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/create_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/destroy_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/destroy_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/destroy_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/edit/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/edit/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/edit\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/edit_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/edit_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/edit_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"hourly_rates/read_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/hourly_rates/read_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/hourly_rates/read_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/create/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/create/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/create/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/create/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/create\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/read/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/read/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/read\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/read/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/read/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/read\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/read/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/read/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/read\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_others/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_others/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_others\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_others/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_others/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_others\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_others/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_others/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_others\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_others/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_others/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_others\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_own/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_own/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_own\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_own/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_own/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_own\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"internal_comments/update_own/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/internal_comments/update_own/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/internal_comments/update_own\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/destroy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/destroy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_agenda_items/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_agenda_items/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_agenda_items/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/destroy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/destroy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meeting_outcomes/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meeting_outcomes/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meeting_outcomes/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/destroy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/destroy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/read/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/read/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/read\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"meetings/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/meetings/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/meetings/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/create/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/create/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/create/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/create/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/create\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/destroy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/destroy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/destroy/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/destroy/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/destroy/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/destroy/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/read/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/read/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/read\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/read/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/read/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/read\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/read/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/read/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/read\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/update/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/update/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/update\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"memberships/update/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/memberships/update/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/memberships/update\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/read/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/read/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/read\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"placeholder_users/update/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/placeholder_users/update/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/placeholder_users/update\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"portfolios/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/portfolios/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/portfolios/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"programs/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/programs/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/programs/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/copy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/copy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/copy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/copy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/copy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/copy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/copy/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/copy/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/copy\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/copy/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/copy/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/copy\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/update/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/update/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/update\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"projects/update/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/projects/update/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/projects/update\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"queries/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/queries/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/queries/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"queries/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/queries/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/queries/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"queries/create/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/queries/create/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/queries/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"queries/create/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/queries/create/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/queries/create\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"team_planners/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/team_planners/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/team_planners/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"team_planners/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/team_planners/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/team_planners/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"team_planners/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/team_planners/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/team_planners/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"team_planners/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/team_planners/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/team_planners/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/create_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/create_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/create_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/destroy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/destroy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/destroy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/destroy_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/destroy_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/destroy_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/edit/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/edit/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/edit\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/edit_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/edit_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/edit_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"time_entries/read_own/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/time_entries/read_own/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/time_entries/read_own\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/create/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/create/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/create\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/read/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/read/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/read\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"users/update/g-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/users/update/g-4\"}, \"action\": {\"href\": \"/api/v3/actions/users/update\"}, \"context\": {\"href\": \"/api/v3/capabilities/contexts/global\", \"title\": \"Global\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"wiki_page_links/manage/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/wiki_page_links/manage/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/wiki_page_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"wiki_page_links/manage/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/wiki_page_links/manage/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/wiki_page_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"wiki_page_links/manage/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/wiki_page_links/manage/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/wiki_page_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"wiki_page_links/manage/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/wiki_page_links/manage/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/wiki_page_links/manage\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_attachments/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_attachments/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_attachments/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_attachments/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_attachments/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_attachments/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_attachments/create/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_attachments/create/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_attachments/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_attachments/create/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_attachments/create/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_attachments/create\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/assigned/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/assigned/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/assigned\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/assigned/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/assigned/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/assigned\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/copy/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/copy/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/copy\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/copy/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/copy/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/copy\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/copy/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/copy/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/copy\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/copy/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/copy/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/copy\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/create/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/create/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/create\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/create/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/create/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/create/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/create/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/create\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_shares/index/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_shares/index/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_shares/index\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_shares/index/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_shares/index/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_shares/index\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_shares/index/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_shares/index/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_shares/index\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_package_shares/index/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_shares/index/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_shares/index\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/move/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/move/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/move\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/move/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/move/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/move\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/move/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/move/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/move\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/move/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/move/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/move\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/read/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/read/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/read\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/read/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/read/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/read\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/read/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/read/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/read\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/read/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/read/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/read\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/update/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/update/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/update\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/update/w2-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/update/w2-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/update\"}, \"context\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/update/w3-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/update/w3-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/update\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}, {\"id\": \"work_packages/update/w4-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/update/w4-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/update\"}, \"context\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 146,
+    "total": 146,
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=1&pageSize=1000&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=1000&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      }
+    },
+    "offset": 1,
+    "pageSize": 1000,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "boards/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/destroy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/destroy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/read/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/read/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "boards/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/boards/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/boards/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/destroy/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/destroy/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/destroy"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "default_hourly_rates/edit/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/default_hourly_rates/edit/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/default_hourly_rates/edit"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/manage/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/manage/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/manage/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/manage/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/manage/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/manage/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/manage/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/manage/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/view/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/view/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/view"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/view/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/view/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/view"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/view/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/view/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/view"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "file_links/view/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/view/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/view"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/create_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/create_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/create_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/destroy_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/destroy_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/destroy_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/edit/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/edit/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/edit"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/edit_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/edit_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/edit_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "hourly_rates/read_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/hourly_rates/read_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/hourly_rates/read_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/create/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/create/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/create/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/create/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/read/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/read/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/read/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/read/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/read/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/read/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_others/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_others/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_others"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_others/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_others/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_others"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_others/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_others/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_others"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_others/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_others/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_others"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_own/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_own/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_own/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_own/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "internal_comments/update_own/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/internal_comments/update_own/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/internal_comments/update_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/destroy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/destroy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_agenda_items/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_agenda_items/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_agenda_items/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/destroy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/destroy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meeting_outcomes/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meeting_outcomes/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meeting_outcomes/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/destroy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/destroy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/read/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/read/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "meetings/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/meetings/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/meetings/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/create/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/create/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/create/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/create/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/destroy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/destroy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/destroy/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/destroy/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/destroy/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/destroy/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/read/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/read/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/read/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/read/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/read/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/read/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/update/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/update/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "memberships/update/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/memberships/update/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/memberships/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/read/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/read/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/read"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "placeholder_users/update/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/placeholder_users/update/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/placeholder_users/update"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "portfolios/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/portfolios/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/portfolios/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "programs/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/programs/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/programs/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/copy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/copy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/copy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/copy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/copy/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/copy/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/copy/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/copy/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/update/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/update/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "projects/update/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/projects/update/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/projects/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "queries/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/queries/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/queries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "queries/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/queries/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/queries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "queries/create/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/queries/create/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/queries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "queries/create/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/queries/create/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/queries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "team_planners/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/team_planners/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/team_planners/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "team_planners/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/team_planners/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/team_planners/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "team_planners/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/team_planners/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/team_planners/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "team_planners/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/team_planners/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/team_planners/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/create_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/create_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/create_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/destroy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/destroy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/destroy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/destroy_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/destroy_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/destroy_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/edit/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/edit/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/edit"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/edit_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/edit_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/edit_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "time_entries/read_own/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/time_entries/read_own/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/time_entries/read_own"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/create/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/create/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/create"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/read/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/read/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/read"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "users/update/g-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/users/update/g-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/users/update"
+            },
+            "context": {
+              "href": "/api/v3/capabilities/contexts/global",
+              "title": "Global"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "wiki_page_links/manage/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/wiki_page_links/manage/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/wiki_page_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "wiki_page_links/manage/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/wiki_page_links/manage/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/wiki_page_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "wiki_page_links/manage/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/wiki_page_links/manage/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/wiki_page_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "wiki_page_links/manage/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/wiki_page_links/manage/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/wiki_page_links/manage"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_attachments/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_attachments/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_attachments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_attachments/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_attachments/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_attachments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_attachments/create/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_attachments/create/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_attachments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_attachments/create/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_attachments/create/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_attachments/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/assigned/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/assigned/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/assigned"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/assigned/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/assigned/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/assigned"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/copy/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/copy/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/copy/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/copy/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/copy/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/copy/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/copy/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/copy/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/copy"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/create/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/create/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/create/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/create/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/create/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/create/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/create/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/create/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_shares/index/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_shares/index/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_shares/index"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_shares/index/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_shares/index/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_shares/index"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_shares/index/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_shares/index/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_shares/index"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_package_shares/index/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_shares/index/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_shares/index"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/move/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/move/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/move"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/move/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/move/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/move"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/move/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/move/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/move"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/move/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/move/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/move"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/read/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/read/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/read/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/read/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/read/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/read/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/read/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/read/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/update/w1-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/update/w1-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/update/w2-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/update/w2-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/update/w3-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/update/w3-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        },
+        {
+          "id": "work_packages/update/w4-4",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/update/w4-4"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/update"
+            },
+            "context": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "241996a863954fe3fc2691d32369b2203eee686b32c3fb5c9e0421a19163300f",
+  "case": "cap_page_size_neg1"
+}

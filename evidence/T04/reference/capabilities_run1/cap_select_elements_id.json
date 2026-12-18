@@ -1,0 +1,87 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?select=elements/id&filters=%5B%7B%22principalId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": \"boards/create/w1-4\"}, {\"id\": \"boards/create/w2-4\"}, {\"id\": \"boards/destroy/w1-4\"}, {\"id\": \"boards/destroy/w2-4\"}, {\"id\": \"boards/read/w1-4\"}, {\"id\": \"boards/read/w2-4\"}, {\"id\": \"boards/update/w1-4\"}, {\"id\": \"boards/update/w2-4\"}, {\"id\": \"default_hourly_rates/create/g-4\"}, {\"id\": \"default_hourly_rates/destroy/g-4\"}, {\"id\": \"default_hourly_rates/edit/g-4\"}, {\"id\": \"file_links/manage/w1-4\"}, {\"id\": \"file_links/manage/w2-4\"}, {\"id\": \"file_links/manage/w3-4\"}, {\"id\": \"file_links/manage/w4-4\"}, {\"id\": \"file_links/view/w1-4\"}, {\"id\": \"file_links/view/w2-4\"}, {\"id\": \"file_links/view/w3-4\"}, {\"id\": \"file_links/view/w4-4\"}, {\"id\": \"hourly_rates/create/w1-4\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": "boards/create/w1-4"
+        },
+        {
+          "id": "boards/create/w2-4"
+        },
+        {
+          "id": "boards/destroy/w1-4"
+        },
+        {
+          "id": "boards/destroy/w2-4"
+        },
+        {
+          "id": "boards/read/w1-4"
+        },
+        {
+          "id": "boards/read/w2-4"
+        },
+        {
+          "id": "boards/update/w1-4"
+        },
+        {
+          "id": "boards/update/w2-4"
+        },
+        {
+          "id": "default_hourly_rates/create/g-4"
+        },
+        {
+          "id": "default_hourly_rates/destroy/g-4"
+        },
+        {
+          "id": "default_hourly_rates/edit/g-4"
+        },
+        {
+          "id": "file_links/manage/w1-4"
+        },
+        {
+          "id": "file_links/manage/w2-4"
+        },
+        {
+          "id": "file_links/manage/w3-4"
+        },
+        {
+          "id": "file_links/manage/w4-4"
+        },
+        {
+          "id": "file_links/view/w1-4"
+        },
+        {
+          "id": "file_links/view/w2-4"
+        },
+        {
+          "id": "file_links/view/w3-4"
+        },
+        {
+          "id": "file_links/view/w4-4"
+        },
+        {
+          "id": "hourly_rates/create/w1-4"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "1d53dc8657d2c420531e6e8b4192bf69254b0d4b599b9dce5fc5a9e5bd69bea7",
+  "case": "cap_select_elements_id"
+}

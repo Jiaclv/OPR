@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters need to include at least one filter for principal, context or id with the '=' operator.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters need to include at least one filter for principal, context or id with the '=' operator."
+  },
+  "canonical_body_sha256": "7a155bf7c70804f4e5514bf98097213b3f9922035e262bf3507ddabe467d0250",
+  "case": "cap_no_filters_admin"
+}

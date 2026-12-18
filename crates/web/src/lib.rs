@@ -11,15 +11,16 @@ use axum::routing::get;
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CategoryView, DayRecord, FilterInstanceSchemasView, FormattedText,
-    GroupView, HelpTextView, LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView,
-    MeetingOccurrenceView, MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView,
-    NewsView, OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectDetailView, ProjectPhaseView, QueryColumnView, QueryDefaultView, QueryDetailView,
-    RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView, SchemaProfile,
-    SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome,
-    TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
-    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
+    extract_cookie, AuthService, CapabilitySelect, CapabilityView, CategoryView, DayRecord,
+    FilterInstanceSchemasView, FormattedText, GroupView, HelpTextView, LabelView, ListQueryParams,
+    LoginOutcome, MeetingAgendaItemView, MeetingOccurrenceView, MeetingOutcomeView,
+    MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
+    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
+    QueryColumnView, QueryDefaultView, QueryDetailView, RecurringMeetingView, RelationDetailView,
+    RelationView, RoleView, RootView, SchemaProfile, SchemaTypeKind, SessionAuthOutcome,
+    StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
+    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
+    ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
     WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
@@ -1018,6 +1019,17 @@ impl ListQueryRaw {
             sort_by: self.sort_by,
         }
     }
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct CapabilityListQueryRaw {
+    offset: Option<String>,
+    #[serde(rename = "pageSize")]
+    page_size: Option<String>,
+    filters: Option<String>,
+    #[serde(rename = "sortBy")]
+    sort_by: Option<String>,
+    select: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -9529,9 +9541,205 @@ async fn file_link_subresource_get(
     error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
 }
 
-async fn capability_detail_get(
+#[derive(Debug, Serialize)]
+struct CapabilityLinkHref {
+    href: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityLinkTitle {
+    href: String,
+    title: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityTemplatedLink {
+    href: String,
+    templated: bool,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityElementLinks {
+    #[serde(rename = "self")]
+    self_link: CapabilityLinkHref,
+    action: CapabilityLinkHref,
+    context: CapabilityLinkTitle,
+    principal: CapabilityLinkTitle,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityElementHal {
+    id: String,
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "_links")]
+    links: CapabilityElementLinks,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityEmbeddedHal {
+    elements: Vec<CapabilityElementHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityCollectionLinks {
+    #[serde(rename = "self")]
+    self_link: CapabilityLinkHref,
+    #[serde(rename = "jumpTo")]
+    jump_to: CapabilityTemplatedLink,
+    #[serde(rename = "changeSize")]
+    change_size: CapabilityTemplatedLink,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next: Option<CapabilityLinkHref>,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous: Option<CapabilityLinkHref>,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityCollectionHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    count: usize,
+    total: i64,
+    #[serde(rename = "_links")]
+    links: CapabilityCollectionLinks,
+    offset: i64,
+    #[serde(rename = "pageSize")]
+    page_size: i64,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<CapabilityEmbeddedHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityTotalHal {
+    total: i64,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityIdHal {
+    id: String,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityElementsIdHal {
+    elements: Vec<CapabilityIdHal>,
+}
+
+#[derive(Debug, Serialize)]
+struct CapabilityOnlyEmbeddedHal {
+    #[serde(rename = "_embedded")]
+    embedded: CapabilityElementsIdHal,
+}
+
+fn capability_element_hal(view: CapabilityView, api_root: &str) -> CapabilityElementHal {
+    let context_href = match view.context_id {
+        None => format!("{api_root}/capabilities/contexts/global"),
+        Some(id) => match view.workspace_type.as_deref() {
+            Some("program") => format!("{api_root}/programs/{id}"),
+            Some("portfolio") => format!("{api_root}/portfolios/{id}"),
+            _ => format!("{api_root}/projects/{id}"),
+        },
+    };
+    let principal_href = match view.principal_type.as_str() {
+        "Group" => format!("{api_root}/groups/{}", view.principal_id),
+        "PlaceholderUser" => format!("{api_root}/placeholder_users/{}", view.principal_id),
+        _ => format!("{api_root}/users/{}", view.principal_id),
+    };
+    CapabilityElementHal {
+        id: view.id.clone(),
+        type_: "Capability",
+        links: CapabilityElementLinks {
+            self_link: CapabilityLinkHref {
+                href: format!("{api_root}/capabilities/{}", view.id),
+            },
+            action: CapabilityLinkHref {
+                href: format!("{api_root}/actions/{}", view.action),
+            },
+            context: CapabilityLinkTitle {
+                href: context_href,
+                title: view.context_title,
+            },
+            principal: CapabilityLinkTitle {
+                href: principal_href,
+                title: view.principal_title,
+            },
+        },
+    }
+}
+
+fn capability_collection_query(
+    filters_json: &str,
+    offset: &str,
+    page_size: &str,
+    select_param: &str,
+    sort_json: Option<&str>,
+) -> String {
+    let mut query = format!(
+        "filters={}&offset={}&pageSize={}&select={}",
+        encode_query_component(filters_json),
+        encode_query_component(offset),
+        encode_query_component(page_size),
+        encode_query_component(select_param)
+    );
+    if let Some(sort_json) = sort_json {
+        query.push_str("&sortBy=");
+        query.push_str(&encode_query_component(sort_json));
+    }
+    query
+}
+
+fn capability_collection_links(
+    base_path: &str,
+    filters_json: &str,
+    page: i64,
+    page_size: i64,
+    total: i64,
+    sort_json: Option<&str>,
+    select_param: &str,
+) -> CapabilityCollectionLinks {
+    let page_size_str = page_size.to_string();
+    let page_str = page.to_string();
+    let make = |offset_str: &str, size_str: &str| -> String {
+        format!(
+            "{base_path}?{}",
+            capability_collection_query(
+                filters_json,
+                offset_str,
+                size_str,
+                select_param,
+                sort_json
+            )
+        )
+    };
+    let self_link = CapabilityLinkHref {
+        href: make(&page_str, &page_size_str),
+    };
+    let jump_to = CapabilityTemplatedLink {
+        href: make("{offset}", &page_size_str),
+        templated: true,
+    };
+    let change_size = CapabilityTemplatedLink {
+        href: make(&page_str, "{size}"),
+        templated: true,
+    };
+    let next = (page.saturating_mul(page_size) < total).then(|| CapabilityLinkHref {
+        href: make(&(page + 1).to_string(), &page_size_str),
+    });
+    let previous = (page > 1).then(|| CapabilityLinkHref {
+        href: make(&(page - 1).to_string(), &page_size_str),
+    });
+    CapabilityCollectionLinks {
+        self_link,
+        jump_to,
+        change_size,
+        next,
+        previous,
+    }
+}
+
+async fn capabilities_list_get(
     State(state): State<AppState>,
-    Path(_id): Path<String>,
+    Query(query): Query<CapabilityListQueryRaw>,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -9539,7 +9747,112 @@ async fn capability_detail_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
-    error_response(&state.config, &ApiError::not_found(), &locale, None)
+    let params = ListQueryParams {
+        offset: query.offset.clone(),
+        page_size: query.page_size.clone(),
+        filters: query.filters.clone(),
+        sort_by: query.sort_by.clone(),
+    };
+    match state
+        .service
+        .capabilities_list_view(&user, params, query.select.as_deref())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            match view.select {
+                CapabilitySelect::Total => spaced_json_response(
+                    StatusCode::OK,
+                    &CapabilityTotalHal { total: view.total },
+                    SUCCESS_CACHE_CONTROL,
+                ),
+                CapabilitySelect::ElementsId => {
+                    let elements = view
+                        .elements
+                        .into_iter()
+                        .map(|element| CapabilityIdHal { id: element.id })
+                        .collect();
+                    spaced_json_response(
+                        StatusCode::OK,
+                        &CapabilityOnlyEmbeddedHal {
+                            embedded: CapabilityElementsIdHal { elements },
+                        },
+                        SUCCESS_CACHE_CONTROL,
+                    )
+                }
+                CapabilitySelect::Star => {
+                    let count = view.elements.len();
+                    let links = capability_collection_links(
+                        &format!("{api_root}/capabilities"),
+                        &view.filters_json,
+                        view.page,
+                        view.page_size,
+                        view.total,
+                        view.sort_json.as_deref(),
+                        "*",
+                    );
+                    let payload = CapabilityCollectionHal {
+                        type_: "Collection",
+                        count,
+                        total: view.total,
+                        links,
+                        offset: view.page,
+                        page_size: view.page_size,
+                        embedded: None,
+                    };
+                    spaced_json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+                CapabilitySelect::Default => {
+                    let elements: Vec<CapabilityElementHal> = view
+                        .elements
+                        .into_iter()
+                        .map(|element| capability_element_hal(element, &api_root))
+                        .collect();
+                    let count = elements.len();
+                    let links = capability_collection_links(
+                        &format!("{api_root}/capabilities"),
+                        &view.filters_json,
+                        view.page,
+                        view.page_size,
+                        view.total,
+                        view.sort_json.as_deref(),
+                        "*,elements/*",
+                    );
+                    let payload = CapabilityCollectionHal {
+                        type_: "Collection",
+                        count,
+                        total: view.total,
+                        links,
+                        offset: view.page,
+                        page_size: view.page_size,
+                        embedded: Some(CapabilityEmbeddedHal { elements }),
+                    };
+                    spaced_json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+                }
+            }
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
+async fn capability_detail_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state.service.capability_detail_view(&user, &id).await {
+        Ok(view) => spaced_json_response(
+            StatusCode::OK,
+            &capability_element_hal(view, &state.config.api_v3_root()),
+            SUCCESS_CACHE_CONTROL,
+        ),
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
 }
 
 async fn work_package_activities_emoji_reactions_get(
@@ -15315,6 +15628,7 @@ pub fn build_router(state: AppState) -> Router {
     let custom_field_items_path = format!("{api_root_path}/custom_fields/{{id}}/items");
     let custom_field_item_path = format!("{api_root_path}/custom_field_items/{{id}}");
     let custom_field_item_branch_path = format!("{api_root_path}/custom_field_items/{{id}}/branch");
+    let capabilities_path = format!("{api_root_path}/capabilities");
     let capability_global_context_path = format!("{api_root_path}/capabilities/contexts/global");
     let actions_path = format!("{api_root_path}/actions");
     let meetings_path = format!("{api_root_path}/meetings");
@@ -15438,7 +15752,7 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/storages/{{storage_id}}/files/{{file_id}}");
     let file_link_download_path = format!("{api_root_path}/file_links/{{id}}/download");
     let file_link_open_path = format!("{api_root_path}/file_links/{{id}}/open");
-    let capability_detail_path = format!("{api_root_path}/capabilities/{{id}}");
+    let capability_detail_path = format!("{api_root_path}/capabilities/{{*id}}");
     let work_package_activities_emoji_reactions_path =
         format!("{api_root_path}/work_packages/{{id}}/activities_emoji_reactions");
     let documents_path = format!("{api_root_path}/documents");
@@ -15602,6 +15916,7 @@ pub fn build_router(state: AppState) -> Router {
             get(user_non_working_time_record_get),
         )
         .route(&value_schema_path, get(value_schema_get))
+        .route(&capabilities_path, get(capabilities_list_get))
         .route(
             &capability_global_context_path,
             get(capability_global_context_get),

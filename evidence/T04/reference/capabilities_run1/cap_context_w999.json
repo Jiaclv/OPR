@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 0, \"total\": 0, \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}}, \"offset\": 1, \"pageSize\": 20, \"_embedded\": {\"elements\": []}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 0,
+    "total": 0,
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22context%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22w999%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      }
+    },
+    "offset": 1,
+    "pageSize": 20,
+    "_embedded": {
+      "elements": []
+    }
+  },
+  "canonical_body_sha256": "b63d2115eb4a84e30af7dd1faf3575e203433ed1cf7b2aadd9b971da9a4c9b62",
+  "case": "cap_context_w999"
+}

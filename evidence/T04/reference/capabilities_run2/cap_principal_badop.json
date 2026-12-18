@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?filters=%5B%7B%22principalId%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MultipleErrors\",\"message\":\"Multiple field constraints have been violated.\",\"_embedded\":{\"errors\":[{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters User or group is not set to one of the allowed values.\"},{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters need to include at least one filter for principal, context or id with the '=' operator.\"}]}}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MultipleErrors",
+    "message": "Multiple field constraints have been violated.",
+    "_embedded": {
+      "errors": [
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Filters User or group is not set to one of the allowed values."
+        },
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Filters need to include at least one filter for principal, context or id with the '=' operator."
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "1817218b19076b30b04e95e22648ea2ded36b43bb9cfbdfd64358ac3f1e8c8ba",
+  "case": "cap_principal_badop"
+}

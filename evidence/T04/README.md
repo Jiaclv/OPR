@@ -2494,10 +2494,31 @@
 - 脚本 `tools/reference/record_workspace_labels.py`（4 线程并发录制）；录制 `evidence/T04/reference/workspace_labels_run1/2` 共 73 用例（200 34 + 400 21 + 401 4 + 404 10 + 422 3 + 500 1），两次 74 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/workspace_labels.rs`（2 个测试覆盖 73 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ee. Capabilities 列表与详情（第一百三十五批）
+
+### 已实现
+
+- 新增 `GET /api/v3/capabilities`（SqlIndex）：复用 v18.0.2 的 89 条 Action 元数据与 Capability 四分支 UNION 能力计算 SQL，应用 CapabilityQuery 可见范围（管理员全上下文；非管理员 `context_id IS NULL` 或 `Project.visible`；principal 为可见且 not_builtin/not_locked 主体）与固定排序 action ASC / principal_id ASC / context_id ASC。
+- 过滤器：PrincipalId（别名 `principal`/`principalId`/`principal_id`，Integer 策略 `=`/`!`/`>=`/`<=`/`*`/`!*`，空白/非整数/操作符错误）、Context（`g`/`wN`/`pN` 解析、`=`/`!`、malformed value）、Action（`[a-z_]+/[a-z_]+`、`=`/`!`）、Id（`action/[gwp]N-principal`、`=`/`!`）；最小过滤器校验（principal/context/id 任一 `=`，否则追加 `Filters need to include at least one filter for principal, context or id with the '=' operator.`），错误按 filters→orders→minimum 顺序聚合，单错 400 / 多错 422；规范化键回写 principal/context/action/id。
+- 排序仅接受 `id`（非法方向文案使用 Action 标签），但结果顺序始终由 CapabilityQuery 重写为 action/principal/context；sortBy 结构畸形优先于语义过滤器校验。
+- 分页复用 list window（pageSize -1 截断 1000、pageSize 0 仍输出 nextByOffset 条件）；SQL 集合链接固定回写 `filters=...&offset=...&pageSize=...&select=...(&sortBy=...)`，链接顺序 self/jumpTo/changeSize/nextByOffset/previousByOffset，响应体采用 PostgreSQL JSON 空格格式（`: ` 与 `, `）。
+- `select` 支持默认（`*,elements/*`）、`*`（无 `_embedded`）、`total`（仅 `{"total": N}`）、`elements/id`（仅 `_embedded.elements` 的 id 投影）。
+- 实现 `GET /api/v3/capabilities/{*id}` 详情（通配路由支持未编码斜杠与 `%2F` 编码）：按 id 解析+可见性查询命中返回单元素 HAL，不存在/无权限/格式非法返回 404；`contexts/global` 静态路由保持优先。
+- 仓储新增 `list_capabilities_page`（可见性 + 过滤条件 + 左连接 projects/users 取上下文/主体标题与类型）；应用新增 CapabilityRecord/CapabilityView/CapabilitySelect/CapabilityFilterCondition 及解析校验；Web 新增 capabilities 列表/详情 HAL 与 spaced JSON 输出。
+
+### 限制
+
+- `select` 仅支持上述四种投影，其余 SQL select 树组合未实现；`sortBy` 除 id 外键进入错误路径；夹具主体均为 User 且上下文均为 project，Group/PlaceholderUser 链接与 program/portfolio 上下文链接未验证；能力计算仍基于 v18.0.2 静态 89 条 Action 元数据。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_capabilities.py`（4 线程并发录制）；录制 `evidence/T04/reference/capabilities_run1/2` 共 82 用例（200 44 + 400 22 + 401 5 + 404 3 + 422 8），两次 83 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/capabilities.rs`（2 个测试覆盖 82 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 146 个测试目标（逐一 `--list`，发现 306 个集成测试 + application 5 + web 3 = 314，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **314 passed / 0 failed / 0 ignored**（164 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 147 个测试目标（逐一 `--list`，发现 308 个集成测试 + application 5 + web 3 = 316，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **316 passed / 0 failed / 0 ignored**（165 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2548,7 +2569,7 @@
 - 值 schema 仅覆盖 startDate/dueDate/date/note 四个静态属性；提醒与通知集合夹具为空，非空 Reminder/Notification 元素与 detailsSchemas 未实现/未验证；通知列表过滤校验、链接规范化与排序已覆盖（见 2do），非空通知行的过滤/排序 SQL 结果未验证。
 - 日期集合仅覆盖固定/单端 date 区间与 working 过滤；无过滤器默认当前月（依赖运行日期）、相对日期操作符与本地化星期名称未实现/未验证。`GET /api/v3/days/{date}` 已实现默认月作用域校验，但成功路径因随时间漂移未纳入持久录制。
 - 工作时间/非工作时间单条 GET 仅实现读取与 404/鉴权持久用例，夹具为空故成功路径仅作一次性临时数据对照；PATCH/DELETE 与其他写操作未实现。
-- Capability 仅覆盖 global 静态上下文；AI 文本动作仅空集合；revisions/custom_fields/custom_options/posts 详情仅覆盖 404/鉴权路径，非空元素、custom_fields 层级 items 与 posts 附件未实现/未验证。
+- Capabilities 列表与详情已覆盖四类过滤器、可见性、select 四种投影、分页与能力标识符（见 2ee）；仍限静态 89 条 Action 元数据、非默认 select 树、Group/PlaceholderUser 与 program/portfolio 上下文未验证。Capability global 静态上下文已覆盖；AI 文本动作仅空集合；revisions/custom_fields/custom_options/posts 详情仅覆盖 404/鉴权路径，非空元素、custom_fields 层级 items 与 posts 附件未实现/未验证。
 - 查询详情已覆盖全局查询 1/2 与项目查询 3–28（26 条项目查询含项目嵌入、非空 WorkPackageCollection、结果 schema 嵌入、分组与 manualSorting/query_id 参数）；其余过滤器/多列排序/分组、查询 URL 参数覆盖与 star/unstar 等写路径未实现/未验证。
 - AI 文本动作子资源仅覆盖空集合与权限/参数错误；AI 运行、OAuth Client、自定义字段层级 items 详情夹具为空仅覆盖 404/403/400/鉴权路径，非空元素、层级列表参数与成功运行表示未实现/未验证。
 - 共享详情仅覆盖夹具中的单条非继承 WorkPackage 共享（id 5）；继承角色/多角色、其他实体共享、Group/PlaceholderUser 主体与更多可见性分支未实现/未验证。

@@ -1,0 +1,125 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities?filters=%5B%7B%22principalId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 4, \"total\": 4, \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A\"}, \"jumpTo\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A\", \"templated\": true}}, \"offset\": 1, \"pageSize\": 20, \"_embedded\": {\"elements\": [{\"id\": \"file_links/view/w3-5\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/file_links/view/w3-5\"}, \"action\": {\"href\": \"/api/v3/actions/file_links/view\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}}, {\"id\": \"queries/create/w3-5\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/queries/create/w3-5\"}, \"action\": {\"href\": \"/api/v3/actions/queries/create\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}}, {\"id\": \"work_package_shares/index/w3-5\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_package_shares/index/w3-5\"}, \"action\": {\"href\": \"/api/v3/actions/work_package_shares/index\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}}, {\"id\": \"work_packages/read/w3-5\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/read/w3-5\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/read\"}, \"context\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"principal\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 4,
+    "total": 4,
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=1&pageSize=20&select=%2A%2Celements%2F%2A"
+      },
+      "jumpTo": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&select=%2A%2Celements%2F%2A",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/capabilities?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%225%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&select=%2A%2Celements%2F%2A",
+        "templated": true
+      }
+    },
+    "offset": 1,
+    "pageSize": 20,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "file_links/view/w3-5",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/file_links/view/w3-5"
+            },
+            "action": {
+              "href": "/api/v3/actions/file_links/view"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          }
+        },
+        {
+          "id": "queries/create/w3-5",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/queries/create/w3-5"
+            },
+            "action": {
+              "href": "/api/v3/actions/queries/create"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          }
+        },
+        {
+          "id": "work_package_shares/index/w3-5",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_package_shares/index/w3-5"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_package_shares/index"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          }
+        },
+        {
+          "id": "work_packages/read/w3-5",
+          "_type": "Capability",
+          "_links": {
+            "self": {
+              "href": "/api/v3/capabilities/work_packages/read/w3-5"
+            },
+            "action": {
+              "href": "/api/v3/actions/work_packages/read"
+            },
+            "context": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "207772fb8ea421606e88bd77d3a6ceeba5b4d4c83c65cb031c09b98fcc920978",
+  "case": "cap_member_principal5"
+}

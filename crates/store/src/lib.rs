@@ -4,12 +4,13 @@ use std::collections::{BTreeSet, HashMap};
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
-    GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelNameFilter,
-    LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet,
-    MeetingOccurrenceRecord, MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord,
-    MeetingSectionRecord, MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter,
-    MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    AuthRepository, AuthSettings, CapabilityFilterCondition, CapabilityFilterSet, CapabilityRecord,
+    CategoryRecord, ConfigurationSettingsRecord, DayRecord, GroupView, HelpTextRecord,
+    InstanceSettings, JournalWorkPackageData, LabelNameFilter, LabelView, ListOrder,
+    MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet, MeetingOccurrenceRecord,
+    MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord, MeetingSectionRecord,
+    MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
+    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView,
@@ -967,6 +968,167 @@ fn user_action_capabilities_sql(
          LEFT OUTER JOIN enabled_modules ON enabled_modules.project_id = projects.id AND actions.module = enabled_modules.name \
          WHERE (projects.id IS NOT NULL AND (enabled_modules.project_id IS NOT NULL OR actions.module IS NULL)) OR actions.global) capabilities"
     )
+}
+
+fn append_capability_filter_conditions(
+    filters: &CapabilityFilterSet,
+    binds: &mut Vec<SqlBind>,
+    conditions: &mut Vec<String>,
+) {
+    for condition in &filters.conditions {
+        match condition {
+            CapabilityFilterCondition::PrincipalIn { ids, include_null } => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if *include_null {
+                        conditions.push(format!(
+                            "(capabilities.principal_id IS NULL OR capabilities.principal_id IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!("capabilities.principal_id IN ({placeholders})"));
+                    }
+                }
+            }
+            CapabilityFilterCondition::PrincipalNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "(capabilities.principal_id IS NULL OR capabilities.principal_id NOT IN ({placeholders}))"
+                    ));
+                }
+            }
+            CapabilityFilterCondition::PrincipalGreaterOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("capabilities.principal_id >= {ph}"));
+            }
+            CapabilityFilterCondition::PrincipalLessOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("capabilities.principal_id <= {ph}"));
+            }
+            CapabilityFilterCondition::PrincipalAny => {
+                conditions.push("capabilities.principal_id IS NOT NULL".to_string());
+            }
+            CapabilityFilterCondition::PrincipalNone => {
+                conditions.push("capabilities.principal_id IS NULL".to_string());
+            }
+            CapabilityFilterCondition::ContextIn(values) => {
+                let parts: Vec<String> = values
+                    .iter()
+                    .map(|value| match value {
+                        Some(id) => {
+                            let ph = next_ph(binds, SqlBind::Int(*id));
+                            format!("capabilities.context_id = {ph}")
+                        }
+                        None => "capabilities.context_id IS NULL".to_string(),
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    conditions.push(format!("({})", parts.join(" OR ")));
+                }
+            }
+            CapabilityFilterCondition::ContextNotIn(values) => {
+                let parts: Vec<String> = values
+                    .iter()
+                    .map(|value| match value {
+                        Some(id) => {
+                            let ph = next_ph(binds, SqlBind::Int(*id));
+                            format!("NOT capabilities.context_id = {ph}")
+                        }
+                        None => "NOT capabilities.context_id IS NULL".to_string(),
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    conditions.push(format!("({})", parts.join(" AND ")));
+                }
+            }
+            CapabilityFilterCondition::ActionIn(values) => {
+                let parts: Vec<String> = values
+                    .iter()
+                    .map(|value| {
+                        let ph = next_ph(binds, SqlBind::Text(value.clone()));
+                        format!("capabilities.action = {ph}")
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    conditions.push(format!("({})", parts.join(" OR ")));
+                }
+            }
+            CapabilityFilterCondition::ActionNotIn(values) => {
+                let parts: Vec<String> = values
+                    .iter()
+                    .map(|value| {
+                        let ph = next_ph(binds, SqlBind::Text(value.clone()));
+                        format!("NOT capabilities.action = {ph}")
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    conditions.push(format!("({})", parts.join(" AND ")));
+                }
+            }
+            CapabilityFilterCondition::IdIn(identifiers) => {
+                let parts: Vec<String> = identifiers
+                    .iter()
+                    .map(|identifier| {
+                        let action_ph =
+                            next_ph(binds, SqlBind::Text(identifier.action.clone()));
+                        let principal_ph = next_ph(binds, SqlBind::Int(identifier.principal_id));
+                        let context_sql = match identifier.context_id {
+                            Some(context_id) => {
+                                let ph = next_ph(binds, SqlBind::Int(context_id));
+                                format!("capabilities.context_id = {ph}")
+                            }
+                            None => "capabilities.context_id IS NULL".to_string(),
+                        };
+                        format!(
+                            "(capabilities.action = {action_ph} AND capabilities.principal_id = {principal_ph} AND {context_sql})"
+                        )
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    conditions.push(format!("({})", parts.join(" OR ")));
+                }
+            }
+            CapabilityFilterCondition::IdNotIn(identifiers) => {
+                let parts: Vec<String> = identifiers
+                    .iter()
+                    .map(|identifier| {
+                        let action_ph =
+                            next_ph(binds, SqlBind::Text(identifier.action.clone()));
+                        let principal_ph = next_ph(binds, SqlBind::Int(identifier.principal_id));
+                        let context_sql = match identifier.context_id {
+                            Some(context_id) => {
+                                let ph = next_ph(binds, SqlBind::Int(context_id));
+                                format!("capabilities.context_id = {ph}")
+                            }
+                            None => "capabilities.context_id IS NULL".to_string(),
+                        };
+                        format!(
+                            "(capabilities.action = {action_ph} AND capabilities.principal_id = {principal_ph} AND {context_sql})"
+                        )
+                    })
+                    .collect();
+                if parts.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    conditions.push(format!("(NOT {})", parts.join(" AND NOT ")));
+                }
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -8168,6 +8330,71 @@ LIMIT $2"#;
             labels.push(label_view_from_row(row)?);
         }
         Ok((total, labels))
+    }
+
+    async fn list_capabilities_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &CapabilityFilterSet,
+        actions: &[UserActionDefinition],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<CapabilityRecord>), RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let capabilities = user_action_capabilities_sql(actions, &mut binds);
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let visibility_sql = format!(
+            "({admin_ph}::boolean OR capabilities.context_id IS NULL OR capabilities.context_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {uid_ph} AND m.project_id = p.id)))) AND capabilities.principal_id IN (SELECT u.id FROM users u WHERE u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount') AND u.status IS NOT NULL AND u.status NOT IN (3, 5) AND ({admin_ph}::boolean OR u.id = {uid_ph} OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = {uid_ph} AND vm.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = {uid_ph} AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = u.id AND gg.group_id IN (SELECT group_id FROM group_users WHERE user_id = {uid_ph}))))"
+        );
+        let mut conditions = vec![visibility_sql];
+        append_capability_filter_conditions(filters, &mut binds, &mut conditions);
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM {capabilities} WHERE {where_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut select_binds = binds.clone();
+        let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT capabilities.action, capabilities.principal_id, capabilities.context_id, contexts.name AS context_name, contexts.workspace_type AS workspace_type, principals.type AS principal_type, principals.firstname AS principal_firstname, principals.lastname AS principal_lastname, principals.login AS principal_login FROM {capabilities} LEFT JOIN users principals ON principals.id = capabilities.principal_id LEFT JOIN projects contexts ON contexts.id = capabilities.context_id WHERE {where_sql} ORDER BY capabilities.action ASC, capabilities.principal_id ASC, capabilities.context_id ASC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            let action: String = row.try_get("action").map_err(repo_error)?;
+            let principal_id: i64 = row.try_get("principal_id").map_err(repo_error)?;
+            let context_id: Option<i64> = row.try_get("context_id").map_err(repo_error)?;
+            let context_name: Option<String> = row.try_get("context_name").map_err(repo_error)?;
+            let workspace_type: Option<String> =
+                row.try_get("workspace_type").map_err(repo_error)?;
+            let principal_type: Option<String> =
+                row.try_get("principal_type").map_err(repo_error)?;
+            let principal_firstname: Option<String> =
+                row.try_get("principal_firstname").map_err(repo_error)?;
+            let principal_lastname: Option<String> =
+                row.try_get("principal_lastname").map_err(repo_error)?;
+            let principal_login: Option<String> =
+                row.try_get("principal_login").map_err(repo_error)?;
+            records.push(CapabilityRecord {
+                action,
+                principal_id,
+                context_id,
+                context_name,
+                workspace_type,
+                principal_type: principal_type.unwrap_or_default(),
+                principal_firstname: principal_firstname.unwrap_or_default(),
+                principal_lastname: principal_lastname.unwrap_or_default(),
+                principal_login: principal_login.unwrap_or_default(),
+            });
+        }
+        Ok((total, records))
     }
 
     async fn visible_project_member_user_ids(

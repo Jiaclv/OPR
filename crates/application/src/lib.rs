@@ -2465,6 +2465,78 @@ pub struct ProjectLabelsView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapabilityIdentifier {
+    pub action: String,
+    pub principal_id: i64,
+    pub context_id: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CapabilityFilterCondition {
+    PrincipalIn { ids: Vec<i64>, include_null: bool },
+    PrincipalNotIn(Vec<i64>),
+    PrincipalGreaterOrEqual(i64),
+    PrincipalLessOrEqual(i64),
+    PrincipalAny,
+    PrincipalNone,
+    ContextIn(Vec<Option<i64>>),
+    ContextNotIn(Vec<Option<i64>>),
+    ActionIn(Vec<String>),
+    ActionNotIn(Vec<String>),
+    IdIn(Vec<CapabilityIdentifier>),
+    IdNotIn(Vec<CapabilityIdentifier>),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CapabilityFilterSet {
+    pub conditions: Vec<CapabilityFilterCondition>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapabilityRecord {
+    pub action: String,
+    pub principal_id: i64,
+    pub context_id: Option<i64>,
+    pub context_name: Option<String>,
+    pub workspace_type: Option<String>,
+    pub principal_type: String,
+    pub principal_firstname: String,
+    pub principal_lastname: String,
+    pub principal_login: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapabilityView {
+    pub id: String,
+    pub action: String,
+    pub principal_id: i64,
+    pub principal_type: String,
+    pub principal_title: String,
+    pub context_id: Option<i64>,
+    pub context_title: String,
+    pub workspace_type: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CapabilitySelect {
+    Default,
+    Total,
+    Star,
+    ElementsId,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CapabilityListView {
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<CapabilityView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+    pub select: CapabilitySelect,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -2704,6 +2776,14 @@ pub trait StatusRepository: Send + Sync {
         offset: i64,
     ) -> Result<(i64, Vec<LabelView>), RepoError>;
     async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError>;
+    async fn list_capabilities_page(
+        &self,
+        viewer: &UserRecord,
+        filters: &CapabilityFilterSet,
+        actions: &[UserActionDefinition],
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<CapabilityRecord>), RepoError>;
     async fn visible_project_member_user_ids(
         &self,
         viewer: &UserRecord,
@@ -10924,6 +11004,82 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
+    /// GET /api/v3/capabilities. Mirrors CapabilitiesAPI index (SqlIndex over CapabilityQuery).
+    pub async fn capabilities_list_view(
+        &self,
+        viewer: &UserRecord,
+        params: ListQueryParams,
+        select_raw: Option<&str>,
+    ) -> Result<CapabilityListView, ApiError> {
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let entries = resolve_capability_filters(raw_filters);
+        let (filters_json, sort_json, filter_set) = validate_capability_query(&entries, &orders)?;
+        let select = parse_capability_select(select_raw);
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (query_limit, query_offset) = if matches!(select, CapabilitySelect::Total) {
+            (0, 0)
+        } else {
+            (limit, offset)
+        };
+        let actions = all_capability_action_definitions();
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, records) = self
+            .repo
+            .list_capabilities_page(viewer, &filter_set, &actions, query_limit, query_offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let elements = records
+            .into_iter()
+            .map(|record| build_capability_view(record, &settings.user_format))
+            .collect();
+        Ok(CapabilityListView {
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+            select,
+        })
+    }
+
+    /// GET /api/v3/capabilities/:id. Mirrors CapabilitiesAPI wildcard show (SqlShow).
+    pub async fn capability_detail_view(
+        &self,
+        viewer: &UserRecord,
+        raw_id: &str,
+    ) -> Result<CapabilityView, ApiError> {
+        let Some(identifier) = parse_capability_identifier(raw_id) else {
+            return Err(ApiError::not_found());
+        };
+        let filter_set = CapabilityFilterSet {
+            conditions: vec![CapabilityFilterCondition::IdIn(vec![identifier])],
+        };
+        let actions = all_capability_action_definitions();
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, records) = self
+            .repo
+            .list_capabilities_page(viewer, &filter_set, &actions, 1, 0)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let Some(record) = records.into_iter().next() else {
+            return Err(ApiError::not_found());
+        };
+        if total <= 0 {
+            return Err(ApiError::not_found());
+        }
+        Ok(build_capability_view(record, &settings.user_format))
+    }
+
     /// GET /api/v3/principals. Mirrors PrincipalsAPI index (Principal.visible.not_builtin + UserRepresenter).
     pub async fn principals_list_view(
         &self,
@@ -18465,6 +18621,413 @@ fn ensure_label_runtime_filters(filters: &[LabelFilterEntry]) -> Result<(), ApiE
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CapabilityFilterKind {
+    Principal,
+    Context,
+    Action,
+    Id,
+    Unknown,
+}
+
+struct CapabilityFilterEntry {
+    resolved: String,
+    kind: CapabilityFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: ApiFilterOperator,
+    values: Vec<String>,
+}
+
+fn capability_filter_meta(kind: CapabilityFilterKind) -> (&'static str, &'static str) {
+    match kind {
+        CapabilityFilterKind::Principal => ("principal", "User or group"),
+        CapabilityFilterKind::Context => ("context", "Context"),
+        CapabilityFilterKind::Action => ("action", "Action"),
+        CapabilityFilterKind::Id => ("id", "Id"),
+        CapabilityFilterKind::Unknown => ("", ""),
+    }
+}
+
+fn resolve_capability_filter_key(raw: &str) -> (String, CapabilityFilterKind) {
+    let snake = camel_to_snake(raw);
+    match snake.as_str() {
+        "principal" | "principal_id" => ("principal".to_string(), CapabilityFilterKind::Principal),
+        "context" | "context_id" => ("context".to_string(), CapabilityFilterKind::Context),
+        "action" => ("action".to_string(), CapabilityFilterKind::Action),
+        "id" => ("id".to_string(), CapabilityFilterKind::Id),
+        other => (other.to_string(), CapabilityFilterKind::Unknown),
+    }
+}
+
+fn resolve_capability_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<CapabilityFilterEntry> {
+    let mut filters: Vec<CapabilityFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let (resolved, kind) = resolve_capability_filter_key(&raw.key);
+        let (canonical, label): (&'static str, String) =
+            if matches!(kind, CapabilityFilterKind::Unknown) {
+                ("", label_display_name(&resolved))
+            } else {
+                let (canonical, label) = capability_filter_meta(kind);
+                (canonical, label.to_string())
+            };
+        let entry = CapabilityFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3: canonical,
+            label: label.to_string(),
+            operator: raw.operator,
+            values: raw.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn capability_parse_context_value(raw: &str) -> Option<Option<i64>> {
+    let first = raw.chars().next()?;
+    if !matches!(first, 'g' | 'w' | 'p') {
+        return None;
+    }
+    let rest = &raw[first.len_utf8()..];
+    if rest.is_empty() {
+        return Some(None);
+    }
+    if !rest.chars().all(|ch| ch.is_ascii_digit()) {
+        return None;
+    }
+    Some(rest.parse::<i64>().ok())
+}
+
+fn capability_action_valid(raw: &str) -> bool {
+    let Some((left, right)) = raw.split_once('/') else {
+        return false;
+    };
+    if right.contains('/') || left.is_empty() || right.is_empty() {
+        return false;
+    }
+    left.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
+        && right.chars().all(|ch| ch.is_ascii_lowercase() || ch == '_')
+}
+
+fn parse_capability_identifier(raw: &str) -> Option<CapabilityIdentifier> {
+    let mut parts = raw.split('/');
+    let left = parts.next()?;
+    let right = parts.next()?;
+    let tail = parts.next()?;
+    if parts.next().is_some() || left.is_empty() || right.is_empty() {
+        return None;
+    }
+    if !left
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+        || !right
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    {
+        return None;
+    }
+    let mut tail_chars = tail.chars();
+    let gate = tail_chars.next()?;
+    if !matches!(gate, 'g' | 'w' | 'p') {
+        return None;
+    }
+    let rest: String = tail_chars.collect();
+    let (context_part, principal_part) = rest.split_once('-')?;
+    if !context_part.chars().all(|ch| ch.is_ascii_digit())
+        || principal_part.is_empty()
+        || !principal_part.chars().all(|ch| ch.is_ascii_digit())
+    {
+        return None;
+    }
+    let context_id = if context_part.is_empty() {
+        None
+    } else {
+        Some(context_part.parse::<i64>().ok()?)
+    };
+    let principal_id = principal_part.parse::<i64>().ok()?;
+    Some(CapabilityIdentifier {
+        action: format!("{left}/{right}"),
+        principal_id,
+        context_id,
+    })
+}
+
+fn validate_capability_query(
+    filters: &[CapabilityFilterEntry],
+    orders: &[ApiOrderEntry],
+) -> Result<(String, Option<String>, CapabilityFilterSet), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    let mut set = CapabilityFilterSet::default();
+    let mut minimum_ok = false;
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in filters {
+        if matches!(filter.kind, CapabilityFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let op_text = match &filter.operator {
+            ApiFilterOperator::Text(text) => Some(text.as_str()),
+            ApiFilterOperator::Missing => None,
+            ApiFilterOperator::NonString => return Err(ApiError::internal()),
+        };
+        if op_text == Some("=")
+            && matches!(
+                filter.kind,
+                CapabilityFilterKind::Principal
+                    | CapabilityFilterKind::Context
+                    | CapabilityFilterKind::Id
+            )
+        {
+            minimum_ok = true;
+        }
+        let mut messages: Vec<&str> = Vec::new();
+        let operator_valid = match filter.kind {
+            CapabilityFilterKind::Principal => {
+                matches!(op_text, Some("=" | "!" | ">=" | "<=" | "*" | "!*"))
+            }
+            _ => matches!(op_text, Some("=" | "!")),
+        };
+        if !operator_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        let blank = filter.values.iter().all(|value| value.trim().is_empty());
+        let strategy_requires_value = match filter.kind {
+            CapabilityFilterKind::Principal => {
+                matches!(op_text, Some("=" | "!" | ">=" | "<="))
+            }
+            _ => matches!(op_text, Some("=" | "~" | "!" | "!~")),
+        };
+        if strategy_requires_value && blank {
+            messages.push("can't be blank.");
+        }
+        match filter.kind {
+            CapabilityFilterKind::Principal => {
+                if matches!(op_text, Some("=" | "!" | ">=" | "<="))
+                    && filter.values.iter().any(|value| !ruby_integer_valid(value))
+                {
+                    messages.push("is not an integer.");
+                }
+            }
+            CapabilityFilterKind::Context => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| capability_parse_context_value(value).is_none())
+                {
+                    messages.push("malformed value");
+                }
+            }
+            CapabilityFilterKind::Action => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| !capability_action_valid(value))
+                {
+                    messages.push("malformed value");
+                }
+            }
+            CapabilityFilterKind::Id => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| parse_capability_identifier(value).is_none())
+                {
+                    messages.push("malformed value");
+                }
+            }
+            CapabilityFilterKind::Unknown => {}
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+            continue;
+        }
+        let op = op_text.unwrap_or("");
+        match filter.kind {
+            CapabilityFilterKind::Principal => {
+                let ids: Vec<i64> = filter.values.iter().map(|value| ruby_to_i(value)).collect();
+                match op {
+                    "=" => set.conditions.push(CapabilityFilterCondition::PrincipalIn {
+                        ids,
+                        include_null: filter.values.iter().any(|value| value == "-1"),
+                    }),
+                    "!" => set
+                        .conditions
+                        .push(CapabilityFilterCondition::PrincipalNotIn(ids)),
+                    ">=" => {
+                        set.conditions
+                            .push(CapabilityFilterCondition::PrincipalGreaterOrEqual(
+                                ruby_to_i(filter.values.first().map(String::as_str).unwrap_or("")),
+                            ))
+                    }
+                    "<=" => set
+                        .conditions
+                        .push(CapabilityFilterCondition::PrincipalLessOrEqual(ruby_to_i(
+                            filter.values.first().map(String::as_str).unwrap_or(""),
+                        ))),
+                    "*" => set.conditions.push(CapabilityFilterCondition::PrincipalAny),
+                    _ => set
+                        .conditions
+                        .push(CapabilityFilterCondition::PrincipalNone),
+                }
+            }
+            CapabilityFilterKind::Context => {
+                let values: Vec<Option<i64>> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| capability_parse_context_value(value))
+                    .collect();
+                if op == "=" {
+                    set.conditions
+                        .push(CapabilityFilterCondition::ContextIn(values));
+                } else {
+                    set.conditions
+                        .push(CapabilityFilterCondition::ContextNotIn(values));
+                }
+            }
+            CapabilityFilterKind::Action => {
+                if op == "=" {
+                    set.conditions
+                        .push(CapabilityFilterCondition::ActionIn(filter.values.clone()));
+                } else {
+                    set.conditions.push(CapabilityFilterCondition::ActionNotIn(
+                        filter.values.clone(),
+                    ));
+                }
+            }
+            CapabilityFilterKind::Id => {
+                let values: Vec<CapabilityIdentifier> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| parse_capability_identifier(value))
+                    .collect();
+                if op == "=" {
+                    set.conditions.push(CapabilityFilterCondition::IdIn(values));
+                } else {
+                    set.conditions
+                        .push(CapabilityFilterCondition::IdNotIn(values));
+                }
+            }
+            CapabilityFilterKind::Unknown => {}
+        }
+        normalized.push((
+            filter.canonical_v3.to_string(),
+            op.to_string(),
+            filter.values.clone(),
+        ));
+    }
+    let mut normalized_orders: Vec<(String, String)> = Vec::new();
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let attribute_valid = order.attribute == "id";
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        if !attribute_valid {
+            messages.push("does not exist.");
+        }
+        if !messages.is_empty() {
+            let display = if order.attribute == "id" {
+                "Action".to_string()
+            } else {
+                label_display_name(&order.attribute)
+            };
+            errors.push(format!("Orders {display} {}", messages.join(" and ")));
+        } else {
+            normalized_orders.push(("id".to_string(), order.direction.clone()));
+        }
+    }
+    if !minimum_ok {
+        errors.push(
+            "Filters need to include at least one filter for principal, context or id with the '=' operator."
+                .to_string(),
+        );
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let filters_json = normalized_filters_json(&normalized);
+    let sort_json = if normalized_orders.is_empty() {
+        None
+    } else {
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok((filters_json, sort_json, set))
+}
+
+fn parse_capability_select(raw: Option<&str>) -> CapabilitySelect {
+    match raw.map(str::trim) {
+        Some("total") => CapabilitySelect::Total,
+        Some("*") => CapabilitySelect::Star,
+        Some("elements/id") => CapabilitySelect::ElementsId,
+        _ => CapabilitySelect::Default,
+    }
+}
+
+fn all_capability_action_definitions() -> Vec<UserActionDefinition> {
+    actions_data::ACTION_ROWS
+        .iter()
+        .map(|row| UserActionDefinition {
+            id: row.id.to_string(),
+            permission: row.permission.to_string(),
+            global: row.global,
+            module: row.module.map(str::to_string),
+            grant_to_admin: row.grant_to_admin,
+            public: row.public,
+        })
+        .collect()
+}
+
+fn capability_user_title(record: &CapabilityRecord, user_format: &str) -> String {
+    let first = record.principal_firstname.as_str();
+    let last = record.principal_lastname.as_str();
+    match user_format.trim() {
+        "lastname_firstname" => format!("{last} {first}"),
+        "lastname_comma_firstname" => format!("{last}, {first}"),
+        "lastname_n_firstname" => format!("{last}{first}"),
+        "firstname" => first.to_string(),
+        "username" => record.principal_login.clone(),
+        _ => format!("{first} {last}"),
+    }
+}
+
+fn build_capability_view(record: CapabilityRecord, user_format: &str) -> CapabilityView {
+    let id = match record.context_id {
+        Some(context_id) => format!("{}/w{}-{}", record.action, context_id, record.principal_id),
+        None => format!("{}/g-{}", record.action, record.principal_id),
+    };
+    let principal_title = match record.principal_type.as_str() {
+        "Group" | "PlaceholderUser" => record.principal_lastname.clone(),
+        "User" => capability_user_title(&record, user_format),
+        _ => String::new(),
+    };
+    let context_title = record
+        .context_name
+        .clone()
+        .unwrap_or_else(|| "Global".to_string());
+    CapabilityView {
+        id,
+        action: record.action,
+        principal_id: record.principal_id,
+        principal_type: record.principal_type,
+        principal_title,
+        context_id: record.context_id,
+        context_title,
+        workspace_type: record.workspace_type,
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum TimeEntryFilterKind {
     User,
     EntityId,
@@ -20732,6 +21295,16 @@ mod tests {
         }
         async fn find_label(&self, _id: i64) -> Result<Option<LabelView>, RepoError> {
             Ok(None)
+        }
+        async fn list_capabilities_page(
+            &self,
+            _viewer: &UserRecord,
+            _filters: &CapabilityFilterSet,
+            _actions: &[UserActionDefinition],
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<CapabilityRecord>), RepoError> {
+            Ok((0, Vec::new()))
         }
         async fn visible_project_member_user_ids(
             &self,

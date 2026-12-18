@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/capabilities/work_packages%2Fcreate%2Fw1-4",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"id\": \"work_packages/create/w1-4\", \"_type\": \"Capability\", \"_links\": {\"self\": {\"href\": \"/api/v3/capabilities/work_packages/create/w1-4\"}, \"action\": {\"href\": \"/api/v3/actions/work_packages/create\"}, \"context\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"principal\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}",
+  "body_json": {
+    "id": "work_packages/create/w1-4",
+    "_type": "Capability",
+    "_links": {
+      "self": {
+        "href": "/api/v3/capabilities/work_packages/create/w1-4"
+      },
+      "action": {
+        "href": "/api/v3/actions/work_packages/create"
+      },
+      "context": {
+        "href": "/api/v3/projects/1",
+        "title": "Demo project"
+      },
+      "principal": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      }
+    }
+  },
+  "canonical_body_sha256": "6949e6e682537cef6ae91ce8e590319b9d6e9cb336ba22c1798affdfcb807565",
+  "case": "cap_detail_w1_4_admin"
+}
