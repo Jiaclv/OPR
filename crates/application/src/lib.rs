@@ -2310,6 +2310,12 @@ pub struct PlaceholderUserListView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LabelNameFilter {
+    pub negated: bool,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LabelView {
     pub id: i64,
     pub name: String,
@@ -2324,6 +2330,7 @@ pub struct LabelListView {
     pub page_size: i64,
     pub elements: Vec<LabelView>,
     pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2554,6 +2561,7 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<Option<RelationRecord>, RepoError>;
     async fn list_labels_page(
         &self,
+        name_filter: Option<&LabelNameFilter>,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<LabelView>), RepoError>;
@@ -7081,7 +7089,7 @@ impl<R: StatusRepository> StatusService<R> {
                 "label" => {
                     let (_, labels) = self
                         .repo
-                        .list_labels_page(10_000, 0)
+                        .list_labels_page(None, 10_000, 0)
                         .await
                         .map_err(|_| ApiError::internal())?;
                     let allowed: Vec<i64> = labels.into_iter().map(|label| label.id).collect();
@@ -10472,12 +10480,21 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_label_filters(raw_filters);
+        if filters.iter().any(|filter| {
+            !matches!(filter.kind, LabelFilterKind::Unknown)
+                && matches!(filter.operator, ApiFilterOperator::NonString)
+        }) {
+            return Err(ApiError::internal());
+        }
+        let (filters_json, sort_json, name_filter) = validate_label_query(&filters, &orders)?;
+        ensure_label_runtime_filters(&filters)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, elements) = self
             .repo
-            .list_labels_page(limit, offset)
+            .list_labels_page(name_filter.as_ref(), limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         Ok(LabelListView {
@@ -10486,6 +10503,7 @@ impl<R: StatusRepository> StatusService<R> {
             page_size,
             elements,
             filters_json,
+            sort_json,
         })
     }
 
@@ -16965,6 +16983,195 @@ fn ensure_placeholder_runtime_filters(filters: &[PlaceholderFilterEntry]) -> Res
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LabelFilterKind {
+    Name,
+    Unknown,
+}
+
+struct LabelFilterEntry {
+    resolved: String,
+    kind: LabelFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: ApiFilterOperator,
+    values: Vec<String>,
+}
+
+const LABEL_FILTER_KEYS: [&str; 1] = ["name"];
+
+fn label_display_name(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        _ => rails_humanize(attribute),
+    }
+}
+
+fn resolve_label_filter_key(key: &str) -> (String, LabelFilterKind) {
+    let snake = attribute_underscore(key);
+    let resolved = if let Some(name) = snake.strip_suffix("_id") {
+        if LABEL_FILTER_KEYS.contains(&snake.as_str()) {
+            snake.clone()
+        } else {
+            let plural = format!("{snake}s");
+            if LABEL_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                name.to_string()
+            }
+        }
+    } else {
+        let id_name = format!("{snake}_id");
+        if LABEL_FILTER_KEYS.contains(&id_name.as_str()) {
+            id_name
+        } else {
+            let plural = format!("{id_name}s");
+            if LABEL_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                snake.clone()
+            }
+        }
+    };
+    let kind = match resolved.as_str() {
+        "name" => LabelFilterKind::Name,
+        _ => LabelFilterKind::Unknown,
+    };
+    (resolved, kind)
+}
+
+fn resolve_label_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<LabelFilterEntry> {
+    let mut filters: Vec<LabelFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let (resolved, kind) = resolve_label_filter_key(&raw.key);
+        let entry = LabelFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3: if matches!(kind, LabelFilterKind::Name) {
+                "name"
+            } else {
+                ""
+            },
+            label: if matches!(kind, LabelFilterKind::Name) {
+                "Name".to_string()
+            } else {
+                label_display_name(&resolved)
+            },
+            operator: raw.operator,
+            values: raw.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn validate_label_query(
+    filters: &[LabelFilterEntry],
+    orders: &[ApiOrderEntry],
+) -> Result<(String, Option<String>, Option<LabelNameFilter>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        if matches!(filter.kind, LabelFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let mut messages: Vec<&str> = Vec::new();
+        let operator_text = match &filter.operator {
+            ApiFilterOperator::Text(text) => Some(text.as_str()),
+            ApiFilterOperator::Missing => None,
+            ApiFilterOperator::NonString => return Err(ApiError::internal()),
+        };
+        let allowed_operators = ["~", "**", "!~"];
+        let operator_valid = operator_text
+            .map(|operator| allowed_operators.contains(&operator))
+            .unwrap_or(false);
+        if !operator_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        let requires_value = operator_valid && matches!(operator_text, Some("~") | Some("!~"));
+        let present_values: Vec<&str> = filter
+            .values
+            .iter()
+            .map(String::as_str)
+            .filter(|value| !notification_value_blank(value))
+            .collect();
+        if requires_value && present_values.is_empty() {
+            messages.push("can't be blank.");
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+        }
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        messages.push("does not exist.");
+        errors.push(format!(
+            "Orders {} {}",
+            label_display_name(&order.attribute),
+            messages.join(" and ")
+        ));
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let mut normalized_filters: Vec<(String, String, Vec<String>)> =
+        Vec::with_capacity(filters.len());
+    for filter in filters {
+        if let ApiFilterOperator::Text(operator) = &filter.operator {
+            normalized_filters.push((
+                filter.canonical_v3.to_string(),
+                operator.clone(),
+                filter.values.clone(),
+            ));
+        }
+    }
+    let filters_json = normalized_filters_json(&normalized_filters);
+    let name_filter = filters.iter().find_map(|filter| {
+        if !matches!(filter.kind, LabelFilterKind::Name) {
+            return None;
+        }
+        let ApiFilterOperator::Text(operator) = &filter.operator else {
+            return None;
+        };
+        Some(LabelNameFilter {
+            negated: operator == "!~",
+            value: filter.values.first().cloned().unwrap_or_default(),
+        })
+    });
+    Ok((filters_json, None, name_filter))
+}
+
+fn ensure_label_runtime_filters(filters: &[LabelFilterEntry]) -> Result<(), ApiError> {
+    for filter in filters {
+        let ApiFilterOperator::Text(operator) = &filter.operator else {
+            continue;
+        };
+        if matches!(filter.kind, LabelFilterKind::Name)
+            && operator == "**"
+            && filter.values.is_empty()
+        {
+            return Err(ApiError::internal());
+        }
+    }
+    Ok(())
+}
+
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut set = ViewFilterSet::default();
@@ -17932,6 +18139,7 @@ mod tests {
         }
         async fn list_labels_page(
             &self,
+            _name_filter: Option<&LabelNameFilter>,
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<LabelView>), RepoError> {

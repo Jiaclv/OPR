@@ -5,10 +5,10 @@ use std::collections::HashMap;
 use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
-    GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
-    MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord, MeetingRecord,
-    MeetingSectionRecord, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
-    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelNameFilter,
+    LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord,
+    MeetingRecord, MeetingSectionRecord, MemberEntityIdFilter, MemberEntityTypeFilter,
+    MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
@@ -7078,24 +7078,51 @@ impl StatusRepository for PgStatusRepository {
 
     async fn list_labels_page(
         &self,
+        name_filter: Option<&LabelNameFilter>,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<LabelView>), RepoError> {
-        let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM labels")
-            .fetch_one(&self.pool)
+        let (total, rows) = if let Some(filter) = name_filter {
+            let pattern = format!("%{}%", escape_like(&filter.value));
+            let operator_sql = if filter.negated { "NOT ILIKE" } else { "ILIKE" };
+            let count_sql = format!("SELECT COUNT(*) FROM labels WHERE name {operator_sql} $1");
+            let total = sqlx::query_scalar::<_, i64>(&count_sql)
+                .bind(&pattern)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            if limit <= 0 {
+                return Ok((total, Vec::new()));
+            }
+            let rows_sql = format!(
+                r#"SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM labels WHERE name {operator_sql} $1 ORDER BY LOWER(name) ASC, id DESC LIMIT $2 OFFSET $3"#
+            );
+            let rows = sqlx::query(&rows_sql)
+                .bind(&pattern)
+                .bind(limit)
+                .bind(offset)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            (total, rows)
+        } else {
+            let total = sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM labels")
+                .fetch_one(&self.pool)
+                .await
+                .map_err(repo_error)?;
+            if limit <= 0 {
+                return Ok((total, Vec::new()));
+            }
+            let rows = sqlx::query(
+                r#"SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at_iso FROM labels ORDER BY LOWER(name) ASC, id DESC LIMIT $1 OFFSET $2"#,
+            )
+            .bind(limit)
+            .bind(offset)
+            .fetch_all(&self.pool)
             .await
             .map_err(repo_error)?;
-        if limit <= 0 {
-            return Ok((total, Vec::new()));
-        }
-        let rows = sqlx::query(
-            "SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labels ORDER BY LOWER(name) ASC, id DESC LIMIT $1 OFFSET $2",
-        )
-        .bind(limit)
-        .bind(offset)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(repo_error)?;
+            (total, rows)
+        };
         let mut labels = Vec::with_capacity(rows.len());
         for row in &rows {
             labels.push(label_view_from_row(row)?);

@@ -1,0 +1,58 @@
+{
+  "method": "GET",
+  "path": "/api/v3/labels?pageSize=20&filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Label\",\"id\":2,\"name\":\"Marketing\",\"createdAt\":\"2026-12-16T07:14:28.836Z\",\"updatedAt\":\"2026-12-16T07:14:28.836Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/2\",\"title\":\"Marketing\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Label",
+          "id": 2,
+          "name": "Marketing",
+          "createdAt": "2026-12-16T07:14:28.836Z",
+          "updatedAt": "2026-12-16T07:14:28.836Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/2",
+              "title": "Marketing"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22MARK%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "de0f06bb67b03eb0690f2d497d90e9319525bfe64580c5677444ac94c33f700e",
+  "case": "labels_name_tilde_case"
+}

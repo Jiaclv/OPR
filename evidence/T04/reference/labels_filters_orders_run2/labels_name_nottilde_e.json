@@ -1,0 +1,58 @@
+{
+  "method": "GET",
+  "path": "/api/v3/labels?pageSize=20&filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Label\",\"id\":5,\"name\":\"UX\",\"createdAt\":\"2026-12-16T07:14:28.859Z\",\"updatedAt\":\"2026-12-16T07:14:28.859Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/5\",\"title\":\"UX\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Label",
+          "id": 5,
+          "name": "UX",
+          "createdAt": "2026-12-16T07:14:28.859Z",
+          "updatedAt": "2026-12-16T07:14:28.859Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/5",
+              "title": "UX"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "fff246b3d80fd5a2122309489633f657011db824e9805aec8c4defa62e9bd028",
+  "case": "labels_name_nottilde_e"
+}

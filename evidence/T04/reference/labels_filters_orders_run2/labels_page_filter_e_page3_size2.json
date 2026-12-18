@@ -1,0 +1,47 @@
+{
+  "method": "GET",
+  "path": "/api/v3/labels?offset=3&pageSize=2&filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":0,\"pageSize\":2,\"offset\":3,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=3&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=3&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=2&pageSize=2\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 0,
+    "pageSize": 2,
+    "offset": 3,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=3&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=3&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22e%22%5D%7D%7D%5D&offset=2&pageSize=2"
+      }
+    }
+  },
+  "canonical_body_sha256": "d3477fb46c8afa297a687297997307ebcc8a8f08a5c6472733b4b66e951e021d",
+  "case": "labels_page_filter_e_page3_size2"
+}

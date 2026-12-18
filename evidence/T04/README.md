@@ -2212,10 +2212,29 @@
 - 脚本 `tools/reference/record_placeholder_users_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/placeholder_users_filters_orders_run1/2` 共 193 用例（200 85 + 400 99 + 401 1 + 422 4 + 500 4），两次 194 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/placeholder_users_filters_orders.rs`（2 个测试覆盖 193 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dq. 标签名称过滤与排序（第一百二十一批）
+
+### 已实现
+
+- `/api/v3/labels` 过滤器（复用 APIV3FiltersParser/RawValue 解析与 Rails 属性名转换/humanize）：
+  - `name`（别名 `nameId`/`Name`/`name_id`，响应键 `name`，标签 `Name`）：仅 `~`/`**`/`!~`（`=`/`!`/`*` 拒绝）；`~`/`!~` 校验非空，`**` 跳过 presence 且空 values 复现 500；SQL 按 `name ILIKE`/`NOT ILIKE` 大小写不敏感过滤并对 `\`/`%`/`_` 做 LIKE 字面量转义，默认 `LOWER(name) ASC, id DESC` 排序并支持过滤后分页与 total 计数。
+  - 未知键沿用 Rails humanize（`name_id_id` 去一个 `_id` 后显示 `Name`、`id` → `ID`、`created_at`/`updated_at` → `Created on`/`Updated on`、`customField12` → `Cf 12`）。
+- `sortBy`：LabelQuery 未注册任何排序键，任意非空排序产生 `Orders ... does not exist.`（`id` → `ID`、`created_at`/`updated_at` → `Created on`/`Updated on` 等）并支持方向校验/重复键去重/多错误 400/422 聚合；空数组/空对象不回写；畸形优先级与 `filters`/`sortBy` 对齐；Web 分页链接回写 `filters`/`sortBy`。
+
+### 限制
+
+- 夹具 5 条标签样本覆盖实际过滤与分页结果；无分组/多角色可见性差异、非管理员邮箱权限、标签写操作与更多 LabelQuery 过滤器/排序键（上游未注册）未验证。
+- `sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序；标签详情与其他写接口不在本批范围。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_labels_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/labels_filters_orders_run1/2` 共 132 用例（200 41 + 400 81 + 401 1 + 403 1 + 422 4 + 500 4），两次 133 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/labels_filters_orders.rs`（2 个测试覆盖 132 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 132 个测试目标（逐一 `--list`，发现 278 个集成测试 + application 5 + web 3 = 286，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **286 passed / 0 failed / 0 ignored**（150 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 133 个测试目标（逐一 `--list`，发现 280 个集成测试 + application 5 + web 3 = 288，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **288 passed / 0 failed / 0 ignored**（151 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2229,7 +2248,7 @@
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。
-- 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
+- 标签接口已覆盖夹具 5 条标签的名称过滤（~/**/!~、LIKE 转义、过滤后分页）与排序校验（见 2dq）；无权限用户对缺失/非法 ID 的错误优先级、标签写操作与其他 LabelQuery 能力未验证。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接、基于后代工作包的派生起止日期以及非空 parent/ancestors 链接；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 列表过滤与排序已覆盖（见 2dp），Groups 仍仅验证默认排序/分页与 404/权限路径。
