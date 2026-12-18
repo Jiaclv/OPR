@@ -1,0 +1,33 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings/+1/occurrences/cancelled",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/cancelled\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/recurring_meetings/1/occurrences/cancelled"
+      }
+    }
+  },
+  "canonical_body_sha256": "0f6b00ea2544f22df0d685117275e09b6b93122e46b3c19b1a4cf45b5600c773",
+  "case": "mo_cancelled_plus1"
+}

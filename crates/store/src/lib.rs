@@ -7,9 +7,9 @@ use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
     GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelNameFilter,
     LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet,
-    MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord, MeetingSectionRecord,
-    MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
-    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    MeetingOccurrenceRecord, MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord,
+    MeetingSectionRecord, MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter,
+    MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
@@ -6647,6 +6647,35 @@ impl StatusRepository for PgStatusRepository {
             Some(row) => Ok(Some(recurring_meeting_record_from_row(row)?)),
             None => Ok(None),
         }
+    }
+
+    async fn list_recurring_meeting_occurrences(
+        &self,
+        recurring_meeting_id: i64,
+        cancelled: bool,
+    ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
+        let binds = vec![SqlBind::Int(recurring_meeting_id)];
+        let state_clause = if cancelled {
+            "m.state = 4"
+        } else {
+            "m.state <> 4"
+        };
+        let sql = format!(
+            r#"SELECT m.id, m.recurring_meeting_id, m.state, to_char(date_trunc('second', m.recurrence_start_time AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS start_time_iso FROM meetings m WHERE m.recurring_meeting_id = $1 AND m.template = false AND m.recurrence_start_time IS NOT NULL AND {state_clause} ORDER BY m.recurrence_start_time ASC, m.id ASC"#
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(MeetingOccurrenceRecord {
+                start_time: row.try_get("start_time_iso").map_err(repo_error)?,
+                state: row.try_get("state").map_err(repo_error)?,
+                meeting_id: row.try_get("id").map_err(repo_error)?,
+                recurring_meeting_id: row.try_get("recurring_meeting_id").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
     }
 
     async fn find_visible_meeting_section(

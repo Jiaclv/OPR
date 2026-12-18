@@ -1,0 +1,114 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings/1/occurrences/open?pageSize=2&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":5,\"count\":5,\"_embedded\":{\"elements\":[{\"_type\":\"MeetingOccurrence\",\"startTime\":\"2026-12-17T17:14:32Z\",\"state\":\"open\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/2026-12-17T17:14:32Z\"},\"meeting\":{\"href\":\"/api/v3/meetings/2\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"}}},{\"_type\":\"MeetingOccurrence\",\"startTime\":\"2026-12-24T17:14:32Z\",\"state\":\"open\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/2026-12-24T17:14:32Z\"},\"meeting\":{\"href\":\"/api/v3/meetings/3\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"}}},{\"_type\":\"MeetingOccurrence\",\"startTime\":\"2026-12-31T17:14:32Z\",\"state\":\"open\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/2026-12-31T17:14:32Z\"},\"meeting\":{\"href\":\"/api/v3/meetings/4\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"}}},{\"_type\":\"MeetingOccurrence\",\"startTime\":\"2027-01-07T17:14:32Z\",\"state\":\"open\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/2027-01-07T17:14:32Z\"},\"meeting\":{\"href\":\"/api/v3/meetings/5\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"}}},{\"_type\":\"MeetingOccurrence\",\"startTime\":\"2027-01-14T17:14:32Z\",\"state\":\"open\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/2027-01-14T17:14:32Z\"},\"meeting\":{\"href\":\"/api/v3/meetings/6\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/open\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 5,
+    "count": 5,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "MeetingOccurrence",
+          "startTime": "2026-12-17T17:14:32Z",
+          "state": "open",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/2026-12-17T17:14:32Z"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/2"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            }
+          }
+        },
+        {
+          "_type": "MeetingOccurrence",
+          "startTime": "2026-12-24T17:14:32Z",
+          "state": "open",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/2026-12-24T17:14:32Z"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/3"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            }
+          }
+        },
+        {
+          "_type": "MeetingOccurrence",
+          "startTime": "2026-12-31T17:14:32Z",
+          "state": "open",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/2026-12-31T17:14:32Z"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/4"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            }
+          }
+        },
+        {
+          "_type": "MeetingOccurrence",
+          "startTime": "2027-01-07T17:14:32Z",
+          "state": "open",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/2027-01-07T17:14:32Z"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/5"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            }
+          }
+        },
+        {
+          "_type": "MeetingOccurrence",
+          "startTime": "2027-01-14T17:14:32Z",
+          "state": "open",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/2027-01-14T17:14:32Z"
+            },
+            "meeting": {
+              "href": "/api/v3/meetings/6"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/recurring_meetings/1/occurrences/open"
+      }
+    }
+  },
+  "canonical_body_sha256": "e7dd60f0b70d92995c2af703aaf3755a4c7d8377d6d302cefdfefee4fb03b74c",
+  "case": "mo_open_page_ignored"
+}

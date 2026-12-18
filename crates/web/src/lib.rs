@@ -13,8 +13,8 @@ use base64::Engine;
 use oprs_application::{
     extract_cookie, AuthService, CategoryView, DayRecord, FilterInstanceSchemasView, FormattedText,
     GroupView, HelpTextView, LabelView, ListQueryParams, LoginOutcome, MeetingAgendaItemView,
-    MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView, NewsView,
-    OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    MeetingOccurrenceView, MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView,
+    NewsView, OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
     ProjectDetailView, ProjectPhaseView, QueryColumnView, QueryDefaultView, QueryDetailView,
     RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView, SchemaProfile,
     SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome,
@@ -1888,6 +1888,52 @@ struct RecurringMeetingHal {
     updated_at: String,
     #[serde(rename = "_links")]
     links: RecurringMeetingLinksHal,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingOccurrenceLinksHal {
+    #[serde(rename = "self")]
+    self_link: HalLink,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    meeting: Option<HalLink>,
+    #[serde(rename = "recurringMeeting")]
+    recurring_meeting: HalLink,
+}
+
+#[derive(Debug, Serialize)]
+struct MeetingOccurrenceHal {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "startTime")]
+    start_time: String,
+    state: String,
+    #[serde(rename = "_links")]
+    links: MeetingOccurrenceLinksHal,
+}
+
+fn meeting_occurrence_hal(view: MeetingOccurrenceView, api_root: &str) -> MeetingOccurrenceHal {
+    let MeetingOccurrenceView {
+        start_time,
+        state,
+        meeting_id,
+        recurring_meeting_id,
+    } = view;
+    let links = MeetingOccurrenceLinksHal {
+        self_link: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{recurring_meeting_id}/occurrences/{start_time}"
+        )),
+        meeting: meeting_id
+            .map(|meeting_id| HalLink::new(format!("{api_root}/meetings/{meeting_id}"))),
+        recurring_meeting: HalLink::new(format!(
+            "{api_root}/recurring_meetings/{recurring_meeting_id}"
+        )),
+    };
+    MeetingOccurrenceHal {
+        type_: "MeetingOccurrence",
+        start_time,
+        state,
+        links,
+    }
 }
 
 fn recurring_meeting_hal(
@@ -8026,6 +8072,120 @@ async fn recurring_meeting_detail_get(
         }
         Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
     }
+}
+
+fn parse_occurrence_route_id(raw: &str) -> Option<i64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let bytes = trimmed.as_bytes();
+    let mut index = 0usize;
+    let mut negative = false;
+    if bytes[index] == b'+' {
+        index += 1;
+    } else if bytes[index] == b'-' {
+        negative = true;
+        index += 1;
+    }
+    if index + 2 <= bytes.len()
+        && bytes[index] == b'0'
+        && (bytes[index + 1] == b'd' || bytes[index + 1] == b'D')
+    {
+        index += 2;
+    }
+    let mut digits = String::new();
+    let mut saw_digit = false;
+    let mut prev_underscore = true;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte.is_ascii_digit() {
+            digits.push(char::from(byte));
+            saw_digit = true;
+            prev_underscore = false;
+        } else if byte == b'_' {
+            if prev_underscore {
+                return None;
+            }
+            prev_underscore = true;
+        } else {
+            return None;
+        }
+        index += 1;
+    }
+    if !saw_digit || prev_underscore {
+        return None;
+    }
+    let mut parsed: i64 = 0;
+    for ch in digits.chars() {
+        let digit = ch.to_digit(10)?;
+        parsed = parsed.checked_mul(10)?.checked_add(i64::from(digit))?;
+    }
+    if negative {
+        parsed.checked_neg()
+    } else {
+        Some(parsed)
+    }
+}
+
+async fn recurring_meeting_occurrences_get(
+    state: AppState,
+    headers: HeaderMap,
+    id: String,
+    cancelled: bool,
+) -> Response {
+    if id.contains('.') {
+        return fallback(State(state), headers).await;
+    }
+    let Some(meeting_id) = parse_occurrence_route_id(&id) else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response_without_service_desc(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+        );
+    };
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .recurring_meeting_occurrences_view(&user, meeting_id, cancelled)
+        .await
+    {
+        Ok(views) => {
+            let api_root = state.config.api_v3_root();
+            let elements: Vec<MeetingOccurrenceHal> = views
+                .into_iter()
+                .map(|view| meeting_occurrence_hal(view, &api_root))
+                .collect();
+            let self_href = format!(
+                "{api_root}/recurring_meetings/{meeting_id}/occurrences/{}",
+                if cancelled { "cancelled" } else { "open" }
+            );
+            let payload = UnpaginatedCollectionHal::new(elements, self_href);
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        }
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn recurring_meeting_occurrences_open_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    recurring_meeting_occurrences_get(state, headers, id, false).await
+}
+
+async fn recurring_meeting_occurrences_cancelled_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    recurring_meeting_occurrences_get(state, headers, id, true).await
 }
 
 async fn version_workspaces_get(
@@ -14677,6 +14837,14 @@ pub fn build_router(state: AppState) -> Router {
     let meetings_schema_path = format!("{api_root_path}/meetings/schema");
     let recurring_meetings_path = format!("{api_root_path}/recurring_meetings");
     let recurring_meeting_detail_path = format!("{api_root_path}/recurring_meetings/{{id}}");
+    let recurring_meeting_occurrences_open_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/open");
+    let recurring_meeting_occurrences_open_slash_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/open/");
+    let recurring_meeting_occurrences_cancelled_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/cancelled");
+    let recurring_meeting_occurrences_cancelled_slash_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/cancelled/");
     let meeting_agenda_items_path = format!("{api_root_path}/meetings/{{id}}/agenda_items");
     let meeting_agenda_item_detail_path =
         format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}");
@@ -15029,6 +15197,22 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &recurring_meeting_detail_path,
             get(recurring_meeting_detail_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_open_path,
+            get(recurring_meeting_occurrences_open_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_open_slash_path,
+            get(recurring_meeting_occurrences_open_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_cancelled_path,
+            get(recurring_meeting_occurrences_cancelled_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_cancelled_slash_path,
+            get(recurring_meeting_occurrences_cancelled_get),
         )
         .route(&meeting_detail_path, get(meeting_detail_get))
         .route(&meeting_agenda_items_path, get(meeting_agenda_items_get))

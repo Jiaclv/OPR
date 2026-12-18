@@ -2334,13 +2334,34 @@
 - 脚本 `tools/reference/record_meetings_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/meetings_filters_run1/2` 共 199 用例（200 97 + 400 92 + 422 2 + 500 8），两次 200 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/meetings_filters.rs`（2 个测试覆盖 199 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dw. 周期会议发生实例 open/cancelled（第一百二十七批）
+
+### 已实现
+
+- `GET /api/v3/recurring_meetings/{id}/occurrences/open` 与 `/occurrences/cancelled`：
+  - 复用 RecurringMeeting.visible 可见性（项目 active + `meetings` 模块 + `view_meetings` 权限）；member/outsider/共享用户与缺失/0/-1 id 返回不带 service-desc Link 的 404；匿名/无效令牌/过期/删除/锁定令牌返回 401 且不带 Link。
+  - 路由 `:id` 先于鉴权按 Ruby `Integer(value, 10)` 语义解析（接受前后空白、正号、前导零、`0d` 前缀与数字间单下划线；非法返回 400 `Bad request: id is invalid` 且不带 Link；路径段含 `.` 时按未匹配路由交由 fallback 返回带 Link 的 404/401）；`open`/`cancelled` 尾部斜杠均 200；查询参数（pageSize/offset/limit/filters/sortBy）忽略。
+  - `open` 返回 `recurring_meeting_id` 关联、`template=false`、`recurrence_start_time IS NOT NULL` 且 `state <> 4` 的会议，`cancelled` 返回 `state = 4`；元素为 `MeetingOccurrence`（`_type`/`startTime` 按 UTC 秒级 ISO8601/`state`/`_links` self、meeting、recurringMeeting），集合为不分页 `Collection`（`_type/total/count/_embedded/_links`，self 为规范无尾斜杠路径），响应不带 service-desc Link。
+  - 夹具 open 命中 5 条（会议 2–6，state=open），cancelled 为空集合。
+
+### 限制
+
+- `occurrences/upcoming` 与 `occurrences/past`（含 `limit` 参数校验、按当前时间生成的日程、IceCube 频率/结束条件与 persisted 合并逻辑）尚未实现；`occurrences/{start_time}` 的 POST 初始化与 DELETE 取消写操作属后续范围。
+- 夹具无 cancelled 状态会议，非空 cancelled 元素、closed/draft/in_progress 状态输出与真实分页/排序未验证（查询参数按上游忽略）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_meeting_occurrence_subresources.py`（4 线程并发录制）；录制 `evidence/T04/reference/meeting_occurrence_subresources_run1/2` 共 52 用例（200 14 + 400 6 + 401 11 + 404 21），两次 53 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/meeting_occurrence_subresources.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 138 个测试目标（逐一 `--list`，发现 290 个集成测试 + application 5 + web 3 = 298，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **298 passed / 0 failed / 0 ignored**（156 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 139 个测试目标（逐一 `--list`，发现 292 个集成测试 + application 5 + web 3 = 300，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **300 passed / 0 failed / 0 ignored**（157 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
+- 周期会议 occurrence 子端点已覆盖 open/cancelled 与 id 解析/鉴权/错误路径（见 2dw）；upcoming/past 的有效日程（依赖当前时间与 IceCube 调度）与 occurrence init/cancel 写操作未实现。
 - 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
