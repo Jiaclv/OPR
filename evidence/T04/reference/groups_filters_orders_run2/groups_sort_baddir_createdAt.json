@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/groups?pageSize=20&sortBy=%5B%5B%22createdAt%22%2C%22up%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Created on is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Orders Created on is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "ce4973dd619dd132ef9fd8dbc841492a3b22c2ff92ee9cb3a01dbe8a96a9f037",
+  "case": "groups_sort_baddir_createdAt"
+}

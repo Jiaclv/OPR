@@ -2292,6 +2292,7 @@ pub struct GroupListView {
     pub page_size: i64,
     pub elements: Vec<GroupView>,
     pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11571,8 +11572,10 @@ impl<R: StatusRepository> StatusService<R> {
         params: ListQueryParams,
     ) -> Result<GroupListView, ApiError> {
         self.authorize_groups_access(viewer).await?;
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_group_filters(raw_filters);
+        let (filters_json, sort_json) = validate_group_query(&filters, &orders)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, elements) = self
             .repo
@@ -11585,6 +11588,7 @@ impl<R: StatusRepository> StatusService<R> {
             page_size,
             elements,
             filters_json,
+            sort_json,
         })
     }
 
@@ -17783,6 +17787,99 @@ fn ruby_date_time_valid(value: &str) -> bool {
         }
     }
     true
+}
+
+struct GroupFilterEntry {
+    resolved: String,
+    label: String,
+}
+
+fn resolve_group_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<GroupFilterEntry> {
+    let mut filters: Vec<GroupFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let snake = attribute_underscore(&raw.key);
+        let resolved = denormalize_filter_attribute(&snake, &[]);
+        let entry = GroupFilterEntry {
+            label: label_display_name(&resolved),
+            resolved: resolved.clone(),
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn group_order_known(attribute: &str) -> bool {
+    matches!(attribute, "id" | "created_at" | "updated_at")
+}
+
+fn group_order_canonical(attribute: &str) -> &'static str {
+    match attribute {
+        "id" => "id",
+        "created_at" => "createdAt",
+        "updated_at" => "updatedAt",
+        _ => "",
+    }
+}
+
+fn group_order_display(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        _ => rails_humanize(attribute),
+    }
+}
+
+fn validate_group_query(
+    filters: &[GroupFilterEntry],
+    orders: &[ApiOrderEntry],
+) -> Result<(String, Option<String>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        errors.push(format!("Filters {} filter does not exist.", filter.label));
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let known = group_order_known(&order.attribute);
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        if !known {
+            messages.push("does not exist.");
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Orders {} {}",
+                group_order_display(&order.attribute),
+                messages.join(" and ")
+            ));
+        }
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let sort_json = if orders.is_empty() {
+        None
+    } else {
+        let normalized_orders: Vec<(String, String)> = orders
+            .iter()
+            .map(|order| {
+                (
+                    group_order_canonical(&order.attribute).to_string(),
+                    order.direction.clone(),
+                )
+            })
+            .collect();
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok(("[]".to_string(), sort_json))
 }
 
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {

@@ -10320,6 +10320,7 @@ async fn groups_list_get(
         Ok(view) => {
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
             let elements: Vec<GroupHal> = view
                 .elements
                 .into_iter()
@@ -10332,7 +10333,7 @@ async fn groups_list_get(
                 view.page,
                 view.page_size,
                 view.total,
-                None,
+                sort_json.as_deref(),
                 None,
             );
             let payload = GroupCollectionPageHal {

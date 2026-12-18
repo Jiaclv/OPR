@@ -2257,10 +2257,27 @@
 - 脚本 `tools/reference/record_time_entries_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/time_entries_filters_orders_run1/2` 共 320 用例（200 155 + 400 149 + 401 1 + 422 3 + 500 12），两次 321 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/time_entries_filters_orders.rs`（2 个测试覆盖 320 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ds. 用户组列表过滤与排序（第一百二十三批）
+
+### 已实现
+
+- `/api/v3/groups` 过滤器：GroupQuery 未注册过滤器，任意过滤键按 APIV3FiltersParser/RawValue 首键解析、Rails 属性名转换与 humanize（`id`→`ID`、`created_on`→`Created on`、`customField1`→`Cf 1`、`group_id`→`Group`）报 `Filters ... filter does not exist.`，重复规范键替换、多过滤/过滤+排序错误按顺序聚合 400/422。
+- `sortBy` 支持 GroupQuery DefaultOrder 的 `id`/`created_at`/`updated_at`（别名 `ID`/`createdAt`/`updatedAt`），多键、重复键末值去重、方向校验与小写化、空数组/空对象不回写；错误文案 `Orders ID/Created on/Updated on/...`；`created_on`/`createdOn`/`updated_on`/`updatedOn` 因无注册过滤上下文保持未知键原文案；Web 分页链接回写 `filters`/`sortBy`。
+
+### 限制
+
+- 夹具无 Group 行，列表响应元素恒为空；仅验证过滤/排序校验、链接规范化与权限/错误路径，非空 Group 元素与全局角色路径未验证。
+- `sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序；用户组写操作与成员管理未在本批范围。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_groups_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/groups_filters_orders_run1/2` 共 80 用例（200 17 + 400 57 + 401 1 + 403 2 + 422 3），两次 81 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/groups_filters_orders.rs`（2 个测试覆盖 80 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 134 个测试目标（逐一 `--list`，发现 282 个集成测试 + application 5 + web 3 = 290，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **290 passed / 0 failed / 0 ignored**（152 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 135 个测试目标（逐一 `--list`，发现 284 个集成测试 + application 5 + web 3 = 292，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **292 passed / 0 failed / 0 ignored**（153 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2277,7 +2294,7 @@
 - 标签接口已覆盖夹具 5 条标签的名称过滤（~/**/!~、LIKE 转义、过滤后分页）与排序校验（见 2dq）；无权限用户对缺失/非法 ID 的错误优先级、标签写操作与其他 LabelQuery 能力未验证。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接、基于后代工作包的派生起止日期以及非空 parent/ancestors 链接；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
-- Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 列表过滤与排序已覆盖（见 2dp），Groups 仍仅验证默认排序/分页与 404/权限路径。
+- Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 与 Groups 的列表过滤/排序校验均已覆盖（见 2dp、2ds）。
 - 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 未验证；附件集合在夹具中为空，非空附件元素、上传与 prepare 未实现/验证。
 - available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
