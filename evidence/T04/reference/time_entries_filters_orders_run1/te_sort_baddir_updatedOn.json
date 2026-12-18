@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?pageSize=20&sortBy=%5B%5B%22updatedOn%22%2C%22up%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Updated on is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Orders Updated on is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "ccc6c237e52327cd720a2e78dfdb8dc2bd57f14b21c06a67c371521bd304ccfe",
+  "case": "te_sort_baddir_updatedOn"
+}

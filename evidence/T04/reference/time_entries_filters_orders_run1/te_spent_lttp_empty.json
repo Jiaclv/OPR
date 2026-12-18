@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?pageSize=20&filters=%5B%7B%22spentOn%22%3A%7B%22operator%22%3A%22%3Ct%2B%22%2C%22values%22%3A%5B%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Date can't be blank.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Date can't be blank."
+  },
+  "canonical_body_sha256": "afd6d754d8abb15bb254bee8b2e91da6128bcdd87fd8f77e32f7cab9102218a8",
+  "case": "te_spent_lttp_empty"
+}

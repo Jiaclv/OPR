@@ -7130,6 +7130,47 @@ impl StatusRepository for PgStatusRepository {
         Ok((total, labels))
     }
 
+    async fn visible_project_member_user_ids(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<i64>, RepoError> {
+        let rows = if viewer.active_admin() {
+            sqlx::query(
+                "SELECT DISTINCT m.user_id FROM members m JOIN projects p ON p.id = m.project_id WHERE p.active = true ORDER BY m.user_id ASC",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        } else {
+            sqlx::query(
+                "SELECT DISTINCT m.user_id FROM members m JOIN projects p ON p.id = m.project_id WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)) ORDER BY m.user_id ASC",
+            )
+            .bind(viewer.id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("user_id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError> {
+        let rows = sqlx::query(
+            "SELECT id FROM enumerations WHERE type = 'TimeEntryActivity' AND project_id IS NULL ORDER BY id ASC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError> {
         let row = sqlx::query(
             "SELECT id, name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labels WHERE id = $1 LIMIT 1",

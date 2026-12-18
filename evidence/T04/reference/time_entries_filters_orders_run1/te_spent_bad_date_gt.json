@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?pageSize=20&filters=%5B%7B%22spentOn%22%3A%7B%22operator%22%3A%22%3Ed%22%2C%22values%22%3A%5B%22notdate%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Date is not a valid date.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Date is not a valid date."
+  },
+  "canonical_body_sha256": "7b14422dff0bb6d3991b87843c249b192e5d2226c273a91399c7385045ffd679",
+  "case": "te_spent_bad_date_gt"
+}

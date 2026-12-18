@@ -2190,6 +2190,7 @@ pub struct TimeEntryListView {
     pub page: i64,
     pub page_size: i64,
     pub filters_json: String,
+    pub sort_json: Option<String>,
     pub can_create: bool,
 }
 
@@ -2566,6 +2567,11 @@ pub trait StatusRepository: Send + Sync {
         offset: i64,
     ) -> Result<(i64, Vec<LabelView>), RepoError>;
     async fn find_label(&self, id: i64) -> Result<Option<LabelView>, RepoError>;
+    async fn visible_project_member_user_ids(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<Vec<i64>, RepoError>;
+    async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError>;
     async fn list_principals_page(
         &self,
         viewer: &UserRecord,
@@ -9482,14 +9488,46 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
-    /// GET /api/v3/time_entries. Mirrors TimeEntriesAPI index (OffsetPaginated TimeEntryCollectionRepresenter).
+    /// GET /api/v3/time_entries. Mirrors TimeEntriesAPI index + TimeEntryQuery.
     pub async fn time_entries_list_view(
         &self,
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<TimeEntryListView, ApiError> {
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_time_entry_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_time_entry_filters(raw_filters);
+        if filters.iter().any(|filter| {
+            !matches!(filter.kind, TimeEntryFilterKind::Unknown)
+                && matches!(filter.operator, ApiFilterOperator::NonString)
+        }) {
+            return Err(ApiError::internal());
+        }
+        let mut visible_user_ids: Vec<i64> = Vec::new();
+        if filters
+            .iter()
+            .any(|filter| matches!(filter.kind, TimeEntryFilterKind::User))
+        {
+            visible_user_ids = self
+                .repo
+                .visible_project_member_user_ids(viewer)
+                .await
+                .map_err(|_| ApiError::internal())?;
+        }
+        let mut activity_ids: Vec<i64> = Vec::new();
+        if filters
+            .iter()
+            .any(|filter| matches!(filter.kind, TimeEntryFilterKind::Activity))
+        {
+            activity_ids = self
+                .repo
+                .shared_time_entry_activity_ids()
+                .await
+                .map_err(|_| ApiError::internal())?;
+        }
+        let (filters_json, sort_json) =
+            validate_time_entry_query(&filters, &orders, &visible_user_ids, &activity_ids)?;
+        ensure_time_entry_runtime_filters(&filters)?;
         let (page, page_size, _limit, _offset) = self.resolve_list_window(&params).await?;
         let can_create = self
             .repo
@@ -9501,6 +9539,7 @@ impl<R: StatusRepository> StatusService<R> {
             page,
             page_size,
             filters_json,
+            sort_json,
             can_create,
         })
     }
@@ -17172,6 +17211,580 @@ fn ensure_label_runtime_filters(filters: &[LabelFilterEntry]) -> Result<(), ApiE
     Ok(())
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TimeEntryFilterKind {
+    User,
+    EntityId,
+    EntityType,
+    Project,
+    SpentOn,
+    CreatedAt,
+    UpdatedAt,
+    Activity,
+    Ongoing,
+    Unknown,
+}
+
+struct TimeEntryFilterEntry {
+    resolved: String,
+    kind: TimeEntryFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: ApiFilterOperator,
+    values: Vec<String>,
+}
+
+const TIME_ENTRY_FILTER_KEYS: [&str; 9] = [
+    "user_id",
+    "entity_id",
+    "entity_type",
+    "project_id",
+    "spent_on",
+    "created_at",
+    "updated_at",
+    "activity_id",
+    "ongoing",
+];
+
+fn denormalize_filter_attribute(snake: &str, registered: &[&str]) -> String {
+    if let Some(name) = snake.strip_suffix("_id") {
+        if registered.contains(&snake) {
+            snake.to_string()
+        } else {
+            let plural = format!("{snake}s");
+            if registered.contains(&plural.as_str()) {
+                plural
+            } else {
+                name.to_string()
+            }
+        }
+    } else {
+        let id_name = format!("{snake}_id");
+        if registered.contains(&id_name.as_str()) {
+            id_name
+        } else {
+            let plural = format!("{id_name}s");
+            if registered.contains(&plural.as_str()) {
+                plural
+            } else {
+                snake.to_string()
+            }
+        }
+    }
+}
+
+fn time_entry_special_conversion(snake: &str) -> Option<&'static str> {
+    match snake {
+        "created_on" => Some("created_at"),
+        "updated_on" => Some("updated_at"),
+        _ => None,
+    }
+}
+
+fn time_entry_display_name(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        "spent_on" => "Spent on".to_string(),
+        _ => rails_humanize(attribute),
+    }
+}
+
+fn resolve_time_entry_filter_key(key: &str) -> (String, TimeEntryFilterKind) {
+    let snake = attribute_underscore(key);
+    let resolved = match time_entry_special_conversion(&snake) {
+        Some(target) if TIME_ENTRY_FILTER_KEYS.contains(&target) => target.to_string(),
+        _ => denormalize_filter_attribute(&snake, &TIME_ENTRY_FILTER_KEYS),
+    };
+    let kind = match resolved.as_str() {
+        "user_id" => TimeEntryFilterKind::User,
+        "entity_id" => TimeEntryFilterKind::EntityId,
+        "entity_type" => TimeEntryFilterKind::EntityType,
+        "project_id" => TimeEntryFilterKind::Project,
+        "spent_on" => TimeEntryFilterKind::SpentOn,
+        "created_at" => TimeEntryFilterKind::CreatedAt,
+        "updated_at" => TimeEntryFilterKind::UpdatedAt,
+        "activity_id" => TimeEntryFilterKind::Activity,
+        "ongoing" => TimeEntryFilterKind::Ongoing,
+        _ => TimeEntryFilterKind::Unknown,
+    };
+    (resolved, kind)
+}
+
+fn time_entry_filter_canonical(kind: TimeEntryFilterKind) -> &'static str {
+    match kind {
+        TimeEntryFilterKind::User => "user",
+        TimeEntryFilterKind::EntityId => "entity",
+        TimeEntryFilterKind::EntityType => "entityType",
+        TimeEntryFilterKind::Project => "project",
+        TimeEntryFilterKind::SpentOn => "spentOn",
+        TimeEntryFilterKind::CreatedAt => "createdAt",
+        TimeEntryFilterKind::UpdatedAt => "updatedAt",
+        TimeEntryFilterKind::Activity => "activity",
+        TimeEntryFilterKind::Ongoing => "ongoing",
+        TimeEntryFilterKind::Unknown => "",
+    }
+}
+
+fn time_entry_filter_label(resolved: &str, kind: TimeEntryFilterKind) -> String {
+    match kind {
+        TimeEntryFilterKind::User => "User".to_string(),
+        TimeEntryFilterKind::EntityId => "Logged for".to_string(),
+        TimeEntryFilterKind::EntityType => "Entity".to_string(),
+        TimeEntryFilterKind::Project => "Project".to_string(),
+        TimeEntryFilterKind::SpentOn => "Date".to_string(),
+        TimeEntryFilterKind::CreatedAt => "Created on".to_string(),
+        TimeEntryFilterKind::UpdatedAt => "Updated on".to_string(),
+        TimeEntryFilterKind::Activity => "Activity".to_string(),
+        TimeEntryFilterKind::Ongoing => "Ongoing".to_string(),
+        TimeEntryFilterKind::Unknown => time_entry_display_name(resolved),
+    }
+}
+
+fn resolve_time_entry_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<TimeEntryFilterEntry> {
+    let mut filters: Vec<TimeEntryFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let (resolved, kind) = resolve_time_entry_filter_key(&raw.key);
+        let entry = TimeEntryFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3: time_entry_filter_canonical(kind),
+            label: time_entry_filter_label(&resolved, kind),
+            operator: raw.operator,
+            values: raw.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn parse_time_entry_order_items(raw: Option<&str>) -> Result<Vec<ApiOrderEntry>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    let mut orders: Vec<ApiOrderEntry> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = attribute_underscore(&key);
+        let attribute = match time_entry_special_conversion(&snake) {
+            Some(target) if TIME_ENTRY_FILTER_KEYS.contains(&target) => target.to_string(),
+            _ => snake,
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        if let Some(existing) = orders.iter_mut().find(|entry| entry.attribute == attribute) {
+            existing.direction = direction_lower;
+        } else {
+            orders.push(ApiOrderEntry {
+                attribute,
+                direction: direction_lower,
+            });
+        }
+    }
+    Ok(orders)
+}
+
+fn time_entry_order_known(attribute: &str) -> bool {
+    matches!(
+        attribute,
+        "id" | "hours" | "spent_on" | "created_at" | "updated_at"
+    )
+}
+
+fn time_entry_order_canonical(attribute: &str) -> &'static str {
+    match attribute {
+        "id" => "id",
+        "hours" => "hours",
+        "spent_on" => "spentOn",
+        "created_at" => "createdAt",
+        "updated_at" => "updatedAt",
+        _ => "",
+    }
+}
+
+fn time_entry_order_display(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "hours" => "Hours".to_string(),
+        "spent_on" => "Spent on".to_string(),
+        _ => time_entry_display_name(attribute),
+    }
+}
+
+fn validate_time_entry_query(
+    filters: &[TimeEntryFilterEntry],
+    orders: &[ApiOrderEntry],
+    visible_user_ids: &[i64],
+    activity_ids: &[i64],
+) -> Result<(String, Option<String>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        if matches!(filter.kind, TimeEntryFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let mut messages: Vec<&str> = Vec::new();
+        let operator_text = match &filter.operator {
+            ApiFilterOperator::Text(text) => Some(text.as_str()),
+            ApiFilterOperator::Missing => None,
+            ApiFilterOperator::NonString => return Err(ApiError::internal()),
+        };
+        let allowed_operators: &[&str] = match filter.kind {
+            TimeEntryFilterKind::User
+            | TimeEntryFilterKind::EntityType
+            | TimeEntryFilterKind::Project
+            | TimeEntryFilterKind::Activity => &["=", "!", "*", "!*"],
+            TimeEntryFilterKind::EntityId => &["=", "!", ">=", "<=", "*", "!*"],
+            TimeEntryFilterKind::SpentOn => &[
+                "<t+", ">t+", "t+", "t", "w", ">t-", "<t-", "t-", "=d", "<>d", ">d", "<d", "!*",
+            ],
+            TimeEntryFilterKind::CreatedAt | TimeEntryFilterKind::UpdatedAt => {
+                &[">t-", "<t-", "t-", "t", "w", "=d", "<>d", ">d", "<d"]
+            }
+            TimeEntryFilterKind::Ongoing => &["=", "!"],
+            TimeEntryFilterKind::Unknown => &[],
+        };
+        let operator_valid = operator_text
+            .map(|operator| allowed_operators.contains(&operator))
+            .unwrap_or(false);
+        if !operator_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        let requires_value = operator_valid
+            && match filter.kind {
+                TimeEntryFilterKind::User
+                | TimeEntryFilterKind::EntityType
+                | TimeEntryFilterKind::Project
+                | TimeEntryFilterKind::Activity
+                | TimeEntryFilterKind::EntityId
+                | TimeEntryFilterKind::Ongoing => matches!(
+                    operator_text,
+                    Some("=") | Some("!") | Some(">=") | Some("<=")
+                ),
+                TimeEntryFilterKind::SpentOn => {
+                    !matches!(operator_text, Some("t") | Some("w") | Some("!*"))
+                }
+                TimeEntryFilterKind::CreatedAt | TimeEntryFilterKind::UpdatedAt => {
+                    !matches!(operator_text, Some("t") | Some("w"))
+                }
+                TimeEntryFilterKind::Unknown => false,
+            };
+        let present_values: Vec<&str> = filter
+            .values
+            .iter()
+            .map(String::as_str)
+            .filter(|value| !notification_value_blank(value))
+            .collect();
+        if requires_value && present_values.is_empty() {
+            messages.push("can't be blank.");
+        }
+        match filter.kind {
+            TimeEntryFilterKind::User => {
+                let allowed_owned: Vec<String> = std::iter::once("me".to_string())
+                    .chain(std::iter::once("-1".to_string()))
+                    .chain(visible_user_ids.iter().map(i64::to_string))
+                    .collect();
+                let allowed_refs: Vec<&str> = allowed_owned.iter().map(String::as_str).collect();
+                if notification_list_values_invalid(&present_values, &allowed_refs) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            TimeEntryFilterKind::EntityType => {
+                if notification_list_values_invalid(
+                    &present_values,
+                    &["WorkPackage", "Meeting", "-1"],
+                ) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            TimeEntryFilterKind::Project | TimeEntryFilterKind::EntityId => {
+                if requires_value && filter.values.iter().any(|value| !ruby_integer_valid(value)) {
+                    messages.push("is not an integer.");
+                }
+            }
+            TimeEntryFilterKind::SpentOn
+            | TimeEntryFilterKind::CreatedAt
+            | TimeEntryFilterKind::UpdatedAt => {
+                let date_specific = matches!(
+                    operator_text,
+                    Some("=d") | Some("<>d") | Some(">d") | Some("<d")
+                );
+                if date_specific {
+                    if filter.values.iter().any(|value| {
+                        !notification_value_blank(value) && !ruby_date_time_valid(value)
+                    }) {
+                        if matches!(
+                            filter.kind,
+                            TimeEntryFilterKind::CreatedAt | TimeEntryFilterKind::UpdatedAt
+                        ) {
+                            messages.push("is not a valid date time.");
+                        } else {
+                            messages.push("is not a valid date.");
+                        }
+                    }
+                } else if requires_value
+                    && filter.values.iter().any(|value| !ruby_integer_valid(value))
+                {
+                    messages.push("is not an integer.");
+                }
+            }
+            TimeEntryFilterKind::Activity => {
+                let allowed_owned: Vec<String> = std::iter::once("-1".to_string())
+                    .chain(activity_ids.iter().map(i64::to_string))
+                    .collect();
+                let allowed_refs: Vec<&str> = allowed_owned.iter().map(String::as_str).collect();
+                if notification_list_values_invalid(&present_values, &allowed_refs) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            TimeEntryFilterKind::Ongoing => {
+                if notification_list_values_invalid(&present_values, &["t", "f", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+                if present_values.len() > 1 {
+                    messages.push("only one value allowed");
+                }
+            }
+            TimeEntryFilterKind::Unknown => {}
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+        }
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let known = time_entry_order_known(&order.attribute);
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        if !known {
+            messages.push("does not exist.");
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Orders {} {}",
+                time_entry_order_display(&order.attribute),
+                messages.join(" and ")
+            ));
+        }
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let mut normalized_filters: Vec<(String, String, Vec<String>)> =
+        Vec::with_capacity(filters.len());
+    for filter in filters {
+        if let ApiFilterOperator::Text(operator) = &filter.operator {
+            normalized_filters.push((
+                filter.canonical_v3.to_string(),
+                operator.clone(),
+                filter.values.clone(),
+            ));
+        }
+    }
+    let filters_json = normalized_filters_json(&normalized_filters);
+    let sort_json = if orders.is_empty() {
+        None
+    } else {
+        let normalized_orders: Vec<(String, String)> = orders
+            .iter()
+            .map(|order| {
+                (
+                    time_entry_order_canonical(&order.attribute).to_string(),
+                    order.direction.clone(),
+                )
+            })
+            .collect();
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok((filters_json, sort_json))
+}
+
+fn ensure_time_entry_runtime_filters(filters: &[TimeEntryFilterEntry]) -> Result<(), ApiError> {
+    for filter in filters {
+        let ApiFilterOperator::Text(operator) = &filter.operator else {
+            continue;
+        };
+        match filter.kind {
+            TimeEntryFilterKind::Ongoing => {
+                let valid = match operator.as_str() {
+                    "=" => {
+                        filter.values.len() == 1 && matches!(filter.values[0].as_str(), "t" | "f")
+                    }
+                    "!" => filter.values.len() == 1,
+                    _ => true,
+                };
+                if !valid {
+                    return Err(ApiError::internal());
+                }
+            }
+            TimeEntryFilterKind::User => {
+                if matches!(operator.as_str(), "=" | "!")
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| notification_value_blank(value))
+                {
+                    return Err(ApiError::internal());
+                }
+            }
+            TimeEntryFilterKind::SpentOn
+            | TimeEntryFilterKind::CreatedAt
+            | TimeEntryFilterKind::UpdatedAt => {
+                if operator == "=d"
+                    && filter
+                        .values
+                        .first()
+                        .map(|value| notification_value_blank(value))
+                        .unwrap_or(false)
+                {
+                    return Err(ApiError::internal());
+                }
+            }
+            TimeEntryFilterKind::EntityId
+            | TimeEntryFilterKind::EntityType
+            | TimeEntryFilterKind::Project
+            | TimeEntryFilterKind::Activity
+            | TimeEntryFilterKind::Unknown => {}
+        }
+    }
+    Ok(())
+}
+
+fn ruby_date_time_valid(value: &str) -> bool {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let (date_part, time_part) = match trimmed.find(['T', 't', ' ']) {
+        Some(index) => (&trimmed[..index], Some(trimmed[index + 1..].trim())),
+        None => (trimmed, None),
+    };
+    let (year, month, day) = if date_part.contains('-') || date_part.contains('/') {
+        let separator = if date_part.contains('-') { '-' } else { '/' };
+        let parts: Vec<&str> = date_part.split(separator).collect();
+        if parts.len() != 3
+            || parts
+                .iter()
+                .any(|part| part.is_empty() || !part.chars().all(|ch| ch.is_ascii_digit()))
+            || parts[0].len() != 4
+        {
+            return false;
+        }
+        let Ok(year) = parts[0].parse::<i32>() else {
+            return false;
+        };
+        let Ok(month) = parts[1].parse::<u32>() else {
+            return false;
+        };
+        let Ok(day) = parts[2].parse::<u32>() else {
+            return false;
+        };
+        (year, month, day)
+    } else if date_part.len() == 8 && date_part.chars().all(|ch| ch.is_ascii_digit()) {
+        let Ok(year) = date_part[..4].parse::<i32>() else {
+            return false;
+        };
+        let Ok(month) = date_part[4..6].parse::<u32>() else {
+            return false;
+        };
+        let Ok(day) = date_part[6..8].parse::<u32>() else {
+            return false;
+        };
+        (year, month, day)
+    } else {
+        return false;
+    };
+    if !(1..=12).contains(&month) || day == 0 {
+        return false;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return false,
+    };
+    if day > max_day {
+        return false;
+    }
+    if let Some(time_part) = time_part {
+        if time_part.is_empty() {
+            return false;
+        }
+        let mut time = time_part;
+        if time.ends_with(['Z', 'z']) {
+            time = &time[..time.len() - 1];
+        } else if let Some(index) = time.rfind(['+', '-']) {
+            if index > 0 {
+                let offset = &time[index + 1..];
+                let digits: String = offset.chars().filter(|ch| *ch != ':').collect();
+                if digits.len() != 4 || !digits.chars().all(|ch| ch.is_ascii_digit()) {
+                    return false;
+                }
+                let hour = digits[..2].parse::<u32>().unwrap_or(99);
+                let minute = digits[2..].parse::<u32>().unwrap_or(99);
+                if hour > 23 || minute > 59 {
+                    return false;
+                }
+                time = &time[..index];
+            }
+        }
+        let (hms, fraction) = match time.find('.') {
+            Some(index) => (&time[..index], Some(&time[index + 1..])),
+            None => (time, None),
+        };
+        if let Some(fraction) = fraction {
+            if fraction.is_empty() || !fraction.chars().all(|ch| ch.is_ascii_digit()) {
+                return false;
+            }
+        }
+        let parts: Vec<&str> = hms.split(':').collect();
+        if !(2..=3).contains(&parts.len())
+            || parts
+                .iter()
+                .any(|part| part.is_empty() || !part.chars().all(|ch| ch.is_ascii_digit()))
+        {
+            return false;
+        }
+        let Ok(hour) = parts[0].parse::<u32>() else {
+            return false;
+        };
+        let Ok(minute) = parts[1].parse::<u32>() else {
+            return false;
+        };
+        let second = if parts.len() == 3 {
+            match parts[2].parse::<u32>() {
+                Ok(second) => second,
+                Err(_) => return false,
+            }
+        } else {
+            0
+        };
+        if hour > 23 || minute > 59 || second > 60 {
+            return false;
+        }
+    }
+    true
+}
+
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut set = ViewFilterSet::default();
@@ -18147,6 +18760,15 @@ mod tests {
         }
         async fn find_label(&self, _id: i64) -> Result<Option<LabelView>, RepoError> {
             Ok(None)
+        }
+        async fn visible_project_member_user_ids(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
         }
         async fn list_principals_page(
             &self,

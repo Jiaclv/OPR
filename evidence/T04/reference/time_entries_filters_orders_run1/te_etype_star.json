@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?pageSize=20&filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true},\"createTimeEntry\":{\"href\":\"/api/v3/time_entries/form\",\"method\":\"post\"},\"createTimeEntryImmediately\":{\"href\":\"/api/v3/time_entries\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/time_entries?filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22%2A%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "createTimeEntry": {
+        "href": "/api/v3/time_entries/form",
+        "method": "post"
+      },
+      "createTimeEntryImmediately": {
+        "href": "/api/v3/time_entries",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "6b864285f11418906faec45fd22d8edbd001b98c70a1e2f6200eb3b3afe0318d",
+  "case": "te_etype_star"
+}

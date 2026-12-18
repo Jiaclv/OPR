@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/time_entries?pageSize=20&filters=%5B%7B%22entityType%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Bogus%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Entity is not set to one of the allowed values. and filter has invalid values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Entity is not set to one of the allowed values. and filter has invalid values."
+  },
+  "canonical_body_sha256": "b5cf1e56a1d86707cdc8fdf8351599ab1742da186a08ce801c8cc5bb05392f53",
+  "case": "te_etype_badop_bogus"
+}

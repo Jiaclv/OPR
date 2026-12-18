@@ -2231,10 +2231,36 @@
 - 脚本 `tools/reference/record_labels_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/labels_filters_orders_run1/2` 共 132 用例（200 41 + 400 81 + 401 1 + 403 1 + 422 4 + 500 4），两次 133 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/labels_filters_orders.rs`（2 个测试覆盖 132 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dr. 时间条目列表过滤器校验与排序（第一百二十二批）
+
+### 已实现
+
+- `/api/v3/time_entries` 过滤器（复用 APIV3FiltersParser/RawValue 与通用错误聚合，另实现 `created_on`/`updated_on` → `created_at`/`updated_at` 单向转换）：
+  - `user`（别名 `userId`/`user_id`/`user_id_id`，响应键 `user`，标签 `User`）：ListOptional `=`/`!`/`*`/`!*`，候选为 `me` + 当前用户可见项目成员 user_id + `-1`（admin/member/outsider 集合差异已录）；重复/非法/空白校验；`=`/`!` 含空白值复现运行时 500。
+  - `entityId`（别名 `entity_id`，响应键 `entity`，标签 `Logged for`）：Integer 策略 `=`/`!`/`>=`/`<=`/`*`/`!*`，Ruby 整数字面量（空白、`+`、下划线）与空白/非法聚合。
+  - `entityType`（别名 `entity_type`/`entityTypeId`，响应键 `entityType`，标签 `Entity`）：ListOptional 仅 `WorkPackage`/`Meeting` + `-1`，重复/非法/空白与错误聚合。
+  - `project`（别名 `projectId`/`project_id`/`Project`/`project_id_id`，响应键 `project`，标签 `Project`）：IntegerListOptional `=`/`!`/`*`/`!*`，整数与空白错误聚合。
+  - `spentOn`（别名 `spent_on`/`spentOnId`，响应键 `spentOn`，标签 `Date`）：Date 策略 13 个操作符（`=d`/`<>d`/`>d`/`<d`、`t`/`w`/`t+`/`t-`/`>t+`/`<t+`/`>t-`/`<t-`、`!*`），Ruby 日期解析校验与 `is not a valid date.`；单边界日期首值空白复现 500。
+  - `createdAt`/`updatedAt`（别名 `created_at`/`updated_at`/`created_on`/`updated_on`/`createdOn`/`updatedOn`，响应键 `createdAt`/`updatedAt`，标签 `Created on`/`Updated on`）：DateTimePast 9 个操作符（无 `!*`/`t+`），`is not a valid date time.` 与相对操作符整数校验；`=d` 首值空白复现 500。
+  - `activity`（别名 `activityId`/`activity_id`/`activity_id_id`，响应键 `activity`，标签 `Activity`）：ListOptional，候选为共享 TimeEntryActivity ID + `-1`，重复/非法/空白校验。
+  - `ongoing`（响应键 `ongoing`，标签 `Ongoing`）：BooleanList 仅 `=`/`!`，`t`/`f`/`-1`，单值限制与错误顺序；`=` `-1` / 混入空白、`!` 多值复现 500，`!` `-1` 200。
+  - 未知键 Rails humanize（`id`→`ID`、`spentTime`→`Spent time`、`workPackage`→`Work package` 等），重复规范键替换并移至末尾。
+- `sortBy` 支持 `id`/`hours`/`spent_on`/`created_at`/`updated_at` 及 `spentOn`/`createdAt`/`updatedAt`/`createdOn`/`updatedOn` 归一化，多键、重复键去重、方向校验与错误文案 `Orders ID/Hours/Spent on/Created on/Updated on/...`；单/多错误 400/422 聚合与畸形优先级对齐；Web 分页链接回写 `filters`/`sortBy`；同时修正时间条目响应严格不携带 `service-desc` Link 头。
+
+### 限制
+
+- 夹具无时间条目行，列表响应元素恒为空；仅验证过滤校验、链接规范化、排序键、候选项集合与错误路径，非空 TimeEntry 元素、真实过滤/排序 SQL 结果、详情/活动类型与写操作未验证。
+- `sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序；Ruby Date/DateTime 解析仅覆盖常见 ISO/斜杠/短日期与带时区时间格式。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_time_entries_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/time_entries_filters_orders_run1/2` 共 320 用例（200 155 + 400 149 + 401 1 + 422 3 + 500 12），两次 321 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/time_entries_filters_orders.rs`（2 个测试覆盖 320 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 133 个测试目标（逐一 `--list`，发现 280 个集成测试 + application 5 + web 3 = 288，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **288 passed / 0 failed / 0 ignored**（151 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 134 个测试目标（逐一 `--list`，发现 282 个集成测试 + application 5 + web 3 = 290，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **290 passed / 0 failed / 0 ignored**（152 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2258,7 +2284,7 @@
 - 单个活动详情仅支持 WorkPackage 日志；News/Meeting/Wiki 等日志、非空备注与变更日志未实现/未录制；活动附件与表情回应子资源仅覆盖空集合，非空元素与写操作未实现/未验证。
 - available_assignees（工作包级与项目级）仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序与 query filters/sort 未实现/未录制。
 - 用户偏好读取覆盖默认设置与单条通知，非管理员全局 manage_user、用户自定义 settings 行与 PATCH 更新未验证/未实现。
-- 时间条目仅覆盖空集合与分页/错误路径，非空元素表示、已注册过滤器/排序、详情/活动类型与写操作未实现/未录制。
+- 时间条目已覆盖空集合与已注册过滤器的校验、链接规范化、排序键与错误路径（见 2dr）；非空元素表示、真实过滤/排序 SQL 结果、详情/活动类型与写操作未实现/未录制。
 - 查询可用项目仅覆盖夹具中的管理员固定顺序（4 项目）与非管理员单项目可见性（1 项目），分页参数被忽略；筛选/排序、非管理员多项目、CSV/XLS 导出与自定义字段未验证。
 - 时间条目活动仅覆盖管理员读取全局共享活动（夹具仅项目 1 启用 costs 模块且无激活覆盖行）；非管理员带时间权限的成功路径、非共享活动、项目级激活覆盖行、多项目顺序与活动列表/写操作未验证。
 - 时间条目可用项目仅覆盖管理员在项目 1 的成功路径；非管理员带时间权限的成功路径、ProjectQuery 其余过滤器/排序、select 投影与 CSV/XLS 导出未验证。
