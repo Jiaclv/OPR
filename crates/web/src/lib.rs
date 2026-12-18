@@ -8128,6 +8128,108 @@ fn parse_occurrence_route_id(raw: &str) -> Option<i64> {
     }
 }
 
+fn hex_digit(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode_query_component(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0usize;
+    while index < bytes.len() {
+        match bytes[index] {
+            b'+' => {
+                out.push(b' ');
+                index += 1;
+            }
+            b'%' if index + 2 < bytes.len() => {
+                match (hex_digit(bytes[index + 1]), hex_digit(bytes[index + 2])) {
+                    (Some(high), Some(low)) => {
+                        out.push(high * 16 + low);
+                        index += 3;
+                    }
+                    _ => {
+                        out.push(b'%');
+                        index += 1;
+                    }
+                }
+            }
+            byte => {
+                out.push(byte);
+                index += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+enum UpcomingLimitError {
+    Invalid,
+    BadQuery,
+}
+
+fn parse_upcoming_limit(raw_query: Option<&str>) -> Result<i64, UpcomingLimitError> {
+    const DEFAULT_LIMIT: i64 = 20;
+    let Some(raw_query) = raw_query else {
+        return Ok(DEFAULT_LIMIT);
+    };
+    let mut last_limit: Option<String> = None;
+    let mut invalid = false;
+    let mut saw_scalar = false;
+    for pair in raw_query.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let (key_raw, value_raw) = match pair.split_once('=') {
+            Some((key, value)) => (key, value),
+            None => (pair, ""),
+        };
+        let key = percent_decode_query_component(key_raw);
+        let value = percent_decode_query_component(value_raw);
+        if key == "limit" {
+            saw_scalar = true;
+            invalid = false;
+            last_limit = Some(value);
+        } else if key.starts_with("limit[") {
+            if saw_scalar {
+                return Err(UpcomingLimitError::BadQuery);
+            }
+            invalid = true;
+            last_limit = None;
+        }
+    }
+    if invalid {
+        return Err(UpcomingLimitError::Invalid);
+    }
+    match last_limit {
+        None => Ok(DEFAULT_LIMIT),
+        Some(text) if text.trim().is_empty() => Ok(DEFAULT_LIMIT),
+        Some(text) => parse_occurrence_route_id(&text).ok_or(UpcomingLimitError::Invalid),
+    }
+}
+
+fn meeting_occurrences_response(
+    config: &WebConfig,
+    views: Vec<MeetingOccurrenceView>,
+    recurring_meeting_id: i64,
+    action: &str,
+) -> Response {
+    let api_root = config.api_v3_root();
+    let elements: Vec<MeetingOccurrenceHal> = views
+        .into_iter()
+        .map(|view| meeting_occurrence_hal(view, &api_root))
+        .collect();
+    let self_href =
+        format!("{api_root}/recurring_meetings/{recurring_meeting_id}/occurrences/{action}");
+    let payload = UnpaginatedCollectionHal::new(elements, self_href);
+    json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+}
+
 async fn recurring_meeting_occurrences_get(
     state: AppState,
     headers: HeaderMap,
@@ -8155,19 +8257,90 @@ async fn recurring_meeting_occurrences_get(
         .recurring_meeting_occurrences_view(&user, meeting_id, cancelled)
         .await
     {
-        Ok(views) => {
-            let api_root = state.config.api_v3_root();
-            let elements: Vec<MeetingOccurrenceHal> = views
-                .into_iter()
-                .map(|view| meeting_occurrence_hal(view, &api_root))
-                .collect();
-            let self_href = format!(
-                "{api_root}/recurring_meetings/{meeting_id}/occurrences/{}",
-                if cancelled { "cancelled" } else { "open" }
-            );
-            let payload = UnpaginatedCollectionHal::new(elements, self_href);
-            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
+        Ok(views) => meeting_occurrences_response(
+            &state.config,
+            views,
+            meeting_id,
+            if cancelled { "cancelled" } else { "open" },
+        ),
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn recurring_meeting_occurrences_upcoming_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    RawQuery(raw_query): RawQuery,
+    headers: HeaderMap,
+) -> Response {
+    if id.contains('.') {
+        return fallback(State(state), headers).await;
+    }
+    let parsed_id = parse_occurrence_route_id(&id);
+    let parsed_limit = parse_upcoming_limit(raw_query.as_deref());
+    if matches!(parsed_limit, Err(UpcomingLimitError::BadQuery)) {
+        return collection_query_bad_request_response();
+    }
+    let parsed_limit = parsed_limit.map_err(|_| ());
+    if parsed_id.is_none() || parsed_limit.is_err() {
+        let mut parts: Vec<&str> = Vec::new();
+        if parsed_limit.is_err() {
+            parts.push("limit is invalid");
         }
+        if parsed_id.is_none() {
+            parts.push("id is invalid");
+        }
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response_without_service_desc(
+            &state.config,
+            &ApiError::bad_request(format!("Bad request: {}", parts.join(", "))),
+            &locale,
+        );
+    }
+    let meeting_id = parsed_id.unwrap_or_default();
+    let limit = parsed_limit.unwrap_or(20);
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .recurring_meeting_upcoming_occurrences_view(&user, meeting_id, limit)
+        .await
+    {
+        Ok(views) => meeting_occurrences_response(&state.config, views, meeting_id, "upcoming"),
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
+    }
+}
+
+async fn recurring_meeting_occurrences_past_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+) -> Response {
+    if id.contains('.') {
+        return fallback(State(state), headers).await;
+    }
+    let Some(meeting_id) = parse_occurrence_route_id(&id) else {
+        let locale = resolve_locale(None, &headers, &state.config);
+        return error_response_without_service_desc(
+            &state.config,
+            &ApiError::bad_request("Bad request: id is invalid"),
+            &locale,
+        );
+    };
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .recurring_meeting_past_occurrences_view(&user, meeting_id)
+        .await
+    {
+        Ok(views) => meeting_occurrences_response(&state.config, views, meeting_id, "past"),
         Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
     }
 }
@@ -14845,6 +15018,14 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/cancelled");
     let recurring_meeting_occurrences_cancelled_slash_path =
         format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/cancelled/");
+    let recurring_meeting_occurrences_upcoming_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/upcoming");
+    let recurring_meeting_occurrences_upcoming_slash_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/upcoming/");
+    let recurring_meeting_occurrences_past_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/past");
+    let recurring_meeting_occurrences_past_slash_path =
+        format!("{api_root_path}/recurring_meetings/{{id}}/occurrences/past/");
     let meeting_agenda_items_path = format!("{api_root_path}/meetings/{{id}}/agenda_items");
     let meeting_agenda_item_detail_path =
         format!("{api_root_path}/meetings/{{id}}/agenda_items/{{agenda_item_id}}");
@@ -15213,6 +15394,22 @@ pub fn build_router(state: AppState) -> Router {
         .route(
             &recurring_meeting_occurrences_cancelled_slash_path,
             get(recurring_meeting_occurrences_cancelled_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_upcoming_path,
+            get(recurring_meeting_occurrences_upcoming_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_upcoming_slash_path,
+            get(recurring_meeting_occurrences_upcoming_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_past_path,
+            get(recurring_meeting_occurrences_past_get),
+        )
+        .route(
+            &recurring_meeting_occurrences_past_slash_path,
+            get(recurring_meeting_occurrences_past_get),
         )
         .route(&meeting_detail_path, get(meeting_detail_get))
         .route(&meeting_agenda_items_path, get(meeting_agenda_items_get))

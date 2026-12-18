@@ -614,8 +614,8 @@ pub struct RecurringMeetingsListView {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MeetingOccurrenceRecord {
     pub start_time: String,
-    pub state: i32,
-    pub meeting_id: i64,
+    pub state: Option<i32>,
+    pub meeting_id: Option<i64>,
     pub recurring_meeting_id: i64,
 }
 
@@ -2896,6 +2896,15 @@ pub trait StatusRepository: Send + Sync {
         recurring_meeting_id: i64,
         cancelled: bool,
     ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError>;
+    async fn list_recurring_meeting_past_occurrences(
+        &self,
+        recurring_meeting_id: i64,
+    ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError>;
+    async fn list_recurring_meeting_upcoming_occurrences(
+        &self,
+        recurring_meeting_id: i64,
+        limit: i64,
+    ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError>;
     async fn find_visible_meeting_section(
         &self,
         viewer: &UserRecord,
@@ -4691,13 +4700,33 @@ impl<R: StatusRepository> StatusService<R> {
         self.build_recurring_meeting_view(viewer, record).await
     }
 
-    /// GET /api/v3/recurring_meetings/:id/occurrences/open|cancelled.
-    pub async fn recurring_meeting_occurrences_view(
+    fn meeting_occurrence_views(
+        records: Vec<MeetingOccurrenceRecord>,
+    ) -> Vec<MeetingOccurrenceView> {
+        records
+            .into_iter()
+            .map(|record| MeetingOccurrenceView {
+                start_time: record.start_time,
+                state: match record.state {
+                    None => "planned".to_string(),
+                    Some(0) => "open".to_string(),
+                    Some(1) => "draft".to_string(),
+                    Some(3) => "in_progress".to_string(),
+                    Some(4) => "cancelled".to_string(),
+                    Some(5) => "closed".to_string(),
+                    Some(_) => "open".to_string(),
+                },
+                meeting_id: record.meeting_id,
+                recurring_meeting_id: record.recurring_meeting_id,
+            })
+            .collect()
+    }
+
+    async fn require_visible_recurring_meeting(
         &self,
         viewer: &UserRecord,
         recurring_meeting_id: i64,
-        cancelled: bool,
-    ) -> Result<Vec<MeetingOccurrenceView>, ApiError> {
+    ) -> Result<(), ApiError> {
         let visible = self
             .repo
             .find_visible_recurring_meeting(viewer, recurring_meeting_id)
@@ -4706,28 +4735,60 @@ impl<R: StatusRepository> StatusService<R> {
         if visible.is_none() {
             return Err(ApiError::not_found());
         }
+        Ok(())
+    }
+
+    /// GET /api/v3/recurring_meetings/:id/occurrences/open|cancelled.
+    pub async fn recurring_meeting_occurrences_view(
+        &self,
+        viewer: &UserRecord,
+        recurring_meeting_id: i64,
+        cancelled: bool,
+    ) -> Result<Vec<MeetingOccurrenceView>, ApiError> {
+        self.require_visible_recurring_meeting(viewer, recurring_meeting_id)
+            .await?;
         let records = self
             .repo
             .list_recurring_meeting_occurrences(recurring_meeting_id, cancelled)
             .await
             .map_err(|_| ApiError::internal())?;
-        Ok(records
-            .into_iter()
-            .map(|record| MeetingOccurrenceView {
-                start_time: record.start_time,
-                state: match record.state {
-                    0 => "open",
-                    1 => "draft",
-                    3 => "in_progress",
-                    4 => "cancelled",
-                    5 => "closed",
-                    _ => "open",
-                }
-                .to_string(),
-                meeting_id: Some(record.meeting_id),
-                recurring_meeting_id: record.recurring_meeting_id,
-            })
-            .collect())
+        Ok(Self::meeting_occurrence_views(records))
+    }
+
+    /// GET /api/v3/recurring_meetings/:id/occurrences/past.
+    pub async fn recurring_meeting_past_occurrences_view(
+        &self,
+        viewer: &UserRecord,
+        recurring_meeting_id: i64,
+    ) -> Result<Vec<MeetingOccurrenceView>, ApiError> {
+        self.require_visible_recurring_meeting(viewer, recurring_meeting_id)
+            .await?;
+        let records = self
+            .repo
+            .list_recurring_meeting_past_occurrences(recurring_meeting_id)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(Self::meeting_occurrence_views(records))
+    }
+
+    /// GET /api/v3/recurring_meetings/:id/occurrences/upcoming.
+    pub async fn recurring_meeting_upcoming_occurrences_view(
+        &self,
+        viewer: &UserRecord,
+        recurring_meeting_id: i64,
+        limit: i64,
+    ) -> Result<Vec<MeetingOccurrenceView>, ApiError> {
+        self.require_visible_recurring_meeting(viewer, recurring_meeting_id)
+            .await?;
+        if limit < 0 {
+            return Err(ApiError::internal());
+        }
+        let records = self
+            .repo
+            .list_recurring_meeting_upcoming_occurrences(recurring_meeting_id, limit)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(Self::meeting_occurrence_views(records))
     }
 
     async fn build_recurring_meeting_view(
@@ -20077,6 +20138,19 @@ mod tests {
             &self,
             _recurring_meeting_id: i64,
             _cancelled: bool,
+        ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_recurring_meeting_past_occurrences(
+            &self,
+            _recurring_meeting_id: i64,
+        ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_recurring_meeting_upcoming_occurrences(
+            &self,
+            _recurring_meeting_id: i64,
+            _limit: i64,
         ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
             Ok(Vec::new())
         }

@@ -2354,14 +2354,35 @@
 - 脚本 `tools/reference/record_meeting_occurrence_subresources.py`（4 线程并发录制）；录制 `evidence/T04/reference/meeting_occurrence_subresources_run1/2` 共 52 用例（200 14 + 400 6 + 401 11 + 404 21），两次 53 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/meeting_occurrence_subresources.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dx. 周期会议发生实例 upcoming/past（第一百二十八批）
+
+### 已实现
+
+- `GET /api/v3/recurring_meetings/{id}/occurrences/upcoming` 与 `/occurrences/past`：
+  - 复用 RecurringMeeting.visible；认证/可见性/错误响应与 open/cancelled 一致（不带 service-desc Link）；路径 `:id` 使用同一 Ruby `Integer(value, 10)` 解析（含点路径交 fallback，非数字先于鉴权返回 400 `Bad request: id is invalid`）。
+  - `upcoming` 声明 `limit` 可选参数（默认 20）：在鉴权/可见性之前校验，支持前后空白/正号/前导零/`0d`/单下划线；重复标量取末值；`limit[]=...` 返回 400 `Bad request: limit is invalid`；标量后出现数组参数复现 Rack ParameterTypeError 的空 body HTML 400；`limit` 与 `:id` 同时非法组合文案为 `Bad request: limit is invalid, id is invalid`；`limit=` 空值按默认 20；负 limit 通过校验后先鉴权/可见性，可见时返回 500。
+  - `upcoming` 过滤 persisted upcoming（`template=false`、`start_time + duration >= NOW()`、`recurrence_start_time` 非空）并按 `recurrence_start_time` 索引；未取消 persisted 时间集合参与去重，`limit` 仅限制日程计算数量，再与 persisted 合并升序输出；计划实例 state=`planned` 且无 meeting 链接。日程生成 SQL 支持 daily/weekly/monthly_day_of_month/monthly_nth_weekday（含 Europe/Berlin 时区与夏令时切换、specific_date/iterations/never 结束条件；working_days 采用周一至周五近似）。
+  - `past` 返回 `recurrence_start_time < NOW()` 且 `state <> 4` 的 persisted 实例（按 `recurrence_start_time DESC`），忽略全部查询参数；self 链接为规范无尾斜杠路径。
+  - 因结果依赖当前时间，有效 upcoming/past 响应未纳入持久录制；2026-12-19 以临时逐字节对照验证 default/limit 0/1/2/100/重复/空值、past default 及错误路径共 37 项与参照一致（含夏令时切换后的 16:14:32Z 与 24 条结果）。
+
+### 限制
+
+- 有效 `upcoming`/`past` 响应依赖当前时间与夹具日期，未纳入持久录制；`working_days` 未读取 settings/non_working_days 精确例外，仅按周一至周五近似；IceCube 极端月度/结束条件边界未逐项录制。
+- `occurrences/{start_time}` 的 POST 初始化与 DELETE 取消写操作未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_meeting_occurrence_schedule.py`（4 线程并发录制）；录制 `evidence/T04/reference/meeting_occurrence_schedule_run1/2` 共 64 用例（400 23 + 401 15 + 404 20 + 500 6），两次 65 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/meeting_occurrence_schedule.rs`（2 个测试覆盖 64 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 139 个测试目标（逐一 `--list`，发现 292 个集成测试 + application 5 + web 3 = 300，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **300 passed / 0 failed / 0 ignored**（157 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 140 个测试目标（逐一 `--list`，发现 294 个集成测试 + application 5 + web 3 = 302，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **302 passed / 0 failed / 0 ignored**（158 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
-- 周期会议 occurrence 子端点已覆盖 open/cancelled 与 id 解析/鉴权/错误路径（见 2dw）；upcoming/past 的有效日程（依赖当前时间与 IceCube 调度）与 occurrence init/cancel 写操作未实现。
+- 周期会议 occurrence 子端点已覆盖 open/cancelled 持久对照及 upcoming/past 实现与错误路径持久对照（有效 upcoming/past 因依赖当前时间仅做临时逐字节验证，见 2dw、2dx）；occurrence init/cancel 写操作与 working_days 精确例外未实现。
 - 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。

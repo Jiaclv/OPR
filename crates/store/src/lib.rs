@@ -1,6 +1,6 @@
 //! PostgreSQL repository implementation compatible with the v18.0.2 schema.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use async_trait::async_trait;
 use oprs_application::{
@@ -6670,10 +6670,219 @@ impl StatusRepository for PgStatusRepository {
         for row in &rows {
             records.push(MeetingOccurrenceRecord {
                 start_time: row.try_get("start_time_iso").map_err(repo_error)?,
-                state: row.try_get("state").map_err(repo_error)?,
-                meeting_id: row.try_get("id").map_err(repo_error)?,
+                state: Some(row.try_get("state").map_err(repo_error)?),
+                meeting_id: Some(row.try_get("id").map_err(repo_error)?),
                 recurring_meeting_id: row.try_get("recurring_meeting_id").map_err(repo_error)?,
             });
+        }
+        Ok(records)
+    }
+
+    async fn list_recurring_meeting_past_occurrences(
+        &self,
+        recurring_meeting_id: i64,
+    ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
+        let binds = vec![SqlBind::Int(recurring_meeting_id)];
+        let sql = r#"SELECT m.id, m.recurring_meeting_id, m.state, to_char(date_trunc('second', m.recurrence_start_time AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS start_time_iso FROM meetings m WHERE m.recurring_meeting_id = $1 AND m.template = false AND m.recurrence_start_time IS NOT NULL AND m.state <> 4 AND m.recurrence_start_time < NOW() ORDER BY m.recurrence_start_time DESC, m.id DESC"#;
+        let rows = fetch_all_bound(sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut records = Vec::with_capacity(rows.len());
+        for row in &rows {
+            records.push(MeetingOccurrenceRecord {
+                start_time: row.try_get("start_time_iso").map_err(repo_error)?,
+                state: Some(row.try_get("state").map_err(repo_error)?),
+                meeting_id: Some(row.try_get("id").map_err(repo_error)?),
+                recurring_meeting_id: row.try_get("recurring_meeting_id").map_err(repo_error)?,
+            });
+        }
+        Ok(records)
+    }
+
+    async fn list_recurring_meeting_upcoming_occurrences(
+        &self,
+        recurring_meeting_id: i64,
+        limit: i64,
+    ) -> Result<Vec<MeetingOccurrenceRecord>, RepoError> {
+        let persisted_binds = vec![SqlBind::Int(recurring_meeting_id)];
+        let persisted_sql = r#"SELECT m.id, m.recurring_meeting_id, m.state, to_char(m.recurrence_start_time AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS start_us, to_char(date_trunc('second', m.recurrence_start_time AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS start_time_iso FROM meetings m WHERE m.recurring_meeting_id = $1 AND m.template = false AND m.recurrence_start_time IS NOT NULL AND m.start_time + (m.duration * interval '1 hour') >= NOW() ORDER BY m.recurrence_start_time ASC, m.id ASC"#;
+        let persisted_rows = fetch_all_bound(persisted_sql, &persisted_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut persisted: HashMap<String, MeetingOccurrenceRecord> = HashMap::new();
+        for row in &persisted_rows {
+            let start_us: String = row.try_get("start_us").map_err(repo_error)?;
+            let record = MeetingOccurrenceRecord {
+                start_time: row.try_get("start_time_iso").map_err(repo_error)?,
+                state: Some(row.try_get("state").map_err(repo_error)?),
+                meeting_id: Some(row.try_get("id").map_err(repo_error)?),
+                recurring_meeting_id: row.try_get("recurring_meeting_id").map_err(repo_error)?,
+            };
+            persisted.insert(start_us, record);
+        }
+        let opened_keys: BTreeSet<String> = persisted
+            .iter()
+            .filter(|(_, record)| record.state != Some(4))
+            .map(|(key, _)| key.clone())
+            .collect();
+        let requested = limit.saturating_add(opened_keys.len() as i64);
+        let mut computed_iso: HashMap<String, String> = HashMap::new();
+        if requested > 0 && limit >= 0 {
+            let schedule_binds = vec![SqlBind::Int(recurring_meeting_id), SqlBind::Int(requested)];
+            let schedule_sql = r#"WITH rm_base AS (
+  SELECT rm.id, rm.time_zone, rm.frequency, rm.interval, rm.end_after, rm.end_date,
+         rm.iterations, rm.monthly_day, rm.monthly_ordinal, rm.monthly_weekday,
+         rm.start_time,
+         (rm.start_time AT TIME ZONE rm.time_zone) AS start_local,
+         COALESCE((SELECT m.duration FROM meetings m
+                   WHERE m.recurring_meeting_id = rm.id AND m.template = true
+                   ORDER BY m.id ASC LIMIT 1), 1) AS duration_hours
+  FROM recurring_meetings rm
+  WHERE rm.id = $1
+),
+calc AS (
+  SELECT b.*,
+         (NOW() - (b.duration_hours * interval '1 hour')) AS from_time
+  FROM rm_base b
+),
+prep AS (
+  SELECT c.*,
+    CASE
+      WHEN c.frequency IN (0,1,2) THEN
+        GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (((c.from_time AT TIME ZONE c.time_zone) - c.start_local))) / (GREATEST(c.interval,1) * CASE WHEN c.frequency = 2 THEN 7 ELSE 1 END * 86400.0))::bigint - 3)
+      WHEN c.frequency IN (3,4) THEN
+        GREATEST(0, FLOOR((((EXTRACT(YEAR FROM (c.from_time AT TIME ZONE c.time_zone)) - EXTRACT(YEAR FROM c.start_local)) * 12 + (EXTRACT(MONTH FROM (c.from_time AT TIME ZONE c.time_zone)) - EXTRACT(MONTH FROM c.start_local))) / GREATEST(c.interval,1))::numeric)::bigint - 2)
+      ELSE 0
+    END AS k_min
+  FROM calc c
+),
+bounds AS (
+  SELECT p.*,
+    CASE
+      WHEN p.end_after = 1 THEN GREATEST(COALESCE(p.iterations,0) * 2 + 20, 0)::bigint
+      WHEN p.frequency = 1 THEN p.k_min + $2::bigint * 2 + 20
+      WHEN p.frequency IN (3,4) THEN p.k_min + $2::bigint + 14
+      ELSE p.k_min + $2::bigint + 10
+    END AS k_max
+  FROM prep p
+),
+series AS (
+  SELECT b.*, gs.k
+  FROM bounds b
+  CROSS JOIN LATERAL generate_series(
+    CASE WHEN b.end_after = 1 THEN 0::bigint ELSE b.k_min END,
+    b.k_max
+  ) AS gs(k)
+),
+base AS (
+  SELECT s.*,
+    CASE WHEN s.frequency = 4
+      THEN date_trunc('month', s.start_local) + make_interval(months => (s.k * GREATEST(s.interval,1))::int)
+      ELSE NULL
+    END AS month_base,
+    CASE lower(COALESCE(s.monthly_weekday,''))
+      WHEN 'sunday' THEN 0 WHEN 'monday' THEN 1 WHEN 'tuesday' THEN 2
+      WHEN 'wednesday' THEN 3 WHEN 'thursday' THEN 4 WHEN 'friday' THEN 5
+      WHEN 'saturday' THEN 6 ELSE EXTRACT(DOW FROM s.start_local)::int
+    END AS target_dow
+  FROM series s
+),
+prepared AS (
+  SELECT b.*,
+    CASE WHEN b.month_base IS NOT NULL
+      THEN (b.month_base + interval '1 month - 1 day')::date
+      ELSE NULL
+    END AS month_last
+  FROM base b
+),
+local_occ AS (
+  SELECT p.*,
+    CASE p.frequency
+      WHEN 0 THEN p.start_local + ((p.k * GREATEST(p.interval,1)) * interval '1 day')
+      WHEN 2 THEN p.start_local + ((p.k * GREATEST(p.interval,1) * 7) * interval '1 day')
+      WHEN 1 THEN p.start_local + (p.k * interval '1 day')
+      WHEN 3 THEN
+        date_trunc('month', p.start_local)
+        + make_interval(months => (p.k * GREATEST(p.interval,1))::int)
+        + ((COALESCE(p.monthly_day, EXTRACT(DAY FROM p.start_local)::int) - 1) * interval '1 day')
+        + (p.start_local - date_trunc('day', p.start_local))
+      WHEN 4 THEN (
+        CASE WHEN COALESCE(p.monthly_ordinal,1) = -1 THEN
+          (p.month_last - ((EXTRACT(DOW FROM p.month_last)::int - p.target_dow + 7) % 7))::timestamp
+        ELSE
+          (p.month_base::date + ((p.target_dow - EXTRACT(DOW FROM p.month_base::date)::int + 7) % 7) + (COALESCE(p.monthly_ordinal,1) - 1) * 7)::timestamp
+        END
+        + (p.start_local - date_trunc('day', p.start_local))
+      )
+      ELSE p.start_local
+    END AS occ_local
+  FROM prepared p
+),
+valid AS (
+  SELECT o.*,
+         (o.occ_local AT TIME ZONE o.time_zone) AS occ_utc
+  FROM local_occ o
+  WHERE
+    CASE o.frequency
+      WHEN 3 THEN EXTRACT(DAY FROM o.occ_local)::int = COALESCE(o.monthly_day, EXTRACT(DAY FROM o.start_local)::int)
+      WHEN 4 THEN date_trunc('month', o.occ_local) = o.month_base
+      WHEN 1 THEN EXTRACT(ISODOW FROM o.occ_local) BETWEEN 1 AND 5
+      ELSE TRUE
+    END
+),
+ranked AS (
+  SELECT v.*, ROW_NUMBER() OVER (ORDER BY v.occ_utc, v.k) AS ord
+  FROM valid v
+),
+filtered AS (
+  SELECT r.*
+  FROM ranked r
+  WHERE r.occ_utc >= r.from_time
+    AND (r.end_after <> 0 OR r.end_date IS NULL OR r.occ_utc <= (((r.end_date + 1)::timestamp) AT TIME ZONE 'UTC'))
+    AND (r.end_after <> 1 OR r.ord <= COALESCE(r.iterations,0))
+)
+SELECT to_char(f.occ_utc AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS start_us,
+       to_char(date_trunc('second', f.occ_utc AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS start_iso
+FROM filtered f
+ORDER BY f.occ_utc ASC
+LIMIT $2"#;
+            let schedule_rows = fetch_all_bound(schedule_sql, &schedule_binds, &self.pool)
+                .await
+                .map_err(repo_error)?;
+            let mut computed: Vec<(String, String)> = Vec::new();
+            for row in &schedule_rows {
+                let start_us: String = row.try_get("start_us").map_err(repo_error)?;
+                if opened_keys.contains(&start_us) {
+                    continue;
+                }
+                let iso: String = row.try_get("start_iso").map_err(repo_error)?;
+                computed.push((start_us, iso));
+                if computed.len() as i64 >= limit {
+                    break;
+                }
+            }
+            if limit > 0 {
+                for (key, iso) in computed {
+                    computed_iso.insert(key, iso);
+                }
+            }
+        }
+        let mut all_keys: BTreeSet<String> = opened_keys;
+        for key in computed_iso.keys() {
+            all_keys.insert(key.clone());
+        }
+        let mut records = Vec::with_capacity(all_keys.len());
+        for key in all_keys {
+            if let Some(record) = persisted.get(&key) {
+                records.push(record.clone());
+            } else if let Some(iso) = computed_iso.get(&key) {
+                records.push(MeetingOccurrenceRecord {
+                    start_time: iso.clone(),
+                    state: None,
+                    meeting_id: None,
+                    recurring_meeting_id,
+                });
+            }
         }
         Ok(records)
     }

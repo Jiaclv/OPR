@@ -1,0 +1,20 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings/1/occurrences/upcoming?limit=abc&limit[]=1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "text/html; charset=UTF-8",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "no"
+  },
+  "raw_body": "",
+  "body_json": null,
+  "canonical_body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "case": "ms_upcoming_limit_bad_then_arr"
+}

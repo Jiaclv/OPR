@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings/1/occurrences/upcoming?limit=abc",
+  "role": "anonymous",
+  "extra_headers": {},
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:BadRequest\",\"message\":\"Bad request: limit is invalid\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:BadRequest",
+    "message": "Bad request: limit is invalid"
+  },
+  "canonical_body_sha256": "9b8999f639217db2e5e1e31afaafe2095fe52954cd5ae6125b737c2af09db835",
+  "case": "ms_upcoming_limit_bad_anon"
+}
