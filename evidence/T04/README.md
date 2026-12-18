@@ -1970,10 +1970,32 @@
 - 脚本 `tools/reference/record_queries_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/queries_list_filters_run1/2` 共 49 用例（200 31 + 400 18），两次 50 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/queries_list_filters.rs`（2 个测试覆盖 49 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2de. 成员关系列表扩展过滤器（第一百零九批）
+
+### 已实现
+
+- `/api/v3/memberships` 新增过滤器：
+  - `entityType`（别名 `entity_type`，标签 `Entity`）：ListOptional 操作符 `=`/`!`/`*`/`!*`，允许值 `WorkPackage`/`ProjectQuery` 与 `-1` 规则；按 `members.entity_type` 生成条件（默认成员可见范围仍排除实体成员）。
+  - `entityId`（别名 `entity_id`，响应规范键 `entity`，标签 `Entity`）：Numeric 严格整数校验与 `=`/`!`/`>=`/`<=`/`*`/`!*`，按 `members.entity_id` 过滤。
+  - `onlyProjectMember`（标签 `Only project member`）与 `alsoProjectMember`（标签 `Also project member`）：BooleanListStrict 单值 `=`+`t`/`f` 校验（重复/非法/空白/操作符错误聚合），前者 `=t` 追加 `entity_type/entity_id IS NULL`，后者 `=t` 用同用户同项目其他项目成员 EXISTS、`=f` 取反。
+  - `roleId`（别名 `role_id`，响应规范键 `role`，标签 `Role`）：ListOptional 校验按 `roles` 表 ID 集合，通过 `member_roles` EXISTS 语义（含 `!`/`*`/`!*` 的内连接 NULL 语义：`!*` 返回空）。
+  - `principalType`（标签 `Member type`）：List 校验 `User`/`Group`/`PlaceholderUser`，`=`/`!` 通过 `users` 子查询按 `type` 过滤。
+  - `createdAt`/`updatedAt`（标签 `Created on`/`Updated on`）：datetime_past 绝对日期 UTC 日界与错误文案。
+- `project_filter_actor_ids` 扩展加载 `role_ids`；`parse_member_filters` 扩展 `MemberFilterSet` 字段与枚举；仓储成员列表 SQL 叠加对应条件。
+
+### 限制
+
+- 夹具默认成员列表排除唯一 WorkPackage 共享成员行（实体过滤 `=WorkPackage`/`*` 均验证为空路径）；`principalType` 无 Group/PlaceholderUser 样本；`roleId` 各成员单角色，多角色与 `!*` 空路径已按上游内连接语义覆盖；成员姓名/状态/组/阻塞过滤器与排序仍待续。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_memberships_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_list_filters_run1/2` 共 53 用例（200 31 + 400 22），两次 54 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/memberships_list_filters.rs`（2 个测试覆盖 53 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 120 个测试目标（逐一 `--list`，发现 254 个集成测试 + application 5 + web 3 = 262，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **262 passed / 0 failed / 0 ignored**（138 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 121 个测试目标（逐一 `--list`，发现 256 个集成测试 + application 5 + web 3 = 264，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **264 passed / 0 failed / 0 ignored**（139 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -1983,7 +2005,7 @@
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
-- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与更多过滤器/排序。
+- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与姓名/状态/组/阻塞过滤器及排序。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。

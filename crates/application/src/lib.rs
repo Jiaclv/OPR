@@ -1541,6 +1541,7 @@ pub struct ProjectFilterActorIds {
     pub available_project_attribute_ids: Vec<i64>,
     pub work_package_custom_field_ids: Vec<i64>,
     pub project_specific_value_custom_field_ids: Vec<i64>,
+    pub role_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1787,6 +1788,50 @@ pub struct MembershipListView {
 pub struct MemberFilterSet {
     pub project: Option<MemberIntegerFilter>,
     pub principal: Option<MemberIntegerFilter>,
+    pub entity_type: Option<MemberEntityTypeFilter>,
+    pub entity_id: Option<MemberEntityIdFilter>,
+    pub only_project_member: Option<bool>,
+    pub also_project_member: Option<bool>,
+    pub role: Option<MemberRoleFilter>,
+    pub principal_type: Option<MemberPrincipalTypeFilter>,
+    pub created_at_from: Option<String>,
+    pub created_at_to: Option<String>,
+    pub created_at_end_of_day_upper: bool,
+    pub updated_at_from: Option<String>,
+    pub updated_at_to: Option<String>,
+    pub updated_at_end_of_day_upper: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberEntityTypeFilter {
+    In(Vec<String>),
+    NotIn(Vec<String>),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberEntityIdFilter {
+    In(Vec<i64>),
+    NotIn(Vec<i64>),
+    GreaterOrEqual(i64),
+    LessOrEqual(i64),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberRoleFilter {
+    In(Vec<i64>),
+    NotIn(Vec<i64>),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberPrincipalTypeFilter {
+    In(Vec<String>),
+    NotIn(Vec<String>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9850,7 +9895,13 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<MembershipListView, ApiError> {
-        let (filters, filters_json) = parse_member_filters(params.filters.as_deref())?;
+        let actor_ids = self
+            .repo
+            .project_filter_actor_ids(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (filters, filters_json) =
+            parse_member_filters(params.filters.as_deref(), &actor_ids.role_ids)?;
         let (orders, sort_json) = parse_member_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
@@ -14664,7 +14715,293 @@ fn parse_member_integer_filter(
     }
 }
 
-fn parse_member_filters(raw: Option<&str>) -> Result<(MemberFilterSet, String), ApiError> {
+fn parse_member_bool_filter(label: &str, filter: &ParsedFilter) -> Result<bool, ApiError> {
+    let operator_valid = filter.operator == "=";
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if *value != "t" && *value != "f" {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if present.len() > 1 {
+        errors.push("only one value allowed");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    Ok(present.as_slice() == ["t"])
+}
+
+fn parse_member_date_filter(
+    label: &str,
+    filter: &ParsedFilter,
+) -> Result<(Option<String>, Option<String>, bool), ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=d" | "<>d" | ">d" | "<d");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    } else if filter.values.iter().all(|value| value.trim().is_empty()) {
+        errors.push("can't be blank.");
+    } else {
+        for value in &filter.values {
+            let trimmed = value.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if !is_iso_date(trimmed) {
+                errors.push("is not a valid date time.");
+                break;
+            }
+        }
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let from_value = filter
+        .values
+        .first()
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    let to_value = filter
+        .values
+        .get(1)
+        .map(|value| value.trim())
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    match filter.operator.as_str() {
+        "=d" => {
+            let value = from_value.unwrap_or_default();
+            Ok((Some(value.clone()), Some(value), true))
+        }
+        ">d" => Ok((from_value, None, false)),
+        "<d" => Ok((None, from_value, false)),
+        "<>d" => Ok((from_value, to_value, false)),
+        _ => Ok((None, None, false)),
+    }
+}
+
+fn parse_member_entity_type_filter(
+    filter: &ParsedFilter,
+) -> Result<MemberEntityTypeFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut allowed: Vec<&str> = vec!["WorkPackage", "ProjectQuery", "-1"];
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if !allowed.contains(value) {
+            values_valid = false;
+        }
+    }
+    allowed.clear();
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Entity {}",
+            errors.join(" and ")
+        )));
+    }
+    let values: Vec<String> = present.iter().map(|value| value.to_string()).collect();
+    Ok(match filter.operator.as_str() {
+        "=" => MemberEntityTypeFilter::In(values),
+        "!" => MemberEntityTypeFilter::NotIn(values),
+        "*" => MemberEntityTypeFilter::Any,
+        _ => MemberEntityTypeFilter::None,
+    })
+}
+
+fn parse_member_entity_id_filter(filter: &ParsedFilter) -> Result<MemberEntityIdFilter, ApiError> {
+    let operator_valid = matches!(
+        filter.operator.as_str(),
+        "=" | "!" | ">=" | "<=" | "*" | "!*"
+    );
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let requires_value = matches!(filter.operator.as_str(), "=" | "!" | ">=" | "<=");
+    let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+    if operator_valid && requires_value && !has_present {
+        errors.push("can't be blank.");
+    }
+    if operator_valid
+        && requires_value
+        && filter
+            .values
+            .iter()
+            .any(|value| value.trim().parse::<i64>().is_err())
+    {
+        errors.push("is not an integer.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Entity {}",
+            errors.join(" and ")
+        )));
+    }
+    let nums: Vec<i64> = filter
+        .values
+        .iter()
+        .filter_map(|value| value.trim().parse::<i64>().ok())
+        .collect();
+    Ok(match filter.operator.as_str() {
+        "=" => MemberEntityIdFilter::In(nums),
+        "!" => MemberEntityIdFilter::NotIn(nums),
+        ">=" => MemberEntityIdFilter::GreaterOrEqual(*nums.first().unwrap_or(&0)),
+        "<=" => MemberEntityIdFilter::LessOrEqual(*nums.first().unwrap_or(&0)),
+        "*" => MemberEntityIdFilter::Any,
+        _ => MemberEntityIdFilter::None,
+    })
+}
+
+fn parse_member_role_filter(
+    filter: &ParsedFilter,
+    allowed_ids: &[i64],
+) -> Result<MemberRoleFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut allowed_strings: Vec<String> = allowed_ids.iter().map(i64::to_string).collect();
+    allowed_strings.push("-1".to_string());
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if !allowed_strings.iter().any(|allowed| allowed == value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Role {}",
+            errors.join(" and ")
+        )));
+    }
+    let ids: Vec<i64> = present
+        .iter()
+        .filter_map(|value| value.parse::<i64>().ok())
+        .collect();
+    Ok(match filter.operator.as_str() {
+        "=" => MemberRoleFilter::In(ids),
+        "!" => MemberRoleFilter::NotIn(ids),
+        "*" => MemberRoleFilter::Any,
+        _ => MemberRoleFilter::None,
+    })
+}
+
+fn parse_member_principal_type_filter(
+    filter: &ParsedFilter,
+) -> Result<MemberPrincipalTypeFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let allowed = ["User", "Group", "PlaceholderUser", "-1"];
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if !allowed.contains(value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Member type {}",
+            errors.join(" and ")
+        )));
+    }
+    let values: Vec<String> = present.iter().map(|value| value.to_string()).collect();
+    Ok(if filter.operator == "=" {
+        MemberPrincipalTypeFilter::In(values)
+    } else {
+        MemberPrincipalTypeFilter::NotIn(values)
+    })
+}
+
+fn parse_member_filters(
+    raw: Option<&str>,
+    role_ids: &[i64],
+) -> Result<(MemberFilterSet, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut set = MemberFilterSet::default();
     let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
@@ -14678,6 +15015,46 @@ fn parse_member_filters(raw: Option<&str>) -> Result<(MemberFilterSet, String), 
             "principal" | "principal_id" | "user" | "user_id" => {
                 set.principal = Some(parse_member_integer_filter(&filter, "Principal")?);
                 "principal"
+            }
+            "entity_type" => {
+                set.entity_type = Some(parse_member_entity_type_filter(&filter)?);
+                "entityType"
+            }
+            "entity" | "entity_id" => {
+                set.entity_id = Some(parse_member_entity_id_filter(&filter)?);
+                "entity"
+            }
+            "only_project_member" => {
+                set.only_project_member =
+                    Some(parse_member_bool_filter("Only project member", &filter)?);
+                "onlyProjectMember"
+            }
+            "also_project_member" => {
+                set.also_project_member =
+                    Some(parse_member_bool_filter("Also project member", &filter)?);
+                "alsoProjectMember"
+            }
+            "role" | "role_id" => {
+                set.role = Some(parse_member_role_filter(&filter, role_ids)?);
+                "role"
+            }
+            "principal_type" => {
+                set.principal_type = Some(parse_member_principal_type_filter(&filter)?);
+                "principalType"
+            }
+            "created_at" => {
+                let (from, to, end_of_day) = parse_member_date_filter("Created on", &filter)?;
+                set.created_at_from = from;
+                set.created_at_to = to;
+                set.created_at_end_of_day_upper = end_of_day;
+                "createdAt"
+            }
+            "updated_at" => {
+                let (from, to, end_of_day) = parse_member_date_filter("Updated on", &filter)?;
+                set.updated_at_from = from;
+                set.updated_at_to = to;
+                set.updated_at_end_of_day_upper = end_of_day;
+                "updatedAt"
             }
             _ => {
                 return Err(ApiError::invalid_query(format!(
@@ -15450,6 +15827,7 @@ mod tests {
                 available_project_attribute_ids: Vec::new(),
                 work_package_custom_field_ids: Vec::new(),
                 project_specific_value_custom_field_ids: Vec::new(),
+                role_ids: (1..=12).collect(),
             })
         }
         async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {
