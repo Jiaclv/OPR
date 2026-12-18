@@ -1431,6 +1431,12 @@ pub enum ProjectListFilter {
         definition_id: Option<i64>,
         condition: ProjectPhaseCondition,
     },
+    ProjectTypeFilter {
+        column: ProjectTypeColumn,
+        negated: bool,
+        ids: Vec<i64>,
+        include_null: bool,
+    },
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
     AvailableParent {
@@ -1438,6 +1444,12 @@ pub enum ProjectListFilter {
         workspace_types: Vec<String>,
     },
     WorkspaceType(&'static str),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectTypeColumn {
+    Type,
+    Variant,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1458,6 +1470,8 @@ pub struct ProjectFilterActorIds {
     pub visible_user_ids: Vec<i64>,
     pub visible_project_ids: Vec<i64>,
     pub phase_definitions: Vec<(i64, String)>,
+    pub type_ids: Vec<i64>,
+    pub type_variant_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11679,6 +11693,62 @@ fn parse_project_phase_condition(
     }
 }
 
+fn parse_project_type_filter(
+    label: &str,
+    filter: &ParsedFilter,
+    allowed_ids: &[i64],
+    column: ProjectTypeColumn,
+) -> Result<ProjectListFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut allowed_strings: Vec<String> = allowed_ids.iter().map(i64::to_string).collect();
+    allowed_strings.push("-1".to_string());
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if !allowed_strings.iter().any(|allowed| allowed == value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let include_null = present.contains(&"-1");
+    let ids: Vec<i64> = present
+        .iter()
+        .filter(|value| **value != "-1")
+        .filter_map(|value| value.parse::<i64>().ok())
+        .collect();
+    Ok(ProjectListFilter::ProjectTypeFilter {
+        column,
+        negated: filter.operator == "!",
+        ids,
+        include_null,
+    })
+}
+
 fn is_iso_date(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
@@ -13364,6 +13434,28 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "typeahead");
                 normalized.push(("typeahead".into(), filter.operator, filter.values));
             }
+            "type" | "type_id" => {
+                let parsed = parse_project_type_filter(
+                    "Type",
+                    &filter,
+                    &actor_ids.type_ids,
+                    ProjectTypeColumn::Type,
+                )?;
+                applied.push(parsed);
+                normalized.retain(|(key, _, _)| key != "type");
+                normalized.push(("type".into(), filter.operator, filter.values));
+            }
+            "type_variant" | "type_variant_id" => {
+                let parsed = parse_project_type_filter(
+                    "Work package type variant",
+                    &filter,
+                    &actor_ids.type_variant_ids,
+                    ProjectTypeColumn::Variant,
+                )?;
+                applied.push(parsed);
+                normalized.retain(|(key, _, _)| key != "typeVariant");
+                normalized.push(("typeVariant".into(), filter.operator, filter.values));
+            }
             "project_phase_any" => {
                 let condition = parse_project_phase_condition(
                     "Project phase: any",
@@ -14736,6 +14828,8 @@ mod tests {
                     (3, "Executing".to_string()),
                     (4, "Closing".to_string()),
                 ],
+                type_ids: vec![1, 2, 3, 4, 5, 6, 7],
+                type_variant_ids: vec![1, 2, 3, 4, 5, 6, 7],
             })
         }
         async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {

@@ -11,15 +11,16 @@ use oprs_application::{
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter,
-    ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, QueryExecutionFilters, QueryRecord,
-    RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
-    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
-    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
-    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
-    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
+    ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
+    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
+    RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
+    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
+    RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
+    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
+    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
+    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
+    WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2633,6 +2634,39 @@ impl StatusRepository for PgStatusRepository {
                         ));
                     }
                 }
+                ProjectListFilter::ProjectTypeFilter {
+                    column,
+                    negated,
+                    ids,
+                    include_null,
+                } => {
+                    let column_name = match column {
+                        ProjectTypeColumn::Type => "type_id",
+                        ProjectTypeColumn::Variant => "variant_id",
+                    };
+                    let inner = if ids.is_empty() {
+                        if *include_null {
+                            format!("pt.{column_name} IS NULL")
+                        } else {
+                            "1 = 0".to_string()
+                        }
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        if *include_null {
+                            format!("(pt.{column_name} IS NULL OR pt.{column_name} IN ({placeholders}))")
+                        } else {
+                            format!("pt.{column_name} IN ({placeholders})")
+                        }
+                    };
+                    let exists = format!(
+                        "EXISTS (SELECT 1 FROM project_types pt WHERE pt.project_id = p.id AND ({inner}))"
+                    );
+                    if *negated {
+                        conditions.push(format!("NOT {exists}"));
+                    } else {
+                        conditions.push(exists);
+                    }
+                }
                 ProjectListFilter::ProjectPhase {
                     definition_id,
                     condition,
@@ -2836,11 +2870,29 @@ impl StatusRepository for PgStatusRepository {
             let name: String = row.try_get("name").map_err(repo_error)?;
             phase_definitions.push((id, name));
         }
+        let type_rows = sqlx::query("SELECT id FROM types ORDER BY position ASC, id ASC")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut type_ids = Vec::with_capacity(type_rows.len());
+        for row in &type_rows {
+            type_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
+        let variant_rows = sqlx::query("SELECT id FROM type_variants ORDER BY id ASC")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut type_variant_ids = Vec::with_capacity(variant_rows.len());
+        for row in &variant_rows {
+            type_variant_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
         Ok(ProjectFilterActorIds {
             principal_ids,
             visible_user_ids,
             visible_project_ids,
             phase_definitions,
+            type_ids,
+            type_variant_ids,
         })
     }
 

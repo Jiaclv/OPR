@@ -1878,15 +1878,33 @@
 - 脚本 `tools/reference/record_projects_project_phase_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_project_phase_filters_run1/2` 共 39 用例（200 26 + 400 13），两次 40 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_project_phase_filters.rs`（2 个测试覆盖 39 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cz. 项目列表类型与类型变体过滤器（第一百零四批）
+
+### 已实现
+
+- 新增 `type`（别名 `type_id`/`typeId`，标签 `Type`）：仅支持 `=`/`!`，按 `types` 表 ID 集合校验（非法值、重复与空白错误，支持 `-1` 映射 NULL 语义），按 `project_types` 表 `type_id` 生成 `EXISTS`/`NOT EXISTS` 条件。
+- 新增 `typeVariant`（别名 `type_variant`/`type_variant_id`/`typeVariantId`，标签 `Work package type variant`）：同类 List 校验与 `=`/`!` 操作符，按 `type_variants` 表 ID 集合校验并以 `variant_id` 生成 `EXISTS`/`NOT EXISTS` 条件。
+- 两者支持与 `public`/`name`/`type`/`typeVariant` 等组合过滤；响应过滤器规范化键回写为 `type` 与 `typeVariant`。
+- `project_filter_actor_ids` 扩展加载 `type_ids` 与 `type_variant_ids`。
+
+### 限制
+
+- 夹具项目 1/2 各具 3/6 个类型行且全部指向默认变体，`=`/`!` 与 `-1` 路径已验证；非默认变体名称、项目专属变体、类型位置顺序与自定义类型动态变化未验证；项目其余过滤器（customField/projectSpecificValues/userAction/availableAttributes 等）、`select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_type_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_type_filters_run1/2` 共 40 用例（200 25 + 400 15），两次 41 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_type_filters.rs`（2 个测试覆盖 40 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 115 个测试目标（逐一 `--list`，发现 244 个集成测试 + application 5 + web 3 = 252，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **252 passed / 0 failed / 0 ignored**（133 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 116 个测试目标（逐一 `--list`，发现 246 个集成测试 + application 5 + web 3 = 254，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **254 passed / 0 failed / 0 ignored**（134 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（type/customField 等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（customField 等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
