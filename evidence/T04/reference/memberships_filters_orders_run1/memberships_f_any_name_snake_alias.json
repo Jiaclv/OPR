@@ -1,0 +1,119 @@
+{
+  "method": "GET",
+  "path": "/api/v3/memberships?pageSize=100&filters=%5B%7B%22any_name_attribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"pageSize\":100,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Membership\",\"id\":2,\"createdAt\":\"2026-12-16T07:14:34.699Z\",\"updatedAt\":\"2026-12-16T07:14:34.704Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/2\",\"title\":\"OpenProject Admin\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/2/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/2\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"},\"principal\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"roles\":[{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}]}},{\"_type\":\"Membership\",\"id\":1,\"createdAt\":\"2026-12-16T07:14:29.375Z\",\"updatedAt\":\"2026-12-16T07:14:29.386Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/1\",\"title\":\"OpenProject Admin\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/1\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"},\"principal\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"roles\":[{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=1&pageSize=100\"},\"jumpTo\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=100\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 2,
+    "count": 2,
+    "pageSize": 100,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Membership",
+          "id": 2,
+          "createdAt": "2026-12-16T07:14:34.699Z",
+          "updatedAt": "2026-12-16T07:14:34.704Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/2",
+              "title": "OpenProject Admin"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/2/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/2",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/5",
+                "title": "Project admin"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 1,
+          "createdAt": "2026-12-16T07:14:29.375Z",
+          "updatedAt": "2026-12-16T07:14:29.386Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/1",
+              "title": "OpenProject Admin"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/1/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/1",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "principal": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/5",
+                "title": "Project admin"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=1&pageSize=100"
+      },
+      "jumpTo": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=100",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22admin%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "e617ec3c0eef58e0dc2961c211bd05e17e7731525aaea8a16dd8e286929baac1",
+  "case": "memberships_f_any_name_snake_alias"
+}

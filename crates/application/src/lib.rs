@@ -1786,8 +1786,16 @@ pub struct MembershipListView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct MemberFilterSet {
-    pub project: Option<MemberIntegerFilter>,
-    pub principal: Option<MemberIntegerFilter>,
+    pub project: Option<MemberProjectFilter>,
+    pub principal: Option<MemberListFilter>,
+    pub name: Option<MemberNameFilter>,
+    pub any_name_attribute: Option<MemberNameFilter>,
+    pub status: Option<MemberStatusFilter>,
+    pub blocked: Option<bool>,
+    pub group: Option<MemberListFilter>,
+    pub group_hierarchy: Option<MemberListFilter>,
+    pub user_format: String,
+    pub allow_email: bool,
     pub entity_type: Option<MemberEntityTypeFilter>,
     pub entity_id: Option<MemberEntityIdFilter>,
     pub only_project_member: Option<bool>,
@@ -1835,9 +1843,39 @@ pub enum MemberPrincipalTypeFilter {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum MemberIntegerFilter {
-    Equals(Vec<i64>),
-    NotEquals(Vec<i64>),
+pub enum MemberListOp {
+    In,
+    NotIn,
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberListFilter {
+    pub op: MemberListOp,
+    pub ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberProjectFilter {
+    pub op: MemberListOp,
+    pub ids: Vec<i64>,
+    pub global: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MemberNameFilter {
+    Equals(Vec<String>),
+    NotEquals(Vec<String>),
+    Contains(String),
+    NotContains(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberStatusFilter {
+    pub negated: bool,
+    pub ids: Vec<i32>,
+    pub has_null: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2439,6 +2477,10 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<MembershipRecord>), RepoError>;
+    async fn membership_filter_principals(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<(Vec<i64>, bool), RepoError>;
     async fn find_visible_membership(
         &self,
         viewer: &UserRecord,
@@ -9900,8 +9942,31 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
-        let (filters, filters_json) =
-            parse_member_filters(params.filters.as_deref(), &actor_ids.role_ids)?;
+        let settings = self
+            .repo
+            .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (_, groups) = self
+            .repo
+            .list_groups_page(10_000, 0)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let group_ids: Vec<i64> = groups.into_iter().map(|group| group.id).collect();
+        let (principal_ids, allow_email) = self
+            .repo
+            .membership_filter_principals(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (mut filters, filters_json) = parse_member_filters(
+            params.filters.as_deref(),
+            &actor_ids.role_ids,
+            &group_ids,
+            &principal_ids,
+            viewer.id,
+        )?;
+        filters.user_format = settings.user_format;
+        filters.allow_email = allow_email;
         let (orders, sort_json) = parse_member_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
@@ -14693,26 +14758,305 @@ fn parse_query_list_filters(
     Ok((filters, normalized_filters_json(&normalized)))
 }
 
-fn parse_member_integer_filter(
+fn member_present_values(values: &[String]) -> Vec<&str> {
+    values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect()
+}
+
+fn parse_member_project_filter(filter: &ParsedFilter) -> Result<MemberProjectFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let global = filter.values.iter().any(|value| value == "global");
+    if global {
+        let all_digits = filter
+            .values
+            .iter()
+            .filter(|value| value.as_str() != "global")
+            .all(|value| {
+                !value.is_empty() && value.chars().all(|character| character.is_ascii_digit())
+            });
+        if !all_digits {
+            errors.push("is invalid.");
+        }
+    } else if operator_valid
+        && matches!(filter.operator.as_str(), "=" | "!")
+        && filter
+            .values
+            .iter()
+            .any(|value| value.parse::<i64>().is_err())
+    {
+        errors.push("is not an integer.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Project {}",
+            errors.join(" and ")
+        )));
+    }
+    let ids: Vec<i64> = filter
+        .values
+        .iter()
+        .filter(|value| value.as_str() != "global")
+        .filter_map(|value| value.parse::<i64>().ok())
+        .collect();
+    let op = match filter.operator.as_str() {
+        "=" => MemberListOp::In,
+        "!" => MemberListOp::NotIn,
+        "*" => MemberListOp::Any,
+        _ => MemberListOp::None,
+    };
+    Ok(MemberProjectFilter { op, ids, global })
+}
+
+fn parse_member_name_filter(filter: &ParsedFilter) -> Result<MemberNameFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "~" | "!~");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if operator_valid && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Name {}",
+            errors.join(" and ")
+        )));
+    }
+    let first = filter.values.first().cloned().unwrap_or_default();
+    Ok(match filter.operator.as_str() {
+        "=" => MemberNameFilter::Equals(filter.values.clone()),
+        "!" => MemberNameFilter::NotEquals(filter.values.clone()),
+        "~" => MemberNameFilter::Contains(first),
+        _ => MemberNameFilter::NotContains(first),
+    })
+}
+
+fn parse_member_any_name_filter(filter: &ParsedFilter) -> Result<MemberNameFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "~" | "**" | "!~");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if matches!(filter.operator.as_str(), "=" | "!" | "~" | "!~") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Name attributes {}",
+            errors.join(" and ")
+        )));
+    }
+    let first = filter.values.first().cloned().unwrap_or_default();
+    Ok(if filter.operator == "!~" {
+        MemberNameFilter::NotContains(first)
+    } else {
+        MemberNameFilter::Contains(first)
+    })
+}
+
+fn parse_member_status_filter(filter: &ParsedFilter) -> Result<MemberStatusFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if operator_valid && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let allowed = ["active", "registered", "locked", "invited", "deleted", "-1"];
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if seen.contains(value) {
+            values_valid = false;
+        }
+        seen.push(value);
+        if !allowed.contains(value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Status {}",
+            errors.join(" and ")
+        )));
+    }
+    let mut ids: Vec<i32> = Vec::new();
+    let mut has_null = false;
+    for value in &present {
+        match *value {
+            "active" => ids.push(1),
+            "registered" => ids.push(2),
+            "locked" => ids.push(3),
+            "invited" => ids.push(4),
+            "deleted" => ids.push(5),
+            _ => has_null = true,
+        }
+    }
+    Ok(MemberStatusFilter {
+        negated: filter.operator == "!",
+        ids,
+        has_null,
+    })
+}
+
+fn parse_member_blocked_filter(filter: &ParsedFilter) -> Result<bool, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if operator_valid && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let allowed = ["blocked", "-1"];
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if seen.contains(value) {
+            values_valid = false;
+        }
+        seen.push(value);
+        if !allowed.contains(value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters Blocked {}",
+            errors.join(" and ")
+        )));
+    }
+    Ok(filter.operator == "=")
+}
+
+fn parse_member_group_filter(
+    label: &str,
     filter: &ParsedFilter,
-    filter_label: &str,
-) -> Result<MemberIntegerFilter, ApiError> {
-    let mut ids: Vec<i64> = Vec::with_capacity(filter.values.len());
-    for value in &filter.values {
-        let Ok(id) = value.parse::<i64>() else {
-            return Err(ApiError::invalid_query(format!(
-                "Filters {filter_label} filter has invalid values."
-            )));
-        };
-        ids.push(id);
+    allowed_group_ids: &[i64],
+) -> Result<MemberListFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
     }
-    match filter.operator.as_str() {
-        "=" => Ok(MemberIntegerFilter::Equals(ids)),
-        "!" => Ok(MemberIntegerFilter::NotEquals(ids)),
-        _ => Err(ApiError::invalid_query(format!(
-            "Filters {filter_label} is not set to one of the allowed values."
-        ))),
+    let present = member_present_values(&filter.values);
+    if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
     }
+    let mut allowed_strings: Vec<String> = allowed_group_ids.iter().map(i64::to_string).collect();
+    allowed_strings.push("-1".to_string());
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if seen.contains(value) {
+            values_valid = false;
+        }
+        seen.push(value);
+        if !allowed_strings.iter().any(|allowed| allowed == value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let ids: Vec<i64> = present
+        .iter()
+        .filter_map(|value| value.parse::<i64>().ok())
+        .collect();
+    let op = match filter.operator.as_str() {
+        "=" => MemberListOp::In,
+        "!" => MemberListOp::NotIn,
+        "*" => MemberListOp::Any,
+        _ => MemberListOp::None,
+    };
+    Ok(MemberListFilter { op, ids })
+}
+
+fn parse_member_principal_filter(
+    label: &str,
+    filter: &ParsedFilter,
+    allowed_principal_ids: &[i64],
+    viewer_id: i64,
+) -> Result<MemberListFilter, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present = member_present_values(&filter.values);
+    if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut allowed_strings: Vec<String> =
+        allowed_principal_ids.iter().map(i64::to_string).collect();
+    allowed_strings.push("me".to_string());
+    allowed_strings.push("-1".to_string());
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if seen.contains(value) {
+            values_valid = false;
+        }
+        seen.push(value);
+        if !allowed_strings.iter().any(|allowed| allowed == value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let ids: Vec<i64> = present
+        .iter()
+        .filter_map(|value| {
+            let replaced = if *value == "me" {
+                viewer_id.to_string()
+            } else {
+                (*value).to_string()
+            };
+            replaced.parse::<i64>().ok()
+        })
+        .collect();
+    let op = match filter.operator.as_str() {
+        "=" => MemberListOp::In,
+        "!" => MemberListOp::NotIn,
+        "*" => MemberListOp::Any,
+        _ => MemberListOp::None,
+    };
+    Ok(MemberListFilter { op, ids })
 }
 
 fn parse_member_bool_filter(label: &str, filter: &ParsedFilter) -> Result<bool, ApiError> {
@@ -15001,6 +15345,9 @@ fn parse_member_principal_type_filter(
 fn parse_member_filters(
     raw: Option<&str>,
     role_ids: &[i64],
+    group_ids: &[i64],
+    principal_ids: &[i64],
+    viewer_id: i64,
 ) -> Result<(MemberFilterSet, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut set = MemberFilterSet::default();
@@ -15009,12 +15356,49 @@ fn parse_member_filters(
         let snake = camel_to_snake(&filter.key);
         let key_v3: &str = match snake.as_str() {
             "project" | "project_id" => {
-                set.project = Some(parse_member_integer_filter(&filter, "Project")?);
+                set.project = Some(parse_member_project_filter(&filter)?);
                 "project"
             }
             "principal" | "principal_id" | "user" | "user_id" => {
-                set.principal = Some(parse_member_integer_filter(&filter, "Principal")?);
+                set.principal = Some(parse_member_principal_filter(
+                    "User or group",
+                    &filter,
+                    principal_ids,
+                    viewer_id,
+                )?);
                 "principal"
+            }
+            "name" => {
+                set.name = Some(parse_member_name_filter(&filter)?);
+                "name"
+            }
+            "any_name_attribute" => {
+                set.any_name_attribute = Some(parse_member_any_name_filter(&filter)?);
+                "anyNameAttribute"
+            }
+            "status" => {
+                set.status = Some(parse_member_status_filter(&filter)?);
+                "status"
+            }
+            "blocked" => {
+                set.blocked = Some(parse_member_blocked_filter(&filter)?);
+                "blocked"
+            }
+            "group" => {
+                set.group = Some(parse_member_group_filter(
+                    "Assignee's group",
+                    &filter,
+                    group_ids,
+                )?);
+                "group"
+            }
+            "group_hierarchy" => {
+                set.group_hierarchy = Some(parse_member_group_filter(
+                    "Assignee's group",
+                    &filter,
+                    group_ids,
+                )?);
+                "groupHierarchy"
             }
             "entity_type" => {
                 set.entity_type = Some(parse_member_entity_type_filter(&filter)?);
@@ -15089,11 +15473,19 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
             "id" => "id",
             "created_at" => "created_at",
             "updated_at" => "updated_at",
+            "name" => "name",
+            "mail" => "mail",
+            "status" => "status",
             _ => {
+                if let Some(id) = custom_field_dynamic_id(&snake) {
+                    return Err(ApiError::invalid_query(format!(
+                        "Orders Cf {id} does not exist."
+                    )));
+                }
                 return Err(ApiError::invalid_query(format!(
                     "Orders {} does not exist.",
                     humanize(&key)
-                )))
+                )));
             }
         };
         let direction_lower = direction.to_ascii_lowercase();
@@ -15115,6 +15507,7 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
         let v3_name = match column {
             "created_at" => "createdAt",
             "updated_at" => "updatedAt",
+            "mail" => "email",
             other => other,
         };
         normalized.push((v3_name.to_string(), direction_lower));
@@ -15900,6 +16293,12 @@ mod tests {
             _offset: i64,
         ) -> Result<(i64, Vec<MembershipRecord>), RepoError> {
             Ok((0, Vec::new()))
+        }
+        async fn membership_filter_principals(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<(Vec<i64>, bool), RepoError> {
+            Ok((Vec::new(), true))
         }
         async fn find_visible_membership(
             &self,

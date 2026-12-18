@@ -8,8 +8,9 @@ use oprs_application::{
     GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelView, ListOrder,
     MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord, MeetingRecord,
     MeetingSectionRecord, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
-    MemberIntegerFilter, MemberPrincipalTypeFilter, MemberRoleFilter, MembershipRecord,
-    NewsFilterSet, NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
+    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
+    NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter,
     ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
@@ -109,33 +110,212 @@ fn text_in_clause(values: &[String], binds: &mut Vec<SqlBind>) -> String {
         .join(", ")
 }
 
-fn apply_member_integer_filter(
+fn apply_member_list_filter(
     column: &str,
-    filter: &MemberIntegerFilter,
+    filter: &MemberListFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    match filter.op {
+        MemberListOp::In => {
+            if filter.ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(&filter.ids, binds);
+                conditions.push(format!("{column} IN ({placeholders})"));
+            }
+        }
+        MemberListOp::NotIn => {
+            if !filter.ids.is_empty() {
+                let placeholders = int_in_clause_i64(&filter.ids, binds);
+                conditions.push(format!("{column} NOT IN ({placeholders})"));
+            }
+        }
+        MemberListOp::Any => conditions.push(format!("{column} IS NOT NULL")),
+        MemberListOp::None => conditions.push(format!("{column} IS NULL")),
+    }
+}
+
+fn apply_member_project_filter(
+    filter: &MemberProjectFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    let list_filter = MemberListFilter {
+        op: filter.op.clone(),
+        ids: filter.ids.clone(),
+    };
+    if filter.global {
+        let mut clauses = vec!["m.project_id IS NULL".to_string()];
+        if !filter.ids.is_empty() {
+            let mut extra = Vec::new();
+            apply_member_list_filter("m.project_id", &list_filter, &mut extra, binds);
+            clauses.extend(extra);
+        }
+        conditions.push(format!("({})", clauses.join(" OR ")));
+    } else {
+        apply_member_list_filter("m.project_id", &list_filter, conditions, binds);
+    }
+}
+
+fn principal_name_expr(alias: &str, user_format: &str) -> String {
+    match user_format {
+        "firstname" => format!("{alias}.firstname"),
+        "lastname_firstname" | "lastname_comma_firstname" | "lastname_n_firstname" => {
+            format!("concat_ws(' ', {alias}.lastname, {alias}.firstname)")
+        }
+        "username" => format!("{alias}.login"),
+        _ => format!("concat_ws(' ', {alias}.firstname, {alias}.lastname)"),
+    }
+}
+
+fn member_order_by_sql(orders: &[ListOrder], user_format: &str) -> String {
+    let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
+    let mut has_id = false;
+    for order in orders {
+        let direction = if order.descending { "DESC" } else { "ASC" };
+        match order.column {
+            "id" => {
+                has_id = true;
+                parts.push(format!("m.id {direction}"));
+            }
+            "created_at" => parts.push(format!("m.created_at {direction}")),
+            "updated_at" => parts.push(format!("m.updated_at {direction}")),
+            "name" => {
+                let expr = principal_name_expr("pu", user_format);
+                parts.push(format!(
+                    "CASE WHEN pu.\"type\" = 'User' THEN LOWER({expr}) WHEN pu.\"type\" != 'User' THEN LOWER(pu.lastname) END {direction}"
+                ));
+            }
+            "mail" => {
+                if order.descending {
+                    parts.push("NULLIF(pu.mail, '') DESC NULLS LAST".to_string());
+                } else {
+                    parts.push("NULLIF(pu.mail, '') NULLS LAST".to_string());
+                }
+            }
+            "status" => parts.push(format!("pu.status {direction}")),
+            other => parts.push(format!("m.{other} {direction}")),
+        }
+    }
+    if !has_id {
+        parts.push("m.id DESC".to_string());
+    }
+    parts.join(", ")
+}
+
+fn apply_member_name_filter(
+    name_lower: &str,
+    filter: &MemberNameFilter,
     conditions: &mut Vec<String>,
     binds: &mut Vec<SqlBind>,
 ) {
     match filter {
-        MemberIntegerFilter::Equals(ids) => {
-            if ids.is_empty() {
+        MemberNameFilter::Equals(values) => {
+            if values.is_empty() {
                 conditions.push("1 = 0".to_string());
             } else {
-                let placeholders: Vec<String> = ids
+                let left: Vec<String> = values
                     .iter()
-                    .map(|id| next_ph(binds, SqlBind::Int(*id)))
+                    .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
                     .collect();
-                conditions.push(format!("{column} IN ({})", placeholders.join(", ")));
+                let right: Vec<String> = values
+                    .iter()
+                    .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                    .collect();
+                conditions.push(format!(
+                    "({name_lower} IN ({}) OR unaccent({name_lower}) IN ({}))",
+                    left.join(", "),
+                    right.join(", ")
+                ));
             }
         }
-        MemberIntegerFilter::NotEquals(ids) => {
-            if !ids.is_empty() {
-                let placeholders: Vec<String> = ids
+        MemberNameFilter::NotEquals(values) => {
+            if !values.is_empty() {
+                let left: Vec<String> = values
                     .iter()
-                    .map(|id| next_ph(binds, SqlBind::Int(*id)))
+                    .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
                     .collect();
-                conditions.push(format!("{column} NOT IN ({})", placeholders.join(", ")));
+                let right: Vec<String> = values
+                    .iter()
+                    .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                    .collect();
+                conditions.push(format!(
+                    "({name_lower} NOT IN ({}) AND unaccent({name_lower}) NOT IN ({}))",
+                    left.join(", "),
+                    right.join(", ")
+                ));
             }
         }
+        MemberNameFilter::Contains(value) => {
+            let pattern = format!("%{}%", value.to_lowercase());
+            let placeholder = next_ph(binds, SqlBind::Text(pattern));
+            conditions.push(format!(
+                "unaccent({name_lower}) LIKE unaccent({placeholder})"
+            ));
+        }
+        MemberNameFilter::NotContains(value) => {
+            let pattern = format!("%{}%", value.to_lowercase());
+            let placeholder = next_ph(binds, SqlBind::Text(pattern));
+            conditions.push(format!(
+                "unaccent({name_lower}) NOT LIKE unaccent({placeholder})"
+            ));
+        }
+    }
+}
+
+fn apply_member_group_filter(
+    filter: &MemberListFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    match filter.op {
+        MemberListOp::In => {
+            if filter.ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(&filter.ids, binds);
+                conditions.push(format!(
+                    "m.user_id IN (SELECT gu.user_id FROM group_users gu WHERE gu.group_id IN ({placeholders}))"
+                ));
+            }
+        }
+        MemberListOp::NotIn => {
+            if !filter.ids.is_empty() {
+                let placeholders = int_in_clause_i64(&filter.ids, binds);
+                conditions.push(format!(
+                    "m.user_id NOT IN (SELECT gu.user_id FROM group_users gu WHERE gu.group_id IN ({placeholders}))"
+                ));
+            }
+        }
+        MemberListOp::Any => {
+            conditions.push("m.user_id IN (SELECT gu.user_id FROM group_users gu)".to_string())
+        }
+        MemberListOp::None => {
+            conditions.push("m.user_id NOT IN (SELECT gu.user_id FROM group_users gu)".to_string())
+        }
+    }
+}
+
+fn apply_member_status_filter(
+    filter: &MemberStatusFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    if !filter.negated {
+        if filter.ids.is_empty() {
+            conditions.push("1 = 0".to_string());
+        } else {
+            let placeholders = int_in_clause(&filter.ids, binds);
+            conditions.push(format!("pu.status IN ({placeholders})"));
+        }
+    } else if filter.has_null {
+        conditions.push("1 = 0".to_string());
+    } else if !filter.ids.is_empty() {
+        let placeholders = int_in_clause(&filter.ids, binds);
+        conditions.push(format!("pu.status NOT IN ({placeholders})"));
+    } else {
+        conditions.push("1 = 0".to_string());
     }
 }
 
@@ -3639,6 +3819,8 @@ impl StatusRepository for PgStatusRepository {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<MembershipRecord>), RepoError> {
+        let user_format = filters.user_format.as_str();
+        let allow_email = filters.allow_email;
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = member_visibility_clause(&mut binds, viewer);
         let mut conditions: Vec<String> = vec![
@@ -3646,11 +3828,102 @@ impl StatusRepository for PgStatusRepository {
             "m.entity_id IS NULL".to_string(),
             visibility,
         ];
+        let mut block_threshold = 0i64;
+        let mut block_minutes = 0i64;
+        if filters.blocked.is_some() {
+            let rows = sqlx::query(
+                "SELECT name, value FROM settings WHERE name IN ('brute_force_block_after_failed_logins', 'brute_force_block_minutes')",
+            )
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+            for row in &rows {
+                let name: String = row.try_get("name").map_err(repo_error)?;
+                let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+                let parsed = value
+                    .as_deref()
+                    .and_then(|text| text.trim().parse::<i64>().ok())
+                    .unwrap_or(0);
+                if name == "brute_force_block_after_failed_logins" {
+                    block_threshold = parsed;
+                } else if name == "brute_force_block_minutes" {
+                    block_minutes = parsed;
+                }
+            }
+        }
         if let Some(filter) = &filters.project {
-            apply_member_integer_filter("m.project_id", filter, &mut conditions, &mut binds);
+            apply_member_project_filter(filter, &mut conditions, &mut binds);
         }
         if let Some(filter) = &filters.principal {
-            apply_member_integer_filter("m.user_id", filter, &mut conditions, &mut binds);
+            apply_member_list_filter("m.user_id", filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.name {
+            let name_lower = format!("LOWER({})", user_name_expr("pu", user_format));
+            apply_member_name_filter(&name_lower, filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.any_name_attribute {
+            let fields = if allow_email {
+                "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login, ' ', pu.mail"
+            } else {
+                "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login"
+            };
+            let any_lower = format!("LOWER(CONCAT({fields}))");
+            apply_member_name_filter(&any_lower, filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.status {
+            apply_member_status_filter(filter, &mut conditions, &mut binds);
+        }
+        if let Some(blocked) = filters.blocked {
+            let threshold = next_ph(&mut binds, SqlBind::Int(block_threshold));
+            let minutes = next_ph(&mut binds, SqlBind::Int(block_minutes));
+            let clause = format!(
+                "(pu.failed_login_count >= {threshold} AND pu.last_failed_login_on > NOW() - ({minutes} * INTERVAL '1 minute'))"
+            );
+            if blocked {
+                conditions.push(clause);
+            } else {
+                conditions.push(format!("NOT {clause}"));
+            }
+        }
+        if let Some(filter) = &filters.group {
+            apply_member_group_filter(filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.group_hierarchy {
+            match &filter.op {
+                MemberListOp::Any => conditions
+                    .push("m.user_id IN (SELECT gu.user_id FROM group_users gu)".to_string()),
+                MemberListOp::None => conditions
+                    .push("m.user_id NOT IN (SELECT gu.user_id FROM group_users gu)".to_string()),
+                MemberListOp::In | MemberListOp::NotIn => {
+                    let selected: Vec<i64> =
+                        filter.ids.iter().copied().filter(|id| *id != -1).collect();
+                    if selected.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let rows = sqlx::query(
+                            "WITH RECURSIVE selected_groups(id) AS (SELECT id FROM users WHERE \"type\" = 'Group' AND id = ANY($1)), all_groups(id) AS (SELECT id FROM selected_groups UNION SELECT gd.principal_id FROM group_details gd JOIN all_groups ag ON gd.parent_id = ag.id) SELECT id FROM all_groups UNION SELECT gu.user_id FROM group_users gu WHERE gu.group_id IN (SELECT id FROM all_groups) ORDER BY id",
+                        )
+                        .bind(selected.as_slice())
+                        .fetch_all(&self.pool)
+                        .await
+                        .map_err(repo_error)?;
+                        let mut ids: Vec<i64> = Vec::with_capacity(rows.len());
+                        for row in &rows {
+                            ids.push(row.try_get("id").map_err(repo_error)?);
+                        }
+                        if ids.is_empty() {
+                            conditions.push("1 = 0".to_string());
+                        } else {
+                            let placeholders = int_in_clause_i64(&ids, &mut binds);
+                            if matches!(&filter.op, MemberListOp::In) {
+                                conditions.push(format!("m.user_id IN ({placeholders})"));
+                            } else {
+                                conditions.push(format!("m.user_id NOT IN ({placeholders})"));
+                            }
+                        }
+                    }
+                }
+            }
         }
         if let Some(filter) = &filters.entity_type {
             match filter {
@@ -3844,20 +4117,34 @@ impl StatusRepository for PgStatusRepository {
                 ));
             }
         }
+        let needs_principal = filters.name.is_some()
+            || filters.any_name_attribute.is_some()
+            || filters.status.is_some()
+            || filters.blocked.is_some()
+            || filters.group.is_some()
+            || filters.group_hierarchy.is_some()
+            || orders
+                .iter()
+                .any(|order| matches!(order.column, "name" | "mail" | "status"));
+        let principal_join = if needs_principal {
+            " JOIN users pu ON pu.id = m.user_id"
+        } else {
+            ""
+        };
         let where_sql = conditions.join(" AND ");
-        let count_sql = format!("SELECT COUNT(*) FROM members m WHERE {where_sql}");
+        let count_sql = format!("SELECT COUNT(*) FROM members m{principal_join} WHERE {where_sql}");
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
-        let order_sql = order_by_sql(orders, "m");
+        let order_sql = member_order_by_sql(orders, user_format);
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m LEFT JOIN projects p ON p.id = m.project_id WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m{principal_join} LEFT JOIN projects p ON p.id = m.project_id WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await
@@ -3867,6 +4154,59 @@ impl StatusRepository for PgStatusRepository {
             records.push(membership_record_from_row(row)?);
         }
         Ok((total, records))
+    }
+
+    async fn membership_filter_principals(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<(Vec<i64>, bool), RepoError> {
+        let type_clause =
+            "u.\"type\" NOT IN ('SystemUser', 'AnonymousUser', 'DeletedUser', 'ServiceAccount')";
+        let can_view_all = if viewer.active_admin() {
+            true
+        } else {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM members gm JOIN member_roles gmr ON gmr.member_id = gm.id JOIN role_permissions grp ON grp.role_id = gmr.role_id WHERE gm.user_id = $1 AND gm.project_id IS NULL AND gm.entity_type IS NULL AND gm.entity_id IS NULL AND grp.permission = 'view_all_principals') OR EXISTS (SELECT 1 FROM roles gr JOIN role_permissions grp ON grp.role_id = gr.id WHERE gr.builtin = 8 AND grp.permission = 'view_all_principals')",
+            )
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let rows = if can_view_all {
+            let sql = format!(
+                "SELECT u.id FROM users u WHERE u.status NOT IN (3, 5) AND {type_clause} ORDER BY u.id ASC"
+            );
+            sqlx::query(&sql)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+        } else {
+            let sql = format!(
+                "SELECT DISTINCT u.id FROM users u WHERE u.status NOT IN (3, 5) AND {type_clause} AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = $1 AND gg.group_id = u.id)) ORDER BY u.id ASC"
+            );
+            sqlx::query(&sql)
+                .bind(viewer.id)
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+        };
+        let mut ids: Vec<i64> = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        let allow_email = if viewer.active_admin() {
+            true
+        } else {
+            sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS (SELECT 1 FROM members gm JOIN member_roles gmr ON gmr.member_id = gm.id JOIN role_permissions grp ON grp.role_id = gmr.role_id WHERE gm.user_id = $1 AND gm.project_id IS NULL AND gm.entity_type IS NULL AND gm.entity_id IS NULL AND grp.permission = 'view_user_email') OR EXISTS (SELECT 1 FROM roles gr JOIN role_permissions grp ON grp.role_id = gr.id WHERE gr.builtin = 8 AND grp.permission = 'view_user_email')",
+            )
+            .bind(viewer.id)
+            .fetch_one(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        Ok((ids, allow_email))
     }
 
     async fn find_visible_membership(

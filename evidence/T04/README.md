@@ -1992,10 +1992,35 @@
 - 脚本 `tools/reference/record_memberships_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_list_filters_run1/2` 共 53 用例（200 31 + 400 22），两次 54 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/memberships_list_filters.rs`（2 个测试覆盖 53 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2df. 成员关系列表姓名、状态、组、主体过滤与排序（第一百一十批）
+
+### 已实现
+
+- `/api/v3/memberships` 新增过滤器：
+  - `name`（标签 `Name`）：String 操作符 `=`/`!`/`~`/`!~`，按 `settings.user_format` 构造姓名表达式，忽略大小写与 unaccent；空白值返回 `Filters Name can't be blank.`，非法操作符返回 `is not set...`。
+  - `anyNameAttribute`（别名 `any_name_attribute`，标签 `Name attributes`）：仅 `~`/`**`/`!~`；管理员（`view_user_email`）将邮箱纳入拼接，普通用户不含邮箱；`**` 不触发空白校验且按包含匹配。
+  - `project`（别名 `project_id`）：IntegerListOptional，支持 `=`/`!`/`*`/`!*`、`global` 哨兵（始终附加 `project_id IS NULL` 并 OR 数值条件）、`-1` 与严格整数校验（`is not an integer.`、`can't be blank.`、`is invalid.`）。
+  - `status`（标签 `Status`）：List `=`/`!`，允许 `active`/`registered`/`locked`/`invited`/`deleted`/`-1`，`-1` 映射 NULL 语义（`!` 遇 NULL 返回 0）。
+  - `blocked`（标签 `Blocked`）：List `=`/`!`，允许 `blocked`/`-1`，按 `brute_force_block_after_failed_logins` 与 `brute_force_block_minutes` 生成暴力破解阻断条件。
+  - `group`（标签 `Assignee's group`）：ListOptional，按 `group_users` 子查询过滤；夹具无组时仅 `-1` 合法，`!*` 返回全部。
+  - `groupHierarchy`（别名 `group_hierarchy`，响应规范键 `groupHierarchy`）：ListOptional，夹具无组时复现 `NULL` 子查询语义（`!` 与 `-1` 均为空）；实现按 `group_details` 递归取后代组及其成员。
+  - `principalId`（别名 `principal_id`/`principal`/`user`/`user_id`，响应规范键 `principal`，标签 `User or group`）：ListOptional，允许值为可见且未锁定的主体 ID、`me` 与 `-1`；`me` 映射当前用户 ID。
+- `/api/v3/memberships` 新增排序：`name`（按主体类型与 `user_format` 的 CASE 排序）、`mail`（响应规范键 `email`，`NULLIF(mail,'') NULLS LAST`）、`status`（按主体 status）；`cf_<id>` 返回 `Orders Cf {id} does not exist.`。
+- 仓储新增 `membership_filter_principals`（可见未锁定主体 ID 与 `view_user_email` 权限），成员列表查询按需内连接主体表；`parse_member_filters`/`parse_member_orders` 扩展对应字段与错误聚合。
+
+### 限制
+
+- 夹具无组/无全局成员，`group`/`groupHierarchy` 仅验证空组成员的 `*`/`!*`/`-1` 与非法值路径；`groupHierarchy` 递归 SQL 未有真实组样本验证。`blocked` 仅验证夹具未触发阻断的 `=`/`!` 与等级设置读取，未构造真实阻断用户。排序 `status` 夹具成员状态均为 active，仅验证排序键、方向与 id 回退；`name` 排序仅覆盖 firstname_lastname 默认格式。非管理员 `principalId` 以成员角色覆盖了 `me` 与不可见主体拒绝路径。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_memberships_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_filters_orders_run1/2` 共 103 用例（200 67 + 400 36），两次 104 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/memberships_filters_orders.rs`（2 个测试覆盖 103 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 121 个测试目标（逐一 `--list`，发现 256 个集成测试 + application 5 + web 3 = 264，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **264 passed / 0 failed / 0 ignored**（139 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 122 个测试目标（逐一 `--list`，发现 258 个集成测试 + application 5 + web 3 = 266，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **266 passed / 0 failed / 0 ignored**（140 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2005,7 +2030,7 @@
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
-- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员与姓名/状态/组/阻塞过滤器及排序。
+- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。

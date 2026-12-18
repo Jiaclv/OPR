@@ -1,0 +1,82 @@
+{
+  "method": "GET",
+  "path": "/api/v3/memberships?pageSize=100&filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":100,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Membership\",\"id\":4,\"createdAt\":\"2026-12-16T07:19:54.613Z\",\"updatedAt\":\"2026-12-16T07:19:54.621Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/4\",\"title\":\"Ref P2Member\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/4/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/4\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/4\",\"title\":\"Reference P2\"},\"principal\":{\"href\":\"/api/v3/users/8\",\"title\":\"Ref P2Member\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=1&pageSize=100\"},\"jumpTo\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=100\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 100,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Membership",
+          "id": 4,
+          "createdAt": "2026-12-16T07:19:54.613Z",
+          "updatedAt": "2026-12-16T07:19:54.621Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/4",
+              "title": "Ref P2Member"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/4/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/4",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "principal": {
+              "href": "/api/v3/users/8",
+              "title": "Ref P2Member"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=1&pageSize=100"
+      },
+      "jumpTo": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=100",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/memberships?filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22ref_p2member%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "434f3a0c54396960e7b7184b0929625f12fe1185813f804c89c3d24216ae1d71",
+  "case": "memberships_f_any_name_contains_login"
+}
