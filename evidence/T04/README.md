@@ -2093,10 +2093,27 @@
 - 脚本 `tools/reference/record_versions_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/versions_filters_orders_run1/2` 共 69 用例（200 37 + 400 32），两次 70 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/versions_filters_orders.rs`（2 个测试覆盖 69 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dk. 新闻列表过滤与排序校验（第一百一十五批）
+
+### 已实现
+
+- `/api/v3/news` 过滤器对齐 `Queries::News::Filters::ProjectFilter`：`project`（别名 `project_id`/`projectId`，响应键 `project`）IntegerListOptional，支持 `=`/`!`/`*`/`!*` 与 `-1`；严格整数校验（`is not an integer.`、`can't be blank.` 聚合），按 `news.project_id` 过滤。
+- 排序 `sortBy`：支持 `id`/`created_at`/`updated_at` 升降序与多键组合；空数组回退默认 id 降序且不回写；规范化 `createdAt`/`updatedAt`；未知键文案 `Orders Created on/Updated on/Cf {id}/{Humanized} does not exist.`，非法方向 `Orders ID/Created on/Updated on is not set...`；分页链接携带排序。
+- `NewsFilterSet.project` 改为复用 `MemberListFilter`，移除旧 `NewsProjectFilter`；`parse_news_filters`/`parse_news_orders` 与仓储 `list_news_page` 接入统一列表过滤辅助。
+
+### 限制
+
+- 夹具仅 2 条新闻（项目 1/2），排序时间字段仅覆盖该两条样本；`manage_news` 仅管理员路径沿用既有；复杂 Markdown 描述与其他新闻过滤器仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_news_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/news_filters_orders_run1/2` 共 41 用例（200 25 + 400 16），两次 42 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/news_filters_orders.rs`（2 个测试覆盖 41 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 126 个测试目标（逐一 `--list`，发现 266 个集成测试 + application 5 + web 3 = 274，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **274 passed / 0 failed / 0 ignored**（144 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 127 个测试目标（逐一 `--list`，发现 268 个集成测试 + application 5 + web 3 = 276，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **276 passed / 0 failed / 0 ignored**（145 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2105,7 +2122,7 @@
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
-- Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
+- Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述（列表 project 过滤与 id/createdAt/updatedAt 排序已覆盖）。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。

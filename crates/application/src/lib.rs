@@ -1754,13 +1754,7 @@ pub struct NewsListView {
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct NewsFilterSet {
-    pub project: Option<NewsProjectFilter>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NewsProjectFilter {
-    Equals(Vec<i64>),
-    NotEquals(Vec<i64>),
+    pub project: Option<MemberListFilter>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14547,25 +14541,42 @@ fn parse_news_filters(raw: Option<&str>) -> Result<(NewsFilterSet, String), ApiE
         let snake = camel_to_snake(&filter.key);
         let key_v3: &str = match snake.as_str() {
             "project" | "project_id" => {
-                let mut ids: Vec<i64> = Vec::with_capacity(filter.values.len());
-                for value in &filter.values {
-                    let Ok(id) = value.parse::<i64>() else {
-                        return Err(ApiError::invalid_query(
-                            "Filters Project filter has invalid values.",
-                        ));
-                    };
-                    ids.push(id);
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
                 }
-                let mapped = match filter.operator.as_str() {
-                    "=" => NewsProjectFilter::Equals(ids),
-                    "!" => NewsProjectFilter::NotEquals(ids),
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Project is not set to one of the allowed values.",
-                        ))
-                    }
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && matches!(filter.operator.as_str(), "=" | "!")
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Project {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                let op = match filter.operator.as_str() {
+                    "=" => MemberListOp::In,
+                    "!" => MemberListOp::NotIn,
+                    "*" => MemberListOp::Any,
+                    _ => MemberListOp::None,
                 };
-                set.project = Some(mapped);
+                set.project = Some(MemberListFilter { op, ids });
                 "project"
             }
             _ => {
@@ -14582,30 +14593,44 @@ fn parse_news_filters(raw: Option<&str>) -> Result<(NewsFilterSet, String), ApiE
 }
 
 fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let default_orders = vec![ListOrder {
+        column: "id",
+        descending: true,
+        parameter: None,
+    }];
     let Some(raw) = raw else {
-        return Ok((
-            vec![ListOrder {
-                column: "id",
-                descending: true,
-                parameter: None,
-            }],
-            None,
-        ));
+        return Ok((default_orders, None));
     };
     let pairs = parse_sort_pairs(raw)?;
+    if pairs.is_empty() {
+        return Ok((default_orders, None));
+    }
     let mut orders = Vec::with_capacity(pairs.len());
     let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
         let snake = camel_to_snake(&key);
+        let display = if snake == "id" {
+            "ID".to_string()
+        } else if matches!(snake.as_str(), "created_at" | "created_on") {
+            "Created on".to_string()
+        } else if matches!(snake.as_str(), "updated_at" | "updated_on") {
+            "Updated on".to_string()
+        } else {
+            humanize(&key)
+        };
         let column: &'static str = match snake.as_str() {
             "id" => "id",
             "created_at" => "created_at",
             "updated_at" => "updated_at",
             _ => {
+                if let Some(id) = custom_field_dynamic_id(&snake) {
+                    return Err(ApiError::invalid_query(format!(
+                        "Orders Cf {id} does not exist."
+                    )));
+                }
                 return Err(ApiError::invalid_query(format!(
-                    "Orders {} does not exist.",
-                    humanize(&key)
-                )))
+                    "Orders {display} does not exist."
+                )));
             }
         };
         let direction_lower = direction.to_ascii_lowercase();
@@ -14614,8 +14639,7 @@ fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             "desc" => true,
             _ => {
                 return Err(ApiError::invalid_query(format!(
-                    "Orders {} is not set to one of the allowed values.",
-                    humanize(&key)
+                    "Orders {display} is not set to one of the allowed values."
                 )))
             }
         };

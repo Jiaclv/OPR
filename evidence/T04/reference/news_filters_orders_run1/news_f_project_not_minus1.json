@@ -1,0 +1,115 @@
+{
+  "method": "GET",
+  "path": "/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"News\",\"id\":2,\"title\":\"Welcome to your Scrum demo project\",\"summary\":\"We are glad you joined.\\nIn this module you can communicate project news to your team members.\\n\",\"description\":{\"format\":\"markdown\",\"raw\":\"This is the news content.\",\"html\":\"<p class=\\\"op-uc-p\\\">This is the news content.</p>\"},\"createdAt\":\"2026-12-16T07:14:34.705Z\",\"updatedAt\":\"2026-12-16T07:14:34.705Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/news/2\",\"title\":\"Welcome to your Scrum demo project\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"updateImmediately\":{\"href\":\"/api/v3/news/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/news/2\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"News\",\"id\":1,\"title\":\"Welcome to your demo project\",\"summary\":\"We are glad you joined.\\nIn this module you can communicate project news to your team members.\\n\",\"description\":{\"format\":\"markdown\",\"raw\":\"The actual news\",\"html\":\"<p class=\\\"op-uc-p\\\">The actual news</p>\"},\"createdAt\":\"2026-12-16T07:14:29.404Z\",\"updatedAt\":\"2026-12-16T07:14:29.404Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/news/1\",\"title\":\"Welcome to your demo project\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"updateImmediately\":{\"href\":\"/api/v3/news/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/news/1\",\"method\":\"delete\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 2,
+    "count": 2,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "News",
+          "id": 2,
+          "title": "Welcome to your Scrum demo project",
+          "summary": "We are glad you joined.\nIn this module you can communicate project news to your team members.\n",
+          "description": {
+            "format": "markdown",
+            "raw": "This is the news content.",
+            "html": "<p class=\"op-uc-p\">This is the news content.</p>"
+          },
+          "createdAt": "2026-12-16T07:14:34.705Z",
+          "updatedAt": "2026-12-16T07:14:34.705Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/news/2",
+              "title": "Welcome to your Scrum demo project"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/news/2",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/news/2",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "News",
+          "id": 1,
+          "title": "Welcome to your demo project",
+          "summary": "We are glad you joined.\nIn this module you can communicate project news to your team members.\n",
+          "description": {
+            "format": "markdown",
+            "raw": "The actual news",
+            "html": "<p class=\"op-uc-p\">The actual news</p>"
+          },
+          "createdAt": "2026-12-16T07:14:29.404Z",
+          "updatedAt": "2026-12-16T07:14:29.404Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/news/1",
+              "title": "Welcome to your demo project"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/news/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/news/1",
+              "method": "delete"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/news?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "593ce5cf4216ddb5b95112811dbcd6fa064f14f0dac27bb01e40cfe677e73ee1",
+  "case": "news_f_project_not_minus1"
+}

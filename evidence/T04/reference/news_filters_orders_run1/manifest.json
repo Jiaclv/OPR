@@ -1,0 +1,252 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "news_filters_orders",
+  "cases": [
+    {
+      "case": "news_f_project_eq1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d805e839937b8afa4bfdcdb7939d37aa127cf618ee78410555f1a3b93c1c19ad"
+    },
+    {
+      "case": "news_f_project_id_camel_eq1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d805e839937b8afa4bfdcdb7939d37aa127cf618ee78410555f1a3b93c1c19ad"
+    },
+    {
+      "case": "news_f_project_id_snake_eq1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d805e839937b8afa4bfdcdb7939d37aa127cf618ee78410555f1a3b93c1c19ad"
+    },
+    {
+      "case": "news_f_project_eq2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f89e87d06fc575f185ae4af9844e3fea53f8328adfd4bc01654b792fd6ea8cef"
+    },
+    {
+      "case": "news_f_project_not1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b74ade58904961b8c001b9de95d32ec3ea2804cde5471933b40a853f2c364d01"
+    },
+    {
+      "case": "news_f_project_any",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "448dcbaace968e243f0c60561b3abcab4e4d409c8838f1b51d875701ad18035b"
+    },
+    {
+      "case": "news_f_project_none",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5bb0acc5127f55b208fb06917c1a9fd14c930dfa527e7b504c1a73e91946de67"
+    },
+    {
+      "case": "news_f_project_minus1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e86a9a50e493232ead5ca27438931f9b5f0db89524f9229666decfea18d2d8a8"
+    },
+    {
+      "case": "news_f_project_not_minus1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "593ce5cf4216ddb5b95112811dbcd6fa064f14f0dac27bb01e40cfe677e73ee1"
+    },
+    {
+      "case": "news_f_project_invalid_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "31935a804a6218f604166160286df1a4e847eb0d80394d6f223fb8d375154fca"
+    },
+    {
+      "case": "news_f_project_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4c3e37e7df1f2d435f32770cf7617bf724085f88a04c47463a5e310ade19e5b1"
+    },
+    {
+      "case": "news_f_project_empty",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c697e863ad40c468b58e1eafd17524e0ea724d9c826c669a6087799c1c336f85"
+    },
+    {
+      "case": "news_f_project_bad_op",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6df3085b7745b219fa43074d11972e46a8293791b1349dff407a110f6de619a6"
+    },
+    {
+      "case": "news_f_project_dup",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "faec885a600264eb14d6ee65d31cee149f0bd5d285608b5c7985e4bbfa7422b4"
+    },
+    {
+      "case": "news_f_project_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b552bcb8d3bc2de3052e31ffa47b450703c475978c4b041b5fb88547b69916cb"
+    },
+    {
+      "case": "news_f_project_not_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0eb1bf6dcedffa411b4de16657d8fa3eeaa8728f77635af12fd4d29f8f7055a3"
+    },
+    {
+      "case": "news_f_project_star_abc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5820d509ca0d527f42a3459513e8dd84527cec4d5efe63d3218cfcbf52c1d74a"
+    },
+    {
+      "case": "news_f_project_member_eq1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b8660a18b7f442b1eaa8f85f33859025ab4bbe597f18749bf43de5ac6c615dbf"
+    },
+    {
+      "case": "news_f_unknown_filter",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "news_sort_id_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f631df043355a9cbd268864146e6b0ecb1f1f2f7c82d49d578144eda20650ae9"
+    },
+    {
+      "case": "news_sort_id_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "92bf98629d1428e18ea5a667b99bc31fe708ad9abd5fb4b582f5ee4ac0861d7c"
+    },
+    {
+      "case": "news_sort_created_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb680df7d665a4ce3ed93e31d59656caf1f0038c77aab822e629b9c1a9368f43"
+    },
+    {
+      "case": "news_sort_createdAt_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6e590b7f4c8bd8e8df4c00e35eb078512468a4e1eec00caf2a9c1f10c304c80d"
+    },
+    {
+      "case": "news_sort_updated_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fddf51024b4e9f65fe0ad502612030360283243f09a0381f320d03e6075d9074"
+    },
+    {
+      "case": "news_sort_updatedAt_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dab9d23bf3ac10d8cdcf05169e1be2c262cb627eb21948a4f663ea1c647c0434"
+    },
+    {
+      "case": "news_sort_id_bad_direction",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "505791d5b3c83f08a35434f16c72704a7c6903b62200750152f6b74d48ce85f3"
+    },
+    {
+      "case": "news_sort_created_bad_direction",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce4973dd619dd132ef9fd8dbc841492a3b22c2ff92ee9cb3a01dbe8a96a9f037"
+    },
+    {
+      "case": "news_sort_updated_bad_direction",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ccc6c237e52327cd720a2e78dfdb8dc2bd57f14b21c06a67c371521bd304ccfe"
+    },
+    {
+      "case": "news_sort_unknown_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "news_sort_unknown_name",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2ddcd87cd1b1c86dbb8012f72e71ee1feb5c4e7ce24a13602e5e9a48e842a782"
+    },
+    {
+      "case": "news_sort_unknown_created_on",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2313fbf9977fcb0ad6df42d5bdf007fa6cd1c28576cc53661975a461a81df0de"
+    },
+    {
+      "case": "news_sort_unknown_updated_on",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8a14343736087bf687212642a5b3cbf47a6c4bec92c2531c4053957126606cd3"
+    },
+    {
+      "case": "news_sort_unknown_cf1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "news_sort_unknown_customField1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "news_sort_malformed",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "news_sort_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "37f4933f4a725f5869379267420f0f5c3b5c1a559c644f0ba89111dee5ee8a09"
+    },
+    {
+      "case": "news_sort_multi_created_id",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "439443d466c08c0cd09d2732deb94b01996f1c88e87b9a8fb4cb4721fd3e76b3"
+    },
+    {
+      "case": "news_sort_multi_id_desc_created_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f0467455566d3cc6920c2f4571e075e5c3c3b1d0581505746d4e5875cfbcf3a6"
+    },
+    {
+      "case": "news_sort_with_filter",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ab968cd0fe050600dfc8a3348304627150bcc15956fcf88f7f8083cec202025d"
+    },
+    {
+      "case": "news_sort_id_asc_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d496839b2ca898bd0e5d0815ee659d4e2316c7ed63f23835eab4f339d1931c6"
+    },
+    {
+      "case": "news_filters_malformed",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    }
+  ]
+}

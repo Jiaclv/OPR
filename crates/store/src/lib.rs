@@ -10,20 +10,20 @@ use oprs_application::{
     MeetingSectionRecord, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
     MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
-    NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
-    NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
-    PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter,
-    ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
-    QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter, QueryIntegerOptionalFilter,
-    QueryListFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
-    RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
-    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
-    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
-    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, ViewFilterSet, ViewListRecord,
-    WikiPageRecord, WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate,
-    WorkPackageJournalRecord, WorkPackageRecord, WorkspaceAncestorOperator,
+    NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
+    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    ProjectFilterActorIds, ProjectListFilter, ProjectPhaseCondition, ProjectPhaseView,
+    ProjectRecord, ProjectTypeColumn, QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter,
+    QueryIntegerOptionalFilter, QueryListFilters, QueryRecord, RecurringMeetingRecord,
+    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
+    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
+    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
+    ViewFilterSet, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
+    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
+    WorkspaceAncestorOperator,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -3746,29 +3746,7 @@ impl StatusRepository for PgStatusRepository {
         let visibility = project_permission_visibility_clause(&mut binds, viewer, "view_news");
         let mut conditions: Vec<String> = vec![visibility];
         if let Some(filter) = &filters.project {
-            match filter {
-                NewsProjectFilter::Equals(ids) => {
-                    if ids.is_empty() {
-                        conditions.push("1 = 0".to_string());
-                    } else {
-                        let placeholders: Vec<String> = ids
-                            .iter()
-                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                            .collect();
-                        conditions.push(format!("n.project_id IN ({})", placeholders.join(", ")));
-                    }
-                }
-                NewsProjectFilter::NotEquals(ids) => {
-                    if !ids.is_empty() {
-                        let placeholders: Vec<String> = ids
-                            .iter()
-                            .map(|id| next_ph(&mut binds, SqlBind::Int(*id)))
-                            .collect();
-                        conditions
-                            .push(format!("n.project_id NOT IN ({})", placeholders.join(", ")));
-                    }
-                }
-            }
+            apply_member_list_filter("n.project_id", filter, &mut conditions, &mut binds);
         }
         let where_sql = conditions.join(" AND ");
         let count_sql = format!(
