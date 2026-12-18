@@ -13962,7 +13962,7 @@ async fn views_list_get(
                 view.page,
                 view.page_size,
                 view.total,
-                None,
+                view.sort_json.as_deref(),
                 None,
             );
             let payload = ViewCollectionPageHal {

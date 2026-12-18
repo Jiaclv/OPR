@@ -1,0 +1,95 @@
+{
+  "method": "GET",
+  "path": "/api/v3/views?pageSize=2&offset=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":8,\"count\":2,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Views::WorkPackagesTable\",\"id\":3,\"public\":true,\"starred\":false,\"name\":\"Tasks\",\"createdAt\":\"2026-12-16T07:14:29.705Z\",\"updatedAt\":\"2026-12-16T07:14:29.705Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/3\"},\"query\":{\"href\":\"/api/v3/queries/5\",\"title\":\"Tasks\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Views::TeamPlanner\",\"id\":4,\"public\":true,\"starred\":false,\"name\":\"Team planner\",\"createdAt\":\"2026-12-16T07:14:29.718Z\",\"updatedAt\":\"2026-12-16T07:14:29.718Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/4\"},\"query\":{\"href\":\"/api/v3/queries/6\",\"title\":\"Team planner\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=2&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=1&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"},\"nextByOffset\":{\"href\":\"/api/v3/views?filters=%5B%5D&offset=3&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 8,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Views::WorkPackagesTable",
+          "id": 3,
+          "public": true,
+          "starred": false,
+          "name": "Tasks",
+          "createdAt": "2026-12-16T07:14:29.705Z",
+          "updatedAt": "2026-12-16T07:14:29.705Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/3"
+            },
+            "query": {
+              "href": "/api/v3/queries/5",
+              "title": "Tasks"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Views::TeamPlanner",
+          "id": 4,
+          "public": true,
+          "starred": false,
+          "name": "Team planner",
+          "createdAt": "2026-12-16T07:14:29.718Z",
+          "updatedAt": "2026-12-16T07:14:29.718Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/4"
+            },
+            "query": {
+              "href": "/api/v3/queries/6",
+              "title": "Team planner"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=2&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=1&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/views?filters=%5B%5D&offset=3&pageSize=2&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "7cf17710a99d967e229e7eed9fe81d1fd454cb306e5463cbccf5e1faf0bc92f0",
+  "case": "views_sort_id_asc_page2"
+}

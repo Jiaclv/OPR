@@ -2035,10 +2035,29 @@
 - 脚本 `tools/reference/record_roles_filters_ext.py`（4 线程并发录制）；录制 `evidence/T04/reference/roles_filters_ext_run1/2` 共 66 用例（200 38 + 400 27 + 500 1），两次 67 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/roles_filters_ext.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dh. 视图列表过滤与排序（第一百一十二批）
+
+### 已实现
+
+- `/api/v3/views` 新增：
+  - `project` 过滤器（别名 `project_id`/`projectId`，响应键 `project`）：IntegerListOptional 操作符 `=`/`!`/`*`/`!*`，整数字面量校验（`is not an integer.`、`can't be blank.` 聚合），按 `queries.project_id` 过滤。
+  - `type` 过滤器（标签 `Type`）：ListOptional 允许值 `Views::Gantt`/`Views::WorkPackagesCalendar`/`Views::WorkPackagesTable`/`Views::TeamPlanner`/`Views::Bim` 与 `-1`；按 `Views::X` → snake 数据库类型映射；`*`/`!*` 在有效值时分别匹配全部/空，遇到空值或 `-1` 复现上游 500；非法/重复/空白/操作符错误聚合。
+  - `sortBy` 仅支持 `id` 升降序（默认/空列表 id 降序、规范化回写；未知键 `Orders {Name} does not exist.`、非法方向 `Orders ID is not set...`、malformed `sortBy` 文案）；分页链接携带规范化 `sortBy`。
+- `ViewFilterSet`/`ViewTypeFilter` 与 `parse_view_filters`/`parse_view_orders`；`list_visible_views_page` 支持过滤与排序；`ViewsListView.sort_json` 回写 self/分页链接。
+
+### 限制
+
+- 夹具无 `Views::WorkPackagesCalendar`/`Views::Bim` 视图行（仅验证空结果）；非管理员可见视图非空路径与自有/全局/私有查询可见性仍未覆盖；视图写操作未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_views_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/views_filters_orders_run1/2` 共 57 用例（200 34 + 400 19 + 500 4），两次 58 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/views_filters_orders.rs`（2 个测试覆盖 57 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 123 个测试目标（逐一 `--list`，发现 260 个集成测试 + application 5 + web 3 = 268，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **268 passed / 0 failed / 0 ignored**（141 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 124 个测试目标（逐一 `--list`，发现 262 个集成测试 + application 5 + web 3 = 270，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **270 passed / 0 failed / 0 ignored**（142 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2073,7 +2092,7 @@
 - 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
 - 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
 - 星期/非工作日仅覆盖 week 列表/详情与空 non_working 集合/404 详情；日期范围依赖的 `/days` 与 `/days/{date}`、非法日期 400、本地化星期名、非空非工作日元素与 filters 未验证/未实现。
-- 视图列表仅覆盖默认空过滤与分页；`views/{id}` 详情（嵌入 Query）未实现；非管理员自有/全局/私有查询可见性与 filters/sortBy 未验证。
+- 视图列表已覆盖 `project`/`type` 过滤与 `sortBy=id`；非管理员可见视图非空路径、自有/全局/私有查询可见性、非标准/新增视图类型与视图写操作仍未验证/未实现。
 - Wiki 页面附件仅覆盖空集合（夹具附件挂 Grids::Grid）；非空 Attachment 元素、上传/prepare 与含 Wiki 页面的项目成员成功路径未实现/未验证。
 - 工作包提醒仅覆盖空集合（夹具 reminders 为空）；非空 Reminder 表示、upcoming_and_visible_to 过滤、POST 创建与多提醒冲突未实现/未验证。
 - 共享成员仅覆盖列表与单个 WorkPackage 共享（non-inherited）；`shares/{id}` 详情（嵌入完整 Project/WorkPackage）、其他实体共享、多角色/继承角色与 filters/sortBy 未实现/未验证。

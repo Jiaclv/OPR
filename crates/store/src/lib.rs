@@ -21,9 +21,9 @@ use oprs_application::{
     RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
     TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
     UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
-    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
-    WorkPackageRecord, WorkspaceAncestorOperator,
+    VersionListFilter, VersionNameFilter, VersionRecord, ViewFilterSet, ViewListRecord,
+    WikiPageRecord, WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate,
+    WorkPackageJournalRecord, WorkPackageRecord, WorkspaceAncestorOperator,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -6247,6 +6247,8 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_views_page(
         &self,
         viewer: &UserRecord,
+        filters: &ViewFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ViewListRecord>), RepoError> {
@@ -6268,8 +6270,33 @@ impl StatusRepository for PgStatusRepository {
         let visibility = format!(
             "(((q.user_id = {uid_ph} OR q.public = true) AND q.project_id IN (SELECT p2.id FROM projects p2 WHERE {project_allowed})) OR ({any_ph}::boolean AND q.project_id IS NULL AND (q.public = true OR q.user_id = {uid_ph})))"
         );
+        let mut conditions: Vec<String> = vec![visibility];
+        if let Some(filter) = &filters.project {
+            apply_member_list_filter("q.project_id", filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.type_filter {
+            match &filter.op {
+                MemberListOp::In => {
+                    if filter.types.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders = text_in_clause(&filter.types, &mut binds);
+                        conditions.push(format!("v.type IN ({placeholders})"));
+                    }
+                }
+                MemberListOp::NotIn => {
+                    if !filter.types.is_empty() {
+                        let placeholders = text_in_clause(&filter.types, &mut binds);
+                        conditions.push(format!("v.type NOT IN ({placeholders})"));
+                    }
+                }
+                MemberListOp::Any => conditions.push("v.type IS NOT NULL".to_string()),
+                MemberListOp::None => conditions.push("v.type IS NULL".to_string()),
+            }
+        }
+        let where_sql = conditions.join(" AND ");
         let count_sql = format!(
-            "SELECT COUNT(*) FROM views v JOIN queries q ON q.id = v.query_id WHERE {visibility}"
+            "SELECT COUNT(*) FROM views v JOIN queries q ON q.id = v.query_id WHERE {where_sql}"
         );
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
@@ -6277,11 +6304,12 @@ impl StatusRepository for PgStatusRepository {
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
+        let order_sql = order_by_sql(orders, "v");
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "SELECT v.id, v.type AS view_type, v.query_id, q.name AS query_name, q.public, q.starred, q.project_id, p.name AS project_name, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM views v JOIN queries q ON q.id = v.query_id LEFT JOIN projects p ON p.id = q.project_id WHERE {visibility} ORDER BY v.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+            "SELECT v.id, v.type AS view_type, v.query_id, q.name AS query_name, q.public, q.starred, q.project_id, p.name AS project_name, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM views v JOIN queries q ON q.id = v.query_id LEFT JOIN projects p ON p.id = q.project_id WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await

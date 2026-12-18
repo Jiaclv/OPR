@@ -1,0 +1,89 @@
+{
+  "method": "GET",
+  "path": "/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Views::WorkPackagesTable\",\"id\":3,\"public\":true,\"starred\":false,\"name\":\"Tasks\",\"createdAt\":\"2026-12-16T07:14:29.705Z\",\"updatedAt\":\"2026-12-16T07:14:29.705Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/3\"},\"query\":{\"href\":\"/api/v3/queries/5\",\"title\":\"Tasks\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Views::WorkPackagesTable\",\"id\":2,\"public\":true,\"starred\":false,\"name\":\"Milestones\",\"createdAt\":\"2026-12-16T07:14:29.683Z\",\"updatedAt\":\"2026-12-16T07:14:29.683Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/views/2\"},\"query\":{\"href\":\"/api/v3/queries/4\",\"title\":\"Milestones\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 2,
+    "count": 2,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Views::WorkPackagesTable",
+          "id": 3,
+          "public": true,
+          "starred": false,
+          "name": "Tasks",
+          "createdAt": "2026-12-16T07:14:29.705Z",
+          "updatedAt": "2026-12-16T07:14:29.705Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/3"
+            },
+            "query": {
+              "href": "/api/v3/queries/5",
+              "title": "Tasks"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Views::WorkPackagesTable",
+          "id": 2,
+          "public": true,
+          "starred": false,
+          "name": "Milestones",
+          "createdAt": "2026-12-16T07:14:29.683Z",
+          "updatedAt": "2026-12-16T07:14:29.683Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/views/2"
+            },
+            "query": {
+              "href": "/api/v3/queries/4",
+              "title": "Milestones"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/views?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%2C%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Views%3A%3AWorkPackagesTable%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "2435000b4ea46797e49f999c83b3d8cb47320a5910cad222d846ecfaeb8ae682",
+  "case": "views_f_combo_project_type_eq"
+}

@@ -1267,7 +1267,20 @@ pub struct ViewsListView {
     pub page: i64,
     pub page_size: i64,
     pub filters_json: String,
+    pub sort_json: Option<String>,
     pub elements: Vec<ViewListRecord>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ViewFilterSet {
+    pub project: Option<MemberListFilter>,
+    pub type_filter: Option<ViewTypeFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ViewTypeFilter {
+    pub op: MemberListOp,
+    pub types: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2690,6 +2703,8 @@ pub trait StatusRepository: Send + Sync {
     async fn list_visible_views_page(
         &self,
         viewer: &UserRecord,
+        filters: &ViewFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ViewListRecord>), RepoError>;
@@ -8377,12 +8392,12 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<ViewsListView, ApiError> {
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let (filters, filters_json) = parse_view_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_view_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, elements) = self
             .repo
-            .list_visible_views_page(viewer, limit, offset)
+            .list_visible_views_page(viewer, &filters, &orders, limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         Ok(ViewsListView {
@@ -8390,6 +8405,7 @@ impl<R: StatusRepository> StatusService<R> {
             page,
             page_size,
             filters_json,
+            sort_json,
             elements,
         })
     }
@@ -15612,6 +15628,178 @@ fn parse_notification_orders(raw: Option<&str>) -> Result<Option<String>, ApiErr
     Ok(Some(normalized_sort_json(&normalized)))
 }
 
+fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = ViewFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "project" | "project_id" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && matches!(filter.operator.as_str(), "=" | "!")
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Project {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                let op = match filter.operator.as_str() {
+                    "=" => MemberListOp::In,
+                    "!" => MemberListOp::NotIn,
+                    "*" => MemberListOp::Any,
+                    _ => MemberListOp::None,
+                };
+                set.project = Some(MemberListFilter { op, ids });
+                "project"
+            }
+            "type" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if operator_valid
+                    && matches!(filter.operator.as_str(), "=" | "!")
+                    && present.is_empty()
+                {
+                    errors.push("can't be blank.");
+                }
+                let allowed = [
+                    "Views::Gantt",
+                    "Views::WorkPackagesCalendar",
+                    "Views::WorkPackagesTable",
+                    "Views::TeamPlanner",
+                    "Views::Bim",
+                ];
+                let mut seen: Vec<&str> = Vec::new();
+                let mut values_valid = true;
+                for value in &present {
+                    if seen.contains(value) {
+                        values_valid = false;
+                    }
+                    seen.push(value);
+                    if *value != "-1" && !allowed.contains(value) {
+                        values_valid = false;
+                    }
+                }
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Type {}",
+                        errors.join(" and ")
+                    )));
+                }
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| !value.starts_with("Views::"))
+                {
+                    return Err(ApiError::internal());
+                }
+                let types: Vec<String> = filter
+                    .values
+                    .iter()
+                    .map(|value| camel_to_snake(value.strip_prefix("Views::").unwrap_or_default()))
+                    .collect();
+                let op = match filter.operator.as_str() {
+                    "=" => MemberListOp::In,
+                    "!" => MemberListOp::NotIn,
+                    "*" => MemberListOp::Any,
+                    _ => MemberListOp::None,
+                };
+                set.type_filter = Some(ViewTypeFilter { op, types });
+                "type"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_view_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let default_orders = vec![ListOrder {
+        column: "id",
+        descending: true,
+        parameter: None,
+    }];
+    let Some(raw) = raw else {
+        return Ok((default_orders, None));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    if pairs.is_empty() {
+        return Ok((default_orders, None));
+    }
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let display = if snake == "id" {
+            "ID".to_string()
+        } else {
+            humanize(&key)
+        };
+        if snake != "id" {
+            return Err(ApiError::invalid_query(format!(
+                "Orders {display} does not exist."
+            )));
+        }
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} is not set to one of the allowed values."
+                )))
+            }
+        };
+        orders.push(ListOrder {
+            column: "id",
+            descending,
+            parameter: None,
+        });
+        normalized.push(("id".to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 fn parse_empty_filters(raw: Option<&str>) -> Result<String, ApiError> {
     let parsed = parse_filter_list(raw)?;
     if let Some(filter) = parsed.first() {
@@ -16647,6 +16835,8 @@ mod tests {
         async fn list_visible_views_page(
             &self,
             _viewer: &UserRecord,
+            _filters: &ViewFilterSet,
+            _orders: &[ListOrder],
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<ViewListRecord>), RepoError> {
