@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/placeholder_users?pageSize=20&sortBy=%7B%22name%22%3A%22up%22%7D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Name is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Orders Name is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "aca5e55d67c5b561aebf8b3a615b623201d4b58e9ba26701c33684d9fcaf2c98",
+  "case": "ph_sort_obj_bad_dir"
+}

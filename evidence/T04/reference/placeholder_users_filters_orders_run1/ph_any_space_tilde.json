@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/placeholder_users?pageSize=20&filters=%5B%7B%22anyNameAttribute%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22%20%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Name attributes can't be blank.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Name attributes can't be blank."
+  },
+  "canonical_body_sha256": "5cad2902fdd78b75fa5d7e813bdb17981adeb496e139401b4d1f946a58713c06",
+  "case": "ph_any_space_tilde"
+}

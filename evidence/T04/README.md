@@ -2189,10 +2189,33 @@
 - 脚本 `tools/reference/record_notifications_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/notifications_filters_orders_run1/2` 共 236 用例（200 92 + 400 124 + 401 1 + 422 7 + 500 12），两次 237 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/notifications_filters_orders.rs`（2 个测试覆盖 236 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dp. 占位用户列表过滤与排序（第一百二十批）
+
+### 已实现
+
+- `/api/v3/placeholder_users` 过滤器（复用 APIV3FiltersParser 首键语义与 RawValue 保序解析、Rails 属性名转换与 humanize）：
+  - `name`（别名 `nameId`/`Name`，响应键 `name`，标签 `Name`）：String 策略 `=`/`~`/`!`/`!~`，空白/仅空白值错误聚合，多值与重复/混合空白原样回写。
+  - `anyNameAttribute`（别名 `any_name_attribute`/`anyNameAttributeId`，响应键 `anyNameAttribute`，标签 `Name attributes`）：允许 `~`/`**`/`!~`（`=`/`!`/`*` 拒绝）；`~`/`!~` 校验非空，`**` 沿用上游跳过 presence 且空 values 列表复现运行时 500。
+  - `group`（别名 `groupId`/`Group`/`group_id`，响应键 `group`，标签 `Group`）：ListOptional `=`/`!`/`*`/`!*`，夹具无 Group 故仅 `-1` 允许，重复/非法/空白与混合空白行为对齐。
+  - `status`（别名 `statusId`/`status_id`，响应键 `status`，标签 `Status`）：List `=`/`!`，允许 `active`/`registered`/`locked`/`invited`/`deleted` + `-1`，重复/非法/空白与错误聚合。
+  - `hasUserFilter`（别名 `has_user_filter`/`hasUserFilterId`，响应键 `hasUserFilter`，标签 `Criteria`）：BooleanList 仅 `=`/`!`，`t`/`f`/`-1`，单值限制与错误顺序，`-1`/混合空白均 200。
+  - 未知键 Rails humanize（`customField1`/`cf_1` → `Cf 1`、`bogusKey` → `Bogus key`），重复规范键替换并移至末尾。
+- `sortBy` 支持 `id`/`name`/`created_at`/`updated_at`/`group` 升降序与多键（别名规范化、重复键末值生效、空数组/空对象不回写）；错误文案 `Orders ID/Name/Created on/Updated on/Group/...`；单/多错误 400/422 聚合与 `filters`/`sortBy` 畸形优先级对齐；Web 分页链接回写 `filters`/`sortBy`。
+
+### 限制
+
+- 夹具无 Group 与 PlaceholderUser 行，列表响应元素始终为空；仅验证过滤校验、链接规范化、排序键与错误路径，非空占位用户表示、全局角色/非空分组过滤结果与 SQL 排序结果未验证。
+- `sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序；占位用户写操作与成员管理路径未在本批实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_placeholder_users_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/placeholder_users_filters_orders_run1/2` 共 193 用例（200 85 + 400 99 + 401 1 + 422 4 + 500 4），两次 194 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/placeholder_users_filters_orders.rs`（2 个测试覆盖 193 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 131 个测试目标（逐一 `--list`，发现 276 个集成测试 + application 5 + web 3 = 284，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **284 passed / 0 failed / 0 ignored**（149 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 132 个测试目标（逐一 `--list`，发现 278 个集成测试 + application 5 + web 3 = 286，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **286 passed / 0 failed / 0 ignored**（150 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2209,7 +2232,7 @@
 - 标签接口仅覆盖夹具 5 条标签与基础角色，无权限用户对缺失/非法 ID 的错误优先级未单独录制。
 - Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接、基于后代工作包的派生起止日期以及非空 parent/ancestors 链接；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
-- Groups 与 PlaceholderUsers 夹具为空，非空表示、Query 过滤器/排序与全局角色路径未验证。
+- Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 列表过滤与排序已覆盖（见 2dp），Groups 仍仅验证默认排序/分页与 404/权限路径。
 - 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 未验证；附件集合在夹具中为空，非空附件元素、上传与 prepare 未实现/验证。
 - available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。

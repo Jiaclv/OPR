@@ -2306,6 +2306,7 @@ pub struct PlaceholderUserListView {
     pub page_size: i64,
     pub elements: Vec<PlaceholderUserView>,
     pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8434,12 +8435,12 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<NotificationsListView, ApiError> {
-        let raw_filters = parse_notification_filter_items(params.filters.as_deref())?;
-        let orders = parse_notification_order_items(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
         let filters = resolve_notification_filters(raw_filters);
         if filters.iter().any(|filter| {
             !matches!(filter.kind, NotificationFilterKind::Unknown)
-                && matches!(filter.operator, NotificationFilterOperator::NonString)
+                && matches!(filter.operator, ApiFilterOperator::NonString)
         }) {
             return Err(ApiError::internal());
         }
@@ -11560,15 +11561,24 @@ impl<R: StatusRepository> StatusService<R> {
         }
     }
 
-    /// GET /api/v3/placeholder_users. Mirrors PlaceholderUsersAPI index.
+    /// GET /api/v3/placeholder_users. Mirrors PlaceholderUsersAPI index + PlaceholderUserQuery.
     pub async fn placeholder_users_list_view(
         &self,
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<PlaceholderUserListView, ApiError> {
         let _ = viewer;
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_placeholder_filters(raw_filters);
+        if filters.iter().any(|filter| {
+            !matches!(filter.kind, PlaceholderFilterKind::Unknown)
+                && matches!(filter.operator, ApiFilterOperator::NonString)
+        }) {
+            return Err(ApiError::internal());
+        }
+        let (filters_json, sort_json) = validate_placeholder_query(&filters, &orders)?;
+        ensure_placeholder_runtime_filters(&filters)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, elements) = self
             .repo
@@ -11581,6 +11591,7 @@ impl<R: StatusRepository> StatusService<R> {
             page_size,
             elements,
             filters_json,
+            sort_json,
         })
     }
 
@@ -15919,7 +15930,7 @@ fn parse_day_filter_date(raw: &str) -> Option<(i32, u32, u32)> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum NotificationFilterOperator {
+enum ApiFilterOperator {
     Missing,
     Text(String),
     NonString,
@@ -15936,9 +15947,9 @@ enum NotificationFilterKind {
     Unknown,
 }
 
-struct NotificationRawFilter {
+struct ApiRawFilter {
     key: String,
-    operator: NotificationFilterOperator,
+    operator: ApiFilterOperator,
     values: Vec<String>,
 }
 
@@ -15947,11 +15958,11 @@ struct NotificationFilterEntry {
     kind: NotificationFilterKind,
     canonical_v3: &'static str,
     label: String,
-    operator: NotificationFilterOperator,
+    operator: ApiFilterOperator,
     values: Vec<String>,
 }
 
-struct NotificationOrderEntry {
+struct ApiOrderEntry {
     attribute: String,
     direction: String,
 }
@@ -15998,9 +16009,7 @@ const NOTIFICATION_REASON_ALLOWED: [&str; 14] = [
     "-1",
 ];
 
-fn parse_notification_filter_items(
-    raw: Option<&str>,
-) -> Result<Vec<NotificationRawFilter>, ApiError> {
+fn parse_api_filter_items(raw: Option<&str>) -> Result<Vec<ApiRawFilter>, ApiError> {
     let Some(raw) = raw else {
         return Ok(Vec::new());
     };
@@ -16022,12 +16031,12 @@ fn parse_notification_filter_items(
             return Err(malformed());
         };
         let operator = match spec.get("operator") {
-            None | Some(serde_json::Value::Null) => NotificationFilterOperator::Missing,
-            Some(serde_json::Value::String(text)) => NotificationFilterOperator::Text(text.clone()),
-            Some(_) => NotificationFilterOperator::NonString,
+            None | Some(serde_json::Value::Null) => ApiFilterOperator::Missing,
+            Some(serde_json::Value::String(text)) => ApiFilterOperator::Text(text.clone()),
+            Some(_) => ApiFilterOperator::NonString,
         };
         let values = notification_filter_values(spec.get("values"));
-        parsed.push(NotificationRawFilter {
+        parsed.push(ApiRawFilter {
             key,
             operator,
             values,
@@ -16336,9 +16345,7 @@ fn notification_filter_label(resolved: &str, kind: NotificationFilterKind) -> St
     }
 }
 
-fn resolve_notification_filters(
-    raw_filters: Vec<NotificationRawFilter>,
-) -> Vec<NotificationFilterEntry> {
+fn resolve_notification_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<NotificationFilterEntry> {
     let mut filters: Vec<NotificationFilterEntry> = Vec::new();
     for raw in raw_filters {
         let (resolved, kind) = resolve_notification_filter_key(&raw.key);
@@ -16356,21 +16363,19 @@ fn resolve_notification_filters(
     filters
 }
 
-fn parse_notification_order_items(
-    raw: Option<&str>,
-) -> Result<Vec<NotificationOrderEntry>, ApiError> {
+fn parse_api_order_items(raw: Option<&str>) -> Result<Vec<ApiOrderEntry>, ApiError> {
     let Some(raw) = raw else {
         return Ok(Vec::new());
     };
     let pairs = parse_sort_pairs(raw)?;
-    let mut orders: Vec<NotificationOrderEntry> = Vec::with_capacity(pairs.len());
+    let mut orders: Vec<ApiOrderEntry> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
         let attribute = attribute_underscore(&key);
         let direction_lower = direction.to_ascii_lowercase();
         if let Some(existing) = orders.iter_mut().find(|entry| entry.attribute == attribute) {
             existing.direction = direction_lower;
         } else {
-            orders.push(NotificationOrderEntry {
+            orders.push(ApiOrderEntry {
                 attribute,
                 direction: direction_lower,
             });
@@ -16491,7 +16496,7 @@ fn ruby_integer_valid(value: &str) -> bool {
 
 fn validate_notification_query(
     filters: &[NotificationFilterEntry],
-    orders: &[NotificationOrderEntry],
+    orders: &[ApiOrderEntry],
     visible_work_package_ids: &[String],
 ) -> Result<(String, Option<String>), ApiError> {
     let mut errors: Vec<String> = Vec::new();
@@ -16502,9 +16507,9 @@ fn validate_notification_query(
         }
         let mut messages: Vec<&str> = Vec::new();
         let operator_text = match &filter.operator {
-            NotificationFilterOperator::Text(text) => Some(text.as_str()),
-            NotificationFilterOperator::Missing => None,
-            NotificationFilterOperator::NonString => return Err(ApiError::internal()),
+            ApiFilterOperator::Text(text) => Some(text.as_str()),
+            ApiFilterOperator::Missing => None,
+            ApiFilterOperator::NonString => return Err(ApiError::internal()),
         };
         let allowed_operators: &[&str] = match filter.kind {
             NotificationFilterKind::Project => &["=", "!", "*", "!*"],
@@ -16604,7 +16609,7 @@ fn validate_notification_query(
     let mut normalized_filters: Vec<(String, String, Vec<String>)> =
         Vec::with_capacity(filters.len());
     for filter in filters {
-        if let NotificationFilterOperator::Text(operator) = &filter.operator {
+        if let ApiFilterOperator::Text(operator) = &filter.operator {
             normalized_filters.push((
                 filter.canonical_v3.to_string(),
                 operator.clone(),
@@ -16634,7 +16639,7 @@ fn ensure_notification_runtime_filters(
     filters: &[NotificationFilterEntry],
 ) -> Result<(), ApiError> {
     for filter in filters {
-        let NotificationFilterOperator::Text(operator) = &filter.operator else {
+        let ApiFilterOperator::Text(operator) = &filter.operator else {
             continue;
         };
         match filter.kind {
@@ -16671,6 +16676,290 @@ fn ensure_notification_runtime_filters(
             NotificationFilterKind::Project
             | NotificationFilterKind::ResourceType
             | NotificationFilterKind::Unknown => {}
+        }
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PlaceholderFilterKind {
+    Name,
+    AnyNameAttribute,
+    Group,
+    Status,
+    HasUserFilter,
+    Unknown,
+}
+
+struct PlaceholderFilterEntry {
+    resolved: String,
+    kind: PlaceholderFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: ApiFilterOperator,
+    values: Vec<String>,
+}
+
+const PLACEHOLDER_FILTER_KEYS: [&str; 5] = [
+    "name",
+    "any_name_attribute",
+    "group",
+    "status",
+    "has_user_filter",
+];
+
+const PLACEHOLDER_STATUS_VALUES: [&str; 6] =
+    ["active", "registered", "locked", "invited", "deleted", "-1"];
+
+fn resolve_placeholder_filter_key(key: &str) -> (String, PlaceholderFilterKind) {
+    let snake = attribute_underscore(key);
+    let resolved = if let Some(name) = snake.strip_suffix("_id") {
+        if PLACEHOLDER_FILTER_KEYS.contains(&snake.as_str()) {
+            snake.clone()
+        } else {
+            let plural = format!("{snake}s");
+            if PLACEHOLDER_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                name.to_string()
+            }
+        }
+    } else {
+        let id_name = format!("{snake}_id");
+        if PLACEHOLDER_FILTER_KEYS.contains(&id_name.as_str()) {
+            id_name
+        } else {
+            let plural = format!("{id_name}s");
+            if PLACEHOLDER_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                snake.clone()
+            }
+        }
+    };
+    let kind = match resolved.as_str() {
+        "name" => PlaceholderFilterKind::Name,
+        "any_name_attribute" => PlaceholderFilterKind::AnyNameAttribute,
+        "group" => PlaceholderFilterKind::Group,
+        "status" => PlaceholderFilterKind::Status,
+        "has_user_filter" => PlaceholderFilterKind::HasUserFilter,
+        _ => PlaceholderFilterKind::Unknown,
+    };
+    (resolved, kind)
+}
+
+fn placeholder_filter_canonical(kind: PlaceholderFilterKind) -> &'static str {
+    match kind {
+        PlaceholderFilterKind::Name => "name",
+        PlaceholderFilterKind::AnyNameAttribute => "anyNameAttribute",
+        PlaceholderFilterKind::Group => "group",
+        PlaceholderFilterKind::Status => "status",
+        PlaceholderFilterKind::HasUserFilter => "hasUserFilter",
+        PlaceholderFilterKind::Unknown => "",
+    }
+}
+
+fn placeholder_filter_label(resolved: &str, kind: PlaceholderFilterKind) -> String {
+    match kind {
+        PlaceholderFilterKind::Name => "Name".to_string(),
+        PlaceholderFilterKind::AnyNameAttribute => "Name attributes".to_string(),
+        PlaceholderFilterKind::Group => "Group".to_string(),
+        PlaceholderFilterKind::Status => "Status".to_string(),
+        PlaceholderFilterKind::HasUserFilter => "Criteria".to_string(),
+        PlaceholderFilterKind::Unknown => rails_humanize(resolved),
+    }
+}
+
+fn resolve_placeholder_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<PlaceholderFilterEntry> {
+    let mut filters: Vec<PlaceholderFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let (resolved, kind) = resolve_placeholder_filter_key(&raw.key);
+        let entry = PlaceholderFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3: placeholder_filter_canonical(kind),
+            label: placeholder_filter_label(&resolved, kind),
+            operator: raw.operator,
+            values: raw.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn placeholder_order_known(attribute: &str) -> bool {
+    matches!(
+        attribute,
+        "id" | "name" | "created_at" | "updated_at" | "group"
+    )
+}
+
+fn placeholder_order_canonical(attribute: &str) -> &'static str {
+    match attribute {
+        "id" => "id",
+        "name" => "name",
+        "created_at" => "createdAt",
+        "updated_at" => "updatedAt",
+        "group" => "group",
+        _ => "",
+    }
+}
+
+fn placeholder_order_display(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "name" => "Name".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        "group" => "Group".to_string(),
+        _ => rails_humanize(attribute),
+    }
+}
+
+fn validate_placeholder_query(
+    filters: &[PlaceholderFilterEntry],
+    orders: &[ApiOrderEntry],
+) -> Result<(String, Option<String>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        if matches!(filter.kind, PlaceholderFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let mut messages: Vec<&str> = Vec::new();
+        let operator_text = match &filter.operator {
+            ApiFilterOperator::Text(text) => Some(text.as_str()),
+            ApiFilterOperator::Missing => None,
+            ApiFilterOperator::NonString => return Err(ApiError::internal()),
+        };
+        let allowed_operators: &[&str] = match filter.kind {
+            PlaceholderFilterKind::Name => &["=", "~", "!", "!~"],
+            PlaceholderFilterKind::AnyNameAttribute => &["~", "**", "!~"],
+            PlaceholderFilterKind::Group => &["=", "!", "*", "!*"],
+            PlaceholderFilterKind::Status | PlaceholderFilterKind::HasUserFilter => &["=", "!"],
+            PlaceholderFilterKind::Unknown => &[],
+        };
+        let operator_valid = operator_text
+            .map(|operator| allowed_operators.contains(&operator))
+            .unwrap_or(false);
+        if !operator_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        let requires_value = operator_valid
+            && match filter.kind {
+                PlaceholderFilterKind::AnyNameAttribute => {
+                    matches!(operator_text, Some("~") | Some("!~"))
+                }
+                _ => matches!(
+                    operator_text,
+                    Some("=") | Some("!") | Some("~") | Some("!~")
+                ),
+            };
+        let present_values: Vec<&str> = filter
+            .values
+            .iter()
+            .map(String::as_str)
+            .filter(|value| !notification_value_blank(value))
+            .collect();
+        if requires_value && present_values.is_empty() {
+            messages.push("can't be blank.");
+        }
+        match filter.kind {
+            PlaceholderFilterKind::Name | PlaceholderFilterKind::AnyNameAttribute => {}
+            PlaceholderFilterKind::Group => {
+                if notification_list_values_invalid(&present_values, &["-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            PlaceholderFilterKind::Status => {
+                if notification_list_values_invalid(&present_values, &PLACEHOLDER_STATUS_VALUES) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            PlaceholderFilterKind::HasUserFilter => {
+                if notification_list_values_invalid(&present_values, &["t", "f", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+                if present_values.len() > 1 {
+                    messages.push("only one value allowed");
+                }
+            }
+            PlaceholderFilterKind::Unknown => {}
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+        }
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let known = placeholder_order_known(&order.attribute);
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        if !known {
+            messages.push("does not exist.");
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Orders {} {}",
+                placeholder_order_display(&order.attribute),
+                messages.join(" and ")
+            ));
+        }
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let mut normalized_filters: Vec<(String, String, Vec<String>)> =
+        Vec::with_capacity(filters.len());
+    for filter in filters {
+        if let ApiFilterOperator::Text(operator) = &filter.operator {
+            normalized_filters.push((
+                filter.canonical_v3.to_string(),
+                operator.clone(),
+                filter.values.clone(),
+            ));
+        }
+    }
+    let filters_json = normalized_filters_json(&normalized_filters);
+    let sort_json = if orders.is_empty() {
+        None
+    } else {
+        let normalized_orders: Vec<(String, String)> = orders
+            .iter()
+            .map(|order| {
+                (
+                    placeholder_order_canonical(&order.attribute).to_string(),
+                    order.direction.clone(),
+                )
+            })
+            .collect();
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok((filters_json, sort_json))
+}
+
+fn ensure_placeholder_runtime_filters(filters: &[PlaceholderFilterEntry]) -> Result<(), ApiError> {
+    for filter in filters {
+        let ApiFilterOperator::Text(operator) = &filter.operator else {
+            continue;
+        };
+        if matches!(filter.kind, PlaceholderFilterKind::AnyNameAttribute)
+            && operator == "**"
+            && filter.values.is_empty()
+        {
+            return Err(ApiError::internal());
         }
     }
     Ok(())

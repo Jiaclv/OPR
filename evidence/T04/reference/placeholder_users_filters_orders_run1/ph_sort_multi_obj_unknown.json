@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/placeholder_users?pageSize=20&sortBy=%7B%22reason%22%3A%22asc%22%2C%22id%22%3A%22desc%22%7D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Reason does not exist.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Orders Reason does not exist."
+  },
+  "canonical_body_sha256": "d74737bc12673e9238a8e1bc55d007bb52b3de818394b0fafd77c75e14e5c48d",
+  "case": "ph_sort_multi_obj_unknown"
+}

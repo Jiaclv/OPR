@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/placeholder_users?pageSize=20&filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%2A%2A%22%2C%22values%22%3A%5B%22x%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Name is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Name is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb",
+  "case": "ph_name_everywhere"
+}

@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/placeholder_users?pageSize=20&filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&sortBy=%5B%5B%22updated_at%22%2C%22asc%22%5D%2C%5B%22created_at%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=1&pageSize=20&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=1&pageSize=20&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/placeholder_users?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22active%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Al%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D&sortBy=%5B%5B%22updatedAt%22%2C%22asc%22%5D%2C%5B%22createdAt%22%2C%22desc%22%5D%2C%5B%22group%22%2C%22asc%22%5D%5D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "7224f9f1b9f8ebc00fba9a975a4a20eec66979e5c8639a4e2ef79b70114f0e6e",
+  "case": "ph_sort_multi_with_filter"
+}
