@@ -11375,9 +11375,26 @@ async fn work_package_activities_get(
     }
 }
 
+fn principal_collection_self_href(
+    api_root: &str,
+    filters_json: &str,
+    sort_json: Option<&str>,
+) -> String {
+    let mut href = format!(
+        "{api_root}/principals?filters={}",
+        encode_query_component(filters_json)
+    );
+    if let Some(sort_json) = sort_json {
+        href.push_str("&sortBy=");
+        href.push_str(&encode_query_component(sort_json));
+    }
+    href
+}
+
 async fn work_package_available_assignees_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11397,7 +11414,7 @@ async fn work_package_available_assignees_get(
     };
     match state
         .service
-        .work_package_available_assignees_view(&user, parsed_id)
+        .work_package_available_assignees_view(&user, parsed_id, query.into_params())
         .await
     {
         Ok(view) => {
@@ -11414,7 +11431,11 @@ async fn work_package_available_assignees_get(
                 count,
                 embedded: EmbeddedUsers { elements },
                 links: CollectionLinks {
-                    self_link: HalLink::new(format!("{api_root}/principals?filters=%5B%5D")),
+                    self_link: HalLink::new(principal_collection_self_href(
+                        &api_root,
+                        &view.filters_json,
+                        view.sort_json.as_deref(),
+                    )),
                 },
             };
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
@@ -11426,6 +11447,7 @@ async fn work_package_available_assignees_get(
 async fn project_available_assignees_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11435,7 +11457,7 @@ async fn project_available_assignees_get(
     let locale = resolve_locale(Some(&user), &headers, &state.config);
     match state
         .service
-        .project_available_assignees_view(&user, &id)
+        .project_available_assignees_view(&user, &id, query.into_params())
         .await
     {
         Ok(view) => {
@@ -11452,7 +11474,11 @@ async fn project_available_assignees_get(
                 count,
                 embedded: EmbeddedUsers { elements },
                 links: CollectionLinks {
-                    self_link: HalLink::new(format!("{api_root}/principals?filters=%5B%5D")),
+                    self_link: HalLink::new(principal_collection_self_href(
+                        &api_root,
+                        &view.filters_json,
+                        view.sort_json.as_deref(),
+                    )),
                 },
             };
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)

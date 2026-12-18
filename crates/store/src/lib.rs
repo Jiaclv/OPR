@@ -12,15 +12,16 @@ use oprs_application::{
     MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
-    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
-    ProjectFilterActorIds, ProjectListFilter, ProjectPhaseCondition, ProjectPhaseView,
-    ProjectRecord, ProjectTypeColumn, QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter,
-    QueryIntegerOptionalFilter, QueryListFilters, QueryRecord, RecurringMeetingFilterSet,
-    RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
-    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
-    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
-    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView,
+    PrincipalFilterCondition, PrincipalFilterSet, PriorityView, ProjectFilterActorIds,
+    ProjectListFilter, ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
+    QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter, QueryIntegerOptionalFilter,
+    QueryListFilters, QueryRecord, RecurringMeetingFilterSet, RecurringMeetingRecord,
+    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
+    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
+    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
     UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
     ViewFilterSet, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
     WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
@@ -629,6 +630,179 @@ fn user_list_order_sql(orders: &[ListOrder], user_format: &str) -> String {
             parts.push(format!("LOWER({expr}) {direction}"));
         } else if order.column == "group" {
             parts.push(format!("groups_users.lastname {direction}"));
+        } else {
+            parts.push(format!("u.{} {direction}", order.column));
+        }
+    }
+    if !has_id {
+        parts.push("u.id DESC".to_string());
+    }
+    parts.join(", ")
+}
+
+fn apply_principal_filters(
+    filters: &PrincipalFilterSet,
+    user_format: &str,
+    include_email: bool,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    let name_expr = user_name_expr("u", user_format);
+    let any_fields = if include_email {
+        "u.firstname, ' ', u.lastname, ' ', u.lastname, ' ', u.firstname, ' ', u.login, ' ', u.mail"
+    } else {
+        "u.firstname, ' ', u.lastname, ' ', u.lastname, ' ', u.firstname, ' ', u.login"
+    };
+    let any_expr = format!("LOWER(CONCAT({any_fields}))");
+    for condition in &filters.conditions {
+        match condition {
+            PrincipalFilterCondition::NameEquals(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let lowered = format!("LOWER({name_expr})");
+                    let left: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    let right: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    conditions.push(format!(
+                        "({lowered} IN ({}) OR unaccent({lowered}) IN ({}))",
+                        left.join(", "),
+                        right.join(", ")
+                    ));
+                }
+            }
+            PrincipalFilterCondition::NameNotEquals(values) => {
+                if !values.is_empty() {
+                    let lowered = format!("LOWER({name_expr})");
+                    let left: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    let right: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    conditions.push(format!(
+                        "({lowered} NOT IN ({}) AND unaccent({lowered}) NOT IN ({}))",
+                        left.join(", "),
+                        right.join(", ")
+                    ));
+                }
+            }
+            PrincipalFilterCondition::NameContains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!("unaccent(LOWER({name_expr})) LIKE unaccent({ph})"));
+            }
+            PrincipalFilterCondition::NameNotContains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!(
+                    "unaccent(LOWER({name_expr})) NOT LIKE unaccent({ph})"
+                ));
+            }
+            PrincipalFilterCondition::AnyNameContains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!("unaccent({any_expr}) LIKE unaccent({ph})"));
+            }
+            PrincipalFilterCondition::AnyNameNotContains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!("unaccent({any_expr}) NOT LIKE unaccent({ph})"));
+            }
+            PrincipalFilterCondition::IdIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    conditions.push(format!("u.id IN ({})", int_in_clause_i64(ids, binds)));
+                }
+            }
+            PrincipalFilterCondition::IdNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    conditions.push(format!(
+                        "(u.id IS NULL OR u.id NOT IN ({}))",
+                        int_in_clause_i64(ids, binds)
+                    ));
+                }
+            }
+            PrincipalFilterCondition::TypeIn(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    conditions.push(format!("u.\"type\" IN ({})", text_in_clause(values, binds)));
+                }
+            }
+            PrincipalFilterCondition::TypeNotIn(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    conditions.push(format!(
+                        "u.\"type\" NOT IN ({})",
+                        text_in_clause(values, binds)
+                    ));
+                }
+            }
+            PrincipalFilterCondition::StatusIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if ids.contains(&-1) {
+                        conditions.push(format!(
+                            "(u.status IS NULL OR u.status IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!("u.status IN ({placeholders})"));
+                    }
+                }
+            }
+            PrincipalFilterCondition::StatusNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "(u.status IS NULL OR u.status NOT IN ({placeholders}))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::MemberAny => {
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM members pm WHERE pm.user_id = u.id AND pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IS NOT NULL)"
+                        .to_string(),
+                );
+            }
+            PrincipalFilterCondition::AccessAny => {
+                conditions.push(
+                    "EXISTS (SELECT 1 FROM members pm WHERE pm.user_id = u.id AND pm.project_id IS NOT NULL)"
+                        .to_string(),
+                );
+            }
+        }
+    }
+}
+
+fn principal_order_sql(orders: &[ListOrder], user_format: &str) -> String {
+    let mut parts: Vec<String> = Vec::new();
+    let mut has_id = false;
+    for order in orders {
+        let direction = if order.descending { "DESC" } else { "ASC" };
+        if order.column == "id" {
+            has_id = true;
+            parts.push(format!("u.id {direction}"));
+        } else if order.column == "name" {
+            let concat = user_name_expr("u", user_format);
+            parts.push(format!(
+                "CASE WHEN u.\"type\" = 'User' THEN LOWER({concat}) WHEN u.\"type\" != 'User' THEN LOWER(u.lastname) END {direction}"
+            ));
         } else {
             parts.push(format!("u.{} {direction}", order.column));
         }
@@ -5855,30 +6029,114 @@ impl StatusRepository for PgStatusRepository {
         &self,
         work_package_id: i64,
         project_id: i64,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
     ) -> Result<Vec<UserProfile>, RepoError> {
-        let rows = sqlx::query(
-            "SELECT DISTINCT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.\"type\" = 'User' AND u.status <> 3 AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'work_package_assigned' WHERE m.user_id = u.id AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL) OR EXISTS (SELECT 1 FROM members m2 JOIN member_roles mr2 ON mr2.member_id = m2.id JOIN role_permissions rp2 ON rp2.role_id = mr2.role_id AND rp2.permission = 'work_package_assigned' WHERE m2.user_id = u.id AND m2.entity_type = 'WorkPackage' AND m2.entity_id = $1)) ORDER BY u.id ASC",
-        )
-        .bind(work_package_id)
-        .bind(project_id)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(repo_error)?;
+        let mut binds: Vec<SqlBind> = vec![SqlBind::Int(work_package_id), SqlBind::Int(project_id)];
+        let mut conditions: Vec<String> = vec![
+            "u.\"type\" = 'User'".to_string(),
+            "u.status <> 3".to_string(),
+            "(EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'work_package_assigned' WHERE m.user_id = u.id AND m.project_id = $2 AND m.entity_type IS NULL AND m.entity_id IS NULL) OR EXISTS (SELECT 1 FROM members m2 JOIN member_roles mr2 ON mr2.member_id = m2.id JOIN role_permissions rp2 ON rp2.role_id = mr2.role_id AND rp2.permission = 'work_package_assigned' WHERE m2.user_id = u.id AND m2.entity_type = 'WorkPackage' AND m2.entity_id = $1))".to_string(),
+        ];
+        apply_principal_filters(
+            filters,
+            user_format,
+            include_email,
+            &mut conditions,
+            &mut binds,
+        );
+        let where_sql = conditions.join(" AND ");
+        let order_sql = principal_order_sql(orders, user_format);
+        let sql = format!(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY {order_sql}"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
         rows.iter().map(user_profile_from_row).collect()
     }
 
     async fn list_possible_assignee_profiles_for_project(
         &self,
         project_id: i64,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
     ) -> Result<Vec<UserProfile>, RepoError> {
-        let rows = sqlx::query(
-            "SELECT DISTINCT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE u.\"type\" = 'User' AND u.status <> 3 AND EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'work_package_assigned' WHERE m.user_id = u.id AND m.project_id = $1 AND m.entity_type IS NULL AND m.entity_id IS NULL) ORDER BY u.id ASC",
-        )
-        .bind(project_id)
-        .fetch_all(&self.pool)
-        .await
-        .map_err(repo_error)?;
+        let mut binds: Vec<SqlBind> = vec![SqlBind::Int(project_id)];
+        let mut conditions: Vec<String> = vec![
+            "u.\"type\" = 'User'".to_string(),
+            "u.status <> 3".to_string(),
+            "EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'work_package_assigned' WHERE m.user_id = u.id AND m.project_id = $1 AND m.entity_type IS NULL AND m.entity_id IS NULL)".to_string(),
+        ];
+        apply_principal_filters(
+            filters,
+            user_format,
+            include_email,
+            &mut conditions,
+            &mut binds,
+        );
+        let where_sql = conditions.join(" AND ");
+        let order_sql = principal_order_sql(orders, user_format);
+        let sql = format!(
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY {order_sql}"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
         rows.iter().map(user_profile_from_row).collect()
+    }
+
+    async fn list_visible_work_package_ids_subset(
+        &self,
+        viewer: &UserRecord,
+        ids: &[i64],
+    ) -> Result<Vec<i64>, RepoError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let placeholders = int_in_clause_i64(ids, &mut binds);
+        let visible = work_package_visible_exists(&mut binds, viewer, "wpo.id");
+        let sql = format!(
+            "SELECT wpo.id FROM work_packages wpo WHERE wpo.id IN ({placeholders}) AND {visible} ORDER BY wpo.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in &rows {
+            out.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(out)
+    }
+
+    async fn list_visible_message_ids_subset(
+        &self,
+        viewer: &UserRecord,
+        ids: &[i64],
+    ) -> Result<Vec<i64>, RepoError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let placeholders = int_in_clause_i64(ids, &mut binds);
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let sql = format!(
+            "SELECT DISTINCT m.id FROM messages m JOIN forums f ON f.id = m.forum_id JOIN projects p ON p.id = f.project_id WHERE m.id IN ({placeholders}) AND p.active = true AND ({admin_ph}::boolean OR p.public = true OR EXISTS (SELECT 1 FROM members mm WHERE mm.user_id = {uid_ph} AND mm.project_id = p.id)) ORDER BY m.id ASC"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut out = Vec::with_capacity(rows.len());
+        for row in &rows {
+            out.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(out)
     }
 
     async fn user_has_any_visible_work_package(

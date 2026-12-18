@@ -2230,9 +2230,35 @@ pub struct ActivityShowView {
     pub work_package: WorkPackageView,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PrincipalFilterCondition {
+    NameEquals(Vec<String>),
+    NameNotEquals(Vec<String>),
+    NameContains(String),
+    NameNotContains(String),
+    AnyNameContains(String),
+    AnyNameNotContains(String),
+    IdIn(Vec<i64>),
+    IdNotIn(Vec<i64>),
+    TypeIn(Vec<String>),
+    TypeNotIn(Vec<String>),
+    StatusIn(Vec<i64>),
+    StatusNotIn(Vec<i64>),
+    MemberAny,
+    AccessAny,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PrincipalFilterSet {
+    pub conditions: Vec<PrincipalFilterCondition>,
+    pub runtime_error: bool,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageAvailableAssigneesView {
     pub elements: Vec<UserView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2263,6 +2289,8 @@ pub struct QueryAvailableProjectsView {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectAvailableAssigneesView {
     pub elements: Vec<UserView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -2657,11 +2685,29 @@ pub trait StatusRepository: Send + Sync {
         &self,
         work_package_id: i64,
         project_id: i64,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
     ) -> Result<Vec<UserProfile>, RepoError>;
     async fn list_possible_assignee_profiles_for_project(
         &self,
         project_id: i64,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
     ) -> Result<Vec<UserProfile>, RepoError>;
+    async fn list_visible_work_package_ids_subset(
+        &self,
+        viewer: &UserRecord,
+        ids: &[i64],
+    ) -> Result<Vec<i64>, RepoError>;
+    async fn list_visible_message_ids_subset(
+        &self,
+        viewer: &UserRecord,
+        ids: &[i64],
+    ) -> Result<Vec<i64>, RepoError>;
     async fn user_has_any_visible_work_package(
         &self,
         viewer: &UserRecord,
@@ -11471,11 +11517,102 @@ impl<R: StatusRepository> StatusService<R> {
         Ok(Self::format_user_name(&profile, user_format))
     }
 
+    async fn validate_principal_query(
+        &self,
+        viewer: &UserRecord,
+        params: &ListQueryParams,
+    ) -> Result<(String, Option<String>, PrincipalFilterSet, Vec<ListOrder>), ApiError> {
+        let parsed_filters = parse_filter_list(params.filters.as_deref())?;
+        let raw_orders = match params.sort_by.as_deref() {
+            Some(raw) => parse_sort_pairs(raw)?,
+            None => Vec::new(),
+        };
+        let entries = resolve_principal_filters(parsed_filters);
+        let need_visible_principals = entries
+            .iter()
+            .any(|entry| matches!(entry.kind, PrincipalFilterKind::Id));
+        let need_active_projects = entries.iter().any(|entry| {
+            matches!(
+                entry.kind,
+                PrincipalFilterKind::AccessToAnythingInProject
+                    | PrincipalFilterKind::InvitableToMeetingInProject
+            )
+        });
+        let mut wp_candidates: Vec<i64> = Vec::new();
+        let mut message_candidates: Vec<i64> = Vec::new();
+        for entry in &entries {
+            match entry.kind {
+                PrincipalFilterKind::MentionableOnWorkPackage
+                | PrincipalFilterKind::InternalMentionableOnWorkPackage => {
+                    for value in &entry.values {
+                        wp_candidates.push(ruby_to_i(value));
+                    }
+                }
+                PrincipalFilterKind::MentionableOnMessage => {
+                    for value in &entry.values {
+                        message_candidates.push(ruby_to_i(value));
+                    }
+                }
+                _ => {}
+            }
+        }
+        let visible_principal_ids = if need_visible_principals {
+            self.repo
+                .visible_principal_ids(viewer)
+                .await
+                .map_err(|_| ApiError::internal())?
+        } else {
+            Vec::new()
+        };
+        let visible_active_project_ids = if need_active_projects {
+            let (_, projects) = self
+                .repo
+                .list_projects_page(
+                    viewer,
+                    &[ProjectListFilter::ActiveEquals(true)],
+                    &[],
+                    10_000,
+                    0,
+                )
+                .await
+                .map_err(|_| ApiError::internal())?;
+            projects.into_iter().map(|project| project.id).collect()
+        } else {
+            Vec::new()
+        };
+        let visible_work_package_ids = if wp_candidates.is_empty() {
+            Vec::new()
+        } else {
+            self.repo
+                .list_visible_work_package_ids_subset(viewer, &wp_candidates)
+                .await
+                .map_err(|_| ApiError::internal())?
+        };
+        let visible_message_ids = if message_candidates.is_empty() {
+            Vec::new()
+        } else {
+            self.repo
+                .list_visible_message_ids_subset(viewer, &message_candidates)
+                .await
+                .map_err(|_| ApiError::internal())?
+        };
+        validate_principal_query_parts(
+            &entries,
+            &raw_orders,
+            viewer.id,
+            &visible_principal_ids,
+            &visible_active_project_ids,
+            &visible_work_package_ids,
+            &visible_message_ids,
+        )
+    }
+
     /// GET /api/v3/work_packages/:id/available_assignees. Mirrors AvailableAssigneesAPI index.
     pub async fn work_package_available_assignees_view(
         &self,
         viewer: &UserRecord,
         id: i64,
+        params: ListQueryParams,
     ) -> Result<WorkPackageAvailableAssigneesView, ApiError> {
         let record = self
             .repo
@@ -11498,14 +11635,23 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
-        let profiles = self
-            .repo
-            .list_possible_assignee_profiles(record.id, record.project_id)
-            .await
-            .map_err(|_| ApiError::internal())?;
+        let (filters_json, sort_json, filter_set, list_orders) =
+            self.validate_principal_query(viewer, &params).await?;
         let settings = self
             .repo
             .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let profiles = self
+            .repo
+            .list_possible_assignee_profiles(
+                record.id,
+                record.project_id,
+                &filter_set,
+                &list_orders,
+                &settings.user_format,
+                viewer.active_admin(),
+            )
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(profiles.len());
@@ -11515,7 +11661,11 @@ impl<R: StatusRepository> StatusService<R> {
                     .await?,
             );
         }
-        Ok(WorkPackageAvailableAssigneesView { elements })
+        Ok(WorkPackageAvailableAssigneesView {
+            elements,
+            filters_json,
+            sort_json,
+        })
     }
 
     /// GET /api/v3/workspaces/:id/available_assignees. Mirrors Workspaces::AvailableAssigneesAPI index.
@@ -11523,6 +11673,7 @@ impl<R: StatusRepository> StatusService<R> {
         &self,
         viewer: &UserRecord,
         key: &str,
+        params: ListQueryParams,
     ) -> Result<ProjectAvailableAssigneesView, ApiError> {
         let project = self
             .repo
@@ -11541,14 +11692,22 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
-        let profiles = self
-            .repo
-            .list_possible_assignee_profiles_for_project(project.id)
-            .await
-            .map_err(|_| ApiError::internal())?;
+        let (filters_json, sort_json, filter_set, list_orders) =
+            self.validate_principal_query(viewer, &params).await?;
         let settings = self
             .repo
             .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let profiles = self
+            .repo
+            .list_possible_assignee_profiles_for_project(
+                project.id,
+                &filter_set,
+                &list_orders,
+                &settings.user_format,
+                viewer.active_admin(),
+            )
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(profiles.len());
@@ -11558,7 +11717,11 @@ impl<R: StatusRepository> StatusService<R> {
                     .await?,
             );
         }
-        Ok(ProjectAvailableAssigneesView { elements })
+        Ok(ProjectAvailableAssigneesView {
+            elements,
+            filters_json,
+            sort_json,
+        })
     }
 
     /// Shared visibility check for work package sub-resources (404 with work package specific message).
@@ -14451,6 +14614,511 @@ fn normalized_sort_json(entries: &[(String, String)]) -> String {
         })
         .collect();
     serde_json::to_string(&serde_json::Value::Array(items)).unwrap_or_else(|_| "[]".into())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PrincipalFilterKind {
+    Name,
+    AnyNameAttribute,
+    Typeahead,
+    Id,
+    Type,
+    Status,
+    Member,
+    AccessToAnythingInProject,
+    InvitableToMeetingInProject,
+    MentionableOnWorkPackage,
+    InternalMentionableOnWorkPackage,
+    MentionableOnMessage,
+    Unknown,
+}
+
+struct PrincipalFilterEntry {
+    resolved: String,
+    kind: PrincipalFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: String,
+    values: Vec<String>,
+}
+
+fn principal_filter_meta(kind: PrincipalFilterKind) -> (&'static str, &'static str) {
+    match kind {
+        PrincipalFilterKind::Name => ("name", "Name"),
+        PrincipalFilterKind::AnyNameAttribute => ("anyNameAttribute", "Name attributes"),
+        PrincipalFilterKind::Typeahead => ("typeahead", "Search"),
+        PrincipalFilterKind::Id => ("id", "Id"),
+        PrincipalFilterKind::Type => ("type", "Type"),
+        PrincipalFilterKind::Status => ("status", "Status"),
+        PrincipalFilterKind::Member => ("membership", "Member"),
+        PrincipalFilterKind::AccessToAnythingInProject => {
+            ("accessToAnythingInProject", "Access to anything in project")
+        }
+        PrincipalFilterKind::InvitableToMeetingInProject => {
+            ("invitableToMeetingInProject", "Invitable to meeting")
+        }
+        PrincipalFilterKind::MentionableOnWorkPackage => {
+            ("mentionableOnWorkPackage", "Mentionable")
+        }
+        PrincipalFilterKind::InternalMentionableOnWorkPackage => {
+            ("internalMentionableOnWorkPackage", "Internal mentionable")
+        }
+        PrincipalFilterKind::MentionableOnMessage => ("mentionableOnMessage", "Mentionable"),
+        PrincipalFilterKind::Unknown => ("", ""),
+    }
+}
+
+fn resolve_principal_filters(parsed: Vec<ParsedFilter>) -> Vec<PrincipalFilterEntry> {
+    let mut filters: Vec<PrincipalFilterEntry> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let kind = match snake.as_str() {
+            "name" => PrincipalFilterKind::Name,
+            "any_name_attribute" => PrincipalFilterKind::AnyNameAttribute,
+            "typeahead" => PrincipalFilterKind::Typeahead,
+            "id" => PrincipalFilterKind::Id,
+            "type" => PrincipalFilterKind::Type,
+            "status" => PrincipalFilterKind::Status,
+            "member" | "membership" => PrincipalFilterKind::Member,
+            "access_to_anything_in_project" => PrincipalFilterKind::AccessToAnythingInProject,
+            "invitable_to_meeting_in_project" => PrincipalFilterKind::InvitableToMeetingInProject,
+            "mentionable_on_work_package" => PrincipalFilterKind::MentionableOnWorkPackage,
+            "internal_mentionable_on_work_package" => {
+                PrincipalFilterKind::InternalMentionableOnWorkPackage
+            }
+            "mentionable_on_message" => PrincipalFilterKind::MentionableOnMessage,
+            _ => PrincipalFilterKind::Unknown,
+        };
+        let (canonical_v3, label) = if matches!(kind, PrincipalFilterKind::Unknown) {
+            let label = if let Some(id) = custom_field_dynamic_id(&snake) {
+                format!("Cf {id}")
+            } else {
+                humanize_spaced(&snake)
+            };
+            ("", label)
+        } else {
+            let (canonical, label) = principal_filter_meta(kind);
+            (canonical, label.to_string())
+        };
+        let resolved = if matches!(kind, PrincipalFilterKind::Member) {
+            "member".to_string()
+        } else {
+            snake
+        };
+        let entry = PrincipalFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3,
+            label,
+            operator: filter.operator,
+            values: filter.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn principal_list_values_invalid(values: &[String], allowed: &[String]) -> bool {
+    let mut seen: Vec<&str> = Vec::new();
+    let mut invalid = false;
+    for value in values {
+        if notification_value_blank(value) {
+            continue;
+        }
+        let text = value.as_str();
+        if seen.contains(&text) {
+            invalid = true;
+        }
+        seen.push(text);
+        if !allowed.iter().any(|allowed_value| allowed_value == text) {
+            invalid = true;
+        }
+    }
+    invalid
+}
+
+fn principal_order_display(snake: &str) -> String {
+    match snake {
+        "id" => "ID".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        "mail" | "email" => "Email".to_string(),
+        "first_name" => "First name".to_string(),
+        "last_name" => "Last name".to_string(),
+        "login" => "Login".to_string(),
+        "admin" => "Admin".to_string(),
+        _ => humanize_spaced(snake),
+    }
+}
+
+fn validate_principal_query_parts(
+    entries: &[PrincipalFilterEntry],
+    raw_orders: &[(String, String)],
+    viewer_id: i64,
+    visible_principal_ids: &[i64],
+    visible_active_project_ids: &[i64],
+    visible_work_package_ids: &[i64],
+    visible_message_ids: &[i64],
+) -> Result<(String, Option<String>, PrincipalFilterSet, Vec<ListOrder>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    let mut set = PrincipalFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    let allowed_project_values: Vec<String> = visible_active_project_ids
+        .iter()
+        .map(|id| id.to_string())
+        .chain(std::iter::once("-1".to_string()))
+        .collect();
+    let allowed_status_values: Vec<String> = ["1", "2", "3", "4", "5", "-1"]
+        .iter()
+        .map(|value| value.to_string())
+        .collect();
+    let allowed_type_values: Vec<String> = ["User", "Group", "PlaceholderUser", "-1"]
+        .iter()
+        .map(|value| value.to_string())
+        .collect();
+    for filter in entries {
+        if matches!(filter.kind, PrincipalFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let op = filter.operator.as_str();
+        let has_present = filter
+            .values
+            .iter()
+            .any(|value| !notification_value_blank(value));
+        let mut messages: Vec<&str> = Vec::new();
+        match filter.kind {
+            PrincipalFilterKind::Name => {
+                let operator_valid = matches!(op, "=" | "!" | "~" | "!~");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if messages.is_empty() {
+                    match op {
+                        "=" => set
+                            .conditions
+                            .push(PrincipalFilterCondition::NameEquals(filter.values.clone())),
+                        "!" => set.conditions.push(PrincipalFilterCondition::NameNotEquals(
+                            filter.values.clone(),
+                        )),
+                        "~" => set.conditions.push(PrincipalFilterCondition::NameContains(
+                            filter.values.first().cloned().unwrap_or_default(),
+                        )),
+                        _ => set
+                            .conditions
+                            .push(PrincipalFilterCondition::NameNotContains(
+                                filter.values.first().cloned().unwrap_or_default(),
+                            )),
+                    }
+                }
+            }
+            PrincipalFilterKind::AnyNameAttribute => {
+                let operator_valid = matches!(op, "~" | "**" | "!~");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if matches!(op, "~" | "!~") && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if messages.is_empty() {
+                    if filter.values.is_empty() {
+                        set.runtime_error = true;
+                    } else {
+                        let first = filter.values.first().cloned().unwrap_or_default();
+                        if op == "!~" {
+                            set.conditions
+                                .push(PrincipalFilterCondition::AnyNameNotContains(first));
+                        } else {
+                            set.conditions
+                                .push(PrincipalFilterCondition::AnyNameContains(first));
+                        }
+                    }
+                }
+            }
+            PrincipalFilterKind::Typeahead => {
+                let operator_valid = matches!(op, "~" | "**" | "!~");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if messages.is_empty() {
+                    if filter.values.is_empty() {
+                        set.runtime_error = true;
+                    } else {
+                        let first = filter.values.first().cloned().unwrap_or_default();
+                        if op == "!~" {
+                            set.conditions
+                                .push(PrincipalFilterCondition::AnyNameNotContains(first));
+                        } else {
+                            set.conditions
+                                .push(PrincipalFilterCondition::AnyNameContains(first));
+                        }
+                    }
+                }
+            }
+            PrincipalFilterKind::Id => {
+                let operator_valid = matches!(op, "=" | "!");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                let mut unique: Vec<&str> = Vec::new();
+                for value in &filter.values {
+                    if !unique.contains(&value.as_str()) {
+                        unique.push(value.as_str());
+                    }
+                }
+                let mut allowed: Vec<String> = visible_principal_ids
+                    .iter()
+                    .map(|id| id.to_string())
+                    .collect();
+                allowed.push("me".to_string());
+                if unique
+                    .iter()
+                    .any(|value| !allowed.iter().any(|allowed_value| allowed_value == value))
+                {
+                    messages.push("filter has invalid values.");
+                }
+                if messages.is_empty() {
+                    let ids: Vec<i64> = filter
+                        .values
+                        .iter()
+                        .map(|value| {
+                            if value == "me" {
+                                viewer_id
+                            } else {
+                                value.parse::<i64>().unwrap_or(0)
+                            }
+                        })
+                        .collect();
+                    if op == "=" {
+                        set.conditions.push(PrincipalFilterCondition::IdIn(ids));
+                    } else {
+                        set.conditions.push(PrincipalFilterCondition::IdNotIn(ids));
+                    }
+                }
+            }
+            PrincipalFilterKind::Type => {
+                let operator_valid = matches!(op, "=" | "!");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if principal_list_values_invalid(&filter.values, &allowed_type_values) {
+                    messages.push("filter has invalid values.");
+                }
+                if messages.is_empty() {
+                    if op == "=" {
+                        set.conditions
+                            .push(PrincipalFilterCondition::TypeIn(filter.values.clone()));
+                    } else {
+                        set.conditions
+                            .push(PrincipalFilterCondition::TypeNotIn(filter.values.clone()));
+                    }
+                }
+            }
+            PrincipalFilterKind::Status => {
+                let operator_valid = matches!(op, "=" | "!");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if principal_list_values_invalid(&filter.values, &allowed_status_values) {
+                    messages.push("filter has invalid values.");
+                }
+                if messages.is_empty() {
+                    if filter
+                        .values
+                        .iter()
+                        .any(|value| notification_value_blank(value))
+                    {
+                        set.runtime_error = true;
+                    }
+                    let ids: Vec<i64> = filter
+                        .values
+                        .iter()
+                        .filter_map(|value| value.parse::<i64>().ok())
+                        .collect();
+                    if op == "=" {
+                        set.conditions.push(PrincipalFilterCondition::StatusIn(ids));
+                    } else {
+                        set.conditions
+                            .push(PrincipalFilterCondition::StatusNotIn(ids));
+                    }
+                }
+            }
+            PrincipalFilterKind::Member => {
+                let operator_valid = matches!(op, "=" | "!" | "*" | "!*");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if matches!(op, "=" | "!") && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if matches!(op, "=" | "!")
+                    && filter.values.iter().any(|value| !ruby_integer_valid(value))
+                {
+                    messages.push("is not an integer.");
+                }
+                if messages.is_empty() {
+                    match op {
+                        "*" => set.conditions.push(PrincipalFilterCondition::MemberAny),
+                        "!*" => set.runtime_error = true,
+                        _ => {}
+                    }
+                }
+            }
+            PrincipalFilterKind::AccessToAnythingInProject
+            | PrincipalFilterKind::InvitableToMeetingInProject => {
+                let operator_valid = matches!(op, "=" | "!" | "*" | "!*");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if matches!(op, "=" | "!") && !has_present {
+                    messages.push("can't be blank.");
+                }
+                if principal_list_values_invalid(&filter.values, &allowed_project_values) {
+                    messages.push("filter has invalid values.");
+                }
+                if messages.is_empty() {
+                    if matches!(filter.kind, PrincipalFilterKind::AccessToAnythingInProject) {
+                        match op {
+                            "*" => set.conditions.push(PrincipalFilterCondition::AccessAny),
+                            "!*" => set.runtime_error = true,
+                            _ => {}
+                        }
+                    } else if matches!(op, "*" | "!*") {
+                        set.runtime_error = true;
+                    }
+                }
+            }
+            PrincipalFilterKind::MentionableOnWorkPackage
+            | PrincipalFilterKind::InternalMentionableOnWorkPackage => {
+                let operator_valid = matches!(op, "=" | "!");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                let exists = filter
+                    .values
+                    .iter()
+                    .any(|value| visible_work_package_ids.contains(&ruby_to_i(value)));
+                if !exists {
+                    messages.push("filter has invalid values.");
+                }
+                if matches!(
+                    filter.kind,
+                    PrincipalFilterKind::InternalMentionableOnWorkPackage
+                ) && filter.values.len() > 1
+                {
+                    messages.push("must be a single work package");
+                }
+            }
+            PrincipalFilterKind::MentionableOnMessage => {
+                let operator_valid = matches!(op, "=" | "!");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid && !has_present {
+                    messages.push("can't be blank.");
+                }
+                let exists = filter
+                    .values
+                    .iter()
+                    .any(|value| visible_message_ids.contains(&ruby_to_i(value)));
+                if !exists {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            PrincipalFilterKind::Unknown => {}
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+            continue;
+        }
+        normalized.push((
+            filter.canonical_v3.to_string(),
+            filter.operator.clone(),
+            filter.values.clone(),
+        ));
+    }
+    let mut order_entries: Vec<(String, String, String)> = Vec::new();
+    for (key, direction) in raw_orders {
+        let snake = camel_to_snake(key);
+        let dedupe_key = if snake == "email" {
+            "mail".to_string()
+        } else {
+            snake.clone()
+        };
+        let display = principal_order_display(&snake);
+        if let Some(position) = order_entries
+            .iter()
+            .position(|(existing, _, _)| *existing == dedupe_key)
+        {
+            order_entries[position] = (dedupe_key, display, direction.clone());
+        } else {
+            order_entries.push((dedupe_key, display, direction.clone()));
+        }
+    }
+    let mut list_orders: Vec<ListOrder> = Vec::new();
+    let mut normalized_orders: Vec<(String, String)> = Vec::new();
+    for (snake, display, direction) in &order_entries {
+        let direction_lower = direction.to_ascii_lowercase();
+        let mut order_messages: Vec<&str> = Vec::new();
+        if !matches!(direction_lower.as_str(), "asc" | "desc") {
+            order_messages.push("is not set to one of the allowed values.");
+        }
+        if snake != "name" {
+            order_messages.push("does not exist.");
+        }
+        if !order_messages.is_empty() {
+            errors.push(format!(
+                "Orders {} {}",
+                display,
+                order_messages.join(" and ")
+            ));
+            continue;
+        }
+        list_orders.push(ListOrder {
+            column: "name",
+            descending: direction_lower == "desc",
+            parameter: None,
+        });
+        normalized_orders.push(("name".to_string(), direction_lower));
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    if set.runtime_error {
+        return Err(ApiError::internal());
+    }
+    let filters_json = normalized_filters_json(&normalized);
+    let sort_json = if normalized_orders.is_empty() {
+        None
+    } else {
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok((filters_json, sort_json, set, list_orders))
 }
 
 fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
@@ -19810,13 +20478,35 @@ mod tests {
             &self,
             _work_package_id: i64,
             _project_id: i64,
+            _filters: &PrincipalFilterSet,
+            _orders: &[ListOrder],
+            _user_format: &str,
+            _include_email: bool,
         ) -> Result<Vec<UserProfile>, RepoError> {
             Ok(Vec::new())
         }
         async fn list_possible_assignee_profiles_for_project(
             &self,
             _project_id: i64,
+            _filters: &PrincipalFilterSet,
+            _orders: &[ListOrder],
+            _user_format: &str,
+            _include_email: bool,
         ) -> Result<Vec<UserProfile>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_visible_work_package_ids_subset(
+            &self,
+            _viewer: &UserRecord,
+            _ids: &[i64],
+        ) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
+        async fn list_visible_message_ids_subset(
+            &self,
+            _viewer: &UserRecord,
+            _ids: &[i64],
+        ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
         async fn user_has_any_visible_work_package(
