@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=1&columns%5B%5D=custom_field_1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Invalid query column: cf_1\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Invalid query column: cf_1"
+  },
+  "canonical_body_sha256": "66fa6290774d00447a1b22dd95b6a7a788c01a8648da15c4c9a90c61996edb61",
+  "case": "columns_f_custom_field_snake_1"
+}

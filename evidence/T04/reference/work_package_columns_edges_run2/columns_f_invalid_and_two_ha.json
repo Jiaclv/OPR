@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=1&columns%5B%5D=bogus&highlightedAttributes%5B%5D=bogus1&highlightedAttributes%5B%5D=bogus2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MultipleErrors\",\"message\":\"Multiple field constraints have been violated.\",\"_embedded\":{\"errors\":[{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Highlighted attributes Attribute(s) not highlightable: Bogus_1, Bogus_2\"},{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Invalid query column: bogus\"}]}}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MultipleErrors",
+    "message": "Multiple field constraints have been violated.",
+    "_embedded": {
+      "errors": [
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Highlighted attributes Attribute(s) not highlightable: Bogus_1, Bogus_2"
+        },
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Invalid query column: bogus"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "1a7037c27d3f34f1807e44a96e12b5fc3b47a2e665534301f6e3bbffa75d1ed5",
+  "case": "columns_f_invalid_and_two_ha"
+}

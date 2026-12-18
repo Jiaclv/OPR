@@ -2054,16 +2054,37 @@
 - 脚本 `tools/reference/record_views_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/views_filters_orders_run1/2` 共 57 用例（200 34 + 400 19 + 500 4），两次 58 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/views_filters_orders.rs`（2 个测试覆盖 57 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2di. 工作包集合列与高亮参数边界（第一百一十三批）
+
+### 已实现
+
+- `columns[]`/`c[]`/`column_names[]`：
+  - 复刻 Rack 参数解析优先级 `columns` > `c` > `column_names`（括号别名任意出现顺序均按固定优先键）；非括号标量 `columns`/`c`/`column_names`（含括号后标量覆盖）返回 500；非括号后接括号数组触发 Rack 类型冲突，返回 400 `text/html; charset=UTF-8` 空体（带 `vary: Origin`、`x-content-type-options`、`x-frame-options`，无 CSP/link/cache-control）。
+  - 列校验按存储名（`customField1`/`custom_field_1`/`cf_1` 均显示 `cf_1`，大小写与连字符/数字边界转 snake）去重后收集错误：单错误 400 `Invalid query column: ...`，多错误 422 `MultipleErrors` 嵌套 `_embedded.errors`；与高亮错误组合时高亮错误排在列错误前。
+- `highlightedAttributes[]`/`highlightedAttributes`：
+  - 括号值保留空字符串与重复项（空数组元素报 `Attribute(s) not highlightable: `，重复非法项保留重复文案）；非括号标量取末值，空标量忽略；括号后被非括号覆盖取标量（空标量清空高亮）；非括号后接括号同样触发 400 空体冲突。
+  - 属性名按 WpPropertyNameConverter 规则转换（大小写、`due_date`/`dueDate`、href 末段），合法值仅 status/priority/dueDate；错误文案按 Ruby `capitalize` 保留 snake 下划线（如 `Bogus_1`、`Bogus_one`）。
+- `ApiError` 新增 `MultipleErrors` 类型（422，`Multiple field constraints have been violated.`，嵌套错误列表序列化）；Web 错误响应支持 `_embedded.errors`，既有单错误响应字段顺序保持不变。
+
+### 限制
+
+- 仅覆盖列/高亮相关校验；与过滤器/分组/排序错误组合的多错误聚合未实现；动态自定义字段列（夹具无 custom_fields）、relation 类型动态列与其他查询参数（timelineVisible/valid_subset 等）未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_columns_edges.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_columns_edges_run1/2` 共 52 用例（200 20 + 400 22 + 500 5 + 422 5），两次 53 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_columns_edges.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 124 个测试目标（逐一 `--list`，发现 262 个集成测试 + application 5 + web 3 = 270，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **270 passed / 0 failed / 0 ignored**（142 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 125 个测试目标（逐一 `--list`，发现 264 个集成测试 + application 5 + web 3 = 272，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **272 passed / 0 failed / 0 ignored**（143 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。

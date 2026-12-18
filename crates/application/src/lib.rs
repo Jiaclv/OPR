@@ -6232,51 +6232,74 @@ impl<R: StatusRepository> StatusService<R> {
         } else {
             Vec::new()
         };
+        let mut column_errors: Vec<ApiError> = Vec::new();
         let columns_param = match params.columns.as_deref() {
             Some(values) => {
                 let mut normalized: Vec<String> = Vec::with_capacity(values.len());
+                let mut seen_ar: Vec<String> = Vec::new();
                 for value in values {
                     let raw = value.trim();
                     if raw.is_empty() {
                         continue;
                     }
-                    let ar_name = collection_column_ar_name(raw);
-                    let Some(canonical) =
+                    let ar_name = collapse_custom_field_ar_name(&collection_column_ar_name(raw));
+                    if seen_ar.contains(&ar_name) {
+                        continue;
+                    }
+                    seen_ar.push(ar_name.clone());
+                    if let Some(canonical) =
                         collection_column_canonical_from_ar(&ar_name, &relation_type_ids)
-                    else {
-                        return Err(ApiError::invalid_query(format!(
+                    {
+                        if !normalized.iter().any(|existing| existing == &canonical) {
+                            normalized.push(canonical);
+                        }
+                    } else {
+                        column_errors.push(ApiError::invalid_query(format!(
                             "Invalid query column: {ar_name}"
                         )));
-                    };
-                    if !normalized.iter().any(|existing| existing == &canonical) {
-                        normalized.push(canonical);
                     }
                 }
                 Some(normalized)
             }
             None => None,
         };
+        let mut highlighted_errors: Vec<ApiError> = Vec::new();
         let highlighted_attributes_param = match params.highlighted_attributes.as_deref() {
             Some(values) => {
                 let mut normalized = Vec::with_capacity(values.len());
+                let mut invalid: Vec<String> = Vec::new();
                 for value in values {
                     let trimmed = value.trim();
-                    if trimmed.is_empty() {
-                        continue;
-                    }
                     let attr = trimmed.rsplit('/').next().unwrap_or(trimmed);
-                    let Some(canonical) = normalize_highlighted_attribute(attr) else {
-                        return Err(ApiError::invalid_query(format!(
-                            "Highlighted attributes Attribute(s) not highlightable: {}",
-                            humanize(attr)
-                        )));
+                    let attr_ar = collection_column_ar_name(attr);
+                    let canonical = match attr_ar.as_str() {
+                        "status" | "status_id" => Some("status"),
+                        "priority" | "priority_id" => Some("priority"),
+                        "due_date" => Some("dueDate"),
+                        _ => None,
                     };
-                    normalized.push(canonical.to_string());
+                    match canonical {
+                        Some(canonical) => normalized.push(canonical.to_string()),
+                        None => invalid.push(attr_ar),
+                    }
+                }
+                if !invalid.is_empty() {
+                    let names: Vec<String> =
+                        invalid.iter().map(|name| ruby_capitalize(name)).collect();
+                    highlighted_errors.push(ApiError::invalid_query(format!(
+                        "Highlighted attributes Attribute(s) not highlightable: {}",
+                        names.join(", ")
+                    )));
                 }
                 Some(normalized)
             }
             None => None,
         };
+        let mut validation_errors = highlighted_errors;
+        validation_errors.extend(column_errors);
+        if !validation_errors.is_empty() {
+            return Err(ApiError::multiple_errors(validation_errors));
+        }
         let had_filters_param = params.filters.is_some()
             || params.typeahead.is_some()
             || params.relatable_wp_id.is_some();
@@ -13002,12 +13025,24 @@ fn collection_column_canonical_from_ar(ar: &str, relation_type_ids: &[i64]) -> O
     None
 }
 
-fn normalize_highlighted_attribute(raw: &str) -> Option<&'static str> {
-    match raw {
-        "status" | "status_id" => Some("status"),
-        "priority" | "priority_id" => Some("priority"),
-        "dueDate" | "due_date" => Some("dueDate"),
-        _ => None,
+fn collapse_custom_field_ar_name(ar_name: &str) -> String {
+    if let Some(rest) = ar_name.strip_prefix("custom_field_") {
+        if !rest.is_empty() && rest.chars().all(|character| character.is_ascii_digit()) {
+            return format!("cf_{rest}");
+        }
+    }
+    ar_name.to_string()
+}
+
+fn ruby_capitalize(value: &str) -> String {
+    let mut chars = value.chars();
+    match chars.next() {
+        Some(first) => format!(
+            "{}{}",
+            first.to_ascii_uppercase(),
+            chars.as_str().to_ascii_lowercase()
+        ),
+        None => String::new(),
     }
 }
 

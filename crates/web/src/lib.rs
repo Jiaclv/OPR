@@ -800,53 +800,87 @@ fn percent_decode_form(raw: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn parse_collection_column_params(raw: Option<&str>) -> (Option<Vec<String>>, Option<Vec<String>>) {
-    let mut columns = Vec::new();
-    let mut highlighted = Vec::new();
-    let mut columns_alias: Option<String> = None;
-    let mut highlighted_bracket: Option<bool> = None;
-    let mut has_columns = false;
-    let mut has_highlighted = false;
+enum CollectionColumnParams {
+    Parsed {
+        columns: Option<Vec<String>>,
+        highlighted: Option<Vec<String>>,
+    },
+    PlainColumns,
+    BadQuery,
+}
+
+fn collection_query_bad_request_response() -> Response {
+    Response::builder()
+        .status(StatusCode::BAD_REQUEST)
+        .header(header::CONTENT_TYPE, "text/html; charset=UTF-8")
+        .header(header::VARY, "Origin")
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .body(Body::empty())
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+enum RackColumnParam {
+    Array(Vec<String>),
+    Scalar(String),
+}
+
+fn parse_collection_column_params(raw: Option<&str>) -> CollectionColumnParams {
+    let mut states: HashMap<&'static str, RackColumnParam> = HashMap::new();
     for pair in raw.unwrap_or("").split('&').filter(|part| !part.is_empty()) {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
         let key = percent_decode_form(key);
         let value = percent_decode_form(value);
-        match key.as_str() {
-            "columns[]" | "c[]" | "column_names[]" => {
-                if columns_alias.is_none() {
-                    columns_alias = Some(key.clone());
-                }
-                if columns_alias.as_deref() == Some(key.as_str()) {
-                    has_columns = true;
-                    columns.push(value);
-                }
-            }
-            "highlightedAttributes[]" => {
-                if highlighted_bracket.is_none() {
-                    highlighted_bracket = Some(true);
-                }
-                if highlighted_bracket == Some(true) {
-                    has_highlighted = true;
-                    highlighted.push(value);
-                }
-            }
-            "highlightedAttributes" => {
-                if highlighted_bracket.is_none() {
-                    highlighted_bracket = Some(false);
-                }
-                if highlighted_bracket == Some(false) {
-                    has_highlighted = true;
-                    highlighted.clear();
-                    highlighted.push(value);
+        let (base, bracketed) = match key.as_str() {
+            "columns" => ("columns", false),
+            "columns[]" => ("columns", true),
+            "c" => ("c", false),
+            "c[]" => ("c", true),
+            "column_names" => ("column_names", false),
+            "column_names[]" => ("column_names", true),
+            "highlightedAttributes" => ("highlightedAttributes", false),
+            "highlightedAttributes[]" => ("highlightedAttributes", true),
+            _ => continue,
+        };
+        if bracketed {
+            match states.get_mut(base) {
+                Some(RackColumnParam::Scalar(_)) => return CollectionColumnParams::BadQuery,
+                Some(RackColumnParam::Array(values)) => values.push(value),
+                None => {
+                    states.insert(base, RackColumnParam::Array(vec![value]));
                 }
             }
-            _ => {}
+        } else {
+            states.insert(base, RackColumnParam::Scalar(value));
         }
     }
-    (
-        has_columns.then_some(columns),
-        has_highlighted.then_some(highlighted),
-    )
+    let mut columns = None;
+    for base in ["columns", "c", "column_names"] {
+        if let Some(state) = states.get(base) {
+            match state {
+                RackColumnParam::Scalar(_) => return CollectionColumnParams::PlainColumns,
+                RackColumnParam::Array(values) => {
+                    columns = Some(values.clone());
+                }
+            }
+            break;
+        }
+    }
+    let highlighted = match states.get("highlightedAttributes") {
+        None => None,
+        Some(RackColumnParam::Scalar(value)) => {
+            if value.trim().is_empty() {
+                None
+            } else {
+                Some(vec![value.clone()])
+            }
+        }
+        Some(RackColumnParam::Array(values)) => Some(values.clone()),
+    };
+    CollectionColumnParams::Parsed {
+        columns,
+        highlighted,
+    }
 }
 
 fn collection_query(
@@ -5829,6 +5863,22 @@ struct ErrorHal<'a> {
     #[serde(rename = "errorIdentifier")]
     error_identifier: &'a str,
     message: &'a str,
+    #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
+    embedded: Option<ErrorEmbeddedHal<'a>>,
+}
+
+#[derive(Debug, Serialize)]
+struct ErrorEmbeddedHal<'a> {
+    errors: Vec<ErrorHalLeaf<'a>>,
+}
+
+#[derive(Debug, Serialize)]
+struct ErrorHalLeaf<'a> {
+    #[serde(rename = "_type")]
+    type_: &'static str,
+    #[serde(rename = "errorIdentifier")]
+    error_identifier: &'a str,
+    message: &'a str,
 }
 
 fn accepted_locales(headers: &HeaderMap) -> Vec<String> {
@@ -6024,10 +6074,26 @@ fn error_response_with_service_desc(
 ) -> Response {
     let status =
         StatusCode::from_u16(error.status_code()).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let embedded = if error.errors().is_empty() {
+        None
+    } else {
+        Some(ErrorEmbeddedHal {
+            errors: error
+                .errors()
+                .iter()
+                .map(|nested| ErrorHalLeaf {
+                    type_: "Error",
+                    error_identifier: nested.identifier(),
+                    message: nested.localized_message(locale),
+                })
+                .collect(),
+        })
+    };
     let payload = ErrorHal {
         type_: "Error",
         error_identifier: error.identifier(),
         message: error.localized_message(locale),
+        embedded,
     };
     let body = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
     let include_service_desc = error.kind() != ApiErrorKind::InvalidCredentials
@@ -10506,7 +10572,18 @@ async fn work_packages_collection_get(
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
     let mut params = query.into_params(20);
-    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
     params.columns = columns;
     params.highlighted_attributes = highlighted;
     match state
@@ -10539,7 +10616,18 @@ async fn workspace_work_packages_get(
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
     let mut params = query.into_params(20);
-    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
     params.columns = columns;
     params.highlighted_attributes = highlighted;
     match state
@@ -10582,7 +10670,18 @@ async fn work_package_available_relation_candidates_get(
         );
     };
     let mut params = query.into_candidate_params(parsed_id);
-    let (columns, highlighted) = parse_collection_column_params(raw_query.as_deref());
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
     params.columns = columns;
     params.highlighted_attributes = highlighted;
     match state

@@ -8,6 +8,7 @@ pub enum ApiErrorKind {
     NotFound,
     InvalidQuery,
     BadRequest,
+    MultipleErrors,
     Internal,
 }
 
@@ -15,6 +16,7 @@ pub enum ApiErrorKind {
 pub struct ApiError {
     kind: ApiErrorKind,
     message: String,
+    errors: Vec<ApiError>,
 }
 
 impl ApiError {
@@ -22,6 +24,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::Unauthenticated,
             message: "You need to be authenticated to access this resource.".into(),
+            errors: Vec::new(),
         }
     }
 
@@ -29,6 +32,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::InvalidCredentials,
             message: "You did not provide the correct credentials.".into(),
+            errors: Vec::new(),
         }
     }
 
@@ -36,6 +40,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::MissingPermission,
             message: "You are not authorized to access this resource.".into(),
+            errors: Vec::new(),
         }
     }
 
@@ -43,6 +48,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::NotFound,
             message: "The requested resource could not be found.".into(),
+            errors: Vec::new(),
         }
     }
 
@@ -50,6 +56,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::InvalidQuery,
             message: message.into(),
+            errors: Vec::new(),
         }
     }
 
@@ -57,6 +64,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::BadRequest,
             message: message.into(),
+            errors: Vec::new(),
         }
     }
 
@@ -64,6 +72,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::NotFound,
             message: message.into(),
+            errors: Vec::new(),
         }
     }
 
@@ -71,6 +80,7 @@ impl ApiError {
         Self {
             kind: ApiErrorKind::Internal,
             message: "An internal error has occurred.".into(),
+            errors: Vec::new(),
         }
     }
 
@@ -88,6 +98,7 @@ impl ApiError {
             ApiErrorKind::MissingPermission => 403,
             ApiErrorKind::NotFound => 404,
             ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => 400,
+            ApiErrorKind::MultipleErrors => 422,
             ApiErrorKind::Internal => 500,
         }
     }
@@ -95,7 +106,7 @@ impl ApiError {
     pub fn localized_message(&self, locale: &str) -> &str {
         if matches!(
             self.kind,
-            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest
+            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest | ApiErrorKind::MultipleErrors
         ) {
             return &self.message;
         }
@@ -114,7 +125,9 @@ impl ApiError {
                 ApiErrorKind::NotFound => {
                     "Die angeforderte Ressource konnte nicht gefunden werden."
                 }
-                ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => &self.message,
+                ApiErrorKind::InvalidQuery
+                | ApiErrorKind::BadRequest
+                | ApiErrorKind::MultipleErrors => &self.message,
                 ApiErrorKind::Internal => "Ein interner Fehler ist aufgetreten.",
             },
             "zh-cn" | "zh" => match self.kind {
@@ -122,7 +135,9 @@ impl ApiError {
                 ApiErrorKind::InvalidCredentials => "你没有提供正确的凭据。",
                 ApiErrorKind::MissingPermission => "您无权访问此资源。",
                 ApiErrorKind::NotFound => "找不到所请求的资源。",
-                ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => &self.message,
+                ApiErrorKind::InvalidQuery
+                | ApiErrorKind::BadRequest
+                | ApiErrorKind::MultipleErrors => &self.message,
                 ApiErrorKind::Internal => "发生内部错误。",
             },
             _ => self.message(),
@@ -140,8 +155,27 @@ impl ApiError {
             ApiErrorKind::NotFound => "urn:openproject-org:api:v3:errors:NotFound",
             ApiErrorKind::InvalidQuery => "urn:openproject-org:api:v3:errors:InvalidQuery",
             ApiErrorKind::BadRequest => "urn:openproject-org:api:v3:errors:BadRequest",
+            ApiErrorKind::MultipleErrors => "urn:openproject-org:api:v3:errors:MultipleErrors",
             ApiErrorKind::Internal => "urn:openproject-org:api:v3:errors:InternalServerError",
         }
+    }
+
+    pub fn multiple_errors(mut errors: Vec<ApiError>) -> Self {
+        if errors.is_empty() {
+            return Self::internal();
+        }
+        if errors.len() == 1 {
+            return errors.remove(0);
+        }
+        Self {
+            kind: ApiErrorKind::MultipleErrors,
+            message: "Multiple field constraints have been violated.".into(),
+            errors,
+        }
+    }
+
+    pub fn errors(&self) -> &[ApiError] {
+        &self.errors
     }
 }
 
