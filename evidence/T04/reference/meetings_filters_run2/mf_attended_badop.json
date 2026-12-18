@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings?pageSize=20&filters=%5B%7B%22attended_user_id%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Attended user is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Attended user is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "23bc598c3da27512199d87db0d4bfe5b6943d71b02afe6c4ff148b1410891ce3",
+  "case": "mf_attended_badop"
+}

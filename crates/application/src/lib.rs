@@ -429,6 +429,40 @@ pub struct MeetingView {
     pub can_add_attachment: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MeetingTextFilter {
+    pub tokens: Vec<String>,
+    pub negated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MeetingParticipantFilter {
+    In(Vec<i64>),
+    NotFirst(i64),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeetingTimeFilter {
+    Upcoming,
+    Past,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MeetingListFilterSet {
+    pub project: Option<MemberListFilter>,
+    pub title: Option<MeetingTextFilter>,
+    pub state_ids: Option<Vec<i64>>,
+    pub state_negated: bool,
+    pub recurring: Option<bool>,
+    pub author_ids: Option<Vec<i64>>,
+    pub attended: Option<MeetingParticipantFilter>,
+    pub invited: Option<MeetingParticipantFilter>,
+    pub dates_interval: Option<(String, String)>,
+    pub time: Option<MeetingTimeFilter>,
+}
+
 #[derive(Debug, Clone)]
 pub struct MeetingListView {
     pub total: i64,
@@ -2573,6 +2607,7 @@ pub trait StatusRepository: Send + Sync {
         &self,
         viewer: &UserRecord,
     ) -> Result<Vec<i64>, RepoError>;
+    async fn visible_principal_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError>;
     async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError>;
     async fn list_principals_page(
         &self,
@@ -2816,7 +2851,7 @@ pub trait StatusRepository: Send + Sync {
     async fn list_visible_meetings_page(
         &self,
         viewer: &UserRecord,
-        project_filter: Option<&MemberListFilter>,
+        filters: &MeetingListFilterSet,
         orders: &[ListOrder],
         limit: i64,
         offset: i64,
@@ -4060,7 +4095,7 @@ impl<R: StatusRepository> StatusService<R> {
         })
     }
 
-    /// GET /api/v3/meetings. Mirrors MeetingsAPI index + MeetingQuery subset.
+    /// GET /api/v3/meetings. Mirrors MeetingsAPI index + MeetingQuery.
     pub async fn meetings_list_view(
         &self,
         viewer: &UserRecord,
@@ -4070,23 +4105,36 @@ impl<R: StatusRepository> StatusService<R> {
         let orders = parse_api_order_items(params.sort_by.as_deref())?;
         let filters = resolve_meeting_filters(raw_filters);
         if filters.iter().any(|filter| {
-            matches!(filter.kind, MeetingFilterKind::Project)
+            !matches!(filter.kind, MeetingFilterKind::Unknown)
                 && matches!(filter.operator, ApiFilterOperator::NonString)
         }) {
             return Err(ApiError::internal());
         }
-        let (filters_json, sort_json, project_filter, list_orders) =
-            validate_meeting_query(&filters, &orders)?;
+        let needs_visible_principals = filters.iter().any(|filter| {
+            matches!(
+                filter.kind,
+                MeetingFilterKind::Author
+                    | MeetingFilterKind::Attended
+                    | MeetingFilterKind::Invited
+            )
+        });
+        let visible_ids = if needs_visible_principals {
+            self.repo
+                .visible_principal_ids(viewer)
+                .await
+                .map_err(|_| ApiError::internal())?
+        } else {
+            Vec::new()
+        };
+        let (filters_json, sort_json, filter_set, list_orders) =
+            validate_meeting_query(&filters, &orders, &visible_ids)?;
+        if meeting_runtime_invalid(&filters) {
+            return Err(ApiError::internal());
+        }
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
-            .list_visible_meetings_page(
-                viewer,
-                project_filter.as_ref(),
-                &list_orders,
-                limit,
-                offset,
-            )
+            .list_visible_meetings_page(viewer, &filter_set, &list_orders, limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(records.len());
@@ -17938,6 +17986,14 @@ fn validate_phase_definition_query(
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum MeetingFilterKind {
     Project,
+    Title,
+    State,
+    Type,
+    Author,
+    Attended,
+    Invited,
+    DatesInterval,
+    Time,
     Unknown,
 }
 
@@ -17950,6 +18006,18 @@ struct MeetingFilterEntry {
     values: Vec<String>,
 }
 
+const MEETING_FILTER_KEYS: [&str; 9] = [
+    "project_id",
+    "title",
+    "state",
+    "type",
+    "author_id",
+    "attended_user_id",
+    "invited_user_id",
+    "dates_interval",
+    "time",
+];
+
 fn meeting_display_name(attribute: &str) -> String {
     match attribute {
         "id" => "ID".to_string(),
@@ -17959,27 +18027,47 @@ fn meeting_display_name(attribute: &str) -> String {
     }
 }
 
+fn meeting_filter_meta(kind: MeetingFilterKind) -> (&'static str, &'static str) {
+    match kind {
+        MeetingFilterKind::Project => ("project", "Project"),
+        MeetingFilterKind::Title => ("title", "Title"),
+        MeetingFilterKind::State => ("state", "Meeting status"),
+        MeetingFilterKind::Type => ("type", "Part of a meeting series"),
+        MeetingFilterKind::Author => ("author", "Author"),
+        MeetingFilterKind::Attended => ("attendedUser", "Attended user"),
+        MeetingFilterKind::Invited => ("invitedUser", "Invited user"),
+        MeetingFilterKind::DatesInterval => ("datesInterval", "Date range"),
+        MeetingFilterKind::Time => ("time", "Start time"),
+        MeetingFilterKind::Unknown => ("", ""),
+    }
+}
+
 fn resolve_meeting_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<MeetingFilterEntry> {
     let mut filters: Vec<MeetingFilterEntry> = Vec::new();
     for raw in raw_filters {
         let snake = attribute_underscore(&raw.key);
-        let resolved = denormalize_filter_attribute(&snake, &["project_id"]);
-        let kind = if resolved == "project_id" {
-            MeetingFilterKind::Project
+        let resolved = denormalize_filter_attribute(&snake, &MEETING_FILTER_KEYS);
+        let kind = match resolved.as_str() {
+            "project_id" => MeetingFilterKind::Project,
+            "title" => MeetingFilterKind::Title,
+            "state" => MeetingFilterKind::State,
+            "type" => MeetingFilterKind::Type,
+            "author_id" => MeetingFilterKind::Author,
+            "attended_user_id" => MeetingFilterKind::Attended,
+            "invited_user_id" => MeetingFilterKind::Invited,
+            "dates_interval" => MeetingFilterKind::DatesInterval,
+            "time" => MeetingFilterKind::Time,
+            _ => MeetingFilterKind::Unknown,
+        };
+        let (canonical_v3, label) = if matches!(kind, MeetingFilterKind::Unknown) {
+            ("", meeting_display_name(&resolved))
         } else {
-            MeetingFilterKind::Unknown
+            let (canonical, label) = meeting_filter_meta(kind);
+            (canonical, label.to_string())
         };
         let entry = MeetingFilterEntry {
-            canonical_v3: if matches!(kind, MeetingFilterKind::Project) {
-                "project"
-            } else {
-                ""
-            },
-            label: if matches!(kind, MeetingFilterKind::Project) {
-                "Project".to_string()
-            } else {
-                meeting_display_name(&resolved)
-            },
+            canonical_v3,
+            label,
             resolved: resolved.clone(),
             kind,
             operator: raw.operator,
@@ -18011,19 +18099,125 @@ fn meeting_order_display(attribute: &str) -> String {
     }
 }
 
-type ValidatedMeetingQuery = (
-    String,
-    Option<String>,
-    Option<MemberListFilter>,
-    Vec<ListOrder>,
-);
+fn ruby_date_parse_iso(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let (year, month, day) =
+        if trimmed.len() == 8 && trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
+            let year = trimmed[0..4].parse::<i32>().ok()?;
+            let month = trimmed[4..6].parse::<u32>().ok()?;
+            let day = trimmed[6..8].parse::<u32>().ok()?;
+            (year, month, day)
+        } else {
+            let separator = if trimmed.contains('-') {
+                '-'
+            } else if trimmed.contains('/') {
+                '/'
+            } else if trimmed.contains('.') {
+                '.'
+            } else {
+                return None;
+            };
+            let parts: Vec<&str> = trimmed.split(separator).collect();
+            if parts.len() != 3
+                || parts
+                    .iter()
+                    .any(|part| part.is_empty() || !part.chars().all(|ch| ch.is_ascii_digit()))
+            {
+                return None;
+            }
+            let year = parts[0].parse::<i32>().ok()?;
+            let month = parts[1].parse::<u32>().ok()?;
+            let day = parts[2].parse::<u32>().ok()?;
+            (year, month, day)
+        };
+    if !(1..=9999).contains(&year) || !(1..=12).contains(&month) {
+        return None;
+    }
+    let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    let max_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 => {
+            if leap {
+                29
+            } else {
+                28
+            }
+        }
+        _ => return None,
+    };
+    if day == 0 || day > max_day {
+        return None;
+    }
+    Some(format!("{year:04}-{month:02}-{day:02}"))
+}
+
+fn meeting_visible_values(values: &[String], visible_ids: &[i64]) -> Vec<String> {
+    let mut ids: Vec<i64> = values
+        .iter()
+        .map(|value| ruby_to_i(value.as_str()))
+        .filter(|id| visible_ids.contains(id))
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.iter().map(i64::to_string).collect()
+}
+
+fn meeting_list_values_invalid(values: &[String], allowed: &[&str]) -> bool {
+    let mut seen: Vec<&str> = Vec::new();
+    let mut invalid = false;
+    for value in values {
+        if notification_value_blank(value) {
+            continue;
+        }
+        let text = value.as_str();
+        if seen.contains(&text) {
+            invalid = true;
+        }
+        seen.push(text);
+        if !allowed.contains(&text) {
+            invalid = true;
+        }
+    }
+    invalid
+}
+
+fn meeting_participant_filter(
+    operator: Option<&str>,
+    visible_values: &[String],
+) -> MeetingParticipantFilter {
+    match operator {
+        Some("=") => MeetingParticipantFilter::In(
+            visible_values
+                .iter()
+                .filter_map(|value| value.parse::<i64>().ok())
+                .collect(),
+        ),
+        Some("!") => MeetingParticipantFilter::NotFirst(
+            visible_values
+                .iter()
+                .filter_map(|value| value.parse::<i64>().ok())
+                .next()
+                .unwrap_or_default(),
+        ),
+        Some("*") => MeetingParticipantFilter::Any,
+        _ => MeetingParticipantFilter::None,
+    }
+}
+
+type ValidatedMeetingQuery = (String, Option<String>, MeetingListFilterSet, Vec<ListOrder>);
 
 fn validate_meeting_query(
     filters: &[MeetingFilterEntry],
     orders: &[ApiOrderEntry],
+    visible_ids: &[i64],
 ) -> Result<ValidatedMeetingQuery, ApiError> {
     let mut errors: Vec<String> = Vec::new();
-    let mut project_filter: Option<MemberListFilter> = None;
+    let mut set = MeetingListFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
     for filter in filters {
         if matches!(filter.kind, MeetingFilterKind::Unknown) {
             errors.push(format!("Filters {} filter does not exist.", filter.label));
@@ -18034,49 +18228,292 @@ fn validate_meeting_query(
             ApiFilterOperator::Missing => None,
             ApiFilterOperator::NonString => return Err(ApiError::internal()),
         };
-        let allowed_operators = ["=", "!", "*", "!*"];
-        let operator_valid = operator_text
-            .map(|operator| allowed_operators.contains(&operator))
-            .unwrap_or(false);
         let mut messages: Vec<&str> = Vec::new();
-        if !operator_valid {
-            messages.push("is not set to one of the allowed values.");
+        match filter.kind {
+            MeetingFilterKind::Project => {
+                let allowed_operators = ["=", "!", "*", "!*"];
+                let operator_valid = operator_text
+                    .map(|operator| allowed_operators.contains(&operator))
+                    .unwrap_or(false);
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                let requires_value =
+                    operator_valid && matches!(operator_text, Some("=") | Some("!"));
+                if requires_value
+                    && !filter
+                        .values
+                        .iter()
+                        .any(|value| !notification_value_blank(value))
+                {
+                    messages.push("can't be blank.");
+                }
+                if requires_value && filter.values.iter().any(|value| !ruby_integer_valid(value)) {
+                    messages.push("is not an integer.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                let op = match operator_text {
+                    Some("=") => MemberListOp::In,
+                    Some("!") => MemberListOp::NotIn,
+                    Some("*") => MemberListOp::Any,
+                    _ => MemberListOp::None,
+                };
+                set.project = Some(MemberListFilter {
+                    op,
+                    ids: filter
+                        .values
+                        .iter()
+                        .filter_map(|value| value.trim().parse::<i64>().ok())
+                        .collect(),
+                });
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::Title => {
+                let operator_valid = matches!(operator_text, Some("~") | Some("!~"));
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid
+                    && !filter
+                        .values
+                        .iter()
+                        .any(|value| !notification_value_blank(value))
+                {
+                    messages.push("can't be blank.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                let first = filter.values.first().cloned().unwrap_or_default();
+                let tokens: Vec<String> = first.split_whitespace().map(str::to_string).collect();
+                set.title = Some(MeetingTextFilter {
+                    tokens,
+                    negated: operator_text == Some("!~"),
+                });
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::State => {
+                let operator_valid = matches!(operator_text, Some("=") | Some("!"));
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid
+                    && !filter
+                        .values
+                        .iter()
+                        .any(|value| !notification_value_blank(value))
+                {
+                    messages.push("can't be blank.");
+                }
+                if meeting_list_values_invalid(&filter.values, &["0", "1", "3", "5", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter(|value| !notification_value_blank(value))
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                set.state_ids = Some(ids);
+                set.state_negated = operator_text == Some("!");
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::Type => {
+                let operator_valid = matches!(operator_text, Some("=") | Some("!"));
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid
+                    && !filter
+                        .values
+                        .iter()
+                        .any(|value| !notification_value_blank(value))
+                {
+                    messages.push("can't be blank.");
+                }
+                if meeting_list_values_invalid(&filter.values, &["t", "f", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+                let present_count = filter
+                    .values
+                    .iter()
+                    .filter(|value| !notification_value_blank(value))
+                    .count();
+                if present_count > 1 {
+                    messages.push("only one value allowed");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                set.recurring = Some(filter.values.iter().any(|value| value == "t"));
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::Author
+            | MeetingFilterKind::Attended
+            | MeetingFilterKind::Invited => {
+                let visible_values = meeting_visible_values(&filter.values, visible_ids);
+                let allowed_operators: &[&str] = if matches!(filter.kind, MeetingFilterKind::Author)
+                {
+                    &["="]
+                } else {
+                    &["=", "!", "*", "!*"]
+                };
+                let operator_valid = operator_text
+                    .map(|operator| allowed_operators.contains(&operator))
+                    .unwrap_or(false);
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if matches!(operator_text, Some("=") | Some("!")) && visible_values.is_empty() {
+                    messages.push("can't be blank.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                match filter.kind {
+                    MeetingFilterKind::Author => {
+                        set.author_ids = Some(
+                            visible_values
+                                .iter()
+                                .filter_map(|value| value.parse::<i64>().ok())
+                                .collect(),
+                        );
+                    }
+                    MeetingFilterKind::Attended => {
+                        set.attended =
+                            Some(meeting_participant_filter(operator_text, &visible_values));
+                    }
+                    MeetingFilterKind::Invited => {
+                        set.invited =
+                            Some(meeting_participant_filter(operator_text, &visible_values));
+                    }
+                    _ => {}
+                }
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    visible_values,
+                ));
+            }
+            MeetingFilterKind::DatesInterval => {
+                let operator_valid = operator_text == Some("<>d");
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if operator_valid
+                    && !filter
+                        .values
+                        .iter()
+                        .any(|value| !notification_value_blank(value))
+                {
+                    messages.push("can't be blank.");
+                }
+                if operator_valid
+                    && filter.values.iter().any(|value| {
+                        !notification_value_blank(value) && ruby_date_parse_iso(value).is_none()
+                    })
+                {
+                    messages.push("is not a valid date.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                let from = filter
+                    .values
+                    .first()
+                    .filter(|value| !notification_value_blank(value))
+                    .and_then(|value| ruby_date_parse_iso(value));
+                let to = filter
+                    .values
+                    .get(1)
+                    .filter(|value| !notification_value_blank(value))
+                    .and_then(|value| ruby_date_parse_iso(value));
+                if let (Some(from), Some(to)) = (from, to) {
+                    set.dates_interval = Some((from, to));
+                }
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::Time => {
+                let operator_valid = matches!(operator_text, Some("upcoming") | Some("past"));
+                if !operator_valid {
+                    messages.push("is not set to one of the allowed values.");
+                }
+                if !messages.is_empty() {
+                    errors.push(format!(
+                        "Filters {} {}",
+                        filter.label,
+                        messages.join(" and ")
+                    ));
+                    continue;
+                }
+                set.time = Some(if operator_text == Some("past") {
+                    MeetingTimeFilter::Past
+                } else {
+                    MeetingTimeFilter::Upcoming
+                });
+                normalized.push((
+                    filter.canonical_v3.to_string(),
+                    operator_text.unwrap_or_default().to_string(),
+                    filter.values.clone(),
+                ));
+            }
+            MeetingFilterKind::Unknown => {}
         }
-        let requires_value = operator_valid && matches!(operator_text, Some("=") | Some("!"));
-        let present_values: Vec<&str> = filter
-            .values
-            .iter()
-            .map(String::as_str)
-            .filter(|value| !notification_value_blank(value))
-            .collect();
-        if requires_value && present_values.is_empty() {
-            messages.push("can't be blank.");
-        }
-        if requires_value && filter.values.iter().any(|value| !ruby_integer_valid(value)) {
-            messages.push("is not an integer.");
-        }
-        if !messages.is_empty() {
-            errors.push(format!(
-                "Filters {} {}",
-                filter.label,
-                messages.join(" and ")
-            ));
-            continue;
-        }
-        let op = match operator_text {
-            Some("=") => MemberListOp::In,
-            Some("!") => MemberListOp::NotIn,
-            Some("*") => MemberListOp::Any,
-            _ => MemberListOp::None,
-        };
-        project_filter = Some(MemberListFilter {
-            op,
-            ids: filter
-                .values
-                .iter()
-                .filter_map(|value| value.trim().parse::<i64>().ok())
-                .collect(),
-        });
     }
     let mut list_orders: Vec<ListOrder> = Vec::with_capacity(orders.len());
     for order in orders {
@@ -18115,17 +18552,7 @@ fn validate_meeting_query(
             errors.into_iter().map(ApiError::invalid_query).collect(),
         ));
     }
-    let mut normalized_filters: Vec<(String, String, Vec<String>)> = Vec::new();
-    for filter in filters {
-        if let ApiFilterOperator::Text(operator) = &filter.operator {
-            normalized_filters.push((
-                filter.canonical_v3.to_string(),
-                operator.clone(),
-                filter.values.clone(),
-            ));
-        }
-    }
-    let filters_json = normalized_filters_json(&normalized_filters);
+    let filters_json = normalized_filters_json(&normalized);
     let sort_json = if orders.is_empty() {
         None
     } else {
@@ -18140,7 +18567,48 @@ fn validate_meeting_query(
             .collect();
         Some(normalized_sort_json(&normalized_orders))
     };
-    Ok((filters_json, sort_json, project_filter, list_orders))
+    Ok((filters_json, sort_json, set, list_orders))
+}
+
+fn meeting_runtime_invalid(filters: &[MeetingFilterEntry]) -> bool {
+    for filter in filters {
+        match filter.kind {
+            MeetingFilterKind::Title => {
+                if let Some(first) = filter.values.first() {
+                    if first.split_whitespace().next().is_none() {
+                        return true;
+                    }
+                }
+            }
+            MeetingFilterKind::State => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| notification_value_blank(value))
+                {
+                    return true;
+                }
+            }
+            MeetingFilterKind::DatesInterval => {
+                if filter.values.len() < 2
+                    || filter
+                        .values
+                        .first()
+                        .map(|value| notification_value_blank(value))
+                        .unwrap_or(true)
+                    || filter
+                        .values
+                        .get(1)
+                        .map(|value| notification_value_blank(value))
+                        .unwrap_or(true)
+                {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }
 
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {
@@ -19125,6 +19593,9 @@ mod tests {
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
+        async fn visible_principal_ids(&self, _viewer: &UserRecord) -> Result<Vec<i64>, RepoError> {
+            Ok(Vec::new())
+        }
         async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
@@ -19505,7 +19976,7 @@ mod tests {
         async fn list_visible_meetings_page(
             &self,
             _viewer: &UserRecord,
-            _project_filter: Option<&MemberListFilter>,
+            _filters: &MeetingListFilterSet,
             _orders: &[ListOrder],
             _limit: i64,
             _offset: i64,

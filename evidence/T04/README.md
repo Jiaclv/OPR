@@ -2310,13 +2310,38 @@
 - 脚本 `tools/reference/record_meetings_sort_project.py`（4 线程并发录制）；录制 `evidence/T04/reference/meetings_sort_project_run1/2` 共 101 用例（200 41 + 400 55 + 401 1 + 422 3 + 500 1），两次 102 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/meetings_sort_project.rs`（2 个测试覆盖 101 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dv. 会议列表其余过滤器（第一百二十六批）
+
+### 已实现
+
+- `/api/v3/meetings` 补齐 MeetingQuery 其余过滤器（沿用 APIV3FiltersParser/RawValue、Rails 属性名转换、重复规范键后者替换并移至末尾）：
+  - `title`（别名 `titleId`，响应键 `title`，标签 `Title`）：Text `~`/`!~`；首值按空白分词后分别对 `meetings.title` 与 `recurring_meetings.title` 做 ILIKE AND（`%`/`_`/`\` 字面量转义），两表 OR；`!~` 为 `NOT COALESCE(... OR ..., FALSE)`；`["","week"]` 等首值空白复现运行时 500；仓储按需 `LEFT JOIN recurring_meetings`。
+  - `state`（别名 `stateId`，响应键 `state`，标签 `Meeting status`）：List `=`/`!`，允许 `0`/`1`/`3`/`5`/`-1`（名称值非法、重复/空白/非法值 `filter has invalid values.`）；`=` 含 `-1` 使用 `(m.state IS NULL OR m.state IN (...))`，`!` 为 `(m.state IS NULL OR m.state NOT IN (...))`；含空白值复现运行时 500。
+  - `type`（别名 `typeId`，响应键 `type`，标签 `Part of a meeting series`）：BooleanList `=`/`!`，`t`/`f`/`-1`，单值限制与错误顺序；按 values 是否含 `t` 切换 `m.recurring_meeting_id IS NOT NULL/NULL`（忽略操作符）。
+  - `author_id`（别名 `author`/`authorId`/`author_id_id`，响应键 `author`，标签 `Author`）：仅允许 `=`（其余操作符 `is not set to one of the allowed values.`），底层 IntegerListOptional 的 `!` 仍执行值/空白校验；原始值经 Ruby Integer 转换与 `visible_principal_ids` 可见主体过滤、去重升序后校验与回写链接（admin 全部 `status<>5`，非管理员可见项目成员/自身/同组）。
+  - `attended_user_id`/`invited_user_id`（别名 `attendedUserId`/`attendedUser`/`attended_user_id_id` 等，响应键 `attendedUser`/`invitedUser`，标签 `Attended user`/`Invited user`）：IntegerListOptional `=`/`!`/`*`/`!*`，可见主体过滤/去重升序；SQL 使用 `EXISTS`/`NOT EXISTS` 子查询 `meeting_participants`（`=` IN、`!` 仅首个可见 ID、`*` 存在 attended/invited 行、`!*` 不存在）。
+  - `dates_interval`（别名 `datesInterval`/`dates_interval_id`，响应键 `datesInterval`，标签 `Date range`）：DateInterval 仅 `<>d`，全部非空值按 Ruby Date 解析校验（非法/不存在日期 `is not a valid date.`）；两端使用 UTC 当日 `23:59:59.999999+00` 闭区间 SQL；值不足两个或前两值任一空白复现运行时 500，多于两个仅用前两个。
+  - `time`（别名 `timeId`，响应键 `time`，标签 `Start time`）：仅允许 `upcoming`/`past`，其他/缺失/空白操作符报 `is not set to one of the allowed values.`；值忽略；SQL 分别实现 `m.start_time < NOW()` 与 `m.start_time + (m.duration * interval '1 hour') >= NOW()`（结果依赖当前时间，未纳入持久录制）。
+- 校验顺序对齐：过滤项依次操作符允许性→值是否空白→策略值校验（列表非法值/单值限制、日期合法性），再排序项；单错误 400、多错误 422，畸形 `filters` 优先于畸形 `sortBy`；已知过滤器非字符串 operator 复现 500；状态/标题/日期区间的运行时 500 仅在全部校验通过后触发。
+
+### 限制
+
+- `time` 的 `upcoming`/`past` 有效结果取决于当前时间（夹具会议日期临近当前时间），仅录制校验错误路径；SQL 语义已实现但未纳入持久逐字节对照。
+- 标题分词采用空白切分并忽略首值内部前导空白边界样本；Ruby Date 解析仅覆盖常见日期格式；夹具无 Group 行，非管理员可见主体仅以成员/共享/外部账号验证，未覆盖真实组扩张。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_meetings_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/meetings_filters_run1/2` 共 199 用例（200 97 + 400 92 + 422 2 + 500 8），两次 200 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/meetings_filters.rs`（2 个测试覆盖 199 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 137 个测试目标（逐一 `--list`，发现 288 个集成测试 + application 5 + web 3 = 296，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **296 passed / 0 failed / 0 ignored**（155 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 138 个测试目标（逐一 `--list`，发现 290 个集成测试 + application 5 + web 3 = 298，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **298 passed / 0 failed / 0 ignored**（156 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
+- 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。

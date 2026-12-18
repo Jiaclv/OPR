@@ -1,0 +1,382 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings?pageSize=20&filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week%20week%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":5,\"count\":5,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Meeting\",\"id\":6,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2027-01-14T17:14:32.872Z\",\"endTime\":\"2027-01-14T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:34.305Z\",\"updatedAt\":\"2026-12-16T07:14:34.408Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/6/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/6/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/6\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/6/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/6\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/6\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/6/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/6/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Meeting\",\"id\":5,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2027-01-07T17:14:32.872Z\",\"endTime\":\"2027-01-07T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:34.133Z\",\"updatedAt\":\"2026-12-16T07:14:34.256Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/5/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/5/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/5\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/5/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/5\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/5\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/5/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/5/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Meeting\",\"id\":4,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2026-12-31T17:14:32.872Z\",\"endTime\":\"2026-12-31T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:33.963Z\",\"updatedAt\":\"2026-12-16T07:14:34.083Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/4/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/4/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/4\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/4/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/4\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/4\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/4/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/4/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Meeting\",\"id\":3,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2026-12-24T17:14:32.872Z\",\"endTime\":\"2026-12-24T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:33.709Z\",\"updatedAt\":\"2026-12-16T07:14:33.902Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/3/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/3/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/3\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/3/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/3\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/3\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/3/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/3/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}},{\"_type\":\"Meeting\",\"id\":2,\"title\":\"Weekly\",\"lockVersion\":0,\"startTime\":\"2026-12-17T17:14:32.872Z\",\"endTime\":\"2026-12-17T18:14:32.872Z\",\"duration\":\"PT1H\",\"state\":\"open\",\"agendaSortingMode\":\"manual\",\"template\":false,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:33.417Z\",\"updatedAt\":\"2026-12-16T07:14:33.547Z\",\"_links\":{\"attachments\":{\"href\":\"/api/v3/meetings/2/attachments\"},\"addAttachment\":{\"href\":\"/api/v3/meetings/2/attachments\",\"method\":\"post\"},\"self\":{\"href\":\"/api/v3/meetings/2\",\"title\":\"Weekly\"},\"schema\":{\"href\":\"/api/v3/meetings/schema\"},\"update\":{\"href\":\"/api/v3/meetings/2/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/meetings/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/meetings/2\",\"method\":\"delete\"},\"agendaItems\":{\"href\":\"/api/v3/meetings/2/agenda_items\"},\"sections\":{\"href\":\"/api/v3/meetings/2/sections\"},\"recurringMeeting\":{\"href\":\"/api/v3/recurring_meetings/1\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"participants\":[{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"}],\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true},\"createMeetingImmediately\":{\"href\":\"/api/v3/meetings\",\"method\":\"post\"},\"createMeeting\":{\"href\":\"/api/v3/meetings/form\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 5,
+    "count": 5,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Meeting",
+          "id": 6,
+          "title": "Weekly",
+          "lockVersion": 0,
+          "startTime": "2027-01-14T17:14:32.872Z",
+          "endTime": "2027-01-14T18:14:32.872Z",
+          "duration": "PT1H",
+          "state": "open",
+          "agendaSortingMode": "manual",
+          "template": false,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:34.305Z",
+          "updatedAt": "2026-12-16T07:14:34.408Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/meetings/6/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/meetings/6/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/meetings/6",
+              "title": "Weekly"
+            },
+            "schema": {
+              "href": "/api/v3/meetings/schema"
+            },
+            "update": {
+              "href": "/api/v3/meetings/6/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/meetings/6",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/meetings/6",
+              "method": "delete"
+            },
+            "agendaItems": {
+              "href": "/api/v3/meetings/6/agenda_items"
+            },
+            "sections": {
+              "href": "/api/v3/meetings/6/sections"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "participants": [
+              {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              }
+            ],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Meeting",
+          "id": 5,
+          "title": "Weekly",
+          "lockVersion": 0,
+          "startTime": "2027-01-07T17:14:32.872Z",
+          "endTime": "2027-01-07T18:14:32.872Z",
+          "duration": "PT1H",
+          "state": "open",
+          "agendaSortingMode": "manual",
+          "template": false,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:34.133Z",
+          "updatedAt": "2026-12-16T07:14:34.256Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/meetings/5/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/meetings/5/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/meetings/5",
+              "title": "Weekly"
+            },
+            "schema": {
+              "href": "/api/v3/meetings/schema"
+            },
+            "update": {
+              "href": "/api/v3/meetings/5/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/meetings/5",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/meetings/5",
+              "method": "delete"
+            },
+            "agendaItems": {
+              "href": "/api/v3/meetings/5/agenda_items"
+            },
+            "sections": {
+              "href": "/api/v3/meetings/5/sections"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "participants": [
+              {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              }
+            ],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Meeting",
+          "id": 4,
+          "title": "Weekly",
+          "lockVersion": 0,
+          "startTime": "2026-12-31T17:14:32.872Z",
+          "endTime": "2026-12-31T18:14:32.872Z",
+          "duration": "PT1H",
+          "state": "open",
+          "agendaSortingMode": "manual",
+          "template": false,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:33.963Z",
+          "updatedAt": "2026-12-16T07:14:34.083Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/meetings/4/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/meetings/4/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/meetings/4",
+              "title": "Weekly"
+            },
+            "schema": {
+              "href": "/api/v3/meetings/schema"
+            },
+            "update": {
+              "href": "/api/v3/meetings/4/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/meetings/4",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/meetings/4",
+              "method": "delete"
+            },
+            "agendaItems": {
+              "href": "/api/v3/meetings/4/agenda_items"
+            },
+            "sections": {
+              "href": "/api/v3/meetings/4/sections"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "participants": [
+              {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              }
+            ],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Meeting",
+          "id": 3,
+          "title": "Weekly",
+          "lockVersion": 0,
+          "startTime": "2026-12-24T17:14:32.872Z",
+          "endTime": "2026-12-24T18:14:32.872Z",
+          "duration": "PT1H",
+          "state": "open",
+          "agendaSortingMode": "manual",
+          "template": false,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:33.709Z",
+          "updatedAt": "2026-12-16T07:14:33.902Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/meetings/3/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/meetings/3/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/meetings/3",
+              "title": "Weekly"
+            },
+            "schema": {
+              "href": "/api/v3/meetings/schema"
+            },
+            "update": {
+              "href": "/api/v3/meetings/3/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/meetings/3",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/meetings/3",
+              "method": "delete"
+            },
+            "agendaItems": {
+              "href": "/api/v3/meetings/3/agenda_items"
+            },
+            "sections": {
+              "href": "/api/v3/meetings/3/sections"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "participants": [
+              {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              }
+            ],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        },
+        {
+          "_type": "Meeting",
+          "id": 2,
+          "title": "Weekly",
+          "lockVersion": 0,
+          "startTime": "2026-12-17T17:14:32.872Z",
+          "endTime": "2026-12-17T18:14:32.872Z",
+          "duration": "PT1H",
+          "state": "open",
+          "agendaSortingMode": "manual",
+          "template": false,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:33.417Z",
+          "updatedAt": "2026-12-16T07:14:33.547Z",
+          "_links": {
+            "attachments": {
+              "href": "/api/v3/meetings/2/attachments"
+            },
+            "addAttachment": {
+              "href": "/api/v3/meetings/2/attachments",
+              "method": "post"
+            },
+            "self": {
+              "href": "/api/v3/meetings/2",
+              "title": "Weekly"
+            },
+            "schema": {
+              "href": "/api/v3/meetings/schema"
+            },
+            "update": {
+              "href": "/api/v3/meetings/2/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/meetings/2",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/meetings/2",
+              "method": "delete"
+            },
+            "agendaItems": {
+              "href": "/api/v3/meetings/2/agenda_items"
+            },
+            "sections": {
+              "href": "/api/v3/meetings/2/sections"
+            },
+            "recurringMeeting": {
+              "href": "/api/v3/recurring_meetings/1"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "participants": [
+              {
+                "href": "/api/v3/users/4",
+                "title": "OpenProject Admin"
+              }
+            ],
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22title%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22week+week%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "createMeetingImmediately": {
+        "href": "/api/v3/meetings",
+        "method": "post"
+      },
+      "createMeeting": {
+        "href": "/api/v3/meetings/form",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "037ca6e48334375166eee33be8eadd9da9c6785763fbba82e891609abd741b9a",
+  "case": "mf_title_tilde_tokens_dup"
+}

@@ -1,0 +1,51 @@
+{
+  "method": "GET",
+  "path": "/api/v3/meetings?pageSize=20&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true},\"createMeetingImmediately\":{\"href\":\"/api/v3/meetings\",\"method\":\"post\"},\"createMeeting\":{\"href\":\"/api/v3/meetings/form\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/meetings?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "createMeetingImmediately": {
+        "href": "/api/v3/meetings",
+        "method": "post"
+      },
+      "createMeeting": {
+        "href": "/api/v3/meetings/form",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "53c86c835c99fbb4154761bb4f72a02d2cc9a508496b43bcd375243bb66a4d4d",
+  "case": "mf_type_not_minus1"
+}

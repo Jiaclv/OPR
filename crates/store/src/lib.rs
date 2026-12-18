@@ -6,9 +6,10 @@ use async_trait::async_trait;
 use oprs_application::{
     AuthRepository, AuthSettings, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
     GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelNameFilter,
-    LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingOutcomeRecord,
-    MeetingRecord, MeetingSectionRecord, MemberEntityIdFilter, MemberEntityTypeFilter,
-    MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet,
+    MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord, MeetingSectionRecord,
+    MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
+    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
@@ -1533,6 +1534,42 @@ fn meeting_visibility_clause(viewer: &UserRecord, binds: &mut Vec<SqlBind>) -> S
     format!(
         "(p.active = true AND EXISTS (SELECT 1 FROM enabled_modules em WHERE em.project_id = p.id AND em.name = 'meetings') AND ({admin_ph}::boolean OR ({anon_ph}::boolean AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 2)) OR (NOT {admin_ph}::boolean AND NOT {anon_ph}::boolean AND (EXISTS (SELECT 1 FROM members m JOIN member_roles mr ON mr.member_id = m.id JOIN role_permissions rp ON rp.role_id = mr.role_id WHERE m.user_id = {uid_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND rp.permission = 'view_meetings') OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id AND m2.entity_type IS NULL AND m2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_meetings' WHERE r.builtin = 1))))))"
     )
+}
+
+fn apply_meeting_participant_filter(
+    kind: &str,
+    filter: &MeetingParticipantFilter,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    match filter {
+        MeetingParticipantFilter::In(ids) => {
+            if ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(ids, binds);
+                conditions.push(format!(
+                    "EXISTS (SELECT 1 FROM meeting_participants mp WHERE mp.meeting_id = m.id AND mp.user_id IN ({placeholders}) AND mp.{kind})"
+                ));
+            }
+        }
+        MeetingParticipantFilter::NotFirst(user_id) => {
+            let ph = next_ph(binds, SqlBind::Int(*user_id));
+            conditions.push(format!(
+                "NOT EXISTS (SELECT 1 FROM meeting_participants mp WHERE mp.meeting_id = m.id AND mp.user_id = {ph} AND mp.{kind})"
+            ));
+        }
+        MeetingParticipantFilter::Any => {
+            conditions.push(format!(
+                "EXISTS (SELECT 1 FROM meeting_participants mp WHERE mp.meeting_id = m.id AND mp.user_id IS NOT NULL AND mp.{kind})"
+            ));
+        }
+        MeetingParticipantFilter::None => {
+            conditions.push(format!(
+                "NOT EXISTS (SELECT 1 FROM meeting_participants mp WHERE mp.meeting_id = m.id AND mp.{kind})"
+            ));
+        }
+    }
 }
 
 fn meeting_record_from_row(row: &sqlx::postgres::PgRow) -> Result<MeetingRecord, RepoError> {
@@ -6375,7 +6412,7 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_meetings_page(
         &self,
         viewer: &UserRecord,
-        project_filter: Option<&MemberListFilter>,
+        filters: &MeetingListFilterSet,
         orders: &[ListOrder],
         limit: i64,
         offset: i64,
@@ -6385,12 +6422,111 @@ impl StatusRepository for PgStatusRepository {
         let mut conditions: Vec<String> = vec![format!(
             "{visibility} AND m.template = false AND m.state <> 4"
         )];
-        if let Some(filter) = project_filter {
+        if let Some(filter) = &filters.project {
             apply_member_list_filter("m.project_id", filter, &mut conditions, &mut binds);
         }
+        if let Some(title) = &filters.title {
+            if title.tokens.is_empty() {
+                conditions.push(if title.negated {
+                    "1 = 1".to_string()
+                } else {
+                    "1 = 0".to_string()
+                });
+            } else {
+                let mut meeting_tokens = Vec::with_capacity(title.tokens.len());
+                let mut recurring_tokens = Vec::with_capacity(title.tokens.len());
+                for token in &title.tokens {
+                    let pattern = format!("%{}%", escape_like(token));
+                    let meeting_ph = next_ph(&mut binds, SqlBind::Text(pattern.clone()));
+                    meeting_tokens.push(format!("m.title ILIKE {meeting_ph}"));
+                    let recurring_ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                    recurring_tokens.push(format!("rm.title ILIKE {recurring_ph}"));
+                }
+                let matches = format!(
+                    "(({}) OR ({}))",
+                    meeting_tokens.join(" AND "),
+                    recurring_tokens.join(" AND ")
+                );
+                if title.negated {
+                    conditions.push(format!("(NOT COALESCE({matches}, FALSE))"));
+                } else {
+                    conditions.push(matches);
+                }
+            }
+        }
+        if let Some(ids) = &filters.state_ids {
+            if ids.is_empty() {
+                conditions.push(if filters.state_negated {
+                    "1 = 1".to_string()
+                } else {
+                    "1 = 0".to_string()
+                });
+            } else {
+                let placeholders = int_in_clause_i64(ids, &mut binds);
+                if filters.state_negated {
+                    conditions.push(format!(
+                        "(m.state IS NULL OR m.state NOT IN ({placeholders}))"
+                    ));
+                } else if ids.contains(&-1) {
+                    conditions.push(format!("(m.state IS NULL OR m.state IN ({placeholders}))"));
+                } else {
+                    conditions.push(format!("m.state IN ({placeholders})"));
+                }
+            }
+        }
+        if let Some(recurring) = filters.recurring {
+            conditions.push(
+                if recurring {
+                    "m.recurring_meeting_id IS NOT NULL"
+                } else {
+                    "m.recurring_meeting_id IS NULL"
+                }
+                .to_string(),
+            );
+        }
+        if let Some(ids) = &filters.author_ids {
+            if ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(ids, &mut binds);
+                conditions.push(format!("m.author_id IN ({placeholders})"));
+            }
+        }
+        if let Some(filter) = &filters.attended {
+            apply_meeting_participant_filter("attended", filter, &mut conditions, &mut binds);
+        }
+        if let Some(filter) = &filters.invited {
+            apply_meeting_participant_filter("invited", filter, &mut conditions, &mut binds);
+        }
+        if let Some((from, to)) = &filters.dates_interval {
+            let from_ph = next_ph(
+                &mut binds,
+                SqlBind::Text(format!("{from} 23:59:59.999999+00")),
+            );
+            let to_ph = next_ph(
+                &mut binds,
+                SqlBind::Text(format!("{to} 23:59:59.999999+00")),
+            );
+            conditions.push(format!(
+                "(m.start_time >= {from_ph}::timestamptz AND m.start_time <= {to_ph}::timestamptz)"
+            ));
+        }
+        if let Some(time) = &filters.time {
+            match time {
+                MeetingTimeFilter::Upcoming => conditions
+                    .push("m.start_time + (m.duration * interval '1 hour') >= NOW()".to_string()),
+                MeetingTimeFilter::Past => conditions.push("m.start_time < NOW()".to_string()),
+            }
+        }
         let where_clause = conditions.join(" AND ");
-        let count_sql =
-            format!("SELECT COUNT(*) FROM meetings m JOIN projects p ON p.id = m.project_id WHERE {where_clause}");
+        let title_join = if filters.title.is_some() {
+            " LEFT JOIN recurring_meetings rm ON rm.id = m.recurring_meeting_id"
+        } else {
+            ""
+        };
+        let count_sql = format!(
+            "SELECT COUNT(*) FROM meetings m JOIN projects p ON p.id = m.project_id{title_join} WHERE {where_clause}"
+        );
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
@@ -6402,7 +6538,7 @@ impl StatusRepository for PgStatusRepository {
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "{MEETING_SELECT_COLUMNS} WHERE {where_clause} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+            "{MEETING_SELECT_COLUMNS}{title_join} WHERE {where_clause} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await
@@ -7162,6 +7298,28 @@ impl StatusRepository for PgStatusRepository {
         let mut ids = Vec::with_capacity(rows.len());
         for row in &rows {
             ids.push(row.try_get("user_id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
+    async fn visible_principal_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError> {
+        let rows = if viewer.active_admin() {
+            sqlx::query("SELECT id FROM users WHERE status <> 5 ORDER BY id ASC")
+                .fetch_all(&self.pool)
+                .await
+                .map_err(repo_error)?
+        } else {
+            sqlx::query(
+                "SELECT DISTINCT u.id FROM users u WHERE u.status <> 5 AND (u.id = $1 OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = u.id AND m.project_id IN (SELECT p.id FROM projects p WHERE p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members vm WHERE vm.user_id = $1 AND vm.project_id = p.id)))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = $1 AND g2.user_id = u.id) OR EXISTS (SELECT 1 FROM group_users gg WHERE gg.user_id = u.id AND gg.group_id IN (SELECT group_id FROM group_users WHERE user_id = $1))) ORDER BY u.id ASC",
+            )
+            .bind(viewer.id)
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?
+        };
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
         }
         Ok(ids)
     }
