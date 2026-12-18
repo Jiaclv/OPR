@@ -1824,15 +1824,33 @@
 - 脚本 `tools/reference/record_projects_filters_ext.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_filters_ext_run1/2` 共 66 用例（200 35 + 400 31），两次 67 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_filters_ext.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cw. 项目列表日期、父级、祖先过滤器与排序扩展（第一百零一批）
+
+### 已实现
+
+- 新增 `createdAt`/`updatedAt`（别名 `created_at`/`updated_at`，标签 `Created on`/`Updated on`）：实现 `datetime_past` 的 `=d`、`>d`、`<d`、`<>d` 绝对日期操作符与 UTC 日界（`=d` 下界当日 00:00、上界次日 00:00；`>d` 下界当日 00:00；`<d`/`<>d` 上界当日 00:00；`<>d` 支持单端/双端与忽略第三个值，并校验全部输入值），错误覆盖操作符、空白与非法日期文案。
+- 新增 `parent`（别名 `parent_id`，标签 `Subproject of`）：`ListOptional` 操作符 `=`/`!`/`*`/`!*`，按当前用户可见项目 ID 集合校验，支持 `-1` 映射 NULL、NOT IN 的 NULL 包容、重复/空白/非法值与操作符错误。
+- 新增 `ancestor`（别名 `ancestor_id`，标签 `Ancestor`）：仅支持 `=`/`!`，IntegerList 校验（空白、整数解析、重复允许），按嵌套集合 `lft/rgt` 生成 EXISTS/NOT EXISTS 条件。
+- 仓储方法 `project_filter_actor_ids(viewer)` 扩展返回 `visible_project_ids`；项目排序新增 `typeahead`（列映射为 `lft ASC` 且忽略方向参数，方向校验与回写保留，错误文案按上游 `Autocomplete` 标签），并纳入 `identifier`/`createdAt`/`updatedAt`/`public`/`lft`/`id`/`name`/`projectStatus` 及蛇形别名的对照录制。
+
+### 限制
+
+- 日期过滤器仅实现绝对日期操作符，未实现相对时间操作符（`t`/`w`/`t-`/`>t-`/`<t-`）与 datetime 字符串输入；夹具无嵌套项目（`parent_id` 均为 NULL），`parent` 非空匹配与 `ancestor` 非空后代匹配仅覆盖 0 结果/NOT EXISTS 路径；项目 `latestActivityAt` 排序、其余项目过滤器（project_phase/type/customField 等）与 `select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_filters_date_parent_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_filters_date_parent_sort_run1/2` 共 90 用例（200 57 + 400 33），两次 91 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_filters_date_parent_sort.rs`（2 个测试覆盖 90 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 112 个测试目标（逐一 `--list`，发现 238 个集成测试 + application 5 + web 3 = 246，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **246 passed / 0 failed / 0 ignored**（130 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 113 个测试目标（逐一 `--list`，发现 240 个集成测试 + application 5 + web 3 = 248，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **248 passed / 0 failed / 0 ignored**（131 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（createdAt/updatedAt/parent/ancestor/project_phase/type 等）与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（project_phase/type/customField 等）与 `latestActivityAt` 排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。

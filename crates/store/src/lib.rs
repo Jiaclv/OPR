@@ -432,6 +432,10 @@ fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
         if order.column == "id" {
             has_id = true;
         }
+        if order.column == "typeahead" {
+            parts.push(format!("{alias}.lft ASC"));
+            continue;
+        }
         let direction = if order.descending { "DESC" } else { "ASC" };
         parts.push(format!("{alias}.{} {direction}", order.column));
     }
@@ -2505,6 +2509,96 @@ impl StatusRepository for PgStatusRepository {
                         conditions.push(format!("({})", clauses.join(" AND ")));
                     }
                 }
+                ProjectListFilter::CreatedAtFrom(value) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    conditions.push(format!(
+                        "p.created_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                    ));
+                }
+                ProjectListFilter::CreatedAtTo(value, end_of_day_upper) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    if *end_of_day_upper {
+                        conditions.push(format!(
+                            "p.created_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                        ));
+                    } else {
+                        conditions.push(format!(
+                            "p.created_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                        ));
+                    }
+                }
+                ProjectListFilter::UpdatedAtFrom(value) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    conditions.push(format!(
+                        "p.updated_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                    ));
+                }
+                ProjectListFilter::UpdatedAtTo(value, end_of_day_upper) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    if *end_of_day_upper {
+                        conditions.push(format!(
+                            "p.updated_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                        ));
+                    } else {
+                        conditions.push(format!(
+                            "p.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                        ));
+                    }
+                }
+                ProjectListFilter::ParentIn(ids, include_null) => {
+                    if ids.is_empty() {
+                        if *include_null {
+                            conditions.push("p.parent_id IS NULL".to_string());
+                        } else {
+                            conditions.push("1 = 0".to_string());
+                        }
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        if *include_null {
+                            conditions.push(format!(
+                                "(p.parent_id IS NULL OR p.parent_id IN ({placeholders}))"
+                            ));
+                        } else {
+                            conditions.push(format!("p.parent_id IN ({placeholders})"));
+                        }
+                    }
+                }
+                ProjectListFilter::ParentNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "(p.parent_id IS NULL OR p.parent_id NOT IN ({placeholders}))"
+                        ));
+                    }
+                }
+                ProjectListFilter::ParentAny => {
+                    conditions.push("p.parent_id IS NOT NULL".to_string());
+                }
+                ProjectListFilter::ParentNone => {
+                    conditions.push("p.parent_id IS NULL".to_string());
+                }
+                ProjectListFilter::AncestorIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "EXISTS (SELECT 1 FROM projects ancestors WHERE ancestors.id IN ({placeholders}) AND p.lft > ancestors.lft AND p.rgt < ancestors.rgt)"
+                        ));
+                    }
+                }
+                ProjectListFilter::AncestorNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "NOT EXISTS (SELECT 1 FROM projects ancestors WHERE ancestors.id IN ({placeholders}) AND p.lft > ancestors.lft AND p.rgt < ancestors.rgt)"
+                        ));
+                    }
+                }
                 ProjectListFilter::WorkspaceType(workspace_type) => {
                     let ph = next_ph(&mut binds, SqlBind::Text((*workspace_type).to_string()));
                     conditions.push(format!("p.workspace_type = {ph}"));
@@ -2593,7 +2687,10 @@ impl StatusRepository for PgStatusRepository {
         Ok((total, records))
     }
 
-    async fn project_filter_actor_ids(&self) -> Result<ProjectFilterActorIds, RepoError> {
+    async fn project_filter_actor_ids(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<ProjectFilterActorIds, RepoError> {
         let rows = sqlx::query("SELECT id, type FROM users WHERE status <> 5 ORDER BY id")
             .fetch_all(&self.pool)
             .await
@@ -2618,9 +2715,24 @@ impl StatusRepository for PgStatusRepository {
                 visible_user_ids.push(id);
             }
         }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let viewer_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+        let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
+        let anonymous_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
+        let visibility_sql = format!(
+            "SELECT p.id FROM projects p WHERE ({admin_ph}::boolean OR ({anonymous_ph}::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT {anonymous_ph}::boolean AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {viewer_ph} AND m.project_id = p.id)))) ORDER BY p.id"
+        );
+        let project_rows = fetch_all_bound(&visibility_sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut visible_project_ids = Vec::with_capacity(project_rows.len());
+        for row in &project_rows {
+            visible_project_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
         Ok(ProjectFilterActorIds {
             principal_ids,
             visible_user_ids,
+            visible_project_ids,
         })
     }
 

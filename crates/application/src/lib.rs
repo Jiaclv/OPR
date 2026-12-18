@@ -1415,6 +1415,16 @@ pub enum ProjectListFilter {
     VisibleToUser(i64),
     TypeaheadContains(Vec<String>),
     TypeaheadAllTerms(Vec<String>),
+    CreatedAtFrom(String),
+    CreatedAtTo(String, bool),
+    UpdatedAtFrom(String),
+    UpdatedAtTo(String, bool),
+    ParentIn(Vec<i64>, bool),
+    ParentNotIn(Vec<i64>),
+    ParentAny,
+    ParentNone,
+    AncestorIn(Vec<i64>),
+    AncestorNotIn(Vec<i64>),
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
     AvailableParent {
@@ -1428,6 +1438,7 @@ pub enum ProjectListFilter {
 pub struct ProjectFilterActorIds {
     pub principal_ids: Vec<i64>,
     pub visible_user_ids: Vec<i64>,
+    pub visible_project_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2227,7 +2238,10 @@ pub trait StatusRepository: Send + Sync {
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ProjectRecord>), RepoError>;
-    async fn project_filter_actor_ids(&self) -> Result<ProjectFilterActorIds, RepoError>;
+    async fn project_filter_actor_ids(
+        &self,
+        viewer: &UserRecord,
+    ) -> Result<ProjectFilterActorIds, RepoError>;
     async fn list_roles(&self, filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError>;
     async fn find_role(&self, id: i64) -> Result<Option<RoleView>, RepoError>;
     async fn find_category(&self, id: i64) -> Result<Option<CategoryRecord>, RepoError>;
@@ -8840,7 +8854,7 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let actor_ids = self
             .repo
-            .project_filter_actor_ids()
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let (mut filters, filters_json) =
@@ -8939,7 +8953,7 @@ impl<R: StatusRepository> StatusService<R> {
         };
         let actor_ids = self
             .repo
-            .project_filter_actor_ids()
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let (mut filters, filters_json) =
@@ -9017,7 +9031,7 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let actor_ids = self
             .repo
-            .project_filter_actor_ids()
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let (mut filters, filters_json) =
@@ -9062,7 +9076,7 @@ impl<R: StatusRepository> StatusService<R> {
         }
         let actor_ids = self
             .repo
-            .project_filter_actor_ids()
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let (mut filters, filters_json) =
@@ -9271,7 +9285,7 @@ impl<R: StatusRepository> StatusService<R> {
     ) -> Result<ProjectListView, ApiError> {
         let actor_ids = self
             .repo
-            .project_filter_actor_ids()
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let (mut filters, filters_json) =
@@ -12899,6 +12913,199 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "projectStatusCode");
                 normalized.push(("projectStatusCode".into(), filter.operator, filter.values));
             }
+            "created_at" | "updated_at" => {
+                let (label, key_name, is_created) = if snake == "created_at" {
+                    ("Created on", "createdAt", true)
+                } else {
+                    ("Updated on", "updatedAt", false)
+                };
+                let operator_valid = matches!(filter.operator.as_str(), "=d" | "<>d" | ">d" | "<d");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                } else if filter.values.iter().all(|value| value.trim().is_empty()) {
+                    errors.push("can't be blank.");
+                } else {
+                    for value in &filter.values {
+                        let trimmed = value.trim();
+                        if trimmed.is_empty() {
+                            continue;
+                        }
+                        if !is_iso_date(trimmed) {
+                            errors.push("is not a valid date time.");
+                            break;
+                        }
+                    }
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {label} {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let from_value = filter
+                    .values
+                    .first()
+                    .map(|value| value.trim())
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_string);
+                let to_value = filter
+                    .values
+                    .get(1)
+                    .map(|value| value.trim())
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_string);
+                match filter.operator.as_str() {
+                    "=d" => {
+                        let value = from_value.unwrap_or_default();
+                        if is_created {
+                            applied.push(ProjectListFilter::CreatedAtFrom(value.clone()));
+                            applied.push(ProjectListFilter::CreatedAtTo(value, true));
+                        } else {
+                            applied.push(ProjectListFilter::UpdatedAtFrom(value.clone()));
+                            applied.push(ProjectListFilter::UpdatedAtTo(value, true));
+                        }
+                    }
+                    ">d" => {
+                        if let Some(value) = from_value {
+                            if is_created {
+                                applied.push(ProjectListFilter::CreatedAtFrom(value));
+                            } else {
+                                applied.push(ProjectListFilter::UpdatedAtFrom(value));
+                            }
+                        }
+                    }
+                    "<d" => {
+                        if let Some(value) = from_value {
+                            if is_created {
+                                applied.push(ProjectListFilter::CreatedAtTo(value, false));
+                            } else {
+                                applied.push(ProjectListFilter::UpdatedAtTo(value, false));
+                            }
+                        }
+                    }
+                    "<>d" => {
+                        if let Some(value) = from_value {
+                            if is_created {
+                                applied.push(ProjectListFilter::CreatedAtFrom(value));
+                            } else {
+                                applied.push(ProjectListFilter::UpdatedAtFrom(value));
+                            }
+                        }
+                        if let Some(value) = to_value {
+                            if is_created {
+                                applied.push(ProjectListFilter::CreatedAtTo(value, false));
+                            } else {
+                                applied.push(ProjectListFilter::UpdatedAtTo(value, false));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+                normalized.retain(|(key, _, _)| key != key_name);
+                normalized.push((key_name.into(), filter.operator, filter.values));
+            }
+            "parent" | "parent_id" => {
+                let label = "Subproject of";
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                let mut allowed_strings: Vec<String> = actor_ids
+                    .visible_project_ids
+                    .iter()
+                    .map(i64::to_string)
+                    .collect();
+                allowed_strings.push("-1".to_string());
+                let mut unique: Vec<&str> = Vec::new();
+                let mut values_valid = true;
+                for value in &present {
+                    if unique.contains(value) {
+                        values_valid = false;
+                    }
+                    unique.push(value);
+                    if !allowed_strings.iter().any(|allowed| allowed == value) {
+                        values_valid = false;
+                    }
+                }
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {label} {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let include_null = present.contains(&"-1");
+                let ids: Vec<i64> = present
+                    .iter()
+                    .filter(|value| **value != "-1")
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                match filter.operator.as_str() {
+                    "=" => applied.push(ProjectListFilter::ParentIn(ids, include_null)),
+                    "!" => applied.push(ProjectListFilter::ParentNotIn(ids)),
+                    "*" => applied.push(ProjectListFilter::ParentAny),
+                    "!*" => applied.push(ProjectListFilter::ParentNone),
+                    _ => {}
+                }
+                normalized.retain(|(key, _, _)| key != "parent");
+                normalized.push(("parent".into(), filter.operator, filter.values));
+            }
+            "ancestor" | "ancestor_id" => {
+                let label = "Ancestor";
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if operator_valid && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.trim().parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {label} {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .map(|value| value.trim().parse::<i64>().unwrap_or(0))
+                    .collect();
+                match filter.operator.as_str() {
+                    "=" => applied.push(ProjectListFilter::AncestorIn(ids)),
+                    "!" => applied.push(ProjectListFilter::AncestorNotIn(ids)),
+                    _ => {}
+                }
+                normalized.retain(|(key, _, _)| key != "ancestor");
+                normalized.push(("ancestor".into(), filter.operator, filter.values));
+            }
             "member_of" | "member_of_id" => {
                 let label = "I am member";
                 let operator_valid = filter.operator == "=";
@@ -13215,6 +13422,7 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             "project_status" => "status_code",
             "public" => "public",
             "lft" => "lft",
+            "typeahead" => "typeahead",
             _ => {
                 return Err(ApiError::invalid_query(format!(
                     "Orders {} does not exist.",
@@ -13227,10 +13435,14 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             "asc" => false,
             "desc" => true,
             _ => {
-                return Err(ApiError::invalid_query(format!(
-                    "Orders {} is not set to one of the allowed values.",
+                let label = if snake == "typeahead" {
+                    "Autocomplete".to_string()
+                } else {
                     humanize(&key)
-                )))
+                };
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {label} is not set to one of the allowed values."
+                )));
             }
         };
         orders.push(ListOrder { column, descending });
@@ -14377,10 +14589,14 @@ mod tests {
         ) -> Result<(i64, Vec<ProjectRecord>), RepoError> {
             Ok((0, Vec::new()))
         }
-        async fn project_filter_actor_ids(&self) -> Result<ProjectFilterActorIds, RepoError> {
+        async fn project_filter_actor_ids(
+            &self,
+            _viewer: &UserRecord,
+        ) -> Result<ProjectFilterActorIds, RepoError> {
             Ok(ProjectFilterActorIds {
                 principal_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
                 visible_user_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
+                visible_project_ids: vec![1, 2, 3, 4],
             })
         }
         async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {
