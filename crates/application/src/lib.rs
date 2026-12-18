@@ -1427,6 +1427,10 @@ pub enum ProjectListFilter {
     ParentNone,
     AncestorIn(Vec<i64>),
     AncestorNotIn(Vec<i64>),
+    ProjectPhase {
+        definition_id: Option<i64>,
+        condition: ProjectPhaseCondition,
+    },
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
     AvailableParent {
@@ -1436,11 +1440,24 @@ pub enum ProjectListFilter {
     WorkspaceType(&'static str),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProjectPhaseCondition {
+    OnDate(String),
+    Between {
+        start: Option<String>,
+        end: Option<String>,
+    },
+    None,
+    Today,
+    ThisWeek,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectFilterActorIds {
     pub principal_ids: Vec<i64>,
     pub visible_user_ids: Vec<i64>,
     pub visible_project_ids: Vec<i64>,
+    pub phase_definitions: Vec<(i64, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11601,6 +11618,67 @@ fn push_project_datetime_to(
     }
 }
 
+fn parse_project_phase_condition(
+    label: &str,
+    operator: &str,
+    values: &[String],
+) -> Result<ProjectPhaseCondition, ApiError> {
+    let operator_valid = matches!(operator, "t" | "w" | "=d" | "<>d" | "!*");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let requires_value = matches!(operator, "=d" | "<>d");
+    let has_present = values.iter().any(|value| !value.trim().is_empty());
+    if requires_value && !has_present {
+        errors.push("can't be blank.");
+    }
+    if matches!(operator, "=d" | "<>d") {
+        for value in values {
+            let trimmed = value.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if !is_iso_date(trimmed) {
+                errors.push("is not a valid date.");
+                break;
+            }
+        }
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    match operator {
+        "=d" => {
+            let date = values
+                .first()
+                .map(|value| value.trim())
+                .unwrap_or("")
+                .to_string();
+            Ok(ProjectPhaseCondition::OnDate(date))
+        }
+        "<>d" => {
+            let start = values
+                .first()
+                .map(|value| value.trim())
+                .filter(|value| !value.is_empty())
+                .map(str::to_string);
+            let end = values
+                .last()
+                .map(|value| value.trim())
+                .filter(|value| !value.is_empty())
+                .map(str::to_string);
+            Ok(ProjectPhaseCondition::Between { start, end })
+        }
+        "!*" => Ok(ProjectPhaseCondition::None),
+        "t" => Ok(ProjectPhaseCondition::Today),
+        _ => Ok(ProjectPhaseCondition::ThisWeek),
+    }
+}
+
 fn is_iso_date(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
@@ -13286,11 +13364,62 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "typeahead");
                 normalized.push(("typeahead".into(), filter.operator, filter.values));
             }
+            "project_phase_any" => {
+                let condition = parse_project_phase_condition(
+                    "Project phase: any",
+                    &filter.operator,
+                    &filter.values,
+                )?;
+                applied.push(ProjectListFilter::ProjectPhase {
+                    definition_id: None,
+                    condition,
+                });
+                normalized.retain(|(key, _, _)| key != "projectPhaseAny");
+                normalized.push(("projectPhaseAny".into(), filter.operator, filter.values));
+            }
             _ => {
-                return Err(ApiError::invalid_query(format!(
-                    "Filters {} filter does not exist.",
-                    humanize(&filter.key)
-                )))
+                let phase_id = if let Some(rest) = snake.strip_prefix("project_phase_") {
+                    if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                        rest.parse::<i64>().ok()
+                    } else {
+                        None
+                    }
+                } else if let Some(rest) = snake.strip_prefix("project_phase") {
+                    if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                        rest.parse::<i64>().ok()
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
+                if let Some(id) = phase_id {
+                    let definition = actor_ids
+                        .phase_definitions
+                        .iter()
+                        .find(|(definition_id, _)| *definition_id == id)
+                        .map(|(_, name)| name.clone());
+                    let Some(name) = definition else {
+                        return Err(ApiError::invalid_query(format!(
+                            "Filters Project phase {id} filter does not exist."
+                        )));
+                    };
+                    let label = format!("Project phase: {}", name.to_lowercase());
+                    let condition =
+                        parse_project_phase_condition(&label, &filter.operator, &filter.values)?;
+                    applied.push(ProjectListFilter::ProjectPhase {
+                        definition_id: Some(id),
+                        condition,
+                    });
+                    let canonical = format!("projectPhase{id}");
+                    normalized.retain(|(key, _, _)| *key != canonical);
+                    normalized.push((canonical, filter.operator, filter.values));
+                } else {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {} filter does not exist.",
+                        humanize(&filter.key)
+                    )));
+                }
             }
         }
     }
@@ -14601,6 +14730,12 @@ mod tests {
                 principal_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
                 visible_user_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
                 visible_project_ids: vec![1, 2, 3, 4],
+                phase_definitions: vec![
+                    (1, "Initiating".to_string()),
+                    (2, "Planning".to_string()),
+                    (3, "Executing".to_string()),
+                    (4, "Closing".to_string()),
+                ],
             })
         }
         async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {

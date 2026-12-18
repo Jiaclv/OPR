@@ -10,13 +10,13 @@ use oprs_application::{
     MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
-    PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter, ProjectPhaseView,
-    ProjectRecord, QueryExecutionFilters, QueryRecord, RecurringMeetingRecord,
-    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
-    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
-    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter,
+    ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, QueryExecutionFilters, QueryRecord,
+    RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
+    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
+    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
     UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
     ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
     WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
@@ -2633,6 +2633,67 @@ impl StatusRepository for PgStatusRepository {
                         ));
                     }
                 }
+                ProjectListFilter::ProjectPhase {
+                    definition_id,
+                    condition,
+                } => {
+                    let permission_clause = project_permission_visibility_clause(
+                        &mut binds,
+                        viewer,
+                        "view_project_phases",
+                    );
+                    let mut phase_conditions: Vec<String> = vec![
+                        "pp.project_id = p.id".to_string(),
+                        "pp.active = true".to_string(),
+                        permission_clause,
+                    ];
+                    if let Some(definition_id) = definition_id {
+                        let ph = next_ph(&mut binds, SqlBind::Int(*definition_id));
+                        phase_conditions.push(format!("pp.definition_id = {ph}"));
+                    }
+                    match condition {
+                        ProjectPhaseCondition::OnDate(date) => {
+                            let start_ph = next_ph(&mut binds, SqlBind::Text(date.clone()));
+                            phase_conditions.push(format!("pp.start_date <= {start_ph}::date"));
+                            let finish_ph = next_ph(&mut binds, SqlBind::Text(date.clone()));
+                            phase_conditions.push(format!("pp.finish_date >= {finish_ph}::date"));
+                        }
+                        ProjectPhaseCondition::Between { start, end } => {
+                            if let Some(start) = start {
+                                let ph = next_ph(&mut binds, SqlBind::Text(start.clone()));
+                                phase_conditions.push(format!("pp.start_date >= {ph}::date"));
+                            }
+                            if let Some(end) = end {
+                                let ph = next_ph(&mut binds, SqlBind::Text(end.clone()));
+                                phase_conditions.push(format!("pp.finish_date <= {ph}::date"));
+                            }
+                        }
+                        ProjectPhaseCondition::None => {
+                            phase_conditions.push("pp.start_date IS NULL".to_string());
+                            phase_conditions.push("pp.finish_date IS NULL".to_string());
+                        }
+                        ProjectPhaseCondition::Today => {
+                            phase_conditions.push("pp.start_date <= CURRENT_DATE".to_string());
+                            phase_conditions.push("pp.finish_date >= CURRENT_DATE".to_string());
+                        }
+                        ProjectPhaseCondition::ThisWeek => {
+                            phase_conditions.push("pp.start_date IS NOT NULL".to_string());
+                            phase_conditions.push("pp.finish_date IS NOT NULL".to_string());
+                            phase_conditions.push(
+                                "pp.start_date <= (date_trunc('week', CURRENT_DATE)::date + 6)"
+                                    .to_string(),
+                            );
+                            phase_conditions.push(
+                                "pp.finish_date >= date_trunc('week', CURRENT_DATE)::date"
+                                    .to_string(),
+                            );
+                        }
+                    }
+                    conditions.push(format!(
+                        "EXISTS (SELECT 1 FROM project_phases pp WHERE {})",
+                        phase_conditions.join(" AND ")
+                    ));
+                }
                 ProjectListFilter::WorkspaceType(workspace_type) => {
                     let ph = next_ph(&mut binds, SqlBind::Text((*workspace_type).to_string()));
                     conditions.push(format!("p.workspace_type = {ph}"));
@@ -2763,10 +2824,23 @@ impl StatusRepository for PgStatusRepository {
         for row in &project_rows {
             visible_project_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
         }
+        let phase_rows = sqlx::query(
+            "SELECT id, name FROM project_phase_definitions ORDER BY position ASC, id DESC",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut phase_definitions = Vec::with_capacity(phase_rows.len());
+        for row in &phase_rows {
+            let id: i64 = row.try_get("id").map_err(repo_error)?;
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            phase_definitions.push((id, name));
+        }
         Ok(ProjectFilterActorIds {
             principal_ids,
             visible_user_ids,
             visible_project_ids,
+            phase_definitions,
         })
     }
 

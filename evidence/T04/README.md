@@ -1860,15 +1860,33 @@
 - 脚本 `tools/reference/record_projects_latest_activity.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_latest_activity_run1/2` 共 33 用例（200 24 + 400 9），两次 34 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_latest_activity.rs`（2 个测试覆盖 33 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cy. 项目列表阶段过滤器（第一百零三批）
+
+### 已实现
+
+- 新增 `projectPhaseAny`（别名 `project_phase_any`，标签 `Project phase: any`）与动态阶段过滤器 `projectPhase{id}`（别名 `project_phase_{id}` 及 `projectPhase{id}` 形式，标签 `Project phase: {阶段名小写}`）：按 `project_phase_definitions` 校验定义存在性，未知或 0 定义返回 `Filters Project phase {id} filter does not exist.`。
+- 日期操作符实现 `=d`（阶段覆盖该日：`start_date <= date AND finish_date >= date`）、`<>d`（`start_date >= start` 且 `finish_date <= end`，支持首/尾空白单端与单值双端）、`!*`（`start_date` 与 `finish_date` 均为空）；兼容实现 `t`/`w` 相对窗口但未录制（依赖当前日期）。
+- 错误文案覆盖操作符不在白名单（`is not set to one of the allowed values.`）、空白（`can't be blank.`）与非法日期（`is not a valid date.`），阶段名标签按上游小写化。
+- 阶段权限过滤按 `Project.allowed_to(current_user, :view_project_phases)` 语义（复用 `project_permission_visibility_clause`）并限定 `project_phases.active = true`；阶段定义 ID 与名称随 `project_filter_actor_ids` 一并加载。
+
+### 限制
+
+- 相对日期操作符（`t`/`w`）与 `>d`/`<d` 等 Date 策略额外操作符未录制；夹具仅项目 1 有 4 个活跃阶段、无嵌套/归档项目，`!*` 与无阶段项目返回空路径已覆盖；非管理员且有 `view_project_phases` 权限的非空场景、阶段定义动态增删、自定义字段过滤器与 `select`/导出仍未验证/实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_project_phase_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_project_phase_filters_run1/2` 共 39 用例（200 26 + 400 13），两次 40 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_project_phase_filters.rs`（2 个测试覆盖 39 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 114 个测试目标（逐一 `--list`，发现 242 个集成测试 + application 5 + web 3 = 250，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **250 passed / 0 failed / 0 ignored**（132 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 115 个测试目标（逐一 `--list`，发现 244 个集成测试 + application 5 + web 3 = 252，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **252 passed / 0 failed / 0 ignored**（133 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（project_phase/type/customField 等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（type/customField 等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
