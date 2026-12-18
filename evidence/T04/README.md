@@ -1804,15 +1804,35 @@
 - 脚本 `tools/reference/record_roles_filter_project_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/roles_filter_project_sort_run1/2` 共 17 用例（200 11 + 400 6），两次 18 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/roles_filter_project_sort.rs`（2 个测试覆盖 17 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2cv. 项目列表扩展过滤器（第一百批）
+
+### 已实现
+
+- 新增 `memberOf`（别名 `member_of`/`member_of_id`，标签 `I am member`）：仅支持 `=` + `t`/`f` 单值，错误聚合与布尔过滤一致（`!`/`*` 非法操作符、空白、非法值、重复与多值）；按当前用户的项目成员关系（排除实体成员，成员所在项目需 active）过滤 `with_member`/`without_member`。
+- 新增 `principal`（标签 `User or group`）：`ListOptional` 操作符 `=`/`!`/`*`/`!*`，按 `Principal` 可见 ID 集合校验（排除 status=5 删除用户，支持 `-1` 与重复拒绝），通过 `members` 表项目级成员关系（排除 `entity_type/entity_id` 非空的共享成员）生成 `EXISTS/NOT EXISTS` 条件。
+- 新增 `typeahead`（标签 `Search`）：仅 `**` 操作符；单关键词回退 `name_and_identifier` 的 OR 匹配，多词按空白分词后逐词 `identifier/name` AND 匹配，大小写不敏感。
+- 新增 `visible`（标签 `Visible`）：仅 `=` 单用户，按 `User` 可见 ID 集合校验（排除删除用户、支持 `-1`），按目标用户的 `Project.visible` 语义（活跃管理员全部、匿名公开可见、普通用户活跃公开或成员项目）与当前视图范围求交。
+- 新增仓储方法 `project_filter_actor_ids`（一次查询返回 `principal_ids` 与 `visible_user_ids`）。
+
+### 限制
+
+- `memberOf` 的成员关系依赖夹具项目成员样本（管理员属于项目 1/2、成员样本属于项目 3）；`principal` 仅覆盖项目级成员（夹具唯一共享成员实体被排除语义已验证）；`visible` 仅覆盖夹具 4 个项目及现有用户状态，无公开项目/归档项目与 Group/PlaceholderUser 样本；`typeahead` 仅覆盖夹具 4 项目文本。
+- 项目列表其余过滤器（createdAt/updatedAt/parent/ancestor/project_phase/type/customField 等）与排序扩展、`select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_filters_ext.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_filters_ext_run1/2` 共 66 用例（200 35 + 400 31），两次 67 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_filters_ext.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 111 个测试目标（逐一 `--list`，发现 236 个集成测试 + application 5 + web 3 = 244，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **244 passed / 0 failed / 0 ignored**（129 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 112 个测试目标（逐一 `--list`，发现 238 个集成测试 + application 5 + web 3 = 246，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **246 passed / 0 failed / 0 ignored**（130 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（createdAt/updatedAt/parent/ancestor/project_phase/type 等）与扩展排序、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。

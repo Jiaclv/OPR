@@ -10,16 +10,16 @@ use oprs_application::{
     MeetingSectionRecord, MemberFilterSet, MemberIntegerFilter, MembershipRecord, NewsFilterSet,
     NewsProjectFilter, NewsRecord, NonWorkingDayRecord, NotificationSettingRecord,
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
-    PlaceholderUserView, PriorityView, ProjectListFilter, ProjectPhaseView, ProjectRecord,
-    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
-    RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
-    RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
-    RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
-    TimeEntryActivityRecord, TokenLookup, TypeView, UserListFilter, UserNonWorkingTimeRecord,
-    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
-    WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
-    WorkPackageRecord,
+    PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter, ProjectPhaseView,
+    ProjectRecord, QueryExecutionFilters, QueryRecord, RecurringMeetingRecord,
+    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
+    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
+    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
+    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
+    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
+    ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
+    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -2427,6 +2427,84 @@ impl StatusRepository for PgStatusRepository {
                         conditions.push(format!("NOT ({})", clauses.join(" OR ")));
                     }
                 }
+                ProjectListFilter::MemberOf(value) => {
+                    let membership = format!(
+                        "(p.active = true AND EXISTS (SELECT 1 FROM members m WHERE m.user_id = {viewer_ph} AND m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL))"
+                    );
+                    if *value {
+                        conditions.push(membership);
+                    } else {
+                        conditions.push(format!("NOT {membership}"));
+                    }
+                }
+                ProjectListFilter::PrincipalIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "EXISTS (SELECT 1 FROM members m WHERE m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND m.user_id IN ({placeholders}))"
+                        ));
+                    }
+                }
+                ProjectListFilter::PrincipalNotIn(ids) => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 1".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "NOT EXISTS (SELECT 1 FROM members m WHERE m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL AND m.user_id IN ({placeholders}))"
+                        ));
+                    }
+                }
+                ProjectListFilter::PrincipalAny => {
+                    conditions.push(
+                        "EXISTS (SELECT 1 FROM members m WHERE m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL)"
+                            .to_string(),
+                    );
+                }
+                ProjectListFilter::PrincipalNone => {
+                    conditions.push(
+                        "NOT EXISTS (SELECT 1 FROM members m WHERE m.project_id = p.id AND m.entity_type IS NULL AND m.entity_id IS NULL)"
+                            .to_string(),
+                    );
+                }
+                ProjectListFilter::VisibleToUser(user_id) => {
+                    let tid = next_ph(&mut binds, SqlBind::Int(*user_id));
+                    conditions.push(format!(
+                        "(EXISTS (SELECT 1 FROM users tu WHERE tu.id = {tid} AND tu.admin = true AND tu.status = 1) OR (EXISTS (SELECT 1 FROM users tu WHERE tu.id = {tid} AND tu.type = 'AnonymousUser') AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT EXISTS (SELECT 1 FROM users tu WHERE tu.id = {tid} AND ((tu.admin = true AND tu.status = 1) OR tu.type = 'AnonymousUser')) AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {tid} AND m.project_id = p.id))))"
+                    ));
+                }
+                ProjectListFilter::TypeaheadContains(values) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for value in values {
+                        let pattern = format!("%{}%", value.to_lowercase());
+                        let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) LIKE {ph} OR LOWER(p.name) LIKE {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!("({})", clauses.join(" OR ")));
+                    }
+                }
+                ProjectListFilter::TypeaheadAllTerms(terms) => {
+                    let mut clauses: Vec<String> = Vec::new();
+                    for term in terms {
+                        let pattern = format!("%{}%", term.to_lowercase());
+                        let ph = next_ph(&mut binds, SqlBind::Text(pattern));
+                        clauses.push(format!(
+                            "(LOWER(p.identifier) LIKE {ph} OR LOWER(p.name) LIKE {ph})"
+                        ));
+                    }
+                    if clauses.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        conditions.push(format!("({})", clauses.join(" AND ")));
+                    }
+                }
                 ProjectListFilter::WorkspaceType(workspace_type) => {
                     let ph = next_ph(&mut binds, SqlBind::Text((*workspace_type).to_string()));
                     conditions.push(format!("p.workspace_type = {ph}"));
@@ -2513,6 +2591,37 @@ impl StatusRepository for PgStatusRepository {
             records.push(project_record_from_row(row)?);
         }
         Ok((total, records))
+    }
+
+    async fn project_filter_actor_ids(&self) -> Result<ProjectFilterActorIds, RepoError> {
+        let rows = sqlx::query("SELECT id, type FROM users WHERE status <> 5 ORDER BY id")
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut principal_ids = Vec::with_capacity(rows.len());
+        let mut visible_user_ids = Vec::new();
+        for row in &rows {
+            let id: i64 = row.try_get("id").map_err(repo_error)?;
+            let kind: Option<String> = row.try_get("type").map_err(repo_error)?;
+            principal_ids.push(id);
+            if matches!(
+                kind.as_deref(),
+                Some(
+                    "User"
+                        | "AnonymousUser"
+                        | "DeletedUser"
+                        | "ServiceAccount"
+                        | "SystemUser"
+                        | "Users::InexistentUser"
+                )
+            ) {
+                visible_user_ids.push(id);
+            }
+        }
+        Ok(ProjectFilterActorIds {
+            principal_ids,
+            visible_user_ids,
+        })
     }
 
     async fn list_roles(&self, filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {
