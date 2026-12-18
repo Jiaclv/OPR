@@ -1566,10 +1566,13 @@ fn member_visibility_clause(binds: &mut Vec<SqlBind>, viewer: &UserRecord) -> St
     if viewer.active_admin() {
         return "TRUE".to_string();
     }
-    let uid_ph = next_ph(binds, SqlBind::Int(viewer.id));
     let anon_ph = next_ph(binds, SqlBind::Bool(viewer.is_anonymous()));
+    let view_members = project_permission_visibility_clause(binds, viewer, "view_members");
+    let view_shared =
+        project_permission_visibility_clause(binds, viewer, "view_shared_work_packages");
+    let wp_visible = work_package_visible_exists(binds, viewer, "m.entity_id");
     format!(
-        "(NOT {anon_ph}::boolean AND EXISTS (SELECT 1 FROM projects p WHERE p.id = m.project_id AND p.active = true AND (EXISTS (SELECT 1 FROM members mm JOIN member_roles mr ON mr.member_id = mm.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_members' WHERE mm.user_id = {uid_ph} AND mm.project_id = p.id AND mm.entity_type IS NULL AND mm.entity_id IS NULL) OR (p.public = true AND NOT EXISTS (SELECT 1 FROM members mm2 WHERE mm2.user_id = {uid_ph} AND mm2.project_id = p.id AND mm2.entity_type IS NULL AND mm2.entity_id IS NULL) AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_members' WHERE r.builtin = 1)))))"
+        "(NOT {anon_ph}::boolean AND ((m.entity_type IS NULL AND m.entity_id IS NULL AND EXISTS (SELECT 1 FROM projects p WHERE p.id = m.project_id AND {view_members})) OR (m.entity_type = 'WorkPackage' AND EXISTS (SELECT 1 FROM projects p WHERE p.id = m.project_id AND {view_shared}) AND {wp_visible})))"
     )
 }
 
@@ -4891,13 +4894,8 @@ impl StatusRepository for PgStatusRepository {
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = member_visibility_clause(&mut binds, viewer);
         let id_ph = next_ph(&mut binds, SqlBind::Int(id));
-        let entity_guard = if viewer.active_admin() {
-            String::new()
-        } else {
-            " AND m.entity_type IS NULL AND m.entity_id IS NULL".to_string()
-        };
         let sql = format!(
-            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m LEFT JOIN projects p ON p.id = m.project_id WHERE m.id = {id_ph}{entity_guard} AND {visibility} LIMIT 1"
+            "SELECT m.id, m.project_id, p.name AS project_name, m.user_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m LEFT JOIN projects p ON p.id = m.project_id WHERE m.id = {id_ph} AND {visibility} LIMIT 1"
         );
         let row = fetch_optional_bound(&sql, &binds, &self.pool)
             .await

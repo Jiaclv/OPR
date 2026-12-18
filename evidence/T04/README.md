@@ -2533,10 +2533,28 @@
 - 脚本 `tools/reference/record_project_query_aliases_render.py`（4 线程并发录制，支持 POST 请求体）；录制 `evidence/T04/reference/project_query_aliases_render_run1/2` 共 52 用例（200 21 + 401 9 + 404 10 + 406 1 + 410 9 + 415 2），两次 53 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/project_query_aliases_render.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2eg. 成员关系非管理员与共享工作包成员可见性（第一百三十七批）
+
+### 已实现
+
+- `member_visibility_clause` 对齐 v18.0.2 `Members::Scopes::Visible`：项目成员分支要求 `view_members` 且 `entity_type IS NULL AND entity_id IS NULL`；新增 `view_shared_work_packages` + `m.entity_type = 'WorkPackage'` + `WorkPackage.visible` 的共享工作包成员分支（复用 `project_permission_visibility_clause` 与 `work_package_visible_exists`）。
+- `find_visible_membership` 移除仅管理员可查看实体成员的 `entity_guard`，使具备 `view_shared_work_packages` 且可见目标工作包的非管理员（夹具 member）可读取共享成员详情（id 5，无 update/updateImmediately 链接）；无权限/不可见/不存在/非法 ID 维持 404，管理员 id 1/5 保持 200。
+- 成员详情路由补齐尾斜杠 `/api/v3/memberships/{id}/`（与上游一致 200）；成员列表仍按上游 API 排除实体成员（非管理员总数为 0），过滤/排序/分页/400/401 与既有逻辑保持一致。
+
+### 限制
+
+- 夹具无具备 `view_members` 的非管理员项目角色样本，非管理员项目成员分支成功路径仅按 SQL 实现未录制；`shared_work_package_members` 仅验证单个 WorkPackage 共享（id 5），继承角色/多角色、其他实体类型（如 Meeting/Project/Portfolio）共享、公开项目内非成员分支与 Group/PlaceholderUser 主体未验证。
+- 成员列表的非管理员 `entityType=WorkPackage` 等过滤器按上游仍固定返回 0（列表接口排除实体成员行）；`select` 投影未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_memberships_visibility.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_visibility_run1/2` 共 39 用例（200 18 + 400 2 + 401 6 + 404 13），两次 40 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/memberships_visibility.rs`（2 个测试覆盖 39 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 148 个测试目标（逐一 `--list`，发现 310 个集成测试 + application 5 + web 3 = 318，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **318 passed / 0 failed / 0 ignored**（166 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 149 个测试目标（逐一 `--list`，发现 312 个集成测试 + application 5 + web 3 = 320，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **320 passed / 0 failed / 0 ignored**（167 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2548,7 +2566,7 @@
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动，以及 34 个模块的扩展读取入口（通知列表过滤校验与排序已覆盖，见 2do）。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述（列表 project 过滤与 id/createdAt/updatedAt 排序已覆盖）。
-- 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
+- 成员关系已覆盖非管理员 view_shared_work_packages 共享工作包成员详情、空列表与 404/401/尾斜杠（见 2eg）；非管理员 view_members 成功路径、更多共享实体类型、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
 - 阶段只读端点已覆盖列表过滤/排序校验、权限与分页（见 2dt）；非活跃阶段与非管理员带 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。

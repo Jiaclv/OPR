@@ -1,0 +1,138 @@
+{
+  "method": "GET",
+  "path": "/api/v3/memberships/5/",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Membership\",\"id\":5,\"createdAt\":\"2026-12-16T07:19:54.652Z\",\"updatedAt\":\"2026-12-16T07:19:54.660Z\",\"_embedded\":{\"project\":{\"favorited\":false,\"_type\":\"Project\",\"id\":3,\"identifier\":\"ref-p1\",\"name\":\"Reference P1\",\"active\":true,\"public\":false,\"description\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"createdAt\":\"2026-12-16T07:18:46.043Z\",\"updatedAt\":\"2026-12-16T07:18:46.066Z\",\"statusExplanation\":{\"format\":\"markdown\",\"raw\":\"\",\"html\":\"\"},\"_links\":{\"self\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"workPackages\":{\"href\":\"/api/v3/workspaces/3/work_packages\"},\"storages\":[],\"categories\":{\"href\":\"/api/v3/workspaces/3/categories\"},\"versions\":{\"href\":\"/api/v3/workspaces/3/versions\"},\"types\":{\"href\":\"/api/v3/workspaces/3/types\"},\"favor\":{\"method\":\"post\",\"href\":\"/api/v3/workspaces/3/favorite\"},\"schema\":{\"href\":\"/api/v3/workspaces/schema\"},\"status\":{\"href\":null},\"ancestors\":[],\"projectStorages\":{\"href\":\"/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D\"},\"parent\":{\"href\":null}}},\"principal\":{\"_type\":\"User\",\"id\":6,\"name\":\"Ref Share\",\"avatar\":\"http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"showUser\":{\"href\":\"/users/6\",\"type\":\"text/html\"}}},\"roles\":[{\"_type\":\"Role\",\"id\":8,\"name\":\"Work package viewer\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/5\",\"title\":\"Ref Share\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"roles\":[{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}]}}",
+  "body_json": {
+    "_type": "Membership",
+    "id": 5,
+    "createdAt": "2026-12-16T07:19:54.652Z",
+    "updatedAt": "2026-12-16T07:19:54.660Z",
+    "_embedded": {
+      "project": {
+        "favorited": false,
+        "_type": "Project",
+        "id": 3,
+        "identifier": "ref-p1",
+        "name": "Reference P1",
+        "active": true,
+        "public": false,
+        "description": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "createdAt": "2026-12-16T07:18:46.043Z",
+        "updatedAt": "2026-12-16T07:18:46.066Z",
+        "statusExplanation": {
+          "format": "markdown",
+          "raw": "",
+          "html": ""
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/projects/3",
+            "title": "Reference P1"
+          },
+          "workPackages": {
+            "href": "/api/v3/workspaces/3/work_packages"
+          },
+          "storages": [],
+          "categories": {
+            "href": "/api/v3/workspaces/3/categories"
+          },
+          "versions": {
+            "href": "/api/v3/workspaces/3/versions"
+          },
+          "types": {
+            "href": "/api/v3/workspaces/3/types"
+          },
+          "favor": {
+            "method": "post",
+            "href": "/api/v3/workspaces/3/favorite"
+          },
+          "schema": {
+            "href": "/api/v3/workspaces/schema"
+          },
+          "status": {
+            "href": null
+          },
+          "ancestors": [],
+          "projectStorages": {
+            "href": "/api/v3/project_storages?filters=%5B%7B%22projectId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%5D%7D%7D%5D"
+          },
+          "parent": {
+            "href": null
+          }
+        }
+      },
+      "principal": {
+        "_type": "User",
+        "id": 6,
+        "name": "Ref Share",
+        "avatar": "http://gravatar.com/avatar/4f316245346a767269325f587c86f099?default=404&secure=false",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/6",
+            "title": "Ref Share"
+          },
+          "showUser": {
+            "href": "/users/6",
+            "type": "text/html"
+          }
+        }
+      },
+      "roles": [
+        {
+          "_type": "Role",
+          "id": 8,
+          "name": "Work package viewer",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/8",
+              "title": "Work package viewer"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/memberships/5",
+        "title": "Ref Share"
+      },
+      "schema": {
+        "href": "/api/v3/memberships/schema"
+      },
+      "project": {
+        "href": "/api/v3/projects/3",
+        "title": "Reference P1"
+      },
+      "principal": {
+        "href": "/api/v3/users/6",
+        "title": "Ref Share"
+      },
+      "roles": [
+        {
+          "href": "/api/v3/roles/8",
+          "title": "Work package viewer"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "ced32dbca2f3a6f7592c0cd22a15eb28c38c869951f7a8f745471b801406ba91",
+  "case": "mv_detail_member_5_slash"
+}

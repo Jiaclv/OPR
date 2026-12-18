@@ -15850,6 +15850,7 @@ pub fn build_router(state: AppState) -> Router {
     let memberships_available_projects_path =
         format!("{api_root_path}/memberships/available_projects");
     let membership_detail_path = format!("{api_root_path}/memberships/{{id}}");
+    let membership_detail_slash_path = format!("{api_root_path}/memberships/{{id}}/");
     let project_phase_definitions_path = format!("{api_root_path}/project_phase_definitions");
     let project_phase_definition_detail_path =
         format!("{api_root_path}/project_phase_definitions/{{id}}");
@@ -16254,6 +16255,7 @@ pub fn build_router(state: AppState) -> Router {
             get(memberships_available_projects_get),
         )
         .route(&membership_detail_path, get(membership_detail_get))
+        .route(&membership_detail_slash_path, get(membership_detail_get))
         .route(
             &project_phase_definitions_path,
             get(project_phase_definitions_list_get),

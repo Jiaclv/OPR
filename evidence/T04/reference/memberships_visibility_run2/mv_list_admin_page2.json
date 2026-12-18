@@ -1,0 +1,162 @@
+{
+  "method": "GET",
+  "path": "/api/v3/memberships?offset=2&pageSize=3",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":11,\"count\":3,\"pageSize\":3,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Membership\",\"id\":9,\"createdAt\":\"2026-12-16T08:05:48.689Z\",\"updatedAt\":\"2026-12-16T08:05:48.689Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/9\",\"title\":\"Ref Revoke\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/9/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/9\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/16\",\"title\":\"Ref Revoke\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":8,\"createdAt\":\"2026-12-16T08:05:48.674Z\",\"updatedAt\":\"2026-12-16T08:05:48.674Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/8\",\"title\":\"Ref Expired\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/8/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/8\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/14\",\"title\":\"Ref Expired\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}},{\"_type\":\"Membership\",\"id\":7,\"createdAt\":\"2026-12-16T07:43:00.555Z\",\"updatedAt\":\"2026-12-16T07:43:00.559Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/memberships/7\",\"title\":\"Ref LangZh\"},\"schema\":{\"href\":\"/api/v3/memberships/schema\"},\"update\":{\"href\":\"/api/v3/memberships/7/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/memberships/7\",\"method\":\"patch\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"principal\":{\"href\":\"/api/v3/users/10\",\"title\":\"Ref LangZh\"},\"roles\":[{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=3\"},\"jumpTo\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=1&pageSize=3\"},\"nextByOffset\":{\"href\":\"/api/v3/memberships?filters=%5B%5D&offset=3&pageSize=3\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 11,
+    "count": 3,
+    "pageSize": 3,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Membership",
+          "id": 9,
+          "createdAt": "2026-12-16T08:05:48.689Z",
+          "updatedAt": "2026-12-16T08:05:48.689Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/9",
+              "title": "Ref Revoke"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/9/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/9",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 8,
+          "createdAt": "2026-12-16T08:05:48.674Z",
+          "updatedAt": "2026-12-16T08:05:48.674Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/8",
+              "title": "Ref Expired"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/8/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/8",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/14",
+              "title": "Ref Expired"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        },
+        {
+          "_type": "Membership",
+          "id": 7,
+          "createdAt": "2026-12-16T07:43:00.555Z",
+          "updatedAt": "2026-12-16T07:43:00.559Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/memberships/7",
+              "title": "Ref LangZh"
+            },
+            "schema": {
+              "href": "/api/v3/memberships/schema"
+            },
+            "update": {
+              "href": "/api/v3/memberships/7/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/memberships/7",
+              "method": "patch"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "principal": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/4",
+                "title": "Reader"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=3"
+      },
+      "jumpTo": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=1&pageSize=3"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/memberships?filters=%5B%5D&offset=3&pageSize=3"
+      }
+    }
+  },
+  "canonical_body_sha256": "36f1251961a55e112aeb1c4704ef50264e48d9d759fe5fa159eb04252adc5215",
+  "case": "mv_list_admin_page2"
+}
