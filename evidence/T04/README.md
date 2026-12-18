@@ -2458,10 +2458,28 @@
 - 脚本 `tools/reference/record_projects_user_action_phase_gates.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_user_action_phase_gates_run1/2` 共 111 用例（200 69 + 400 38 + 401 4），两次 112 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_user_action_phase_gates.rs`（2 个测试覆盖 111 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ec. OpenAPI/spec 端点（第一百三十三批）
+
+### 已实现
+
+- 新增 `GET /api/v3/openapi.json`、`GET /api/v3/spec.json`（同一 v18.0.2 OpenAPI 3.2.0 静态 JSON 资产，1,340,280 字节）与 `GET /api/v3/spec.yml`（Ruby Psych YAML 静态资产，1,758,913 字节）；支持尾斜杠并忽略查询参数；`servers[0].url` 按 WebConfig 协议/host_name/url_root 动态替换为 `{base_url}/`。
+- 认证对齐：JSON 端点匿名返回 Grape 包装错误 `{"error":"<HAL 错误 JSON>"}`（`application/hal+json`，带 Link 头）；无效/过期/锁定/删除/伪造 Token 返回 JSON 包装错误（`application/json`，无 Link 头）并带对应 `www-authenticate`（`invalid_token` 与 `error_description`）；YAML 端点复用标准 HAL 401 响应；未匹配 `/api/v3/openapi` 走既有 404 鉴权回退。
+- 缓存与 ETag：成功响应带 `cache-control: max-age=0, private, must-revalidate`、`link: service-desc`、弱 ETag `W/"<sha256 前 32 位>"`；`If-None-Match` 精确匹配返回 304（含 cache-control/etag/link/vary 等，无 CSP 与 content-type），`*` 与不匹配 ETag 返回 200；HEAD 406 未实现（Axum GET 自动 HEAD）。
+- Web crate 引入 `sha2`（workspace 既有依赖，同步 Cargo.lock）与 `crates/web/assets/openapi_v3.{json,yml}`；ETag 按响应体字节实时计算以兼容动态 host_name 替换。
+
+### 限制
+
+- 未录制 HEAD（上游 406 空响应）、压缩协商、非默认 host_name/protocol 下 servers URL 替换；OpenAPI 文档内容为 v18.0.2 静态资产，运行期插件/权限扩展不会动态重生成；完整语言目录与 HTTPS 头像 URL 校验仍未覆盖。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_openapi_spec.py`（4 线程并发录制，保留 etag 头）；录制 `evidence/T04/reference/openapi_spec_run1/2` 共 25 用例（200 10 + 304 2 + 401 12 + 404 1），两次 26 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/openapi_spec.rs`（2 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 144 个测试目标（逐一 `--list`，发现 302 个集成测试 + application 5 + web 3 = 310，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **310 passed / 0 failed / 0 ignored**（162 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 145 个测试目标（逐一 `--list`，发现 304 个集成测试 + application 5 + web 3 = 312，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **312 passed / 0 failed / 0 ignored**（163 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2557,4 +2575,4 @@
 - 第九十六批（44 用例）工作包集合覆盖 ancestor/ancestor_id 层级后代、memberOfGroup 组成员映射与 assignedToRole 角色成员映射（`=`/`!`/`*`/`!*`、项目上下文、NULL 包容与错误聚合）；空用户组、非管理员角色范围、实体成员角色与语义标识符未验证。
 - 第九十七批（29 用例）工作包集合覆盖 `label`（标签子查询与 `-1`）、`datesInterval`（`<>d` 三段区间/单端/单日、下界空白 500 复现）；非管理员标签范围、相对日期操作符、自定义字段与共享过滤器未实现/未验证。
 - 第九十八批（46 用例）工作包集合覆盖 `sharedWithMe`、`assigneeOrGroup`（组扩张与 `*`/`!*` 500 复现）、`sharedWithUser`（可见项目范围、`=`/`&=`/`*`、`me`、可分享主体校验）；多共享场景/分组主体/非管理员权限边界自定义字段与 timestamps/select 未实现/未验证。
-- OpenAPI/spec 端点、ETag/缓存头、完整 168 语言目录与 HTTPS 头像 URL 校验。
+- OpenAPI/spec 端点、ETag、条件请求与 304 已覆盖（见 2ec）；HEAD 406、非默认 host_name/protocol 的 servers URL、完整 168 语言目录与 HTTPS 头像 URL 校验未覆盖。

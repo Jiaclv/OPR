@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/spec.yml",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d",
+    "If-None-Match": "W/\"7315437364d15e0c0ecf7fe9cb4522f2\""
+  },
+  "status": 304,
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "etag": "W/\"7315437364d15e0c0ecf7fe9cb4522f2\"",
+    "csp_present": "no"
+  },
+  "raw_body": "",
+  "body_json": null,
+  "canonical_body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "case": "spec_yml_etag_match_admin"
+}

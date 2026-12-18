@@ -17,6 +17,7 @@ oprs-domain = { path = "../domain" }
 oprs-store = { path = "../store" }
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
 tower.workspace = true

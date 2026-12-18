@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/api/v3/openapi.json",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-deleted-7f3a9c2e1b4d"
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "cache-control": "no-cache",
+    "www-authenticate": "Bearer realm=\"OpenProject API\", resource_metadata=\"http://localhost:18081/.well-known/oauth-protected-resource\", scope=\"api_v3\", error=\"invalid_token\", error_description=\"The user identified by the token is not known\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"error\":\"{\\\"_type\\\":\\\"Error\\\",\\\"errorIdentifier\\\":\\\"urn:openproject-org:api:v3:errors:Unauthenticated\\\",\\\"message\\\":\\\"You did not provide the correct credentials.\\\"}\"}",
+  "body_json": {
+    "error": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:Unauthenticated\",\"message\":\"You did not provide the correct credentials.\"}"
+  },
+  "canonical_body_sha256": "ea80a0a89c34877f26e85679fb9cf6553eda79857931479de25e94b73042b547",
+  "case": "openapi_deleted"
+}

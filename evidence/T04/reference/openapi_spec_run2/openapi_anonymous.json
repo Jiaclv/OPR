@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/openapi.json",
+  "role": "anonymous",
+  "extra_headers": {},
+  "status": 401,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "www-authenticate": "Bearer realm=\"OpenProject API\", resource_metadata=\"http://localhost:18081/.well-known/oauth-protected-resource\", scope=\"api_v3\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"error\":\"{\\\"_type\\\":\\\"Error\\\",\\\"errorIdentifier\\\":\\\"urn:openproject-org:api:v3:errors:Unauthenticated\\\",\\\"message\\\":\\\"You need to be authenticated to access this resource.\\\"}\"}",
+  "body_json": {
+    "error": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:Unauthenticated\",\"message\":\"You need to be authenticated to access this resource.\"}"
+  },
+  "canonical_body_sha256": "b9941f8aa9a42eb9ece5ede776e9edd2888baf578546b5fa2e2bbe75781efa76",
+  "case": "openapi_anonymous"
+}

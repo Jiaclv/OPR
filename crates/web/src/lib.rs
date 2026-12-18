@@ -25,6 +25,7 @@ use oprs_application::{
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 
 mod filter_schema_bodies;
 mod grid_bodies;
@@ -36,6 +37,9 @@ pub const SUCCESS_CACHE_CONTROL: &str = "max-age=0, private, must-revalidate";
 pub const ERROR_CACHE_CONTROL: &str = "no-cache";
 const VARY_VALUE: &str = "Accept-Encoding, Origin";
 const SERVICE_DESC_LINK: &str = "</api/v3/openapi.json>; rel=\"service-desc\"";
+const OPENAPI_V3_JSON: &str = include_str!("../assets/openapi_v3.json");
+const OPENAPI_V3_YAML: &str = include_str!("../assets/openapi_v3.yml");
+const OPENAPI_FIXTURE_URL: &str = "http://localhost:18081/";
 const SESSION_CSRF_COOKIE: &str = "_open_project_session_csrf";
 const BASELINE_CSP: &str = "default-src 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com; base-uri 'self'; font-src 'self' https://*.chargebee.com data:; form-action 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com; frame-src https://releases.openproject.com/v1/check.svg https://*.chargebee.com 'self'; frame-ancestors 'self'; img-src 'self' * data: blob:; manifest-src 'self'; worker-src 'self'; script-src 'self' https://*.chargebee.com js.chargebee.com; script-src-attr 'none'; style-src 'self' https://*.chargebee.com 'unsafe-inline'; object-src https://releases.openproject.com/v1/check.svg; connect-src 'self' https://*.chargebee.com https://start.openproject.com; media-src 'self' https://*.chargebee.com https://openproject-docs.s3.eu-central-1.amazonaws.com";
 
@@ -5903,6 +5907,11 @@ fn user_hal(view: UserView, api_root: &str) -> UserHal {
 }
 
 #[derive(Debug, Serialize)]
+struct WrappedErrorHal<'a> {
+    error: &'a str,
+}
+
+#[derive(Debug, Serialize)]
 struct ErrorHal<'a> {
     #[serde(rename = "_type")]
     type_: &'static str,
@@ -6739,6 +6748,227 @@ async fn require_authenticated_user_with_service_desc(
             ))
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OpenApiDocKind {
+    Json,
+    Yaml,
+}
+
+fn openapi_etag(body: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(body.as_bytes());
+    let digest = hasher.finalize();
+    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+    format!("W/\"{}\"", &hex[..32])
+}
+
+#[allow(clippy::too_many_arguments)]
+fn openapi_headers_builder(
+    status: StatusCode,
+    cache_control: &'static str,
+    content_type: Option<&'static str>,
+    include_service_desc: bool,
+    etag: Option<&str>,
+    include_csp: bool,
+) -> axum::http::response::Builder {
+    let mut builder = Response::builder()
+        .status(status)
+        .header(header::CACHE_CONTROL, cache_control)
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN");
+    if include_csp {
+        builder = builder.header("content-security-policy", BASELINE_CSP);
+    }
+    if let Some(content_type) = content_type {
+        builder = builder.header(header::CONTENT_TYPE, content_type);
+    }
+    if include_service_desc {
+        builder = builder.header(header::LINK, SERVICE_DESC_LINK);
+    }
+    if let Some(etag) = etag {
+        builder = builder.header(header::ETAG, etag);
+    }
+    builder
+}
+
+fn openapi_wrapped_error_response(
+    config: &WebConfig,
+    headers: &HeaderMap,
+    error: &ApiError,
+    invalid_auth: Option<&AuthFailure>,
+    include_service_desc: bool,
+) -> Response {
+    let locale = resolve_locale(None, headers, config);
+    let inner = serde_json::to_string(&ErrorHal {
+        type_: "Error",
+        error_identifier: error.identifier(),
+        message: error.localized_message(&locale),
+        embedded: None,
+    })
+    .unwrap_or_else(|_| "{}".to_string());
+    let body = serde_json::to_string(&WrappedErrorHal { error: &inner })
+        .unwrap_or_else(|_| "{\"error\":\"\"}".to_string());
+    let (content_type, is_invalid) = if invalid_auth.is_some() {
+        ("application/json; charset=utf-8", true)
+    } else {
+        ("application/hal+json; charset=utf-8", false)
+    };
+    let mut builder = openapi_headers_builder(
+        StatusCode::UNAUTHORIZED,
+        ERROR_CACHE_CONTROL,
+        Some(content_type),
+        include_service_desc,
+        None,
+        true,
+    );
+    if is_invalid {
+        match invalid_auth {
+            Some(AuthFailure::Bearer { description }) => {
+                let mut value = format!(
+                    "Bearer realm=\"OpenProject API\", resource_metadata=\"{}/.well-known/oauth-protected-resource\", scope=\"api_v3\", error=\"invalid_token\"",
+                    config.base_url()
+                );
+                if let Some(description) = description {
+                    value.push_str(&format!(", error_description=\"{description}\""));
+                }
+                if let Ok(header_value) = HeaderValue::from_str(&value) {
+                    builder = builder.header(header::WWW_AUTHENTICATE, header_value);
+                }
+            }
+            _ => {
+                builder =
+                    builder.header(header::WWW_AUTHENTICATE, "Basic realm=\"OpenProject API\"");
+            }
+        }
+    } else {
+        let value = format!(
+            "Bearer realm=\"OpenProject API\", resource_metadata=\"{}/.well-known/oauth-protected-resource\", scope=\"api_v3\"",
+            config.base_url()
+        );
+        if let Ok(header_value) = HeaderValue::from_str(&value) {
+            builder = builder.header(header::WWW_AUTHENTICATE, header_value);
+        }
+    }
+    builder
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+async fn authorize_openapi_json(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<UserRecord, Response> {
+    match resolve_auth(headers, state).await {
+        ResolvedAuth::User(user) => Ok(user),
+        ResolvedAuth::Missing => Err(openapi_wrapped_error_response(
+            &state.config,
+            headers,
+            &ApiError::unauthenticated(),
+            None,
+            true,
+        )),
+        ResolvedAuth::Invalid(scheme) => Err(openapi_wrapped_error_response(
+            &state.config,
+            headers,
+            &ApiError::invalid_credentials(),
+            Some(&scheme),
+            false,
+        )),
+        ResolvedAuth::SessionExpired => Err(session_expired_response(&state.config)),
+        ResolvedAuth::SessionNotFound => Err(error_response(
+            &state.config,
+            &ApiError::not_found(),
+            &resolve_locale(None, headers, &state.config),
+            None,
+        )),
+        ResolvedAuth::Error => Err(error_response(
+            &state.config,
+            &ApiError::internal(),
+            &resolve_locale(None, headers, &state.config),
+            None,
+        )),
+    }
+}
+
+async fn openapi_spec_response(
+    state: &AppState,
+    headers: &HeaderMap,
+    kind: OpenApiDocKind,
+) -> Response {
+    if kind == OpenApiDocKind::Yaml {
+        if let Err(response) = require_authenticated_user(state, headers).await {
+            return response;
+        }
+    } else if let Err(response) = authorize_openapi_json(state, headers).await {
+        return response;
+    }
+    let base_url = format!("{}/", state.config.base_url());
+    let (body, content_type) = match kind {
+        OpenApiDocKind::Json => {
+            let mut body = OPENAPI_V3_JSON.to_string();
+            let old = format!("\"url\":\"{OPENAPI_FIXTURE_URL}\"");
+            let replacement = format!(
+                "\"url\":{}",
+                serde_json::to_string(&base_url).unwrap_or_else(|_| format!("\"{base_url}\""))
+            );
+            if let Some(position) = body.find(&old) {
+                body.replace_range(position..position + old.len(), &replacement);
+            }
+            (body, "application/json; charset=utf-8")
+        }
+        OpenApiDocKind::Yaml => {
+            let mut body = OPENAPI_V3_YAML.to_string();
+            let old = format!("  url: {OPENAPI_FIXTURE_URL}\n");
+            let new = format!("  url: {base_url}\n");
+            if let Some(position) = body.find(&old) {
+                body.replace_range(position..position + old.len(), &new);
+            }
+            (body, "text/vnd.yaml")
+        }
+    };
+    let etag = openapi_etag(&body);
+    if let Some(if_none_match) = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+    {
+        if if_none_match.split(',').any(|part| part.trim() == etag) {
+            return openapi_headers_builder(
+                StatusCode::NOT_MODIFIED,
+                SUCCESS_CACHE_CONTROL,
+                None,
+                true,
+                Some(&etag),
+                false,
+            )
+            .body(Body::empty())
+            .unwrap_or_else(|_| Response::new(Body::empty()));
+        }
+    }
+    openapi_headers_builder(
+        StatusCode::OK,
+        SUCCESS_CACHE_CONTROL,
+        Some(content_type),
+        true,
+        Some(&etag),
+        true,
+    )
+    .body(Body::from(body))
+    .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+async fn openapi_json_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    openapi_spec_response(&state, &headers, OpenApiDocKind::Json).await
+}
+
+async fn spec_json_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    openapi_spec_response(&state, &headers, OpenApiDocKind::Json).await
+}
+
+async fn spec_yaml_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+    openapi_spec_response(&state, &headers, OpenApiDocKind::Yaml).await
 }
 
 async fn project_status_get(
@@ -15007,6 +15237,12 @@ async fn priority_detail_get(
 pub fn build_router(state: AppState) -> Router {
     let url_root = state.config.url_root.clone();
     let api_root_path = format!("{url_root}/api/v3");
+    let openapi_json_path = format!("{api_root_path}/openapi.json");
+    let openapi_json_slash_path = format!("{openapi_json_path}/");
+    let spec_json_path = format!("{api_root_path}/spec.json");
+    let spec_json_slash_path = format!("{spec_json_path}/");
+    let spec_yaml_path = format!("{api_root_path}/spec.yml");
+    let spec_yaml_slash_path = format!("{spec_yaml_path}/");
     let collection_path = format!("{api_root_path}/statuses");
     let detail_path = format!("{api_root_path}/statuses/{{id}}");
     let users_path = format!("{api_root_path}/users");
@@ -15693,6 +15929,12 @@ pub fn build_router(state: AppState) -> Router {
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))
+        .route(&openapi_json_path, get(openapi_json_get))
+        .route(&openapi_json_slash_path, get(openapi_json_get))
+        .route(&spec_json_path, get(spec_json_get))
+        .route(&spec_json_slash_path, get(spec_json_get))
+        .route(&spec_yaml_path, get(spec_yaml_get))
+        .route(&spec_yaml_slash_path, get(spec_yaml_get))
         .merge(export_router)
         .fallback(fallback)
         .with_state(state)

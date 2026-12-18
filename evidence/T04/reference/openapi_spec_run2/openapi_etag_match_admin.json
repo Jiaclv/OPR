@@ -1,0 +1,23 @@
+{
+  "method": "GET",
+  "path": "/api/v3/openapi.json",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d",
+    "If-None-Match": "W/\"c77f3095008f627775a84e65e0ebc94b\""
+  },
+  "status": 304,
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "etag": "W/\"c77f3095008f627775a84e65e0ebc94b\"",
+    "csp_present": "no"
+  },
+  "raw_body": "",
+  "body_json": null,
+  "canonical_body_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "case": "openapi_etag_match_admin"
+}
