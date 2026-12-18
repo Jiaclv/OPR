@@ -10252,8 +10252,10 @@ impl<R: StatusRepository> StatusService<R> {
         if !allowed {
             return Err(ApiError::missing_permission());
         }
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_unknown_filters(raw_filters);
+        let (filters_json, sort_json) = validate_phase_definition_query(&filters, &orders)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let all = self
             .repo
@@ -10275,7 +10277,7 @@ impl<R: StatusRepository> StatusService<R> {
             page_size,
             elements,
             filters_json,
-            sort_json: None,
+            sort_json,
         })
     }
 
@@ -11574,7 +11576,7 @@ impl<R: StatusRepository> StatusService<R> {
         self.authorize_groups_access(viewer).await?;
         let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
         let orders = parse_api_order_items(params.sort_by.as_deref())?;
-        let filters = resolve_group_filters(raw_filters);
+        let filters = resolve_unknown_filters(raw_filters);
         let (filters_json, sort_json) = validate_group_query(&filters, &orders)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, elements) = self
@@ -17789,17 +17791,17 @@ fn ruby_date_time_valid(value: &str) -> bool {
     true
 }
 
-struct GroupFilterEntry {
+struct UnknownFilterEntry {
     resolved: String,
     label: String,
 }
 
-fn resolve_group_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<GroupFilterEntry> {
-    let mut filters: Vec<GroupFilterEntry> = Vec::new();
+fn resolve_unknown_filters(raw_filters: Vec<ApiRawFilter>) -> Vec<UnknownFilterEntry> {
+    let mut filters: Vec<UnknownFilterEntry> = Vec::new();
     for raw in raw_filters {
         let snake = attribute_underscore(&raw.key);
         let resolved = denormalize_filter_attribute(&snake, &[]);
-        let entry = GroupFilterEntry {
+        let entry = UnknownFilterEntry {
             label: label_display_name(&resolved),
             resolved: resolved.clone(),
         };
@@ -17832,7 +17834,7 @@ fn group_order_display(attribute: &str) -> String {
 }
 
 fn validate_group_query(
-    filters: &[GroupFilterEntry],
+    filters: &[UnknownFilterEntry],
     orders: &[ApiOrderEntry],
 ) -> Result<(String, Option<String>), ApiError> {
     let mut errors: Vec<String> = Vec::new();
@@ -17880,6 +17882,38 @@ fn validate_group_query(
         Some(normalized_sort_json(&normalized_orders))
     };
     Ok(("[]".to_string(), sort_json))
+}
+
+fn validate_phase_definition_query(
+    filters: &[UnknownFilterEntry],
+    orders: &[ApiOrderEntry],
+) -> Result<(String, Option<String>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        errors.push(format!("Filters {} filter does not exist.", filter.label));
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        messages.push("does not exist.");
+        errors.push(format!(
+            "Orders {} {}",
+            group_order_display(&order.attribute),
+            messages.join(" and ")
+        ));
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    Ok(("[]".to_string(), None))
 }
 
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {

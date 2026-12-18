@@ -2274,10 +2274,28 @@
 - 脚本 `tools/reference/record_groups_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/groups_filters_orders_run1/2` 共 80 用例（200 17 + 400 57 + 401 1 + 403 2 + 422 3），两次 81 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/groups_filters_orders.rs`（2 个测试覆盖 80 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dt. 阶段定义列表过滤与排序校验（第一百二十四批）
+
+### 已实现
+
+- `/api/v3/project_phase_definitions` 过滤器：PhaseDefinitionQuery 未注册过滤器，任意过滤键按 APIV3FiltersParser/RawValue 首键解析、Rails 属性名转换与 humanize（`id`→`ID`、`created_on`→`Created on`、`customField1`→`Cf 1`、`projectId`→`Project`）报 `Filters ... filter does not exist.`，重复规范键替换、多过滤/过滤+排序错误按顺序聚合 400/422。
+- `sortBy`：PhaseDefinitionQuery 未注册排序键，任意非空排序均报 `Orders ... does not exist.`（`id`→`ID`、`created_at`/`createdAt`/`created_on` → `Created on`、`updatedAt` → `Updated on`、`position` → `Position` 等），支持方向校验错误聚合、重复键末值去重、空数组/空对象不回写与多键 422；Web 分页链接回写 `filters`/`sortBy`。
+- 权限：沿用 view_project_phases/select_project_phases 校验（admin/member 成功、outsider 403、匿名 401），授权先于过滤校验。
+
+### 限制
+
+- 夹具 4 条阶段定义覆盖分页与默认顺序；非活跃阶段、非管理员带 view_project_phases 项目样本与非空过滤/排序 SQL 结果未验证（上游未注册过滤器与排序）。
+- `sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序；阶段定义写操作不在本批范围。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_phase_definitions_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/phase_definitions_filters_orders_run1/2` 共 82 用例（200 5 + 400 68 + 401 1 + 403 1 + 422 7），两次 83 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/phase_definitions_filters_orders.rs`（2 个测试覆盖 82 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 135 个测试目标（逐一 `--list`，发现 284 个集成测试 + application 5 + web 3 = 292，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **292 passed / 0 failed / 0 ignored**（153 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 136 个测试目标（逐一 `--list`，发现 286 个集成测试 + application 5 + web 3 = 294，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **294 passed / 0 failed / 0 ignored**（154 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2288,7 +2306,7 @@
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述（列表 project 过滤与 id/createdAt/updatedAt 排序已覆盖）。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
-- 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。
+- 阶段只读端点已覆盖列表过滤/排序校验、权限与分页（见 2dt）；非活跃阶段与非管理员带 view_project_phases 项目样本未实测。
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。
 - 标签接口已覆盖夹具 5 条标签的名称过滤（~/**/!~、LIKE 转义、过滤后分页）与排序校验（见 2dq）；无权限用户对缺失/非法 ID 的错误优先级、标签写操作与其他 LabelQuery 能力未验证。

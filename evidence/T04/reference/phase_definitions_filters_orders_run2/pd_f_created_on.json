@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/project_phase_definitions?pageSize=20&filters=%5B%7B%22created_on%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22x%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Created on filter does not exist.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Created on filter does not exist."
+  },
+  "canonical_body_sha256": "5059e2a0084f97cdb4bd5191a465a05f10ce04b0f4d46f572247d15ad6c35d62",
+  "case": "pd_f_created_on"
+}
