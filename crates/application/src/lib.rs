@@ -1419,6 +1419,8 @@ pub enum ProjectListFilter {
     CreatedAtTo(String, bool),
     UpdatedAtFrom(String),
     UpdatedAtTo(String, bool),
+    LatestActivityFrom(String),
+    LatestActivityTo(String, bool),
     ParentIn(Vec<i64>, bool),
     ParentNotIn(Vec<i64>),
     ParentAny,
@@ -11578,6 +11580,27 @@ fn parse_schema_filter_pairs(raw: &str) -> Result<Vec<(i64, i64)>, ApiError> {
     Ok(pairs)
 }
 
+fn push_project_datetime_from(applied: &mut Vec<ProjectListFilter>, column: u8, value: String) {
+    match column {
+        0 => applied.push(ProjectListFilter::CreatedAtFrom(value)),
+        1 => applied.push(ProjectListFilter::UpdatedAtFrom(value)),
+        _ => applied.push(ProjectListFilter::LatestActivityFrom(value)),
+    }
+}
+
+fn push_project_datetime_to(
+    applied: &mut Vec<ProjectListFilter>,
+    column: u8,
+    value: String,
+    end_of_day_upper: bool,
+) {
+    match column {
+        0 => applied.push(ProjectListFilter::CreatedAtTo(value, end_of_day_upper)),
+        1 => applied.push(ProjectListFilter::UpdatedAtTo(value, end_of_day_upper)),
+        _ => applied.push(ProjectListFilter::LatestActivityTo(value, end_of_day_upper)),
+    }
+}
+
 fn is_iso_date(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
@@ -12913,11 +12936,11 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "projectStatusCode");
                 normalized.push(("projectStatusCode".into(), filter.operator, filter.values));
             }
-            "created_at" | "updated_at" => {
-                let (label, key_name, is_created) = if snake == "created_at" {
-                    ("Created on", "createdAt", true)
-                } else {
-                    ("Updated on", "updatedAt", false)
+            "created_at" | "updated_at" | "latest_activity_at" => {
+                let (label, key_name, column) = match snake.as_str() {
+                    "created_at" => ("Created on", "createdAt", 0u8),
+                    "updated_at" => ("Updated on", "updatedAt", 1u8),
+                    _ => ("Latest activity at", "latestActivityAt", 2u8),
                 };
                 let operator_valid = matches!(filter.operator.as_str(), "=d" | "<>d" | ">d" | "<d");
                 let mut errors: Vec<&str> = Vec::new();
@@ -12958,46 +12981,25 @@ fn parse_project_filters(
                 match filter.operator.as_str() {
                     "=d" => {
                         let value = from_value.unwrap_or_default();
-                        if is_created {
-                            applied.push(ProjectListFilter::CreatedAtFrom(value.clone()));
-                            applied.push(ProjectListFilter::CreatedAtTo(value, true));
-                        } else {
-                            applied.push(ProjectListFilter::UpdatedAtFrom(value.clone()));
-                            applied.push(ProjectListFilter::UpdatedAtTo(value, true));
-                        }
+                        push_project_datetime_from(&mut applied, column, value.clone());
+                        push_project_datetime_to(&mut applied, column, value, true);
                     }
                     ">d" => {
                         if let Some(value) = from_value {
-                            if is_created {
-                                applied.push(ProjectListFilter::CreatedAtFrom(value));
-                            } else {
-                                applied.push(ProjectListFilter::UpdatedAtFrom(value));
-                            }
+                            push_project_datetime_from(&mut applied, column, value);
                         }
                     }
                     "<d" => {
                         if let Some(value) = from_value {
-                            if is_created {
-                                applied.push(ProjectListFilter::CreatedAtTo(value, false));
-                            } else {
-                                applied.push(ProjectListFilter::UpdatedAtTo(value, false));
-                            }
+                            push_project_datetime_to(&mut applied, column, value, false);
                         }
                     }
                     "<>d" => {
                         if let Some(value) = from_value {
-                            if is_created {
-                                applied.push(ProjectListFilter::CreatedAtFrom(value));
-                            } else {
-                                applied.push(ProjectListFilter::UpdatedAtFrom(value));
-                            }
+                            push_project_datetime_from(&mut applied, column, value);
                         }
                         if let Some(value) = to_value {
-                            if is_created {
-                                applied.push(ProjectListFilter::CreatedAtTo(value, false));
-                            } else {
-                                applied.push(ProjectListFilter::UpdatedAtTo(value, false));
-                            }
+                            push_project_datetime_to(&mut applied, column, value, false);
                         }
                     }
                     _ => {}
@@ -13423,10 +13425,11 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             "public" => "public",
             "lft" => "lft",
             "typeahead" => "typeahead",
+            "latest_activity_at" => "latest_activity_at",
             _ => {
                 return Err(ApiError::invalid_query(format!(
                     "Orders {} does not exist.",
-                    humanize(&key)
+                    humanize_phrase(&key)
                 )))
             }
         };
@@ -13438,7 +13441,7 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
                 let label = if snake == "typeahead" {
                     "Autocomplete".to_string()
                 } else {
-                    humanize(&key)
+                    humanize_phrase(&key)
                 };
                 return Err(ApiError::invalid_query(format!(
                     "Orders {label} is not set to one of the allowed values."
@@ -13450,6 +13453,7 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             "created_at" => "createdAt",
             "updated_at" => "updatedAt",
             "status_code" => "projectStatus",
+            "latest_activity_at" => "latestActivityAt",
             other => other,
         };
         normalized.push((v3_name.to_string(), direction_lower));

@@ -1,0 +1,204 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "projects_latest_activity",
+  "cases": [
+    {
+      "case": "proj_f_latest_activity_eq_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d3d4ba18af85da68fa2d310be3bfbdb5de4212979e97a235812de7e745f71bec"
+    },
+    {
+      "case": "proj_f_latest_activity_eq_d_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "93067c827fb028494aeb34ca03033c8f5349786eaf87adab45bac1b7922212c2"
+    },
+    {
+      "case": "proj_f_latest_activity_gt_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e4545e0a9bfe0e05dcffff208bb07d3ead2cfa3f57a4e0a80b002c1ec8383635"
+    },
+    {
+      "case": "proj_f_latest_activity_gt_d_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ed62e20338d210e24117fdbbe2a3b4226c37876f2bb02e506e409f755232a233"
+    },
+    {
+      "case": "proj_f_latest_activity_lt_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b4582e5cb030476a3773b341e4350cc33852c5c91d6362c4e8e3c061156d362c"
+    },
+    {
+      "case": "proj_f_latest_activity_lt_d_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "006449ad25d5e12ec6a78880ee59f67ae8393b38c845d4cba3d93bc2288cbfb7"
+    },
+    {
+      "case": "proj_f_latest_activity_between_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2271ccc80575277d12e3b2d8e96fbeab202eb7c8378e3427468012b5831e542b"
+    },
+    {
+      "case": "proj_f_latest_activity_between_d_15_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "681dee672c5701b9775882e0d050b500e5c2f7abc50e0bd67bf6772ec91bcfc1"
+    },
+    {
+      "case": "proj_f_latest_activity_between_blank_17_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6f6cc9a192acf328a10388403f7d0968bdb55099bcc210594bd75457e3c921f9"
+    },
+    {
+      "case": "proj_f_latest_activity_between_15_blank_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "551f540eec4b38a26689bd8ef860077543ccbfac52ce2d74d3e21cfdc71dbb4b"
+    },
+    {
+      "case": "proj_f_latest_activity_between_blank_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8c79a3df52d971c7b502ba30517d0ab1737feb65bb098015cd9d9a804e2f781f"
+    },
+    {
+      "case": "proj_f_latest_activity_gt_d_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8c79a3df52d971c7b502ba30517d0ab1737feb65bb098015cd9d9a804e2f781f"
+    },
+    {
+      "case": "proj_f_latest_activity_eq_d_bad_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dca88bbb97a2c6fc0222220ccffc7d43c6b6087ae25651437f5ce89295b08dc2"
+    },
+    {
+      "case": "proj_f_latest_activity_between_valid_plus_bad_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dca88bbb97a2c6fc0222220ccffc7d43c6b6087ae25651437f5ce89295b08dc2"
+    },
+    {
+      "case": "proj_f_latest_activity_bad_op_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "258e49503460f81e1c98ff8e6cb170fba760f34fb8b0255433e110d238b7cc73"
+    },
+    {
+      "case": "proj_f_latest_activity_bad_op_tilde_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "258e49503460f81e1c98ff8e6cb170fba760f34fb8b0255433e110d238b7cc73"
+    },
+    {
+      "case": "proj_f_latest_activity_snake_eq_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d3d4ba18af85da68fa2d310be3bfbdb5de4212979e97a235812de7e745f71bec"
+    },
+    {
+      "case": "proj_f_latest_activity_eq_d_16_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0ae6fddb27066ab6774948e0ba1343e88c26d2dc104e318d6209bfb7961d7420"
+    },
+    {
+      "case": "proj_f_latest_activity_eq_d_17_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "93067c827fb028494aeb34ca03033c8f5349786eaf87adab45bac1b7922212c2"
+    },
+    {
+      "case": "proj_f_latest_activity_combo_member_of_f_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c0d1de03556e9fc5a05a56603ebe9c3b504267dd4eade99ca02b2e2d7ba0032"
+    },
+    {
+      "case": "proj_f_latest_activity_combo_created_at_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "891cd32d3dd1e1a6ff7f9a2369c26e0f96c7ec47f637ea46ca1e0ce8d57ddcff"
+    },
+    {
+      "case": "proj_s_latest_activity_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7190e1866326de0182819fc965b76b891b55e8c75eb593340ae03384c6402cc3"
+    },
+    {
+      "case": "proj_s_latest_activity_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3da3ecb66afc40ea8ee5f76be56686e010ee35e4a3de4a00d983c91517f1ae78"
+    },
+    {
+      "case": "proj_s_latest_activity_snake_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7190e1866326de0182819fc965b76b891b55e8c75eb593340ae03384c6402cc3"
+    },
+    {
+      "case": "proj_s_latest_activity_desc_member_of_f_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "89f420b35422e7f63ce8dc238e73ee61e059d1712774507b481031a2831dc9f8"
+    },
+    {
+      "case": "proj_s_latest_activity_asc_member_of_f_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9b45be12c390449a5f9e4e214c4e7aa7e9ec73e4904af7c1fca0b8fac1219146"
+    },
+    {
+      "case": "proj_s_latest_activity_desc_member_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3f7ad20c46770138aa73dbec378ff1d998022c7b1e95e51031847f718bdaedc7"
+    },
+    {
+      "case": "proj_s_latest_activity_desc_filter_gt_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3fd0292e170c33f7d663df54c27505e71e7b9ed15122d34b45f4f1fdb08b7642"
+    },
+    {
+      "case": "proj_s_latest_activity_asc_filter_gt_d_16_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "74751a62ecc50b6b9da4ce55103d742d8194e637522b0c8eff7c4de6ce8fe4f2"
+    },
+    {
+      "case": "proj_s_latest_activity_desc_name_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "06c0a65a0cdc5d74187c7636dfbbf91eed59a55b4428f5120870b40c79bc75ab"
+    },
+    {
+      "case": "proj_s_bad_dir_latest_activity_up_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a43e51f9f866e46abaf7b128d92e41c04b686d83627e0fe7cff141d69f73170d"
+    },
+    {
+      "case": "proj_s_bad_dir_latest_activity_snake_up_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a43e51f9f866e46abaf7b128d92e41c04b686d83627e0fe7cff141d69f73170d"
+    },
+    {
+      "case": "proj_s_bad_key_latest_activity_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f3e256b2bb155baf6e5df51c8c0792b238c83fd94e07fa0959089e43f569ce8b"
+    }
+  ]
+}

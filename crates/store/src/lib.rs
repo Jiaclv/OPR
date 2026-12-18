@@ -425,6 +425,12 @@ fn contains_all_clause(column: &str, values: &[String], binds: &mut Vec<SqlBind>
     }
 }
 
+fn project_latest_activity_sql(alias: &str) -> String {
+    format!(
+        "(SELECT MAX(activity.updated_at) FROM (SELECT project_id, MAX(updated_at) AS updated_at FROM work_packages WHERE updated_at IS NOT NULL GROUP BY project_id UNION ALL SELECT id AS project_id, MAX(updated_at) AS updated_at FROM projects WHERE updated_at IS NOT NULL GROUP BY id UNION ALL SELECT repositories.project_id AS project_id, MAX(changesets.committed_on) AS updated_at FROM repositories LEFT OUTER JOIN changesets ON repositories.id = changesets.repository_id WHERE changesets.committed_on IS NOT NULL GROUP BY repositories.project_id UNION ALL SELECT project_id, MAX(updated_at) AS updated_at FROM news WHERE updated_at IS NOT NULL GROUP BY project_id UNION ALL SELECT wikis.project_id AS project_id, MAX(wiki_pages.updated_at) AS updated_at FROM wikis LEFT OUTER JOIN wiki_pages ON wikis.id = wiki_pages.wiki_id WHERE wiki_pages.updated_at IS NOT NULL GROUP BY wikis.project_id UNION ALL SELECT forums.project_id AS project_id, MAX(messages.updated_at) AS updated_at FROM forums LEFT OUTER JOIN messages ON forums.id = messages.forum_id WHERE messages.updated_at IS NOT NULL GROUP BY forums.project_id) activity WHERE activity.project_id = {alias}.id)"
+    )
+}
+
 fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
     let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
     let mut has_id = false;
@@ -434,6 +440,14 @@ fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
         }
         if order.column == "typeahead" {
             parts.push(format!("{alias}.lft ASC"));
+            continue;
+        }
+        if order.column == "latest_activity_at" {
+            let direction = if order.descending { "DESC" } else { "ASC" };
+            parts.push(format!(
+                "{} {direction}",
+                project_latest_activity_sql(alias)
+            ));
             continue;
         }
         let direction = if order.descending { "DESC" } else { "ASC" };
@@ -2542,6 +2556,26 @@ impl StatusRepository for PgStatusRepository {
                     } else {
                         conditions.push(format!(
                             "p.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+                        ));
+                    }
+                }
+                ProjectListFilter::LatestActivityFrom(value) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    conditions.push(format!(
+                        "{} >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')",
+                        project_latest_activity_sql("p")
+                    ));
+                }
+                ProjectListFilter::LatestActivityTo(value, end_of_day_upper) => {
+                    let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                    let expr = project_latest_activity_sql("p");
+                    if *end_of_day_upper {
+                        conditions.push(format!(
+                            "{expr} <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+                        ));
+                    } else {
+                        conditions.push(format!(
+                            "{expr} <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
                         ));
                     }
                 }
