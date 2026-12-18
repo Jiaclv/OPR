@@ -1,0 +1,99 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?pageSize=3&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":9,\"count\":3,\"pageSize\":3,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"User\",\"id\":16,\"name\":\"Ref Revoke\",\"avatar\":\"http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/16\",\"title\":\"Ref Revoke\"},\"showUser\":{\"href\":\"/users/16\",\"type\":\"text/html\"}}},{\"_type\":\"User\",\"id\":14,\"name\":\"Ref Expired\",\"avatar\":\"http://gravatar.com/avatar/b5a346d1302dd728b9c05954a988ff7b?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/14\",\"title\":\"Ref Expired\"},\"showUser\":{\"href\":\"/users/14\",\"type\":\"text/html\"}}},{\"_type\":\"User\",\"id\":10,\"name\":\"Ref LangZh\",\"avatar\":\"http://gravatar.com/avatar/532c95c4f19cd2e1bb2014a5203250e7?default=404&secure=false\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/10\",\"title\":\"Ref LangZh\"},\"showUser\":{\"href\":\"/users/10\",\"type\":\"text/html\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=3\"},\"jumpTo\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=1&pageSize=3\"},\"nextByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=3&pageSize=3\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 9,
+    "count": 3,
+    "pageSize": 3,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "User",
+          "id": 16,
+          "name": "Ref Revoke",
+          "avatar": "http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            },
+            "showUser": {
+              "href": "/users/16",
+              "type": "text/html"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 14,
+          "name": "Ref Expired",
+          "avatar": "http://gravatar.com/avatar/b5a346d1302dd728b9c05954a988ff7b?default=404&secure=false",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/14",
+              "title": "Ref Expired"
+            },
+            "showUser": {
+              "href": "/users/14",
+              "type": "text/html"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 10,
+          "name": "Ref LangZh",
+          "avatar": "http://gravatar.com/avatar/532c95c4f19cd2e1bb2014a5203250e7?default=404&secure=false",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            },
+            "showUser": {
+              "href": "/users/10",
+              "type": "text/html"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=3"
+      },
+      "jumpTo": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=3",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=1&pageSize=3"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=3&pageSize=3"
+      }
+    }
+  },
+  "canonical_body_sha256": "9d22ca3f6dbb7ca3bd27339a32dd670a1953dd9255265ad4039cc91366626dba",
+  "case": "pr_member_page2_size3"
+}

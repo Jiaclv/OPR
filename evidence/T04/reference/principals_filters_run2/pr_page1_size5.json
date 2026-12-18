@@ -1,0 +1,248 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?pageSize=5&offset=1",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":15,\"count\":5,\"pageSize\":5,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"User\",\"id\":19,\"name\":\"Ref UnsharePre\",\"createdAt\":\"2026-12-16T08:05:48.712Z\",\"updatedAt\":\"2026-12-16T08:05:48.712Z\",\"login\":\"ref_auth_unshare_pre\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"UnsharePre\",\"email\":\"ref_auth_unshare_pre@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/6f0c9f30a5fe1e6f879d60df4aadc529?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/19\",\"title\":\"Ref UnsharePre\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2219%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/19\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/19\",\"title\":\"Update ref_auth_unshare_pre\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/19/lock\",\"title\":\"Set lock on ref_auth_unshare_pre\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":18,\"name\":\"Ref Unshare\",\"createdAt\":\"2026-12-16T08:05:48.704Z\",\"updatedAt\":\"2026-12-16T08:05:48.704Z\",\"login\":\"ref_auth_unshare\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Unshare\",\"email\":\"ref_auth_unshare@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/fac488a1213a6aaa35e4c1fbae78f5af?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/18\",\"title\":\"Ref Unshare\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2218%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/18\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/18\",\"title\":\"Update ref_auth_unshare\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/18/lock\",\"title\":\"Set lock on ref_auth_unshare\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":17,\"name\":\"Ref RevokePre\",\"createdAt\":\"2026-12-16T08:05:48.695Z\",\"updatedAt\":\"2026-12-16T08:05:48.695Z\",\"login\":\"ref_auth_revoke_pre\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"RevokePre\",\"email\":\"ref_auth_revoke_pre@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/ab8babead3397e5754388775ab953495?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/17\",\"title\":\"Ref RevokePre\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2217%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/17\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/17\",\"title\":\"Update ref_auth_revoke_pre\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/17/lock\",\"title\":\"Set lock on ref_auth_revoke_pre\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":16,\"name\":\"Ref Revoke\",\"createdAt\":\"2026-12-16T08:05:48.686Z\",\"updatedAt\":\"2026-12-16T08:05:48.686Z\",\"login\":\"ref_auth_revoke\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Revoke\",\"email\":\"ref_auth_revoke@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/16\",\"title\":\"Ref Revoke\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2216%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/16\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/16\",\"title\":\"Update ref_auth_revoke\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/16/lock\",\"title\":\"Set lock on ref_auth_revoke\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":14,\"name\":\"Ref Expired\",\"createdAt\":\"2026-12-16T08:05:48.671Z\",\"updatedAt\":\"2026-12-16T08:05:48.671Z\",\"login\":\"ref_auth_expired\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Expired\",\"email\":\"ref_auth_expired@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/b5a346d1302dd728b9c05954a988ff7b?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/14\",\"title\":\"Ref Expired\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/14\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/14\",\"title\":\"Update ref_auth_expired\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/14/lock\",\"title\":\"Set lock on ref_auth_expired\",\"method\":\"post\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=1&pageSize=5\"},\"jumpTo\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=5\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true},\"nextByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=5\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 15,
+    "count": 5,
+    "pageSize": 5,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "User",
+          "id": 19,
+          "name": "Ref UnsharePre",
+          "createdAt": "2026-12-16T08:05:48.712Z",
+          "updatedAt": "2026-12-16T08:05:48.712Z",
+          "login": "ref_auth_unshare_pre",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "UnsharePre",
+          "email": "ref_auth_unshare_pre@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/6f0c9f30a5fe1e6f879d60df4aadc529?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/19",
+              "title": "Ref UnsharePre"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2219%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/19",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/19",
+              "title": "Update ref_auth_unshare_pre",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/19/lock",
+              "title": "Set lock on ref_auth_unshare_pre",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 18,
+          "name": "Ref Unshare",
+          "createdAt": "2026-12-16T08:05:48.704Z",
+          "updatedAt": "2026-12-16T08:05:48.704Z",
+          "login": "ref_auth_unshare",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "Unshare",
+          "email": "ref_auth_unshare@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/fac488a1213a6aaa35e4c1fbae78f5af?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/18",
+              "title": "Ref Unshare"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2218%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/18",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/18",
+              "title": "Update ref_auth_unshare",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/18/lock",
+              "title": "Set lock on ref_auth_unshare",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 17,
+          "name": "Ref RevokePre",
+          "createdAt": "2026-12-16T08:05:48.695Z",
+          "updatedAt": "2026-12-16T08:05:48.695Z",
+          "login": "ref_auth_revoke_pre",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "RevokePre",
+          "email": "ref_auth_revoke_pre@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/ab8babead3397e5754388775ab953495?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/17",
+              "title": "Ref RevokePre"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2217%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/17",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/17",
+              "title": "Update ref_auth_revoke_pre",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/17/lock",
+              "title": "Set lock on ref_auth_revoke_pre",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 16,
+          "name": "Ref Revoke",
+          "createdAt": "2026-12-16T08:05:48.686Z",
+          "updatedAt": "2026-12-16T08:05:48.686Z",
+          "login": "ref_auth_revoke",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "Revoke",
+          "email": "ref_auth_revoke@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2216%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/16",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/16",
+              "title": "Update ref_auth_revoke",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/16/lock",
+              "title": "Set lock on ref_auth_revoke",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 14,
+          "name": "Ref Expired",
+          "createdAt": "2026-12-16T08:05:48.671Z",
+          "updatedAt": "2026-12-16T08:05:48.671Z",
+          "login": "ref_auth_expired",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "Expired",
+          "email": "ref_auth_expired@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/b5a346d1302dd728b9c05954a988ff7b?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/14",
+              "title": "Ref Expired"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2214%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/14",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/14",
+              "title": "Update ref_auth_expired",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/14/lock",
+              "title": "Set lock on ref_auth_expired",
+              "method": "post"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=1&pageSize=5"
+      },
+      "jumpTo": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=5",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=5"
+      }
+    }
+  },
+  "canonical_body_sha256": "f34bb5fd493988bf3b5b4679350bb17e75ba5b6f156b349f944b9cb0e046884a",
+  "case": "pr_page1_size5"
+}

@@ -1,0 +1,207 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?pageSize=4&offset=3&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":15,\"count\":4,\"pageSize\":4,\"offset\":3,\"_embedded\":{\"elements\":[{\"_type\":\"User\",\"id\":13,\"name\":\"Ref Locked\",\"createdAt\":\"2026-12-16T08:05:48.667Z\",\"updatedAt\":\"2026-12-16T08:05:48.667Z\",\"login\":\"ref_auth_locked\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Locked\",\"email\":\"ref_auth_locked@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/3e1b7263b62c928a9f90230b3317c24b?default=404&secure=false\",\"status\":\"locked\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/13\",\"title\":\"Ref Locked\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2213%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"updateImmediately\":{\"href\":\"/api/v3/users/13\",\"title\":\"Update ref_auth_locked\",\"method\":\"patch\"},\"unlock\":{\"href\":\"/api/v3/users/13/lock\",\"title\":\"Remove lock on ref_auth_locked\",\"method\":\"delete\"}}},{\"_type\":\"User\",\"id\":12,\"name\":\"Ref LangZhOut\",\"createdAt\":\"2026-12-16T07:48:38.907Z\",\"updatedAt\":\"2026-12-16T07:48:38.907Z\",\"login\":\"ref_lang_zh_outsider\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"LangZhOut\",\"email\":\"ref_lang_zh_out@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/76a8114eafd8708ab0916a05551c42b9?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"zh-CN\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/12\",\"title\":\"Ref LangZhOut\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2212%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/12\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/12\",\"title\":\"Update ref_lang_zh_outsider\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/12/lock\",\"title\":\"Set lock on ref_lang_zh_outsider\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":10,\"name\":\"Ref LangZh\",\"createdAt\":\"2026-12-16T07:42:59.855Z\",\"updatedAt\":\"2026-12-16T07:42:59.855Z\",\"login\":\"ref_lang_zh\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"LangZh\",\"email\":\"ref_lang_zh@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/532c95c4f19cd2e1bb2014a5203250e7?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"zh-CN\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/10\",\"title\":\"Ref LangZh\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2210%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/10\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/10\",\"title\":\"Update ref_lang_zh\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/10/lock\",\"title\":\"Set lock on ref_lang_zh\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":11,\"name\":\"Ref LangDeOut\",\"createdAt\":\"2026-12-16T07:43:00.106Z\",\"updatedAt\":\"2026-12-16T07:43:00.106Z\",\"login\":\"ref_lang_de_outsider\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"LangDeOut\",\"email\":\"ref_lang_de_out@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/d5c1ef93864921218a4751ee721285bf?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"de\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/11\",\"title\":\"Ref LangDeOut\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/11\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/11\",\"title\":\"Update ref_lang_de_outsider\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/11/lock\",\"title\":\"Set lock on ref_lang_de_outsider\",\"method\":\"post\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=3&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=3&pageSize=%7Bsize%7D&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D\"},\"nextByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=4&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 15,
+    "count": 4,
+    "pageSize": 4,
+    "offset": 3,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "User",
+          "id": 13,
+          "name": "Ref Locked",
+          "createdAt": "2026-12-16T08:05:48.667Z",
+          "updatedAt": "2026-12-16T08:05:48.667Z",
+          "login": "ref_auth_locked",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "Locked",
+          "email": "ref_auth_locked@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/3e1b7263b62c928a9f90230b3317c24b?default=404&secure=false",
+          "status": "locked",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/13",
+              "title": "Ref Locked"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2213%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/13",
+              "title": "Update ref_auth_locked",
+              "method": "patch"
+            },
+            "unlock": {
+              "href": "/api/v3/users/13/lock",
+              "title": "Remove lock on ref_auth_locked",
+              "method": "delete"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 12,
+          "name": "Ref LangZhOut",
+          "createdAt": "2026-12-16T07:48:38.907Z",
+          "updatedAt": "2026-12-16T07:48:38.907Z",
+          "login": "ref_lang_zh_outsider",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "LangZhOut",
+          "email": "ref_lang_zh_out@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/76a8114eafd8708ab0916a05551c42b9?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "zh-CN",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/12",
+              "title": "Ref LangZhOut"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2212%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/12",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/12",
+              "title": "Update ref_lang_zh_outsider",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/12/lock",
+              "title": "Set lock on ref_lang_zh_outsider",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 10,
+          "name": "Ref LangZh",
+          "createdAt": "2026-12-16T07:42:59.855Z",
+          "updatedAt": "2026-12-16T07:42:59.855Z",
+          "login": "ref_lang_zh",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "LangZh",
+          "email": "ref_lang_zh@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/532c95c4f19cd2e1bb2014a5203250e7?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "zh-CN",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2210%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/10",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/10",
+              "title": "Update ref_lang_zh",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/10/lock",
+              "title": "Set lock on ref_lang_zh",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 11,
+          "name": "Ref LangDeOut",
+          "createdAt": "2026-12-16T07:43:00.106Z",
+          "updatedAt": "2026-12-16T07:43:00.106Z",
+          "login": "ref_lang_de_outsider",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "LangDeOut",
+          "email": "ref_lang_de_out@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/d5c1ef93864921218a4751ee721285bf?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "de",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/11",
+              "title": "Ref LangDeOut"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2211%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/11",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/11",
+              "title": "Update ref_lang_de_outsider",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/11/lock",
+              "title": "Set lock on ref_lang_de_outsider",
+              "method": "post"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=3&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=3&pageSize=%7Bsize%7D&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=4&pageSize=4&sortBy=%5B%5B%22name%22%2C%22desc%22%5D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "d08d5be746570eadabb92bf93017f0db7fe5c8986e71a1c0a3424a289ded8aaa",
+  "case": "pr_sort_name_desc_page"
+}

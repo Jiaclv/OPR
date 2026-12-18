@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?filters=%5B%7B%22mentionableOnWorkPackage%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Mentionable can't be blank. and filter has invalid values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Mentionable can't be blank. and filter has invalid values."
+  },
+  "canonical_body_sha256": "b6e726d8fe99706397c320589f700e3e5bbc4c99a19338e05408d8d8d6af3ae9",
+  "case": "pr_mention_wp_blank"
+}

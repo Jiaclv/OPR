@@ -786,6 +786,92 @@ fn apply_principal_filters(
                         .to_string(),
                 );
             }
+            PrincipalFilterCondition::MemberIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "u.id IN (SELECT pm.user_id FROM members pm WHERE pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IN ({placeholders}))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::MemberNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "(u.id IS NULL OR u.id NOT IN (SELECT pm.user_id FROM members pm WHERE pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IN ({placeholders})))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::AccessIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "u.id IN (SELECT pm.user_id FROM members pm WHERE pm.project_id IN ({placeholders}))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::AccessNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "(u.id IS NULL OR u.id NOT IN (SELECT pm.user_id FROM members pm WHERE pm.project_id IN ({placeholders})))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::InvitableIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "u.id IN (SELECT pm.user_id FROM members pm JOIN member_roles mr ON mr.member_id = pm.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_meetings' WHERE pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IN ({placeholders}))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::InvitableNotIn(ids) => {
+                if ids.is_empty() {
+                    conditions.push("1 = 1".to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    conditions.push(format!(
+                        "(u.id IS NULL OR u.id NOT IN (SELECT pm.user_id FROM members pm JOIN member_roles mr ON mr.member_id = pm.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_meetings' WHERE pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IN ({placeholders})))"
+                    ));
+                }
+            }
+            PrincipalFilterCondition::MentionableWorkPackageIn(ids, negated) => {
+                if ids.is_empty() {
+                    conditions.push(if *negated { "1 = 1" } else { "1 = 0" }.to_string());
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    let clause = format!(
+                        "EXISTS (SELECT 1 FROM members pm WHERE pm.user_id = u.id AND ((pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id IN (SELECT wp.project_id FROM work_packages wp WHERE wp.id IN ({placeholders}))) OR (pm.entity_type = 'WorkPackage' AND pm.entity_id IN ({placeholders}) AND pm.project_id IS NOT NULL AND EXISTS (SELECT 1 FROM member_roles mr JOIN roles r ON r.id = mr.role_id WHERE mr.member_id = pm.id AND r.builtin IN (4, 5)))))"
+                    );
+                    if *negated {
+                        conditions.push(format!("NOT {clause}"));
+                    } else {
+                        conditions.push(clause);
+                    }
+                }
+            }
+            PrincipalFilterCondition::InternalMentionableIn(wp_id, negated) => {
+                let wp_ph = next_ph(binds, SqlBind::Int(*wp_id));
+                let clause = format!(
+                    "EXISTS (SELECT 1 FROM members pm JOIN member_roles mr ON mr.member_id = pm.id JOIN role_permissions rp ON rp.role_id = mr.role_id AND rp.permission = 'view_internal_comments' WHERE pm.user_id = u.id AND pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.project_id = (SELECT wp.project_id FROM work_packages wp WHERE wp.id = {wp_ph}))"
+                );
+                if *negated {
+                    conditions.push(format!("NOT {clause}"));
+                } else {
+                    conditions.push(clause);
+                }
+            }
         }
     }
 }
@@ -7737,19 +7823,31 @@ LIMIT $2"#;
         rows.iter().map(relation_record_from_row).collect()
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn list_principals_page(
         &self,
         viewer: &UserRecord,
-        name_order: Option<bool>,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError> {
         let mut binds: Vec<SqlBind> = Vec::new();
         let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
         let uid_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
-        let where_sql = format!(
+        let mut conditions = vec![format!(
             "u.\"type\" = 'User' AND u.status <> 5 AND ({admin_ph}::boolean OR u.id = {uid_ph} OR EXISTS (SELECT 1 FROM members m JOIN projects p ON p.id = m.project_id AND p.active = true WHERE m.user_id = u.id AND (p.public = true OR EXISTS (SELECT 1 FROM members m2 WHERE m2.user_id = {uid_ph} AND m2.project_id = p.id))) OR EXISTS (SELECT 1 FROM group_users g1 JOIN group_users g2 ON g2.group_id = g1.group_id WHERE g1.user_id = {uid_ph} AND g2.user_id = u.id))"
+        )];
+        apply_principal_filters(
+            filters,
+            user_format,
+            include_email,
+            &mut conditions,
+            &mut binds,
         );
+        let where_sql = conditions.join(" AND ");
         let count_sql = format!("SELECT COUNT(*) FROM users u WHERE {where_sql}");
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
@@ -7757,13 +7855,7 @@ LIMIT $2"#;
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
-        let order_sql = match name_order {
-            None => "u.id DESC".to_string(),
-            Some(descending) => format!(
-                "CASE WHEN u.\"type\" = 'User' THEN LOWER(concat_ws(' ', u.firstname, u.lastname)) ELSE LOWER(u.lastname) END {}, u.id DESC",
-                if descending { "DESC" } else { "ASC" }
-            ),
-        };
+        let order_sql = principal_order_sql(orders, user_format);
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));

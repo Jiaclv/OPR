@@ -2418,10 +2418,31 @@
 - 脚本 `tools/reference/record_available_assignees_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/available_assignees_filters_run1/2` 共 192 用例（200 96 + 400 78 + 401 3 + 404 7 + 422 2 + 500 6），两次 193 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/available_assignees_filters.rs`（2 个测试覆盖 192 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ea. Principals 列表 PrincipalQuery 过滤与排序（第一百三十一批）
+
+### 已实现
+
+- `GET /api/v3/principals` 列表接入 PrincipalQuery 查询参数，复用 PrincipalQuery 注册过滤器校验/别名/错误聚合（12 个过滤器同 2dz；`member`/`membership` 规范化键 `membership`）：
+  - `filters` 校验与错误聚合：畸形 filters 优先于畸形 sortBy；随后按过滤顺序与排序顺序聚合，单错 400 InvalidQuery、多错 422 MultipleErrors；`mentionableOnWorkPackage` 多值/混合可见性、`internalMentionableOnWorkPackage` 单值限制、`mentionableOnMessage` 夹具空集非法值、`status` 空白混合 500、`member`/`access` `!*` 与 `invitable` `*`/`!*` 运行时 500 等均对齐。
+  - 实际 SQL 生效：name（= / ! / ~ / !~，多值 = / ! 用 IN，~ / !~ 取首值）、anyNameAttribute 与 typeahead（admin 含邮箱，非管理员排除邮箱）、id（HugeList 可见主体 ID + me）、type、status（含 -1/NULL 语义）、member（= / ! 按可见活跃项目交集生成 project-level 成员 IN/NOT IN；* 成员存在；!* 500）、accessToAnythingInProject（= / ! 项目任意成员 IN/NOT IN；* 成员存在；!* 500）、invitableToMeetingInProject（= / ! 具 view_meetings 权限成员；*/!* 500）、mentionableOnWorkPackage（= / ! 项目成员或工作包角色 builtin 4/5 成员）、internalMentionableOnWorkPackage（= / ! 项目级具 view_internal_comments 权限成员）。
+  - `sortBy` 仅 name 合法（按 user_format CASE 排序并追加 id DESC 兜底），其余键按 Rails 属性显示名报错；方向大小写不敏感、重复键末值生效、空数组不回写、对象形式接受、多排序错误 422 聚合。
+  - 列表分页/详情复用既有可见性基础 WHERE（管理员全部、成员可见项目/同组/自身、夹具 outsider 仅自身）；自链接回写规范化 filters（member→membership、空 filters）与 sortBy，分页链接带 filters/sortBy。
+  - 保留 available_assignees 语义：`validate_principal_query` 新增 `principal_list_mode` 参数，工作包/项目 available_assignees 传 false 维持同列 hash 覆盖行为，principals 列表传 true 启用实际过滤。
+
+### 限制
+
+- `select` 投影未实现（上游 `select=*` 返回空投影元素集合、`select=total` 返回 `{"total":N}`、`select=id,name` 报 400 列表）；`groupBy` 未实现/忽略。
+- 夹具仅 User 主体无 Group/PlaceholderUser，`type=Group/PlaceholderUser` 与 `type!` 仅验证空/全路径；夹具无工作包编辑/评论角色成员与消息，mentionable 的工作包角色分支与 mentionableOnMessage 成功路径未验证；非默认 `user_format` 排序、公开项目与同组可见分支未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_principals_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/principals_filters_run1/2` 共 254 用例（200 138 + 400 100 + 401 4 + 422 5 + 500 7），两次 255 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/principals_filters.rs`（2 个测试覆盖 254 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 142 个测试目标（逐一 `--list`，发现 298 个集成测试 + application 5 + web 3 = 306，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **306 passed / 0 failed / 0 ignored**（160 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 143 个测试目标（逐一 `--list`，发现 300 个集成测试 + application 5 + web 3 = 308，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **308 passed / 0 failed / 0 ignored**（161 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2438,7 +2459,7 @@
 - 帮助文本非空元素表示（editText/attachments 链接、复杂 Markdown、自定义字段可见性）与 OAuth 应用的 integration/非 SystemUser 所有者未验证。
 - 关系详情已实现并覆盖管理员 3 个样本与 10 个错误/权限用例；夹具无项目 3 关系，非管理员成功详情、其他关系类型详情、排序键 `involved` 与非 follows 关系类型标签尚未验证。
 - 标签接口已覆盖夹具 5 条标签的名称过滤（~/**/!~、LIKE 转义、过滤后分页）与排序校验（见 2dq）；无权限用户对缺失/非法 ID 的错误优先级、标签写操作与其他 LabelQuery 能力未验证。
-- Principals 未覆盖 Group/PlaceholderUser 主体、PrincipalQuery 已注册过滤器与其他 user_format 排序；StringObjects 仅覆盖 410/400/鉴权路径。
+- Principals 列表已覆盖 PrincipalQuery 已注册过滤器校验/排序与夹具 User 主体成功路径（见 2ea）；仍限夹具无 Group/PlaceholderUser 主体，工作包角色 mentionable 分支、mentionableOnMessage 成功路径、其他 user_format 排序与 select 投影未覆盖；StringObjects 仅覆盖 410/400/鉴权路径。
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接、基于后代工作包的派生起止日期以及非空 parent/ancestors 链接；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 与 Groups 的列表过滤/排序校验均已覆盖（见 2dp、2ds）。
 - 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 未验证；附件集合在夹具中为空，非空附件元素、上传与 prepare 未实现/验证。

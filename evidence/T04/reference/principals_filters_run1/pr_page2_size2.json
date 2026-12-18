@@ -1,0 +1,131 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?pageSize=2&offset=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":15,\"count\":2,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"User\",\"id\":17,\"name\":\"Ref RevokePre\",\"createdAt\":\"2026-12-16T08:05:48.695Z\",\"updatedAt\":\"2026-12-16T08:05:48.695Z\",\"login\":\"ref_auth_revoke_pre\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"RevokePre\",\"email\":\"ref_auth_revoke_pre@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/ab8babead3397e5754388775ab953495?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/17\",\"title\":\"Ref RevokePre\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2217%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/17\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/17\",\"title\":\"Update ref_auth_revoke_pre\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/17/lock\",\"title\":\"Set lock on ref_auth_revoke_pre\",\"method\":\"post\"}}},{\"_type\":\"User\",\"id\":16,\"name\":\"Ref Revoke\",\"createdAt\":\"2026-12-16T08:05:48.686Z\",\"updatedAt\":\"2026-12-16T08:05:48.686Z\",\"login\":\"ref_auth_revoke\",\"admin\":false,\"firstName\":\"Ref\",\"lastName\":\"Revoke\",\"email\":\"ref_auth_revoke@ref.invalid\",\"avatar\":\"http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/16\",\"title\":\"Ref Revoke\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2216%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/16\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/16\",\"title\":\"Update ref_auth_revoke\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/16/lock\",\"title\":\"Set lock on ref_auth_revoke\",\"method\":\"post\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=1&pageSize=2\"},\"nextByOffset\":{\"href\":\"/api/v3/principals?filters=%5B%5D&offset=3&pageSize=2\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 15,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "User",
+          "id": 17,
+          "name": "Ref RevokePre",
+          "createdAt": "2026-12-16T08:05:48.695Z",
+          "updatedAt": "2026-12-16T08:05:48.695Z",
+          "login": "ref_auth_revoke_pre",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "RevokePre",
+          "email": "ref_auth_revoke_pre@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/ab8babead3397e5754388775ab953495?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/17",
+              "title": "Ref RevokePre"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2217%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/17",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/17",
+              "title": "Update ref_auth_revoke_pre",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/17/lock",
+              "title": "Set lock on ref_auth_revoke_pre",
+              "method": "post"
+            }
+          }
+        },
+        {
+          "_type": "User",
+          "id": 16,
+          "name": "Ref Revoke",
+          "createdAt": "2026-12-16T08:05:48.686Z",
+          "updatedAt": "2026-12-16T08:05:48.686Z",
+          "login": "ref_auth_revoke",
+          "admin": false,
+          "firstName": "Ref",
+          "lastName": "Revoke",
+          "email": "ref_auth_revoke@ref.invalid",
+          "avatar": "http://gravatar.com/avatar/e35ac1a481069d17097dbce24119ff8e?default=404&secure=false",
+          "status": "active",
+          "identityUrl": null,
+          "language": "en",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            },
+            "memberships": {
+              "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2216%22%5D%7D%7D%5D",
+              "title": "Memberships"
+            },
+            "showUser": {
+              "href": "/users/16",
+              "type": "text/html"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/users/16",
+              "title": "Update ref_auth_revoke",
+              "method": "patch"
+            },
+            "lock": {
+              "href": "/api/v3/users/16/lock",
+              "title": "Set lock on ref_auth_revoke",
+              "method": "post"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=1&pageSize=2"
+      },
+      "nextByOffset": {
+        "href": "/api/v3/principals?filters=%5B%5D&offset=3&pageSize=2"
+      }
+    }
+  },
+  "canonical_body_sha256": "8ac1660d2e289458350219f53ae08ed47803e3d5c515f17b54812f132ac844d8",
+  "case": "pr_page2_size2"
+}

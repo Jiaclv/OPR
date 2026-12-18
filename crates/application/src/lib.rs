@@ -2244,8 +2244,16 @@ pub enum PrincipalFilterCondition {
     TypeNotIn(Vec<String>),
     StatusIn(Vec<i64>),
     StatusNotIn(Vec<i64>),
+    MemberIn(Vec<i64>),
+    MemberNotIn(Vec<i64>),
     MemberAny,
+    AccessIn(Vec<i64>),
+    AccessNotIn(Vec<i64>),
     AccessAny,
+    InvitableIn(Vec<i64>),
+    InvitableNotIn(Vec<i64>),
+    MentionableWorkPackageIn(Vec<i64>, bool),
+    InternalMentionableIn(i64, bool),
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -2655,10 +2663,14 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<Vec<i64>, RepoError>;
     async fn visible_principal_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError>;
     async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError>;
+    #[allow(clippy::too_many_arguments)]
     async fn list_principals_page(
         &self,
         viewer: &UserRecord,
-        name_order: Option<bool>,
+        filters: &PrincipalFilterSet,
+        orders: &[ListOrder],
+        user_format: &str,
+        include_email: bool,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError>;
@@ -10816,8 +10828,8 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<PrincipalListView, ApiError> {
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        let (name_order, sort_json) = parse_principal_orders(params.sort_by.as_deref())?;
+        let (filters_json, sort_json, filter_set, list_orders) =
+            self.validate_principal_query(viewer, &params, true).await?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let settings = self
             .repo
@@ -10826,7 +10838,15 @@ impl<R: StatusRepository> StatusService<R> {
             .map_err(|_| ApiError::internal())?;
         let (total, profiles) = self
             .repo
-            .list_principals_page(viewer, name_order, limit, offset)
+            .list_principals_page(
+                viewer,
+                &filter_set,
+                &list_orders,
+                &settings.user_format,
+                viewer.active_admin(),
+                limit,
+                offset,
+            )
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(profiles.len());
@@ -11521,6 +11541,7 @@ impl<R: StatusRepository> StatusService<R> {
         &self,
         viewer: &UserRecord,
         params: &ListQueryParams,
+        principal_list_mode: bool,
     ) -> Result<(String, Option<String>, PrincipalFilterSet, Vec<ListOrder>), ApiError> {
         let parsed_filters = parse_filter_list(params.filters.as_deref())?;
         let raw_orders = match params.sort_by.as_deref() {
@@ -11534,7 +11555,8 @@ impl<R: StatusRepository> StatusService<R> {
         let need_active_projects = entries.iter().any(|entry| {
             matches!(
                 entry.kind,
-                PrincipalFilterKind::AccessToAnythingInProject
+                PrincipalFilterKind::Member
+                    | PrincipalFilterKind::AccessToAnythingInProject
                     | PrincipalFilterKind::InvitableToMeetingInProject
             )
         });
@@ -11604,6 +11626,7 @@ impl<R: StatusRepository> StatusService<R> {
             &visible_active_project_ids,
             &visible_work_package_ids,
             &visible_message_ids,
+            principal_list_mode,
         )
     }
 
@@ -11635,8 +11658,9 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
-        let (filters_json, sort_json, filter_set, list_orders) =
-            self.validate_principal_query(viewer, &params).await?;
+        let (filters_json, sort_json, filter_set, list_orders) = self
+            .validate_principal_query(viewer, &params, false)
+            .await?;
         let settings = self
             .repo
             .instance_settings()
@@ -11692,8 +11716,9 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
-        let (filters_json, sort_json, filter_set, list_orders) =
-            self.validate_principal_query(viewer, &params).await?;
+        let (filters_json, sort_json, filter_set, list_orders) = self
+            .validate_principal_query(viewer, &params, false)
+            .await?;
         let settings = self
             .repo
             .instance_settings()
@@ -14752,6 +14777,7 @@ fn principal_order_display(snake: &str) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn validate_principal_query_parts(
     entries: &[PrincipalFilterEntry],
     raw_orders: &[(String, String)],
@@ -14760,6 +14786,7 @@ fn validate_principal_query_parts(
     visible_active_project_ids: &[i64],
     visible_work_package_ids: &[i64],
     visible_message_ids: &[i64],
+    principal_list_mode: bool,
 ) -> Result<(String, Option<String>, PrincipalFilterSet, Vec<ListOrder>), ApiError> {
     let mut errors: Vec<String> = Vec::new();
     let mut set = PrincipalFilterSet::default();
@@ -14973,6 +15000,20 @@ fn validate_principal_query_parts(
                     match op {
                         "*" => set.conditions.push(PrincipalFilterCondition::MemberAny),
                         "!*" => set.runtime_error = true,
+                        _ if principal_list_mode => {
+                            let ids: Vec<i64> = filter
+                                .values
+                                .iter()
+                                .map(|value| ruby_to_i(value))
+                                .filter(|value| visible_active_project_ids.contains(value))
+                                .collect();
+                            if op == "=" {
+                                set.conditions.push(PrincipalFilterCondition::MemberIn(ids));
+                            } else {
+                                set.conditions
+                                    .push(PrincipalFilterCondition::MemberNotIn(ids));
+                            }
+                        }
                         _ => {}
                     }
                 }
@@ -14994,10 +15035,30 @@ fn validate_principal_query_parts(
                         match op {
                             "*" => set.conditions.push(PrincipalFilterCondition::AccessAny),
                             "!*" => set.runtime_error = true,
+                            _ if principal_list_mode => {
+                                let ids: Vec<i64> =
+                                    filter.values.iter().map(|value| ruby_to_i(value)).collect();
+                                if op == "=" {
+                                    set.conditions.push(PrincipalFilterCondition::AccessIn(ids));
+                                } else {
+                                    set.conditions
+                                        .push(PrincipalFilterCondition::AccessNotIn(ids));
+                                }
+                            }
                             _ => {}
                         }
                     } else if matches!(op, "*" | "!*") {
                         set.runtime_error = true;
+                    } else if principal_list_mode {
+                        let ids: Vec<i64> =
+                            filter.values.iter().map(|value| ruby_to_i(value)).collect();
+                        if op == "=" {
+                            set.conditions
+                                .push(PrincipalFilterCondition::InvitableIn(ids));
+                        } else {
+                            set.conditions
+                                .push(PrincipalFilterCondition::InvitableNotIn(ids));
+                        }
                     }
                 }
             }
@@ -15023,6 +15084,23 @@ fn validate_principal_query_parts(
                 ) && filter.values.len() > 1
                 {
                     messages.push("must be a single work package");
+                }
+                if messages.is_empty() && principal_list_mode {
+                    let ids: Vec<i64> =
+                        filter.values.iter().map(|value| ruby_to_i(value)).collect();
+                    if matches!(filter.kind, PrincipalFilterKind::MentionableOnWorkPackage) {
+                        set.conditions
+                            .push(PrincipalFilterCondition::MentionableWorkPackageIn(
+                                ids,
+                                op == "!",
+                            ));
+                    } else {
+                        set.conditions
+                            .push(PrincipalFilterCondition::InternalMentionableIn(
+                                ids.first().copied().unwrap_or_default(),
+                                op == "!",
+                            ));
+                    }
                 }
             }
             PrincipalFilterKind::MentionableOnMessage => {
@@ -19622,17 +19700,6 @@ fn parse_view_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
-fn parse_empty_filters(raw: Option<&str>) -> Result<String, ApiError> {
-    let parsed = parse_filter_list(raw)?;
-    if let Some(filter) = parsed.first() {
-        return Err(ApiError::invalid_query(format!(
-            "Filters {} filter does not exist.",
-            humanize(&filter.key)
-        )));
-    }
-    Ok("[]".to_string())
-}
-
 fn validate_no_orders(raw: Option<&str>) -> Result<(), ApiError> {
     if let Some(raw) = raw {
         let pairs = parse_sort_pairs(raw)?;
@@ -19985,44 +20052,6 @@ fn parse_relation_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<St
         normalized.push((v3_name.to_string(), direction_lower));
     }
     Ok((orders, Some(normalized_sort_json(&normalized))))
-}
-
-fn parse_principal_orders(raw: Option<&str>) -> Result<(Option<bool>, Option<String>), ApiError> {
-    let Some(raw) = raw else {
-        return Ok((None, None));
-    };
-    let pairs = parse_sort_pairs(raw)?;
-    if pairs.is_empty() {
-        return Ok((None, None));
-    }
-    let mut name_order: Option<bool> = None;
-    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
-    for (key, direction) in pairs {
-        let snake = camel_to_snake(&key);
-        if snake != "name" {
-            let display = if snake == "id" {
-                "ID".to_string()
-            } else {
-                humanize(&key)
-            };
-            return Err(ApiError::invalid_query(format!(
-                "Orders {display} does not exist."
-            )));
-        }
-        let direction_lower = direction.to_ascii_lowercase();
-        let descending = match direction_lower.as_str() {
-            "asc" => false,
-            "desc" => true,
-            _ => {
-                return Err(ApiError::invalid_query(
-                    "Orders Name is not set to one of the allowed values.",
-                ))
-            }
-        };
-        name_order = Some(descending);
-        normalized.push(("name".to_string(), direction_lower));
-    }
-    Ok((name_order, Some(normalized_sort_json(&normalized))))
 }
 
 fn version_view_from_record(record: VersionRecord, can_manage: bool) -> VersionView {
@@ -20438,10 +20467,14 @@ mod tests {
         async fn shared_time_entry_activity_ids(&self) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
+        #[allow(clippy::too_many_arguments)]
         async fn list_principals_page(
             &self,
             _viewer: &UserRecord,
-            _name_order: Option<bool>,
+            _filters: &PrincipalFilterSet,
+            _orders: &[ListOrder],
+            _user_format: &str,
+            _include_email: bool,
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<UserProfile>), RepoError> {
