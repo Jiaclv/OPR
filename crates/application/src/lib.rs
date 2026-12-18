@@ -1442,6 +1442,17 @@ pub enum ProjectListFilter {
         operator: WorkspaceAncestorOperator,
         ids: Vec<i64>,
     },
+    AvailableProjectAttributes {
+        negated: bool,
+        ids: Vec<i64>,
+    },
+    AvailableCustomFieldsProjects {
+        negated: bool,
+        ids: Vec<i64>,
+    },
+    ProjectSpecificValues {
+        ids: Vec<i64>,
+    },
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
     AvailableParent {
@@ -1485,6 +1496,10 @@ pub struct ProjectFilterActorIds {
     pub phase_definitions: Vec<(i64, String)>,
     pub type_ids: Vec<i64>,
     pub type_variant_ids: Vec<i64>,
+    pub viewer_is_admin: bool,
+    pub available_project_attribute_ids: Vec<i64>,
+    pub work_package_custom_field_ids: Vec<i64>,
+    pub project_specific_value_custom_field_ids: Vec<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11722,6 +11737,64 @@ fn parse_project_phase_condition(
     }
 }
 
+fn parse_project_custom_field_list_filter(
+    label: &str,
+    filter: &ParsedFilter,
+    allowed_ids: &[i64],
+    allow_not: bool,
+    admin_only_error: bool,
+    viewer_is_admin: bool,
+) -> Result<(bool, Vec<i64>), ApiError> {
+    let operator_valid = if allow_not {
+        matches!(filter.operator.as_str(), "=" | "!")
+    } else {
+        filter.operator == "="
+    };
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut allowed_strings: Vec<String> = allowed_ids.iter().map(i64::to_string).collect();
+    allowed_strings.push("-1".to_string());
+    let mut unique: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if unique.contains(value) {
+            values_valid = false;
+        }
+        unique.push(value);
+        if !allowed_strings.iter().any(|allowed| allowed == value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if admin_only_error && !viewer_is_admin {
+        errors.push("filter does not exist.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    let ids: Vec<i64> = present
+        .iter()
+        .filter_map(|value| value.parse::<i64>().ok())
+        .collect();
+    Ok((filter.operator == "!", ids))
+}
+
 fn parse_project_type_filter(
     label: &str,
     filter: &ParsedFilter,
@@ -13463,6 +13536,57 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "typeahead");
                 normalized.push(("typeahead".into(), filter.operator, filter.values));
             }
+            "available_project_attributes" => {
+                let (negated, ids) = parse_project_custom_field_list_filter(
+                    "Available project attributes",
+                    &filter,
+                    &actor_ids.available_project_attribute_ids,
+                    true,
+                    false,
+                    actor_ids.viewer_is_admin,
+                )?;
+                applied.push(ProjectListFilter::AvailableProjectAttributes { negated, ids });
+                normalized.retain(|(key, _, _)| key != "availableProjectAttributes");
+                normalized.push((
+                    "availableProjectAttributes".into(),
+                    filter.operator,
+                    filter.values,
+                ));
+            }
+            "available_custom_fields_projects" => {
+                let (negated, ids) = parse_project_custom_field_list_filter(
+                    "Available custom fields projects",
+                    &filter,
+                    &actor_ids.work_package_custom_field_ids,
+                    true,
+                    false,
+                    actor_ids.viewer_is_admin,
+                )?;
+                applied.push(ProjectListFilter::AvailableCustomFieldsProjects { negated, ids });
+                normalized.retain(|(key, _, _)| key != "availableCustomFieldsProjects");
+                normalized.push((
+                    "availableCustomFieldsProjects".into(),
+                    filter.operator,
+                    filter.values,
+                ));
+            }
+            "project_specific_values" => {
+                let (_, ids) = parse_project_custom_field_list_filter(
+                    "Project-specific values",
+                    &filter,
+                    &actor_ids.project_specific_value_custom_field_ids,
+                    false,
+                    true,
+                    actor_ids.viewer_is_admin,
+                )?;
+                applied.push(ProjectListFilter::ProjectSpecificValues { ids });
+                normalized.retain(|(key, _, _)| key != "projectSpecificValues");
+                normalized.push((
+                    "projectSpecificValues".into(),
+                    filter.operator,
+                    filter.values,
+                ));
+            }
             "portfolio" | "program" => {
                 let (label, workspace_type) = if snake == "portfolio" {
                     ("Part of portfolio", "portfolio")
@@ -13586,6 +13710,32 @@ fn parse_project_filters(
                     normalized.retain(|(key, _, _)| *key != canonical);
                     normalized.push((canonical, filter.operator, filter.values));
                 } else {
+                    let cf_id = if let Some(rest) = snake.strip_prefix("custom_field_") {
+                        if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                            rest.parse::<i64>().ok()
+                        } else {
+                            None
+                        }
+                    } else if let Some(rest) = snake.strip_prefix("custom_field") {
+                        if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                            rest.parse::<i64>().ok()
+                        } else {
+                            None
+                        }
+                    } else if let Some(rest) = snake.strip_prefix("cf_") {
+                        if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                            rest.parse::<i64>().ok()
+                        } else {
+                            None
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some(id) = cf_id {
+                        return Err(ApiError::invalid_query(format!(
+                            "Filters Cf {id} filter does not exist."
+                        )));
+                    }
                     return Err(ApiError::invalid_query(format!(
                         "Filters {} filter does not exist.",
                         humanize(&filter.key)
@@ -13746,6 +13896,7 @@ fn parse_project_orders(
                 "lft" => "lft",
                 "typeahead" => "typeahead",
                 "latest_activity_at" => "latest_activity_at",
+                "required_disk_space" => "required_disk_space",
                 _ => {
                     return Err(ApiError::invalid_query(format!(
                         "Orders {} does not exist.",
@@ -13784,6 +13935,7 @@ fn parse_project_orders(
                 "updated_at" => "updatedAt".to_string(),
                 "status_code" => "projectStatus".to_string(),
                 "latest_activity_at" => "latestActivityAt".to_string(),
+                "required_disk_space" => "requiredDiskSpace".to_string(),
                 other => other.to_string(),
             }
         };
@@ -14946,7 +15098,7 @@ mod tests {
         }
         async fn project_filter_actor_ids(
             &self,
-            _viewer: &UserRecord,
+            viewer: &UserRecord,
         ) -> Result<ProjectFilterActorIds, RepoError> {
             Ok(ProjectFilterActorIds {
                 principal_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
@@ -14960,6 +15112,10 @@ mod tests {
                 ],
                 type_ids: vec![1, 2, 3, 4, 5, 6, 7],
                 type_variant_ids: vec![1, 2, 3, 4, 5, 6, 7],
+                viewer_is_admin: viewer.active_admin(),
+                available_project_attribute_ids: Vec::new(),
+                work_package_custom_field_ids: Vec::new(),
+                project_specific_value_custom_field_ids: Vec::new(),
             })
         }
         async fn list_roles(&self, _filters: &RoleFilterSet) -> Result<Vec<RoleView>, RepoError> {

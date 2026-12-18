@@ -480,6 +480,12 @@ fn project_order_by_sql(
             parts.push(format!("{} {direction}", project_latest_activity_sql("p")));
             continue;
         }
+        if order.column == "required_disk_space" {
+            let direction = if order.descending { "DESC" } else { "ASC" };
+            let expression = "(COALESCE((SELECT SUM(a.filesize) FROM wikis wiki JOIN wiki_pages pages ON pages.wiki_id = wiki.id JOIN attachments a ON a.container_id = pages.id AND a.container_type = 'WikiPage' WHERE wiki.project_id = p.id), 0) + COALESCE((SELECT SUM(a.filesize) FROM work_packages wp JOIN attachments a ON a.container_id = wp.id AND a.container_type = 'WorkPackage' WHERE wp.project_id = p.id), 0) + COALESCE((SELECT SUM(repositories.required_storage_bytes) FROM repositories WHERE repositories.project_id = p.id), 0))";
+            parts.push(format!("{expression} {direction}"));
+            continue;
+        }
         if order.column == "project_phase" {
             let direction = if order.descending { "DESC" } else { "ASC" };
             let definition_id = order.parameter.unwrap_or(0);
@@ -2680,6 +2686,55 @@ impl StatusRepository for PgStatusRepository {
                         ));
                     }
                 }
+                ProjectListFilter::AvailableProjectAttributes { negated, ids } => {
+                    let condition = if ids.is_empty() {
+                        if *negated {
+                            "1 = 1".to_string()
+                        } else {
+                            "1 = 0".to_string()
+                        }
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        let subquery = format!(
+                            "SELECT project_id FROM project_custom_field_project_mappings WHERE custom_field_id IN ({placeholders})"
+                        );
+                        if *negated {
+                            format!("p.id NOT IN ({subquery})")
+                        } else {
+                            format!("p.id IN ({subquery})")
+                        }
+                    };
+                    conditions.push(condition);
+                }
+                ProjectListFilter::AvailableCustomFieldsProjects { negated, ids } => {
+                    if ids.is_empty() {
+                        conditions.push(if *negated {
+                            "1 = 1".to_string()
+                        } else {
+                            "1 = 0".to_string()
+                        });
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        let exists = format!(
+                            "EXISTS (SELECT 1 FROM project_types pt LEFT JOIN type_variants variant_form ON variant_form.id = pt.variant_id JOIN form_configuration_attributes fca ON fca.form_configuration_id = variant_form.form_configuration_id AND fca.form_configuration_group_id IS NOT NULL AND fca.custom_field_id IN ({placeholders}) AND ('custom_field_' || fca.custom_field_id) <> ALL (COALESCE(variant_form.form_configuration_excluded_elements, ARRAY[]::text[])) WHERE pt.project_id = p.id)"
+                        );
+                        conditions.push(if *negated {
+                            format!("NOT {exists}")
+                        } else {
+                            exists
+                        });
+                    }
+                }
+                ProjectListFilter::ProjectSpecificValues { ids } => {
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(ids, &mut binds);
+                        conditions.push(format!(
+                            "p.id IN (SELECT project_id FROM custom_field_project_specific_value_restrictions WHERE custom_field_id IN ({placeholders}))"
+                        ));
+                    }
+                }
                 ProjectListFilter::WorkspaceAncestorFilter {
                     workspace_type,
                     operator,
@@ -2983,6 +3038,40 @@ impl StatusRepository for PgStatusRepository {
         for row in &variant_rows {
             type_variant_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
         }
+        let attr_rows = sqlx::query(
+            "SELECT DISTINCT custom_field_id FROM project_custom_field_project_mappings ORDER BY custom_field_id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut available_project_attribute_ids = Vec::with_capacity(attr_rows.len());
+        for row in &attr_rows {
+            available_project_attribute_ids.push(
+                row.try_get::<i64, _>("custom_field_id")
+                    .map_err(repo_error)?,
+            );
+        }
+        let cf_rows = sqlx::query(
+            "SELECT id FROM custom_fields WHERE type = 'WorkPackageCustomField' ORDER BY id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut work_package_custom_field_ids = Vec::with_capacity(cf_rows.len());
+        for row in &cf_rows {
+            work_package_custom_field_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
+        let specific_rows = sqlx::query(
+            "SELECT id FROM custom_fields WHERE type = 'WorkPackageCustomField' AND project_specific_value_restriction IS NOT NULL ORDER BY id",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        let mut project_specific_value_custom_field_ids = Vec::with_capacity(specific_rows.len());
+        for row in &specific_rows {
+            project_specific_value_custom_field_ids
+                .push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+        }
         Ok(ProjectFilterActorIds {
             principal_ids,
             visible_user_ids,
@@ -2990,6 +3079,10 @@ impl StatusRepository for PgStatusRepository {
             phase_definitions,
             type_ids,
             type_variant_ids,
+            viewer_is_admin: viewer.active_admin(),
+            available_project_attribute_ids,
+            work_package_custom_field_ids,
+            project_specific_value_custom_field_ids,
         })
     }
 

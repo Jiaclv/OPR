@@ -1914,15 +1914,35 @@
 - 脚本 `tools/reference/record_projects_phase_sort_portfolio_program.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_phase_sort_portfolio_program_run1/2` 共 37 用例（200 28 + 400 9），两次 38 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_phase_sort_portfolio_program.rs`（2 个测试覆盖 37 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2db. 项目自定义字段过滤器与磁盘空间排序（第一百零六批）
+
+### 已实现
+
+- 新增 `availableProjectAttributes`（别名 `available_project_attributes`，标签 `Available project attributes`）：`=`/`!` 与 List 校验（`project_custom_field_project_mappings` 去重 `custom_field_id` 集合 + `-1`），`=` 走 `p.id IN (SELECT project_id ...)`，`!` 走 `NOT IN`。
+- 新增 `availableCustomFieldsProjects`（别名 `available_custom_fields_projects`，标签 `Available custom fields projects`）：`=`/`!` 与 `WorkPackageCustomField` ID 集合校验，按 `project_types → type_variants → form_configuration_attributes` 生成 EXISTS/NOT EXISTS，包含 `custom_field_{id}` 排除元素条件（`COALESCE(..., ARRAY[]::text[])`）。
+- 新增 `projectSpecificValues`（别名 `project_specific_values`，标签 `Project-specific values`）：仅 `=` 操作符与 `project_specific_value_restriction` 非空自定义字段 ID 集合校验；非管理员追加 `filter does not exist.` 校验错误并与基础错误按上游顺序拼接；SQL 为 `p.id IN (SELECT project_id FROM custom_field_project_specific_value_restrictions WHERE custom_field_id IN (...))`。
+- 未注册动态自定义字段键 `customField1`/`cf_N` 返回上游原文 `Filters Cf {id} filter does not exist.`。
+- 项目排序新增 `requiredDiskSpace`（别名 `required_disk_space`）：按 WikiPage/WorkPackage 附件文件大小之和与仓库 `required_storage_bytes` 计算表达式排序，方向校验文案 `Orders Required disk space is not set to one of the allowed values.`。
+- `project_filter_actor_ids` 扩展加载 `viewer_is_admin`、`available_project_attribute_ids`、`work_package_custom_field_ids`、`project_specific_value_custom_field_ids`。
+
+### 限制
+
+- 夹具 `custom_fields`/映射/限制表均为空，仅验证 `-1` 与错误路径，非空自定义字段命中、`form_configuration_attributes` 非空排除语义与管理员/非管理员非空可见差异未验证；动态自定义字段过滤器（`customFieldN`）未实现，仅返回不存在文案；`requiredDiskSpace` 非零排序未验证（夹具附件不属于 WikiPage/WorkPackage 且无仓库）；`userAction` 过滤器与 `select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_custom_field_and_disk_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_custom_field_and_disk_sort_run1/2` 共 42 用例（200 17 + 400 25），两次 43 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_custom_field_and_disk_sort.rs`（2 个测试覆盖 42 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 117 个测试目标（逐一 `--list`，发现 248 个集成测试 + application 5 + web 3 = 256，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **256 passed / 0 failed / 0 ignored**（135 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 118 个测试目标（逐一 `--list`，发现 250 个集成测试 + application 5 + web 3 = 258，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **258 passed / 0 failed / 0 ignored**（136 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（customField 等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
