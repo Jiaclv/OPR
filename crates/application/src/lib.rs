@@ -2271,6 +2271,8 @@ pub struct WorkPackageAvailableWatchersView {
     pub page: i64,
     pub page_size: i64,
     pub elements: Vec<UserView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -2795,11 +2797,15 @@ pub trait StatusRepository: Send + Sync {
         activity_id: i64,
         activity_active: bool,
     ) -> Result<Vec<i64>, RepoError>;
+    #[allow(clippy::too_many_arguments)]
     async fn list_available_watcher_profiles(
         &self,
         work_package_id: i64,
         project_id: i64,
         public: bool,
+        filters: &[UserListFilter],
+        orders: &[ListOrder],
+        user_format: &str,
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<UserProfile>), RepoError>;
@@ -11652,6 +11658,15 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
+        let (_, groups) = self
+            .repo
+            .list_groups_page(10_000, 0)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let allowed_group_ids: Vec<i64> = groups.into_iter().map(|group| group.id).collect();
+        let (filters, filters_json) =
+            parse_user_filters(params.filters.as_deref(), &allowed_group_ids)?;
+        let (orders, sort_json) = parse_user_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let public = self
             .repo
@@ -11660,14 +11675,23 @@ impl<R: StatusRepository> StatusService<R> {
             .map_err(|_| ApiError::internal())?
             .map(|project| project.public)
             .unwrap_or(false);
-        let (total, profiles) = self
-            .repo
-            .list_available_watcher_profiles(record.id, record.project_id, public, limit, offset)
-            .await
-            .map_err(|_| ApiError::internal())?;
         let settings = self
             .repo
             .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (total, profiles) = self
+            .repo
+            .list_available_watcher_profiles(
+                record.id,
+                record.project_id,
+                public,
+                &filters,
+                &orders,
+                &settings.user_format,
+                limit,
+                offset,
+            )
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(profiles.len());
@@ -11682,6 +11706,8 @@ impl<R: StatusRepository> StatusService<R> {
             page,
             page_size,
             elements,
+            filters_json,
+            sort_json,
         })
     }
 
@@ -12096,6 +12122,19 @@ fn custom_field_dynamic_id(snake: &str) -> Option<i64> {
         }
     }
     None
+}
+
+fn humanize_spaced(name: &str) -> String {
+    let joined = camel_to_snake(name)
+        .split('_')
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    let mut chars = joined.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
 }
 
 fn humanize(name: &str) -> String {
@@ -14426,7 +14465,7 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
         ));
     };
     let pairs = parse_sort_pairs(raw)?;
-    let mut orders = Vec::with_capacity(pairs.len());
+    let mut orders: Vec<ListOrder> = Vec::with_capacity(pairs.len());
     let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
         let snake = camel_to_snake(&key);
@@ -14434,7 +14473,7 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             "id" => "id",
             "login" => "login",
             "admin" => "admin",
-            "mail" => "mail",
+            "mail" | "email" => "mail",
             "firstname" => "firstname",
             "lastname" => "lastname",
             "name" => "name",
@@ -14449,7 +14488,7 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
                 }
                 return Err(ApiError::invalid_query(format!(
                     "Orders {} does not exist.",
-                    humanize(&key)
+                    humanize_spaced(&key)
                 )));
             }
         };
@@ -14464,22 +14503,33 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
                 )))
             }
         };
-        orders.push(ListOrder {
+        let order = ListOrder {
             column,
             descending,
             parameter: None,
-        });
+        };
         let v3_name = match column {
             "created_at" => "createdAt",
             "last_login_on" => "lastLoginOn",
             "firstname" => "firstName",
             "lastname" => "lastName",
-            "mail" => "mail",
+            "mail" => "email",
             other => other,
         };
-        normalized.push((v3_name.to_string(), direction_lower));
+        if let Some(index) = orders.iter().position(|existing| existing.column == column) {
+            orders[index] = order;
+            normalized[index] = (v3_name.to_string(), direction_lower);
+        } else {
+            orders.push(order);
+            normalized.push((v3_name.to_string(), direction_lower));
+        }
     }
-    Ok((orders, Some(normalized_sort_json(&normalized))))
+    let sort_json = if normalized.is_empty() {
+        None
+    } else {
+        Some(normalized_sort_json(&normalized))
+    };
+    Ok((orders, sort_json))
 }
 
 fn parse_project_orders(
@@ -19983,11 +20033,15 @@ mod tests {
         ) -> Result<Vec<i64>, RepoError> {
             Ok(Vec::new())
         }
+        #[allow(clippy::too_many_arguments)]
         async fn list_available_watcher_profiles(
             &self,
             _work_package_id: i64,
             _project_id: i64,
             _public: bool,
+            _filters: &[UserListFilter],
+            _orders: &[ListOrder],
+            _user_format: &str,
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<UserProfile>), RepoError> {

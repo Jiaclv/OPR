@@ -11497,11 +11497,11 @@ async fn work_package_available_watchers_get(
             let count = elements.len();
             let links = collection_links(
                 &format!("{api_root}/users"),
-                "[]",
+                &view.filters_json,
                 view.page,
                 view.page_size,
                 view.total,
-                None,
+                view.sort_json.as_deref(),
                 None,
             );
             let payload = UserCollectionPageHal {

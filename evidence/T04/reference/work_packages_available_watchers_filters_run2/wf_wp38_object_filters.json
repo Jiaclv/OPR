@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/38/available_watchers?pageSize=20&filters=%7B%22name%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22Ref%22%5D%7D%7D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"The query parameter 'filters' is missing or malformed.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "The query parameter 'filters' is missing or malformed."
+  },
+  "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921",
+  "case": "wf_wp38_object_filters"
+}

@@ -2375,10 +2375,31 @@
 - 脚本 `tools/reference/record_meeting_occurrence_schedule.py`（4 线程并发录制）；录制 `evidence/T04/reference/meeting_occurrence_schedule_run1/2` 共 64 用例（400 23 + 401 15 + 404 20 + 500 6），两次 65 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/meeting_occurrence_schedule.rs`（2 个测试覆盖 64 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dy. 工作包可添加监听者 UserQuery 过滤与排序（第一百二十九批）
+
+### 已实现
+
+- `GET /api/v3/work_packages/{id}/available_watchers` 补齐 UserQuery 查询参数（模型 User，复用 users 列表的解析/校验）：
+  - `filters`：支持 name/anyNameAttribute/status/login/member/group/blocked 等既有用户过滤器（别名、操作符、空白/非法/重复错误文案与 users 列表一致），链接回写规范化键（member→membership 等）。
+  - 复现上游 `addable_watcher_users` 作用域合并语义：成员过滤器（member/membership 的 `=`/`!`/`*`/`!*`）在 available_watchers 上不改变结果（基础作用域 id 约束覆盖同列 hash 条件），其余过滤条件正常与项目成员/共享成员作用域取交集。
+  - `sortBy`：支持 UserQuery 默认/姓名/组/自定义字段顺序（id/login/admin/email(mail)/firstname/lastname/name/createdAt/lastLoginOn/group 等），别名 email↔mail、createdAt/lastLoginOn；重复键末值生效；空数组不回写 sortBy；错误文案使用 Rails humanized 空格形式（如 `Orders First name does not exist.`）；非法/未知/自定义字段排序报错对齐。
+  - 分页链接 self/jumpTo/changeSize/previous/next 回写 filters 与 sortBy；权限/可见性（工作包专用 404、403、401）先于查询参数校验；畸形 filters/sortBy 优先级对齐。
+- 重构 store：抽取 `apply_user_list_filters`、`user_list_join_sql`、`user_list_order_sql`、`brute_force_settings` 供 users 列表与 available_watchers 共用。
+
+### 限制
+
+- `select` 投影未实现（上游 `select=id,name` 返回指定 400 列表，`select=*`/`select=total` 有动态 SQL 投影行为）；公开项目分支与已监听者排除路径因夹具数据未触发验证；用户自定义字段过滤器未实现。
+- 非法过滤器与畸形 `sortBy` 组合的先后优先级可能与上游 ParamsToQueryService 有差异（本批录制避免该组合）；工作区/工作包 available_assignees 的 PrincipalQuery filters/sortBy 未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_packages_available_watchers_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_packages_available_watchers_filters_run1/2` 共 109 用例（200 69 + 400 32 + 401 2 + 403 2 + 404 4），两次 110 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_packages_available_watchers_filters.rs`（2 个测试覆盖 109 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 140 个测试目标（逐一 `--list`，发现 294 个集成测试 + application 5 + web 3 = 302，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **302 passed / 0 failed / 0 ignored**（158 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 141 个测试目标（逐一 `--list`，发现 296 个集成测试 + application 5 + web 3 = 304，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **304 passed / 0 failed / 0 ignored**（159 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2399,7 +2420,7 @@
 - 工作包详情已覆盖管理员与项目成员/共享成员成功路径及权限裁剪（28 用例），并支持 children 链接、基于后代工作包的派生起止日期以及非空 parent/ancestors 链接；revisions 链接、watch/unwatch 监听者分支、项目自有类型变体 configureForm、语义标识符、非整天工时格式、自定义字段与工作包列表/表单等仍未实现。
 - Groups 与 PlaceholderUsers 夹具为空，非空表示与全局角色路径未验证；PlaceholderUsers 与 Groups 的列表过滤/排序校验均已覆盖（见 2dp、2ds）。
 - 工作包关系子资源仅实现 GET 308 重定向（POST 创建关系未实现）；监听者集合在夹具中为空，非空监听者用户元素、POST/DELETE watcher 未验证；附件集合在夹具中为空，非空附件元素、上传与 prepare 未实现/验证。
-- available_watchers 已覆盖非公开项目成员/共享成员规则与分页，但 UserQuery filters/sortBy、公开项目分支与已监听者排除路径未录制/验证。
+- available_watchers 已覆盖非公开项目成员/共享成员规则、分页与 UserQuery filters/sortBy（见 2dy）；公开项目分支、已监听者排除路径、select 投影与用户自定义字段过滤器未验证/未实现；available_assignees 的 PrincipalQuery filters/sortBy 未实现。
 - 工作包活动仅覆盖初始日志与会议议程新增 cause 的详情格式化；中间变更日志、非空备注、其余详情字段/ cause 类型、非 UTC 时区/非默认日期时间格式未实现/未录制。
 - 单个活动详情仅支持 WorkPackage 日志；News/Meeting/Wiki 等日志、非空备注与变更日志未实现/未录制；活动附件与表情回应子资源仅覆盖空集合，非空元素与写操作未实现/未验证。
 - available_assignees（工作包级与项目级）仅覆盖夹具中的单个用户/空集合与管理员成功路径，Group/PlaceholderUser 主体、多用户排序与 query filters/sort 未实现/未录制。
