@@ -1,0 +1,420 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "versions_filters_orders",
+  "cases": [
+    {
+      "case": "versions_f_name_contains_1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5d44d45579a67d6c6fff8eb38722a14a1c9fc534c9c126aa78adbc8f4ccfcad4"
+    },
+    {
+      "case": "versions_f_name_everywhere_1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb"
+    },
+    {
+      "case": "versions_f_name_not_contains_1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f32c0814f3a752718946c381a01b69f5fea8bf0233642c3e99f4b4ea660cccb8"
+    },
+    {
+      "case": "versions_f_name_eq_1_0",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6d9b8458c44fe260a3b7bee5955822f1151b0af8e4fe49a9b07abbb6f4601dfb"
+    },
+    {
+      "case": "versions_f_name_eq_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "34c2cb5e0c9870e4760c6e1b713217a91eba22617a4b642ea79d2fb0f5e1b5a2"
+    },
+    {
+      "case": "versions_f_name_not_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d065330ab05263ee154a8e56fca068543e249ae41bfdaa581894f163e2f5123d"
+    },
+    {
+      "case": "versions_f_name_percent",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c7a84437f100803994daddde04f53bedd83a79d20d946eec6c58f46e263e37ae"
+    },
+    {
+      "case": "versions_f_name_underscore",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b10195333c5b6a3a6fbc0ef7b29172e934e3f7b85bb319c0d6bb21fe6f9cf259"
+    },
+    {
+      "case": "versions_f_name_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb"
+    },
+    {
+      "case": "versions_f_name_badop_value",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb"
+    },
+    {
+      "case": "versions_f_name_blank_eq",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_blank_contains",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_blank_not",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_blank_space",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_empty_eq",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_empty_contains",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "versions_f_name_dup",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5459327d7e7c0ee1096df6c6e2cd2853f5a84642934ee81c2ee58379e4e2760d"
+    },
+    {
+      "case": "versions_f_name_multi_contains",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "90f21d114334da73d2fde6a4e2a6e3bc1198cd62ff1ff09ab23e42ef54ff6ccc"
+    },
+    {
+      "case": "versions_f_status_open",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8bc438b341d9a6e349aad12478c374c3935f012772c2c1af396cb0f62008bfb5"
+    },
+    {
+      "case": "versions_f_status_not_open",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ef506086181306a2fe151ff70b070c88e1942474f8a60b7425fa65e358c37d1"
+    },
+    {
+      "case": "versions_f_status_locked",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c4cce247a4d9df6ae1c21c3d573edded4720988b990c522038364200a97e73c8"
+    },
+    {
+      "case": "versions_f_status_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a512da597759aff54324a1bda7bccf143072e1ca3c038aa891770c88562fcfdb"
+    },
+    {
+      "case": "versions_f_status_not_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d0731fe17f2ed9e3215bd227cecbe2f3d25f1929c0d6061f5bcc2c60e4045772"
+    },
+    {
+      "case": "versions_f_status_minus1_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a36c730163d3cdf456c23b5e43c191ff8b7848ac77965e6810f71d384fac772e"
+    },
+    {
+      "case": "versions_f_status_minus1_not",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3fbf026b85ef8b88f047ef60c402584c920c2d7f13fd07871b3375b85713d3ec"
+    },
+    {
+      "case": "versions_f_status_invalid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb8444a10224d59430dbbb8114ddb3ab1e4189543eac5f8ec10c3d1815be57fe"
+    },
+    {
+      "case": "versions_f_status_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e51473f4793847575111d3bef52ef30c8b39bda88a9f5f2824d485bcd9ae6863"
+    },
+    {
+      "case": "versions_f_status_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0693c77c2b3f9e8e2710b9e5ef5716ad848e7fb2886b9683152cf3aefb64f71f"
+    },
+    {
+      "case": "versions_f_status_dup",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb8444a10224d59430dbbb8114ddb3ab1e4189543eac5f8ec10c3d1815be57fe"
+    },
+    {
+      "case": "versions_f_status_badop_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f6183bd3828d921492d32696c860dd5d6a03bbce022b8cb9a940bd865923f087"
+    },
+    {
+      "case": "versions_f_status_badop_valid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0693c77c2b3f9e8e2710b9e5ef5716ad848e7fb2886b9683152cf3aefb64f71f"
+    },
+    {
+      "case": "versions_f_sharing_none",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "34cb929b80187972e11b5f52d67ae48b0475099ab4f9b8d3f62ec1ae6839d0d2"
+    },
+    {
+      "case": "versions_f_sharing_not_none",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ec6b946a91d0ce17629277e5e9c0033d49f658b0030149e435915d78c6106b15"
+    },
+    {
+      "case": "versions_f_sharing_system",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f21eb0a4455df64d144eb6d09aa3a61c2c6e3c3d92eda715b07d68e81500106e"
+    },
+    {
+      "case": "versions_f_sharing_descendants",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a2cec30926c462a2205879599b7079af9fe2a3057b759ca3e131416545f7a0e1"
+    },
+    {
+      "case": "versions_f_sharing_tree",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a25ca0204462a9536f599cbff80923d1fd9c8176364a573d430760148b11e89e"
+    },
+    {
+      "case": "versions_f_sharing_hierarchy",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f6bdb0d4eb3a9318abb4c15514b86cbf598be75abe3fe92cd8dbaf365e7cc728"
+    },
+    {
+      "case": "versions_f_sharing_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c69e2310a20c12de58584564cf658a70348acba556eb37f4d208544ee65fa12"
+    },
+    {
+      "case": "versions_f_sharing_not_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d3589c2975cb3f0cec3121a36c61e6aeb28c6018cf0cf36356560141345bc301"
+    },
+    {
+      "case": "versions_f_sharing_minus1_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bb2778321177cf3a7289c5320436aff8eb903c702ba753047507f2199f2fd417"
+    },
+    {
+      "case": "versions_f_sharing_minus1_not",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9f177f4e008275ae804c9f56827f2d4ee418fe7e610a78c0aff4b81b1faa55c7"
+    },
+    {
+      "case": "versions_f_sharing_invalid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fc9fa7d881391e04659902033454bcea4b2dca85fb3c4ec040ea41286cf8618b"
+    },
+    {
+      "case": "versions_f_sharing_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8703caa939c054d024765d8ba157b1bdf9753bbe6cfaa01dddf25bbadb3dbb4d"
+    },
+    {
+      "case": "versions_f_sharing_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5c18da937e8a68353a35b4a817ff2811871f836d309b16713e81701a76345c2e"
+    },
+    {
+      "case": "versions_f_sharing_dup",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fc9fa7d881391e04659902033454bcea4b2dca85fb3c4ec040ea41286cf8618b"
+    },
+    {
+      "case": "versions_f_sharing_badop_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1e59ff96e2b9d96364f6c5b779f6a2b0ce3cb0ec7239c9ce3e0f0cd5923ca157"
+    },
+    {
+      "case": "versions_f_sharing_badop_valid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5c18da937e8a68353a35b4a817ff2811871f836d309b16713e81701a76345c2e"
+    },
+    {
+      "case": "versions_f_combo_name_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7490e8b904b1fca919b950c4348501edd97ff16bb97eed3e50c5db3a6dd91dd"
+    },
+    {
+      "case": "versions_f_combo_sharing_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bc19bb8b71feb3224506a1f8cb66d9db66fcc39f6fb0b62a77cbbd0bd290c8e1"
+    },
+    {
+      "case": "versions_f_unknown_filter",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "versions_f_malformed",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "versions_sort_id_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "68025b7f8216ba1f9dfa417b26deacf111a7c8e7b2de3123a1d72521cfe54042"
+    },
+    {
+      "case": "versions_sort_id_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "69566172d7cdee78bc8dcc12256d30cb08132e65bd50bd3e7ff5e0e568670970"
+    },
+    {
+      "case": "versions_sort_name_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e11d7f97964310507092b75c7d5bed298fc008efa1cf0b8391f6ec138bafebec"
+    },
+    {
+      "case": "versions_sort_name_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a98a7e48f57eb71fbac4319cdf54e336f6271c1f2ae2722c8b648f19bf23a044"
+    },
+    {
+      "case": "versions_sort_id_bad_direction",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "505791d5b3c83f08a35434f16c72704a7c6903b62200750152f6b74d48ce85f3"
+    },
+    {
+      "case": "versions_sort_name_bad_direction",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aca5e55d67c5b561aebf8b3a615b623201d4b58e9ba26701c33684d9fcaf2c98"
+    },
+    {
+      "case": "versions_sort_unknown_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "versions_sort_unknown_created_at",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2313fbf9977fcb0ad6df42d5bdf007fa6cd1c28576cc53661975a461a81df0de"
+    },
+    {
+      "case": "versions_sort_unknown_createdAt",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2313fbf9977fcb0ad6df42d5bdf007fa6cd1c28576cc53661975a461a81df0de"
+    },
+    {
+      "case": "versions_sort_unknown_updated_at",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8a14343736087bf687212642a5b3cbf47a6c4bec92c2531c4053957126606cd3"
+    },
+    {
+      "case": "versions_sort_unknown_cf_1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "versions_sort_unknown_customField1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "versions_sort_malformed",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "versions_sort_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d7a56458c71c13e3aefdd311a8f808b574643cef1a904d23724b17924eba09fe"
+    },
+    {
+      "case": "versions_sort_empty_with_filter",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8bc438b341d9a6e349aad12478c374c3935f012772c2c1af396cb0f62008bfb5"
+    },
+    {
+      "case": "versions_sort_multi_name_id",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1ee9db7f827b1e60de7102dde47d118163471e5f52bfbc9aba7e19b720bdc37d"
+    },
+    {
+      "case": "versions_sort_multi_id_desc_name_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f869b4a8977d3d1e77b5f6bbcd9ade66d054363eda79c500332235c84ccda525"
+    },
+    {
+      "case": "versions_sort_with_filter",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "872891120a407bd3a517f86e5ad247939fbf60e269a4d4e8fdc18d6c10976aa4"
+    }
+  ]
+}

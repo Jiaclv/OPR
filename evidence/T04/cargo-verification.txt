@@ -1,14 +1,13 @@
 ## cargo fmt --check
 ## cargo clippy
-    Checking oprs-domain v0.1.0 (/work/crates/domain)
     Checking oprs-application v0.1.0 (/work/crates/application)
     Checking oprs-store v0.1.0 (/work/crates/store)
     Checking oprs-web v0.1.0 (/work/crates/web)
     Checking compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 22.44s
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.18s
 ## actions test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
      Running tests/actions.rs (target/debug/deps/actions-e8bdd36ef1dab82e)
 t04_actions_list_detail_and_errors: test
 t04_actions_recording_consistency: test
@@ -16,7 +15,7 @@ t04_actions_recording_consistency: test
 2 tests, 0 benchmarks
 ## activity_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.46s
      Running tests/activity_detail.rs (target/debug/deps/activity_detail-f0aa177370876bb6)
 t04_activity_detail_embedded_work_package_and_permissions: test
 t04_activity_detail_errors_and_recording_consistency: test
@@ -24,7 +23,7 @@ t04_activity_detail_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## activity_subresources test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.90s
      Running tests/activity_subresources.rs (target/debug/deps/activity_subresources-1baf7bb7a3493b64)
 t04_activity_subresource_collections: test
 t04_activity_subresource_errors_and_recording_consistency: test
@@ -32,7 +31,7 @@ t04_activity_subresource_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## ai_hierarchy_details test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.48s
      Running tests/ai_hierarchy_details.rs (target/debug/deps/ai_hierarchy_details-c8cdeef57380fafb)
 t04_ai_hierarchy_and_oauth_details: test
 t04_ai_hierarchy_details_recording_consistency: test
@@ -40,7 +39,7 @@ t04_ai_hierarchy_details_recording_consistency: test
 2 tests, 0 benchmarks
 ## auth test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.25s
      Running tests/auth.rs (target/debug/deps/auth-d41da868751b31ce)
 t03_s04_invalid_credentials_malformed_locked_expired_deleted: test
 t03_s04_rails_session_cookie_authentication: test
@@ -52,15 +51,14 @@ t03_s04_token_revocation_and_membership_removal: test
 6 tests, 0 benchmarks
 ## available_assignees test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.73s
      Running tests/available_assignees.rs (target/debug/deps/available_assignees-3d403eaa76255e5c)
 t04_available_assignees_collection: test
 t04_available_assignees_errors_and_recording_consistency: test
 
 2 tests, 0 benchmarks
 ## cat_versions test discovery
-   Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
      Running tests/cat_versions.rs (target/debug/deps/cat_versions-1d2424e5e8079762)
 t04_category_detail_permissions_and_errors: test
 t04_version_detail_embedded_project_and_errors: test
@@ -69,7 +67,7 @@ t04_versions_collection_filters_sort_and_errors: test
 3 tests, 0 benchmarks
 ## days_non_working test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.16s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.70s
      Running tests/days_non_working.rs (target/debug/deps/days_non_working-580f6470f3d905eb)
 t04_days_non_working_collections_and_show: test
 t04_days_non_working_errors_and_recording_consistency: test
@@ -77,7 +75,7 @@ t04_days_non_working_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## days_range test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.60s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.88s
      Running tests/days_range.rs (target/debug/deps/days_range-216a195804756390)
 t04_days_range_errors_and_recording_consistency: test
 t04_days_range_filters_and_auth: test
@@ -85,7 +83,7 @@ t04_days_range_filters_and_auth: test
 2 tests, 0 benchmarks
 ## days_week test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
      Running tests/days_week.rs (target/debug/deps/days_week-2561e7e509440aec)
 t04_days_week_collections_and_show: test
 t04_days_week_errors_and_recording_consistency: test
@@ -93,7 +91,7 @@ t04_days_week_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## detail_paths test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.15s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
      Running tests/detail_paths.rs (target/debug/deps/detail_paths-6a99023cf60dcd70)
 t04_detail_paths_recording_consistency: test
 t04_working_time_record_and_day_detail_paths: test
@@ -101,7 +99,7 @@ t04_working_time_record_and_day_detail_paths: test
 2 tests, 0 benchmarks
 ## empty_misc test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.85s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.11s
      Running tests/empty_misc.rs (target/debug/deps/empty_misc-d8edf91427925585)
 t04_empty_misc_collections_and_details: test
 t04_empty_misc_recording_consistency: test
@@ -109,7 +107,7 @@ t04_empty_misc_recording_consistency: test
 2 tests, 0 benchmarks
 ## filter_query_schemas test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.16s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.96s
      Running tests/filter_query_schemas.rs (target/debug/deps/filter_query_schemas-5a70de08de46c3b1)
 t04_filter_query_schemas_cases: test
 t04_filter_query_schemas_recording_consistency: test
@@ -117,7 +115,7 @@ t04_filter_query_schemas_recording_consistency: test
 2 tests, 0 benchmarks
 ## grids_attachments test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.52s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.33s
      Running tests/grids_attachments.rs (target/debug/deps/grids_attachments-a04d2ac10fb8a252)
 t04_grids_attachments_cases: test
 t04_grids_attachments_recording_consistency: test
@@ -125,7 +123,7 @@ t04_grids_attachments_recording_consistency: test
 2 tests, 0 benchmarks
 ## groups_placeholder test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s
      Running tests/groups_placeholder.rs (target/debug/deps/groups_placeholder-e06175323c4f4bde)
 t04_group_detail_auth_and_missing: test
 t04_groups_collection_auth_pagination_and_errors: test
@@ -134,7 +132,7 @@ t04_placeholder_users_collection_and_detail: test
 3 tests, 0 benchmarks
 ## help_text_attachments test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.91s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
      Running tests/help_text_attachments.rs (target/debug/deps/help_text_attachments-b4d70244ba6decaf)
 t04_help_text_attachments_admin_cases: test
 t04_help_text_attachments_roles_and_recording_consistency: test
@@ -142,7 +140,7 @@ t04_help_text_attachments_roles_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## labels test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.43s
      Running tests/labels.rs (target/debug/deps/labels-7b16af5e338c1d9c)
 t04_label_detail_roles_and_errors: test
 t04_labels_collection_pagination_errors_and_roles: test
@@ -150,7 +148,7 @@ t04_labels_collection_pagination_errors_and_roles: test
 2 tests, 0 benchmarks
 ## lists test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.21s
      Running tests/lists.rs (target/debug/deps/lists-f9bf5681c1f9f16f)
 t04_projects_collection_pagination_filters_and_errors: test
 t04_users_collection_pagination_filters_and_errors: test
@@ -158,7 +156,7 @@ t04_users_collection_pagination_filters_and_errors: test
 2 tests, 0 benchmarks
 ## login test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.08s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
      Running tests/login.rs (target/debug/deps/login-51b54ec6f9fbe922)
 t03_login_form_creates_rails_compatible_session_and_logout_revokes_it: test
 t03_login_rejects_bad_credentials_csrf_and_forced_password_change: test
@@ -166,7 +164,7 @@ t03_login_rejects_bad_credentials_csrf_and_forced_password_change: test
 2 tests, 0 benchmarks
 ## meeting_subresources test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.99s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
      Running tests/meeting_subresources.rs (target/debug/deps/meeting_subresources-abf5a48030f722f5)
 t04_meeting_subresources_and_errors: test
 t04_meeting_subresources_recording_consistency: test
@@ -174,7 +172,7 @@ t04_meeting_subresources_recording_consistency: test
 2 tests, 0 benchmarks
 ## meetings test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.77s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
      Running tests/meetings.rs (target/debug/deps/meetings-1a059d9dde750e69)
 t04_meetings_list_detail_and_errors: test
 t04_meetings_recording_consistency: test
@@ -182,7 +180,7 @@ t04_meetings_recording_consistency: test
 2 tests, 0 benchmarks
 ## memberships test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.52s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
      Running tests/memberships.rs (target/debug/deps/memberships-bc3a50ab2c5d4c50)
 t04_membership_detail_embedded_resources_and_errors: test
 t04_memberships_collection_pagination_filters_sort_and_errors: test
@@ -190,7 +188,7 @@ t04_memberships_collection_pagination_filters_sort_and_errors: test
 2 tests, 0 benchmarks
 ## memberships_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.89s
      Running tests/memberships_available_projects.rs (target/debug/deps/memberships_available_projects-ee0a73ee2e858d3b)
 t04_memberships_available_projects_collection: test
 t04_memberships_available_projects_errors_and_recording_consistency: test
@@ -198,7 +196,7 @@ t04_memberships_available_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## memberships_filters_orders test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.80s
      Running tests/memberships_filters_orders.rs (target/debug/deps/memberships_filters_orders-08a15621930c0da3)
 t04_memberships_filters_orders_cases: test
 t04_memberships_filters_orders_recording_consistency: test
@@ -206,7 +204,7 @@ t04_memberships_filters_orders_recording_consistency: test
 2 tests, 0 benchmarks
 ## memberships_list_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
      Running tests/memberships_list_filters.rs (target/debug/deps/memberships_list_filters-adaeaf8df8cd736a)
 t04_memberships_list_filters_cases: test
 t04_memberships_list_filters_recording_consistency: test
@@ -214,7 +212,7 @@ t04_memberships_list_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## misc_reads test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.23s
      Running tests/misc_reads.rs (target/debug/deps/misc_reads-e3d927a0895cfb5c)
 t04_configuration_and_embedded_user_preferences: test
 t04_project_statuses_codes_and_errors: test
@@ -222,7 +220,7 @@ t04_project_statuses_codes_and_errors: test
 2 tests, 0 benchmarks
 ## oauth_help test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.61s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
      Running tests/oauth_help.rs (target/debug/deps/oauth_help-e9e43aa6b49bc764)
 t04_help_text_detail_missing_and_errors: test
 t04_help_texts_collection_auth_and_empty_shape: test
@@ -231,7 +229,7 @@ t04_oauth_application_show_admin_only: test
 3 tests, 0 benchmarks
 ## phases test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.52s
      Running tests/phases.rs (target/debug/deps/phases-4d515919154d2c5b)
 t04_phase_definition_detail_and_errors: test
 t04_phase_definitions_collection_pagination_and_errors: test
@@ -240,7 +238,7 @@ t04_project_phase_detail_visibility_and_errors: test
 3 tests, 0 benchmarks
 ## portfolios_misc test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.48s
      Running tests/portfolios_misc.rs (target/debug/deps/portfolios_misc-61b4e12501b12f54)
 t04_portfolios_misc_recording_consistency: test
 t04_portfolios_programs_and_missing_details: test
@@ -248,7 +246,7 @@ t04_portfolios_programs_and_missing_details: test
 2 tests, 0 benchmarks
 ## principals_string_objects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
      Running tests/principals_string_objects.rs (target/debug/deps/principals_string_objects-19ce9b715049bae9)
 t04_principal_detail_visibility_and_errors: test
 t04_principals_collection_visibility_pagination_sort_and_errors: test
@@ -257,7 +255,7 @@ t04_string_objects_gone_bad_request_and_auth: test
 3 tests, 0 benchmarks
 ## project_available_assignees test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
      Running tests/project_available_assignees.rs (target/debug/deps/project_available_assignees-884d9c305a7eab8a)
 t04_project_available_assignees_collection_and_alias: test
 t04_project_available_assignees_errors_and_recording_consistency: test
@@ -265,7 +263,7 @@ t04_project_available_assignees_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## project_categories test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.72s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.63s
      Running tests/project_categories.rs (target/debug/deps/project_categories-396a055dea235f3e)
 t04_project_categories_collections: test
 t04_project_categories_errors_and_recording_consistency: test
@@ -273,7 +271,7 @@ t04_project_categories_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## project_configuration test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
      Running tests/project_configuration.rs (target/debug/deps/project_configuration-c91fb1c26666dc18)
 t04_project_configuration_errors_and_recording_consistency: test
 t04_project_configuration_visible_projects: test
@@ -281,14 +279,14 @@ t04_project_configuration_visible_projects: test
 2 tests, 0 benchmarks
 ## project_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.03s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.31s
      Running tests/project_detail.rs (target/debug/deps/project_detail-1ae8f58115f6c08b)
 t04_project_detail_visibility_permissions_links_and_formatted_text: test
 
 1 test, 0 benchmarks
 ## project_queries test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.00s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
      Running tests/project_queries.rs (target/debug/deps/project_queries-5f9d35242e443f86)
 t04_project_queries_and_errors: test
 t04_project_queries_recording_consistency: test
@@ -296,7 +294,7 @@ t04_project_queries_recording_consistency: test
 2 tests, 0 benchmarks
 ## project_types test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.71s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
      Running tests/project_types.rs (target/debug/deps/project_types-c605ef5919d0c556)
 t04_project_types_collections: test
 t04_project_types_errors_and_recording_consistency: test
@@ -304,7 +302,7 @@ t04_project_types_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## project_versions test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.77s
      Running tests/project_versions.rs (target/debug/deps/project_versions-18ed8e8af2f41b86)
 t04_project_versions_collections: test
 t04_project_versions_errors_and_recording_consistency: test
@@ -312,7 +310,7 @@ t04_project_versions_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_available_parent_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.13s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s
      Running tests/projects_available_parent_projects.rs (target/debug/deps/projects_available_parent_projects-2356067427f75dd7)
 t04_projects_available_parent_projects_collection: test
 t04_projects_available_parent_projects_errors_and_recording_consistency: test
@@ -320,7 +318,7 @@ t04_projects_available_parent_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_custom_field_and_disk_sort test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.07s
      Running tests/projects_custom_field_and_disk_sort.rs (target/debug/deps/projects_custom_field_and_disk_sort-78fc384f2fc0fe9c)
 t04_projects_custom_field_and_disk_sort_cases: test
 t04_projects_custom_field_and_disk_sort_recording_consistency: test
@@ -328,7 +326,7 @@ t04_projects_custom_field_and_disk_sort_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_filters_date_parent_sort test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.19s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.37s
      Running tests/projects_filters_date_parent_sort.rs (target/debug/deps/projects_filters_date_parent_sort-8d1708958ed3c205)
 t04_projects_filters_date_parent_sort_cases: test
 t04_projects_filters_date_parent_sort_recording_consistency: test
@@ -336,7 +334,7 @@ t04_projects_filters_date_parent_sort_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_filters_ext test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
      Running tests/projects_filters_ext.rs (target/debug/deps/projects_filters_ext-d7349dae6edf4b7f)
 t04_projects_filters_ext_cases: test
 t04_projects_filters_ext_recording_consistency: test
@@ -344,7 +342,7 @@ t04_projects_filters_ext_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_latest_activity test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.31s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
      Running tests/projects_latest_activity.rs (target/debug/deps/projects_latest_activity-5317a1bc17a64c2e)
 t04_projects_latest_activity_cases: test
 t04_projects_latest_activity_recording_consistency: test
@@ -352,7 +350,7 @@ t04_projects_latest_activity_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_list_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.05s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
      Running tests/projects_list_filters.rs (target/debug/deps/projects_list_filters-d292bca44304d2f5)
 t04_projects_list_filters_cases: test
 t04_projects_list_filters_recording_consistency: test
@@ -360,7 +358,7 @@ t04_projects_list_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_phase_sort_portfolio_program test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.24s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
      Running tests/projects_phase_sort_portfolio_program.rs (target/debug/deps/projects_phase_sort_portfolio_program-b5d039520a6b74d1)
 t04_projects_phase_sort_portfolio_program_cases: test
 t04_projects_phase_sort_portfolio_program_recording_consistency: test
@@ -368,7 +366,7 @@ t04_projects_phase_sort_portfolio_program_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_project_phase_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.52s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.50s
      Running tests/projects_project_phase_filters.rs (target/debug/deps/projects_project_phase_filters-09ee8c3c68e3a3f1)
 t04_projects_project_phase_filters_cases: test
 t04_projects_project_phase_filters_recording_consistency: test
@@ -376,7 +374,7 @@ t04_projects_project_phase_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## projects_type_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.55s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.96s
      Running tests/projects_type_filters.rs (target/debug/deps/projects_type_filters-91b69881e85415ad)
 t04_projects_type_filters_cases: test
 t04_projects_type_filters_recording_consistency: test
@@ -384,7 +382,7 @@ t04_projects_type_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## queries_list_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.13s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.37s
      Running tests/queries_list_filters.rs (target/debug/deps/queries_list_filters-17476bc1d86641f3)
 t04_queries_list_filters_cases: test
 t04_queries_list_filters_recording_consistency: test
@@ -392,7 +390,7 @@ t04_queries_list_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.73s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
      Running tests/query_available_projects.rs (target/debug/deps/query_available_projects-3571f401659732ac)
 t04_query_available_projects_collection: test
 t04_query_available_projects_errors_and_recording_consistency: test
@@ -400,7 +398,7 @@ t04_query_available_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_columns test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.99s
      Running tests/query_columns.rs (target/debug/deps/query_columns-a5cb8d3d422c9b6c)
 t04_query_columns_errors_and_recording_consistency: test
 t04_query_columns_success_cases: test
@@ -408,7 +406,7 @@ t04_query_columns_success_cases: test
 2 tests, 0 benchmarks
 ## query_defaults test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.17s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
      Running tests/query_defaults.rs (target/debug/deps/query_defaults-1d9fc8023d2fc61c)
 t04_query_defaults_and_errors: test
 t04_query_defaults_recording_consistency: test
@@ -416,7 +414,7 @@ t04_query_defaults_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.10s
      Running tests/query_detail.rs (target/debug/deps/query_detail-1e56c7c01cbee6d6)
 t04_global_query_detail_and_errors: test
 t04_query_detail_recording_consistency: test
@@ -424,7 +422,7 @@ t04_query_detail_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_filter_schemas test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
      Running tests/query_filter_schemas.rs (target/debug/deps/query_filter_schemas-c2db5f39b63614c2)
 t04_query_filter_schemas_errors_and_recording_consistency: test
 t04_query_filter_schemas_success_cases: test
@@ -432,7 +430,7 @@ t04_query_filter_schemas_success_cases: test
 2 tests, 0 benchmarks
 ## query_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.83s
      Running tests/query_filters.rs (target/debug/deps/query_filters-81a6fb113a0b9951)
 t04_query_filters_errors_and_recording_consistency: test
 t04_query_filters_success_cases: test
@@ -440,7 +438,7 @@ t04_query_filters_success_cases: test
 2 tests, 0 benchmarks
 ## query_group_bys test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.76s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
      Running tests/query_group_bys.rs (target/debug/deps/query_group_bys-ba7f6f2b2a2d3a13)
 t04_query_group_bys_errors_and_recording_consistency: test
 t04_query_group_bys_success_cases: test
@@ -448,7 +446,7 @@ t04_query_group_bys_success_cases: test
 2 tests, 0 benchmarks
 ## query_lists test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
      Running tests/query_lists.rs (target/debug/deps/query_lists-d1c90002583b6f6c)
 t04_query_lists_and_errors: test
 t04_query_lists_recording_consistency: test
@@ -456,7 +454,7 @@ t04_query_lists_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_metadata_full test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.98s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
      Running tests/query_metadata_full.rs (target/debug/deps/query_metadata_full-bcbb73c51774412f)
 t04_query_metadata_full_cases: test
 t04_query_metadata_full_recording_consistency: test
@@ -464,7 +462,7 @@ t04_query_metadata_full_recording_consistency: test
 2 tests, 0 benchmarks
 ## query_operators test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
      Running tests/query_operators.rs (target/debug/deps/query_operators-75b95ab29a417a15)
 t04_query_operators_errors_and_recording_consistency: test
 t04_query_operators_success_cases: test
@@ -472,7 +470,7 @@ t04_query_operators_success_cases: test
 2 tests, 0 benchmarks
 ## query_sort_bys test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.69s
      Running tests/query_sort_bys.rs (target/debug/deps/query_sort_bys-654d86e676e5ad7a)
 t04_query_sort_bys_errors_and_recording_consistency: test
 t04_query_sort_bys_success_cases: test
@@ -480,7 +478,7 @@ t04_query_sort_bys_success_cases: test
 2 tests, 0 benchmarks
 ## recurring_versions test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.25s
      Running tests/recurring_versions.rs (target/debug/deps/recurring_versions-d83c96db4ae19be8)
 t04_recurring_meetings_and_version_workspaces: test
 t04_recurring_versions_recording_consistency: test
@@ -496,7 +494,7 @@ t04_relations_collection_visibility_and_session_errors: test
 2 tests, 0 benchmarks
 ## relations_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
      Running tests/relations_detail.rs (target/debug/deps/relations_detail-992c560d18777af0)
 t04_relation_detail_admin_embedded_work_packages: test
 t04_relation_detail_visibility_errors_and_recording_consistency: test
@@ -504,7 +502,7 @@ t04_relation_detail_visibility_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## repositories test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
      Running tests/repositories.rs (target/debug/deps/repositories-9902db842e0d18c7)
 t04_repositories_recording_consistency: test
 t04_repository_details_and_wp_subresources: test
@@ -512,7 +510,7 @@ t04_repository_details_and_wp_subresources: test
 2 tests, 0 benchmarks
 ## roles test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.43s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
      Running tests/roles.rs (target/debug/deps/roles-809bb050c228b7b9)
 t04_roles_collection_filters_and_errors: test
 t04_roles_detail_and_session_errors: test
@@ -520,7 +518,7 @@ t04_roles_detail_and_session_errors: test
 2 tests, 0 benchmarks
 ## roles_filter_project_sort test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.81s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
      Running tests/roles_filter_project_sort.rs (target/debug/deps/roles_filter_project_sort-6f3c01916f9162cb)
 t04_roles_filter_project_sort_cases: test
 t04_roles_filter_project_sort_recording_consistency: test
@@ -528,7 +526,7 @@ t04_roles_filter_project_sort_recording_consistency: test
 2 tests, 0 benchmarks
 ## roles_filters_ext test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.25s
      Running tests/roles_filters_ext.rs (target/debug/deps/roles_filters_ext-09e2e1cee13c7472)
 t04_roles_filters_ext_cases: test
 t04_roles_filters_ext_recording_consistency: test
@@ -536,7 +534,7 @@ t04_roles_filters_ext_recording_consistency: test
 2 tests, 0 benchmarks
 ## root_me test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.12s
      Running tests/root_me.rs (target/debug/deps/root_me-414394e49d587db5)
 t04_root_links_per_role_and_session: test
 t04_users_me_representation_per_role_and_auth_scheme: test
@@ -544,7 +542,7 @@ t04_users_me_representation_per_role_and_auth_scheme: test
 2 tests, 0 benchmarks
 ## schemas test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.50s
      Running tests/schemas.rs (target/debug/deps/schemas-68c547a3daf8bf8a)
 t04_form_schemas_and_errors: test
 t04_schemas_recording_consistency: test
@@ -552,7 +550,7 @@ t04_schemas_recording_consistency: test
 2 tests, 0 benchmarks
 ## share_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.18s
      Running tests/share_detail.rs (target/debug/deps/share_detail-00efc5178f42d5e9)
 t04_share_detail_and_errors: test
 t04_share_detail_recording_consistency: test
@@ -560,7 +558,7 @@ t04_share_detail_recording_consistency: test
 2 tests, 0 benchmarks
 ## shares_list test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
      Running tests/shares_list.rs (target/debug/deps/shares_list-2c938b5b15bf36f9)
 t04_shares_list_collections: test
 t04_shares_list_errors_and_recording_consistency: test
@@ -568,7 +566,7 @@ t04_shares_list_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## static_empty_details test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.55s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
      Running tests/static_empty_details.rs (target/debug/deps/static_empty_details-72f16e3904532b8f)
 t04_static_and_empty_detail_paths: test
 t04_static_empty_details_recording_consistency: test
@@ -576,7 +574,7 @@ t04_static_empty_details_recording_consistency: test
 2 tests, 0 benchmarks
 ## statuses test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.38s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
      Running tests/statuses.rs (target/debug/deps/statuses-14e571e76e45202e)
 s01_collection_for_admin_member_and_second_project_member: test
 s02_detail_existing_missing_and_invalid_ids: test
@@ -590,7 +588,7 @@ s08_dataset_a_and_b_match_reference_and_change_with_input: test
 8 tests, 0 benchmarks
 ## storages_misc test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.01s
      Running tests/storages_misc.rs (target/debug/deps/storages_misc-8c2a8a7aee8f134c)
 t04_storages_misc_and_errors: test
 t04_storages_misc_recording_consistency: test
@@ -598,7 +596,7 @@ t04_storages_misc_recording_consistency: test
 2 tests, 0 benchmarks
 ## time_entries test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.17s
      Running tests/time_entries.rs (target/debug/deps/time_entries-6d91d73a64849b2e)
 t04_time_entries_empty_collection_and_roles: test
 t04_time_entries_errors_and_recording_consistency: test
@@ -606,7 +604,7 @@ t04_time_entries_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## time_entries_activity test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.76s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
      Running tests/time_entries_activity.rs (target/debug/deps/time_entries_activity-afd56ce5a6e7ff27)
 t04_time_entries_activity_errors_and_recording_consistency: test
 t04_time_entries_activity_success_cases: test
@@ -614,7 +612,7 @@ t04_time_entries_activity_success_cases: test
 2 tests, 0 benchmarks
 ## time_entries_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
      Running tests/time_entries_available_projects.rs (target/debug/deps/time_entries_available_projects-724dbfed4b5ce215)
 t04_time_entries_available_projects_collection: test
 t04_time_entries_available_projects_errors_and_recording_consistency: test
@@ -622,7 +620,7 @@ t04_time_entries_available_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## time_entries_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.79s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
      Running tests/time_entries_detail.rs (target/debug/deps/time_entries_detail-38089f74ee190afe)
 t04_time_entries_detail_auth_and_recording_consistency: test
 t04_time_entries_detail_not_found_cases: test
@@ -630,7 +628,7 @@ t04_time_entries_detail_not_found_cases: test
 2 tests, 0 benchmarks
 ## time_entry_schema test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.96s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.51s
      Running tests/time_entry_schema.rs (target/debug/deps/time_entry_schema-d828fa6309987b9a)
 t04_time_entry_schema_errors_and_recording_consistency: test
 t04_time_entry_schema_success_cases: test
@@ -638,7 +636,7 @@ t04_time_entry_schema_success_cases: test
 2 tests, 0 benchmarks
 ## types_priorities test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.67s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.01s
      Running tests/types_priorities.rs (target/debug/deps/types_priorities-bc06cac1f5375e93)
 t04_priorities_list_and_detail_permissions_and_errors: test
 t04_types_list_and_detail_permissions_and_errors: test
@@ -646,14 +644,14 @@ t04_types_list_and_detail_permissions_and_errors: test
 2 tests, 0 benchmarks
 ## user_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
      Running tests/user_detail.rs (target/debug/deps/user_detail-9cf5a2520de654d8)
 t04_user_detail_visibility_scope_and_conditional_fields: test
 
 1 test, 0 benchmarks
 ## user_preferences test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.73s
      Running tests/user_preferences.rs (target/debug/deps/user_preferences-d2768af2d5561754)
 t04_user_preferences_defaults_notifications_and_redirect: test
 t04_user_preferences_errors_and_recording_consistency: test
@@ -661,7 +659,7 @@ t04_user_preferences_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## users_list_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.55s
      Running tests/users_list_filters.rs (target/debug/deps/users_list_filters-470a704dc75de41d)
 t04_users_list_filters_cases: test
 t04_users_list_filters_recording_consistency: test
@@ -669,7 +667,7 @@ t04_users_list_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## users_list_sort_consent test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.65s
      Running tests/users_list_sort_consent.rs (target/debug/deps/users_list_sort_consent-0395b03eb96cffdf)
 t04_users_list_sort_consent_cases: test
 t04_users_list_sort_consent_recording_consistency: test
@@ -677,7 +675,7 @@ t04_users_list_sort_consent_recording_consistency: test
 2 tests, 0 benchmarks
 ## users_status_login_group_sort test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
      Running tests/users_status_login_group_sort.rs (target/debug/deps/users_status_login_group_sort-3bf48ce4118f356c)
 t04_users_status_login_group_sort_cases: test
 t04_users_status_login_group_sort_recording_consistency: test
@@ -685,7 +683,7 @@ t04_users_status_login_group_sort_recording_consistency: test
 2 tests, 0 benchmarks
 ## values_reminders_notifications test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.62s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
      Running tests/values_reminders_notifications.rs (target/debug/deps/values_reminders_notifications-25340c305e09796d)
 t04_notifications_and_recording_consistency: test
 t04_value_schemas_and_reminders: test
@@ -693,15 +691,22 @@ t04_value_schemas_and_reminders: test
 2 tests, 0 benchmarks
 ## versions_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.23s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.06s
      Running tests/versions_available_projects.rs (target/debug/deps/versions_available_projects-da953652d93ec474)
 t04_versions_available_projects_collection: test
 t04_versions_available_projects_errors_and_recording_consistency: test
 
 2 tests, 0 benchmarks
+## versions_filters_orders test discovery
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+     Running tests/versions_filters_orders.rs (target/debug/deps/versions_filters_orders-938030d5ec1629fe)
+t04_versions_filters_orders_cases: test
+t04_versions_filters_orders_recording_consistency: test
+
+2 tests, 0 benchmarks
 ## view_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
      Running tests/view_detail.rs (target/debug/deps/view_detail-0bb2f647eb93fffe)
 t04_view_detail_and_errors: test
 t04_view_detail_recording_consistency: test
@@ -709,7 +714,7 @@ t04_view_detail_recording_consistency: test
 2 tests, 0 benchmarks
 ## views_filters_orders test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.69s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
      Running tests/views_filters_orders.rs (target/debug/deps/views_filters_orders-35cd1e389b7a201f)
 t04_views_filters_orders_cases: test
 t04_views_filters_orders_recording_consistency: test
@@ -717,7 +722,7 @@ t04_views_filters_orders_recording_consistency: test
 2 tests, 0 benchmarks
 ## views_list test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.95s
      Running tests/views_list.rs (target/debug/deps/views_list-03009e4604ad7fd2)
 t04_views_list_collections: test
 t04_views_list_errors_and_recording_consistency: test
@@ -725,7 +730,7 @@ t04_views_list_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## wiki_news test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.48s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.76s
      Running tests/wiki_news.rs (target/debug/deps/wiki_news-8f7912d90218f3f1)
 t04_news_collection_pagination_filters_sort_and_errors: test
 t04_news_detail_embedded_author_project_and_errors: test
@@ -734,7 +739,7 @@ t04_wiki_page_detail_embedded_collections_and_errors: test
 3 tests, 0 benchmarks
 ## wiki_page_attachments test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.21s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.06s
      Running tests/wiki_page_attachments.rs (target/debug/deps/wiki_page_attachments-5b2c5334f055e132)
 t04_wiki_page_attachments_errors_and_recording_consistency: test
 t04_wiki_page_attachments_visible_collections: test
@@ -742,7 +747,7 @@ t04_wiki_page_attachments_visible_collections: test
 2 tests, 0 benchmarks
 ## work_package_ancestor_group_role test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.15s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.09s
      Running tests/work_package_ancestor_group_role.rs (target/debug/deps/work_package_ancestor_group_role-3e6ad71b7ef579da)
 t04_work_package_ancestor_group_role_cases: test
 t04_work_package_ancestor_group_role_recording_consistency: test
@@ -750,7 +755,7 @@ t04_work_package_ancestor_group_role_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
      Running tests/work_package_available_projects.rs (target/debug/deps/work_package_available_projects-54ed10efa5a0b152)
 t04_work_package_available_projects_collection: test
 t04_work_package_available_projects_errors_and_recording_consistency: test
@@ -758,28 +763,31 @@ t04_work_package_available_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_collections test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
      Running tests/work_package_collections.rs (target/debug/deps/work_package_collections-83e41bddc404be3d)
 t04_work_package_collections_and_candidates: test
 t04_work_package_collections_recording_consistency: test
 
 2 tests, 0 benchmarks
 ## work_package_columns test discovery
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
      Running tests/work_package_columns.rs (target/debug/deps/work_package_columns-de7b8ee5a688f596)
 t04_work_package_columns_cases: test
 t04_work_package_columns_recording_consistency: test
 
 2 tests, 0 benchmarks
 ## work_package_columns_edges test discovery
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.34s
+   Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.12s
      Running tests/work_package_columns_edges.rs (target/debug/deps/work_package_columns_edges-7bf35a139a7a75a6)
 t04_work_package_columns_edges_cases: test
 t04_work_package_columns_edges_recording_consistency: test
 
 2 tests, 0 benchmarks
 ## work_package_columns_full test discovery
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+   Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
      Running tests/work_package_columns_full.rs (target/debug/deps/work_package_columns_full-abe000d2888bf7ca)
 t04_work_package_columns_full_cases: test
 t04_work_package_columns_full_recording_consistency: test
@@ -787,7 +795,7 @@ t04_work_package_columns_full_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_date_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
      Running tests/work_package_date_filters.rs (target/debug/deps/work_package_date_filters-d80b967e0b3db05c)
 t04_work_package_date_filters_cases: test
 t04_work_package_date_filters_recording_consistency: test
@@ -795,7 +803,7 @@ t04_work_package_date_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
      Running tests/work_package_filters.rs (target/debug/deps/work_package_filters-483215992df4373a)
 t04_work_package_filters_cases: test
 t04_work_package_filters_recording_consistency: test
@@ -803,7 +811,7 @@ t04_work_package_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_groups test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s
      Running tests/work_package_groups.rs (target/debug/deps/work_package_groups-e3095cedb18711f2)
 t04_work_package_groups_cases: test
 t04_work_package_groups_recording_consistency: test
@@ -811,7 +819,7 @@ t04_work_package_groups_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_groups_extra test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.01s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.24s
      Running tests/work_package_groups_extra.rs (target/debug/deps/work_package_groups_extra-6a09c45cf45b15c1)
 t04_work_package_groups_extra_cases: test
 t04_work_package_groups_extra_recording_consistency: test
@@ -819,7 +827,7 @@ t04_work_package_groups_extra_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_groups_multi test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.41s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.72s
      Running tests/work_package_groups_multi.rs (target/debug/deps/work_package_groups_multi-767df0fc4b9a99da)
 t04_work_package_groups_multi_cases: test
 t04_work_package_groups_multi_recording_consistency: test
@@ -827,7 +835,7 @@ t04_work_package_groups_multi_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_label_dates test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.03s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.61s
      Running tests/work_package_label_dates.rs (target/debug/deps/work_package_label_dates-8a16f7ca820bfb54)
 t04_work_package_label_dates_cases: test
 t04_work_package_label_dates_recording_consistency: test
@@ -835,7 +843,7 @@ t04_work_package_label_dates_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_list_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.67s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.33s
      Running tests/work_package_list_filters.rs (target/debug/deps/work_package_list_filters-e0bfab607d78a05f)
 t04_work_package_list_filters_cases: test
 t04_work_package_list_filters_recording_consistency: test
@@ -843,7 +851,7 @@ t04_work_package_list_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_list_filters_ext test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.49s
      Running tests/work_package_list_filters_ext.rs (target/debug/deps/work_package_list_filters_ext-42dc415164219194)
 t04_work_package_list_filters_ext_cases: test
 t04_work_package_list_filters_ext_recording_consistency: test
@@ -851,7 +859,7 @@ t04_work_package_list_filters_ext_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_numeric_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.83s
      Running tests/work_package_numeric_filters.rs (target/debug/deps/work_package_numeric_filters-e4f3518c7794da16)
 t04_work_package_numeric_filters_cases: test
 t04_work_package_numeric_filters_recording_consistency: test
@@ -859,7 +867,7 @@ t04_work_package_numeric_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_parent_filter test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.05s
      Running tests/work_package_parent_filter.rs (target/debug/deps/work_package_parent_filter-ad936e7f8035f1c1)
 t04_work_package_parent_filter_cases: test
 t04_work_package_parent_filter_recording_consistency: test
@@ -867,7 +875,7 @@ t04_work_package_parent_filter_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_relation_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.57s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
      Running tests/work_package_relation_filters.rs (target/debug/deps/work_package_relation_filters-a826f23a1a58f6c3)
 t04_work_package_relation_filters_cases: test
 t04_work_package_relation_filters_recording_consistency: test
@@ -875,7 +883,7 @@ t04_work_package_relation_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_reminders test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.71s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
      Running tests/work_package_reminders.rs (target/debug/deps/work_package_reminders-3ab24582aa4c72a5)
 t04_work_package_reminders_collections: test
 t04_work_package_reminders_errors_and_recording_consistency: test
@@ -883,7 +891,7 @@ t04_work_package_reminders_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_schema_collection test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.39s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
      Running tests/work_package_schema_collection.rs (target/debug/deps/work_package_schema_collection-62bcd5d8f7436069)
 t04_work_package_schema_collection_cases: test
 t04_work_package_schema_collection_recording_consistency: test
@@ -891,7 +899,7 @@ t04_work_package_schema_collection_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_schemas test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.40s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.94s
      Running tests/work_package_schemas.rs (target/debug/deps/work_package_schemas-9a5c49c1bb47278c)
 t04_work_package_schemas_and_errors: test
 t04_work_package_schemas_recording_consistency: test
@@ -899,7 +907,7 @@ t04_work_package_schemas_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_shared_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
      Running tests/work_package_shared_filters.rs (target/debug/deps/work_package_shared_filters-9d699089145fb6cb)
 t04_work_package_shared_filters_cases: test
 t04_work_package_shared_filters_recording_consistency: test
@@ -907,7 +915,7 @@ t04_work_package_shared_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_sums test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.80s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.00s
      Running tests/work_package_sums.rs (target/debug/deps/work_package_sums-87b048e6462d10fd)
 t04_work_package_sums_and_schema: test
 t04_work_package_sums_recording_consistency: test
@@ -915,7 +923,7 @@ t04_work_package_sums_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_text_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
      Running tests/work_package_text_filters.rs (target/debug/deps/work_package_text_filters-b226d8a989ce2497)
 t04_work_package_text_filters_cases: test
 t04_work_package_text_filters_recording_consistency: test
@@ -923,7 +931,7 @@ t04_work_package_text_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_version_filters test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.37s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
      Running tests/work_package_version_filters.rs (target/debug/deps/work_package_version_filters-d3b3acb20e79c423)
 t04_work_package_version_filters_cases: test
 t04_work_package_version_filters_recording_consistency: test
@@ -931,7 +939,7 @@ t04_work_package_version_filters_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_package_watcher_filter test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.20s
      Running tests/work_package_watcher_filter.rs (target/debug/deps/work_package_watcher_filter-c05919f272d0b5f4)
 t04_work_package_watcher_filter_cases: test
 t04_work_package_watcher_filter_recording_consistency: test
@@ -939,7 +947,7 @@ t04_work_package_watcher_filter_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_packages test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.21s
      Running tests/work_packages.rs (target/debug/deps/work_packages-7cbb834de5586295)
 t04_work_package_detail_admin_milestones_and_tasks: test
 t04_work_package_detail_visibility_and_errors: test
@@ -947,7 +955,7 @@ t04_work_package_detail_visibility_and_errors: test
 2 tests, 0 benchmarks
 ## work_packages_access test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
      Running tests/work_packages_access.rs (target/debug/deps/work_packages_access-3f8dcc1a9fdd8d5a)
 t04_work_package_detail_member_and_share_access: test
 t04_work_package_detail_non_admin_errors_and_recording_consistency: test
@@ -955,7 +963,7 @@ t04_work_package_detail_non_admin_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_packages_activities test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.86s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.22s
      Running tests/work_packages_activities.rs (target/debug/deps/work_packages_activities-dcdc6222acbff8d6)
 t04_work_package_activities_details_and_links: test
 t04_work_package_activities_errors_and_recording_consistency: test
@@ -963,7 +971,7 @@ t04_work_package_activities_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_packages_attachments test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
      Running tests/work_packages_attachments.rs (target/debug/deps/work_packages_attachments-109bf10b287a3d12)
 t04_work_package_attachments_errors_and_recording_consistency: test
 t04_work_package_attachments_visible_collection: test
@@ -971,7 +979,7 @@ t04_work_package_attachments_visible_collection: test
 2 tests, 0 benchmarks
 ## work_packages_available_projects test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.44s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.59s
      Running tests/work_packages_available_projects.rs (target/debug/deps/work_packages_available_projects-dcd50f3cf7cdb5ef)
 t04_work_packages_available_projects_collection: test
 t04_work_packages_available_projects_errors_and_recording_consistency: test
@@ -979,7 +987,7 @@ t04_work_packages_available_projects_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## work_packages_available_watchers test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.55s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.21s
      Running tests/work_packages_available_watchers.rs (target/debug/deps/work_packages_available_watchers-c10ce289a92f00c7)
 t04_available_watchers_errors_and_recording_consistency: test
 t04_available_watchers_pages_and_ordering: test
@@ -987,7 +995,7 @@ t04_available_watchers_pages_and_ordering: test
 2 tests, 0 benchmarks
 ## work_packages_revisions test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.94s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.09s
      Running tests/work_packages_revisions.rs (target/debug/deps/work_packages_revisions-5cea6a6aa36bd168)
 t04_work_packages_revisions_errors_and_recording_consistency: test
 t04_work_packages_revisions_visible_collections: test
@@ -995,7 +1003,7 @@ t04_work_packages_revisions_visible_collections: test
 2 tests, 0 benchmarks
 ## work_packages_subresources test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.34s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.15s
      Running tests/work_packages_subresources.rs (target/debug/deps/work_packages_subresources-1742fd1b113430d6)
 t04_work_package_relations_redirect_and_watchers_success: test
 t04_work_package_subresource_errors_and_recording_consistency: test
@@ -1003,7 +1011,7 @@ t04_work_package_subresource_errors_and_recording_consistency: test
 2 tests, 0 benchmarks
 ## working_times test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.36s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.93s
      Running tests/working_times.rs (target/debug/deps/working_times-9ef5f5a7bbccc8ef)
 t04_non_working_times_collection_year_and_consistency: test
 t04_working_hours_collection_permissions_and_auth: test
@@ -1011,7 +1019,7 @@ t04_working_hours_collection_permissions_and_auth: test
 2 tests, 0 benchmarks
 ## workspace_detail test discovery
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.85s
      Running tests/workspace_detail.rs (target/debug/deps/workspace_detail-4459bc26e110d03f)
 t04_workspace_detail_errors_and_recording_consistency: test
 t04_workspace_detail_visible_projects: test
@@ -1021,9 +1029,8 @@ t04_workspace_detail_visible_projects: test
    Compiling oprs-store v0.1.0 (/work/crates/store)
    Compiling oprs-application v0.1.0 (/work/crates/application)
    Compiling oprs-web v0.1.0 (/work/crates/web)
-   Compiling oprs-domain v0.1.0 (/work/crates/domain)
    Compiling compat-tests v0.1.0 (/work/crates/compat-tests)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.08s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.70s
      Running unittests src/lib.rs (target/debug/deps/compat_tests-c663b082c9349ca9)
 
 running 0 tests
@@ -1036,7 +1043,7 @@ running 2 tests
 test t04_actions_recording_consistency ... ok
 test t04_actions_list_detail_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/activity_detail.rs (target/debug/deps/activity_detail-f0aa177370876bb6)
 
@@ -1044,7 +1051,7 @@ running 2 tests
 test t04_activity_detail_errors_and_recording_consistency ... ok
 test t04_activity_detail_embedded_work_package_and_permissions ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.78s
 
      Running tests/activity_subresources.rs (target/debug/deps/activity_subresources-1baf7bb7a3493b64)
 
@@ -1052,7 +1059,7 @@ running 2 tests
 test t04_activity_subresource_collections ... ok
 test t04_activity_subresource_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
 
      Running tests/ai_hierarchy_details.rs (target/debug/deps/ai_hierarchy_details-c8cdeef57380fafb)
 
@@ -1060,19 +1067,19 @@ running 2 tests
 test t04_ai_hierarchy_and_oauth_details ... ok
 test t04_ai_hierarchy_details_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
 
      Running tests/auth.rs (target/debug/deps/auth-d41da868751b31ce)
 
 running 6 tests
 test t03_s04_invalid_credentials_malformed_locked_expired_deleted ... ok
-test t03_s04_real_token_share_and_outsider_authorization ... ok
 test t03_s04_real_api_token_basic_and_bearer_authentication ... ok
+test t03_s04_real_token_share_and_outsider_authorization ... ok
 test t03_s04_rails_session_cookie_authentication ... ok
 test t03_s04_rails_session_expiry_revocation_and_unknown_cookie ... ok
 test t03_s04_token_revocation_and_membership_removal ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
 
      Running tests/available_assignees.rs (target/debug/deps/available_assignees-3d403eaa76255e5c)
 
@@ -1080,7 +1087,7 @@ running 2 tests
 test t04_available_assignees_collection ... ok
 test t04_available_assignees_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
 
      Running tests/cat_versions.rs (target/debug/deps/cat_versions-1d2424e5e8079762)
 
@@ -1089,7 +1096,7 @@ test t04_category_detail_permissions_and_errors ... ok
 test t04_versions_collection_filters_sort_and_errors ... ok
 test t04_version_detail_embedded_project_and_errors ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
 
      Running tests/days_non_working.rs (target/debug/deps/days_non_working-580f6470f3d905eb)
 
@@ -1097,7 +1104,7 @@ running 2 tests
 test t04_days_non_working_collections_and_show ... ok
 test t04_days_non_working_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
 
      Running tests/days_range.rs (target/debug/deps/days_range-216a195804756390)
 
@@ -1113,7 +1120,7 @@ running 2 tests
 test t04_days_week_collections_and_show ... ok
 test t04_days_week_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
 
      Running tests/detail_paths.rs (target/debug/deps/detail_paths-6a99023cf60dcd70)
 
@@ -1121,7 +1128,7 @@ running 2 tests
 test t04_detail_paths_recording_consistency ... ok
 test t04_working_time_record_and_day_detail_paths ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
 
      Running tests/empty_misc.rs (target/debug/deps/empty_misc-d8edf91427925585)
 
@@ -1129,7 +1136,7 @@ running 2 tests
 test t04_empty_misc_collections_and_details ... ok
 test t04_empty_misc_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/filter_query_schemas.rs (target/debug/deps/filter_query_schemas-5a70de08de46c3b1)
 
@@ -1137,7 +1144,7 @@ running 2 tests
 test t04_filter_query_schemas_recording_consistency ... ok
 test t04_filter_query_schemas_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
 
      Running tests/grids_attachments.rs (target/debug/deps/grids_attachments-a04d2ac10fb8a252)
 
@@ -1145,7 +1152,7 @@ running 2 tests
 test t04_grids_attachments_recording_consistency ... ok
 test t04_grids_attachments_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/groups_placeholder.rs (target/debug/deps/groups_placeholder-e06175323c4f4bde)
 
@@ -1154,7 +1161,7 @@ test t04_group_detail_auth_and_missing ... ok
 test t04_groups_collection_auth_pagination_and_errors ... ok
 test t04_placeholder_users_collection_and_detail ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/help_text_attachments.rs (target/debug/deps/help_text_attachments-b4d70244ba6decaf)
 
@@ -1162,7 +1169,7 @@ running 2 tests
 test t04_help_text_attachments_admin_cases ... ok
 test t04_help_text_attachments_roles_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/labels.rs (target/debug/deps/labels-7b16af5e338c1d9c)
 
@@ -1170,7 +1177,7 @@ running 2 tests
 test t04_labels_collection_pagination_errors_and_roles ... ok
 test t04_label_detail_roles_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
 
      Running tests/lists.rs (target/debug/deps/lists-f9bf5681c1f9f16f)
 
@@ -1178,7 +1185,7 @@ running 2 tests
 test t04_users_collection_pagination_filters_and_errors ... ok
 test t04_projects_collection_pagination_filters_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
 
      Running tests/login.rs (target/debug/deps/login-51b54ec6f9fbe922)
 
@@ -1186,7 +1193,7 @@ running 2 tests
 test t03_login_form_creates_rails_compatible_session_and_logout_revokes_it ... ok
 test t03_login_rejects_bad_credentials_csrf_and_forced_password_change ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
 
      Running tests/meeting_subresources.rs (target/debug/deps/meeting_subresources-abf5a48030f722f5)
 
@@ -1194,7 +1201,7 @@ running 2 tests
 test t04_meeting_subresources_recording_consistency ... ok
 test t04_meeting_subresources_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
 
      Running tests/meetings.rs (target/debug/deps/meetings-1a059d9dde750e69)
 
@@ -1202,15 +1209,15 @@ running 2 tests
 test t04_meetings_recording_consistency ... ok
 test t04_meetings_list_detail_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
 
      Running tests/memberships.rs (target/debug/deps/memberships-bc3a50ab2c5d4c50)
 
 running 2 tests
-test t04_membership_detail_embedded_resources_and_errors ... ok
 test t04_memberships_collection_pagination_filters_sort_and_errors ... ok
+test t04_membership_detail_embedded_resources_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
 
      Running tests/memberships_available_projects.rs (target/debug/deps/memberships_available_projects-ee0a73ee2e858d3b)
 
@@ -1218,7 +1225,7 @@ running 2 tests
 test t04_memberships_available_projects_collection ... ok
 test t04_memberships_available_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/memberships_filters_orders.rs (target/debug/deps/memberships_filters_orders-08a15621930c0da3)
 
@@ -1226,7 +1233,7 @@ running 2 tests
 test t04_memberships_filters_orders_recording_consistency ... ok
 test t04_memberships_filters_orders_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.94s
 
      Running tests/memberships_list_filters.rs (target/debug/deps/memberships_list_filters-adaeaf8df8cd736a)
 
@@ -1234,7 +1241,7 @@ running 2 tests
 test t04_memberships_list_filters_recording_consistency ... ok
 test t04_memberships_list_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
 
      Running tests/misc_reads.rs (target/debug/deps/misc_reads-e3d927a0895cfb5c)
 
@@ -1242,7 +1249,7 @@ running 2 tests
 test t04_project_statuses_codes_and_errors ... ok
 test t04_configuration_and_embedded_user_preferences ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/oauth_help.rs (target/debug/deps/oauth_help-e9e43aa6b49bc764)
 
@@ -1251,7 +1258,7 @@ test t04_help_texts_collection_auth_and_empty_shape ... ok
 test t04_oauth_application_show_admin_only ... ok
 test t04_help_text_detail_missing_and_errors ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
      Running tests/phases.rs (target/debug/deps/phases-4d515919154d2c5b)
 
@@ -1260,7 +1267,7 @@ test t04_phase_definition_detail_and_errors ... ok
 test t04_phase_definitions_collection_pagination_and_errors ... ok
 test t04_project_phase_detail_visibility_and_errors ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
 
      Running tests/portfolios_misc.rs (target/debug/deps/portfolios_misc-61b4e12501b12f54)
 
@@ -1268,7 +1275,7 @@ running 2 tests
 test t04_portfolios_misc_recording_consistency ... ok
 test t04_portfolios_programs_and_missing_details ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
 
      Running tests/principals_string_objects.rs (target/debug/deps/principals_string_objects-19ce9b715049bae9)
 
@@ -1277,7 +1284,7 @@ test t04_principal_detail_visibility_and_errors ... ok
 test t04_principals_collection_visibility_pagination_sort_and_errors ... ok
 test t04_string_objects_gone_bad_request_and_auth ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
 
      Running tests/project_available_assignees.rs (target/debug/deps/project_available_assignees-884d9c305a7eab8a)
 
@@ -1285,7 +1292,7 @@ running 2 tests
 test t04_project_available_assignees_collection_and_alias ... ok
 test t04_project_available_assignees_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/project_categories.rs (target/debug/deps/project_categories-396a055dea235f3e)
 
@@ -1293,7 +1300,7 @@ running 2 tests
 test t04_project_categories_collections ... ok
 test t04_project_categories_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running tests/project_configuration.rs (target/debug/deps/project_configuration-c91fb1c26666dc18)
 
@@ -1301,7 +1308,7 @@ running 2 tests
 test t04_project_configuration_visible_projects ... ok
 test t04_project_configuration_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
      Running tests/project_detail.rs (target/debug/deps/project_detail-1ae8f58115f6c08b)
 
@@ -1324,7 +1331,7 @@ running 2 tests
 test t04_project_types_collections ... ok
 test t04_project_types_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running tests/project_versions.rs (target/debug/deps/project_versions-18ed8e8af2f41b86)
 
@@ -1332,7 +1339,7 @@ running 2 tests
 test t04_project_versions_collections ... ok
 test t04_project_versions_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/projects_available_parent_projects.rs (target/debug/deps/projects_available_parent_projects-2356067427f75dd7)
 
@@ -1340,7 +1347,7 @@ running 2 tests
 test t04_projects_available_parent_projects_collection ... ok
 test t04_projects_available_parent_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
      Running tests/projects_custom_field_and_disk_sort.rs (target/debug/deps/projects_custom_field_and_disk_sort-78fc384f2fc0fe9c)
 
@@ -1348,7 +1355,7 @@ running 2 tests
 test t04_projects_custom_field_and_disk_sort_recording_consistency ... ok
 test t04_projects_custom_field_and_disk_sort_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.07s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
 
      Running tests/projects_filters_date_parent_sort.rs (target/debug/deps/projects_filters_date_parent_sort-8d1708958ed3c205)
 
@@ -1356,7 +1363,7 @@ running 2 tests
 test t04_projects_filters_date_parent_sort_recording_consistency ... ok
 test t04_projects_filters_date_parent_sort_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.29s
 
      Running tests/projects_filters_ext.rs (target/debug/deps/projects_filters_ext-d7349dae6edf4b7f)
 
@@ -1364,7 +1371,7 @@ running 2 tests
 test t04_projects_filters_ext_recording_consistency ... ok
 test t04_projects_filters_ext_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
 
      Running tests/projects_latest_activity.rs (target/debug/deps/projects_latest_activity-5317a1bc17a64c2e)
 
@@ -1372,7 +1379,7 @@ running 2 tests
 test t04_projects_latest_activity_recording_consistency ... ok
 test t04_projects_latest_activity_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
 
      Running tests/projects_list_filters.rs (target/debug/deps/projects_list_filters-d292bca44304d2f5)
 
@@ -1380,7 +1387,7 @@ running 2 tests
 test t04_projects_list_filters_recording_consistency ... ok
 test t04_projects_list_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
 
      Running tests/projects_phase_sort_portfolio_program.rs (target/debug/deps/projects_phase_sort_portfolio_program-b5d039520a6b74d1)
 
@@ -1388,7 +1395,7 @@ running 2 tests
 test t04_projects_phase_sort_portfolio_program_recording_consistency ... ok
 test t04_projects_phase_sort_portfolio_program_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/projects_project_phase_filters.rs (target/debug/deps/projects_project_phase_filters-09ee8c3c68e3a3f1)
 
@@ -1396,7 +1403,7 @@ running 2 tests
 test t04_projects_project_phase_filters_recording_consistency ... ok
 test t04_projects_project_phase_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/projects_type_filters.rs (target/debug/deps/projects_type_filters-91b69881e85415ad)
 
@@ -1404,7 +1411,7 @@ running 2 tests
 test t04_projects_type_filters_recording_consistency ... ok
 test t04_projects_type_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
 
      Running tests/queries_list_filters.rs (target/debug/deps/queries_list_filters-17476bc1d86641f3)
 
@@ -1412,7 +1419,7 @@ running 2 tests
 test t04_queries_list_filters_recording_consistency ... ok
 test t04_queries_list_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
 
      Running tests/query_available_projects.rs (target/debug/deps/query_available_projects-3571f401659732ac)
 
@@ -1420,7 +1427,7 @@ running 2 tests
 test t04_query_available_projects_collection ... ok
 test t04_query_available_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/query_columns.rs (target/debug/deps/query_columns-a5cb8d3d422c9b6c)
 
@@ -1428,7 +1435,7 @@ running 2 tests
 test t04_query_columns_success_cases ... ok
 test t04_query_columns_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
      Running tests/query_defaults.rs (target/debug/deps/query_defaults-1d9fc8023d2fc61c)
 
@@ -1436,7 +1443,7 @@ running 2 tests
 test t04_query_defaults_recording_consistency ... ok
 test t04_query_defaults_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.76s
 
      Running tests/query_detail.rs (target/debug/deps/query_detail-1e56c7c01cbee6d6)
 
@@ -1444,7 +1451,7 @@ running 2 tests
 test t04_query_detail_recording_consistency ... ok
 test t04_global_query_detail_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/query_filter_schemas.rs (target/debug/deps/query_filter_schemas-c2db5f39b63614c2)
 
@@ -1452,7 +1459,7 @@ running 2 tests
 test t04_query_filter_schemas_success_cases ... ok
 test t04_query_filter_schemas_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running tests/query_filters.rs (target/debug/deps/query_filters-81a6fb113a0b9951)
 
@@ -1460,7 +1467,7 @@ running 2 tests
 test t04_query_filters_success_cases ... ok
 test t04_query_filters_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
      Running tests/query_group_bys.rs (target/debug/deps/query_group_bys-ba7f6f2b2a2d3a13)
 
@@ -1468,7 +1475,7 @@ running 2 tests
 test t04_query_group_bys_success_cases ... ok
 test t04_query_group_bys_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
 
      Running tests/query_lists.rs (target/debug/deps/query_lists-d1c90002583b6f6c)
 
@@ -1476,7 +1483,7 @@ running 2 tests
 test t04_query_lists_recording_consistency ... ok
 test t04_query_lists_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
 
      Running tests/query_metadata_full.rs (target/debug/deps/query_metadata_full-bcbb73c51774412f)
 
@@ -1484,7 +1491,7 @@ running 2 tests
 test t04_query_metadata_full_cases ... ok
 test t04_query_metadata_full_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
 
      Running tests/query_operators.rs (target/debug/deps/query_operators-75b95ab29a417a15)
 
@@ -1492,7 +1499,7 @@ running 2 tests
 test t04_query_operators_success_cases ... ok
 test t04_query_operators_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
 
      Running tests/query_sort_bys.rs (target/debug/deps/query_sort_bys-654d86e676e5ad7a)
 
@@ -1500,7 +1507,7 @@ running 2 tests
 test t04_query_sort_bys_success_cases ... ok
 test t04_query_sort_bys_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
 
      Running tests/recurring_versions.rs (target/debug/deps/recurring_versions-d83c96db4ae19be8)
 
@@ -1508,15 +1515,15 @@ running 2 tests
 test t04_recurring_versions_recording_consistency ... ok
 test t04_recurring_meetings_and_version_workspaces ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 
      Running tests/relations.rs (target/debug/deps/relations-88bb0cdcb860cf92)
 
 running 2 tests
-test t04_relations_collection_pagination_filters_sort_and_errors ... ok
 test t04_relations_collection_visibility_and_session_errors ... ok
+test t04_relations_collection_pagination_filters_sort_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 
      Running tests/relations_detail.rs (target/debug/deps/relations_detail-992c560d18777af0)
 
@@ -1524,7 +1531,7 @@ running 2 tests
 test t04_relation_detail_visibility_errors_and_recording_consistency ... ok
 test t04_relation_detail_admin_embedded_work_packages ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
      Running tests/repositories.rs (target/debug/deps/repositories-9902db842e0d18c7)
 
@@ -1532,7 +1539,7 @@ running 2 tests
 test t04_repository_details_and_wp_subresources ... ok
 test t04_repositories_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
 
      Running tests/roles.rs (target/debug/deps/roles-809bb050c228b7b9)
 
@@ -1540,7 +1547,7 @@ running 2 tests
 test t04_roles_collection_filters_and_errors ... ok
 test t04_roles_detail_and_session_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s
 
      Running tests/roles_filter_project_sort.rs (target/debug/deps/roles_filter_project_sort-6f3c01916f9162cb)
 
@@ -1548,7 +1555,7 @@ running 2 tests
 test t04_roles_filter_project_sort_recording_consistency ... ok
 test t04_roles_filter_project_sort_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
 
      Running tests/roles_filters_ext.rs (target/debug/deps/roles_filters_ext-09e2e1cee13c7472)
 
@@ -1556,7 +1563,7 @@ running 2 tests
 test t04_roles_filters_ext_cases ... ok
 test t04_roles_filters_ext_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
 
      Running tests/root_me.rs (target/debug/deps/root_me-414394e49d587db5)
 
@@ -1564,7 +1571,7 @@ running 2 tests
 test t04_root_links_per_role_and_session ... ok
 test t04_users_me_representation_per_role_and_auth_scheme ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
 
      Running tests/schemas.rs (target/debug/deps/schemas-68c547a3daf8bf8a)
 
@@ -1572,7 +1579,7 @@ running 2 tests
 test t04_schemas_recording_consistency ... ok
 test t04_form_schemas_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
 
      Running tests/share_detail.rs (target/debug/deps/share_detail-00efc5178f42d5e9)
 
@@ -1580,7 +1587,7 @@ running 2 tests
 test t04_share_detail_recording_consistency ... ok
 test t04_share_detail_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
 
      Running tests/shares_list.rs (target/debug/deps/shares_list-2c938b5b15bf36f9)
 
@@ -1596,21 +1603,21 @@ running 2 tests
 test t04_static_and_empty_detail_paths ... ok
 test t04_static_empty_details_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
      Running tests/statuses.rs (target/debug/deps/statuses-14e571e76e45202e)
 
 running 8 tests
 test s04_anonymous_and_missing_credentials_request_handling ... ok
+test s05_share_only_user_sees_empty_collection_and_404_detail ... ok
 test s06_readonly_color_default_closed_and_null_fields ... ok
 test s01_collection_for_admin_member_and_second_project_member ... ok
-test s05_share_only_user_sees_empty_collection_and_404_detail ... ok
 test s03_admin_member_outsider_and_invalid_token ... ok
 test s02_detail_existing_missing_and_invalid_ids ... ok
 test s07_localized_error_messages_and_self_links ... ok
 test s08_dataset_a_and_b_match_reference_and_change_with_input ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
 
      Running tests/storages_misc.rs (target/debug/deps/storages_misc-8c2a8a7aee8f134c)
 
@@ -1618,7 +1625,7 @@ running 2 tests
 test t04_storages_misc_and_errors ... ok
 test t04_storages_misc_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
 
      Running tests/time_entries.rs (target/debug/deps/time_entries-6d91d73a64849b2e)
 
@@ -1626,7 +1633,7 @@ running 2 tests
 test t04_time_entries_empty_collection_and_roles ... ok
 test t04_time_entries_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
      Running tests/time_entries_activity.rs (target/debug/deps/time_entries_activity-afd56ce5a6e7ff27)
 
@@ -1634,7 +1641,7 @@ running 2 tests
 test t04_time_entries_activity_success_cases ... ok
 test t04_time_entries_activity_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
      Running tests/time_entries_available_projects.rs (target/debug/deps/time_entries_available_projects-724dbfed4b5ce215)
 
@@ -1642,7 +1649,7 @@ running 2 tests
 test t04_time_entries_available_projects_collection ... ok
 test t04_time_entries_available_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/time_entries_detail.rs (target/debug/deps/time_entries_detail-38089f74ee190afe)
 
@@ -1650,7 +1657,7 @@ running 2 tests
 test t04_time_entries_detail_not_found_cases ... ok
 test t04_time_entries_detail_auth_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/time_entry_schema.rs (target/debug/deps/time_entry_schema-d828fa6309987b9a)
 
@@ -1658,7 +1665,7 @@ running 2 tests
 test t04_time_entry_schema_success_cases ... ok
 test t04_time_entry_schema_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/types_priorities.rs (target/debug/deps/types_priorities-bc06cac1f5375e93)
 
@@ -1673,7 +1680,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test t04_user_detail_visibility_scope_and_conditional_fields ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
      Running tests/user_preferences.rs (target/debug/deps/user_preferences-d2768af2d5561754)
 
@@ -1681,7 +1688,7 @@ running 2 tests
 test t04_user_preferences_defaults_notifications_and_redirect ... ok
 test t04_user_preferences_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/users_list_filters.rs (target/debug/deps/users_list_filters-470a704dc75de41d)
 
@@ -1689,7 +1696,7 @@ running 2 tests
 test t04_users_list_filters_recording_consistency ... ok
 test t04_users_list_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
 
      Running tests/users_list_sort_consent.rs (target/debug/deps/users_list_sort_consent-0395b03eb96cffdf)
 
@@ -1697,7 +1704,7 @@ running 2 tests
 test t04_users_list_sort_consent_recording_consistency ... ok
 test t04_users_list_sort_consent_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
 
      Running tests/users_status_login_group_sort.rs (target/debug/deps/users_status_login_group_sort-3bf48ce4118f356c)
 
@@ -1705,7 +1712,7 @@ running 2 tests
 test t04_users_status_login_group_sort_recording_consistency ... ok
 test t04_users_status_login_group_sort_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
 
      Running tests/values_reminders_notifications.rs (target/debug/deps/values_reminders_notifications-25340c305e09796d)
 
@@ -1713,7 +1720,7 @@ running 2 tests
 test t04_value_schemas_and_reminders ... ok
 test t04_notifications_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
 
      Running tests/versions_available_projects.rs (target/debug/deps/versions_available_projects-da953652d93ec474)
 
@@ -1723,13 +1730,21 @@ test t04_versions_available_projects_errors_and_recording_consistency ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
+     Running tests/versions_filters_orders.rs (target/debug/deps/versions_filters_orders-938030d5ec1629fe)
+
+running 2 tests
+test t04_versions_filters_orders_recording_consistency ... ok
+test t04_versions_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
      Running tests/view_detail.rs (target/debug/deps/view_detail-0bb2f647eb93fffe)
 
 running 2 tests
 test t04_view_detail_recording_consistency ... ok
 test t04_view_detail_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
 
      Running tests/views_filters_orders.rs (target/debug/deps/views_filters_orders-35cd1e389b7a201f)
 
@@ -1737,7 +1752,7 @@ running 2 tests
 test t04_views_filters_orders_recording_consistency ... ok
 test t04_views_filters_orders_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
      Running tests/views_list.rs (target/debug/deps/views_list-03009e4604ad7fd2)
 
@@ -1745,7 +1760,7 @@ running 2 tests
 test t04_views_list_collections ... ok
 test t04_views_list_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/wiki_news.rs (target/debug/deps/wiki_news-8f7912d90218f3f1)
 
@@ -1754,7 +1769,7 @@ test t04_wiki_page_detail_embedded_collections_and_errors ... ok
 test t04_news_collection_pagination_filters_sort_and_errors ... ok
 test t04_news_detail_embedded_author_project_and_errors ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
      Running tests/wiki_page_attachments.rs (target/debug/deps/wiki_page_attachments-5b2c5334f055e132)
 
@@ -1770,7 +1785,7 @@ running 2 tests
 test t04_work_package_ancestor_group_role_recording_consistency ... ok
 test t04_work_package_ancestor_group_role_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
 
      Running tests/work_package_available_projects.rs (target/debug/deps/work_package_available_projects-54ed10efa5a0b152)
 
@@ -1778,7 +1793,7 @@ running 2 tests
 test t04_work_package_available_projects_collection ... ok
 test t04_work_package_available_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
 
      Running tests/work_package_collections.rs (target/debug/deps/work_package_collections-83e41bddc404be3d)
 
@@ -1786,7 +1801,7 @@ running 2 tests
 test t04_work_package_collections_recording_consistency ... ok
 test t04_work_package_collections_and_candidates ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.30s
 
      Running tests/work_package_columns.rs (target/debug/deps/work_package_columns-de7b8ee5a688f596)
 
@@ -1794,7 +1809,7 @@ running 2 tests
 test t04_work_package_columns_recording_consistency ... ok
 test t04_work_package_columns_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
 
      Running tests/work_package_columns_edges.rs (target/debug/deps/work_package_columns_edges-7bf35a139a7a75a6)
 
@@ -1802,7 +1817,7 @@ running 2 tests
 test t04_work_package_columns_edges_recording_consistency ... ok
 test t04_work_package_columns_edges_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.07s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
 
      Running tests/work_package_columns_full.rs (target/debug/deps/work_package_columns_full-abe000d2888bf7ca)
 
@@ -1810,7 +1825,7 @@ running 2 tests
 test t04_work_package_columns_full_recording_consistency ... ok
 test t04_work_package_columns_full_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
 
      Running tests/work_package_date_filters.rs (target/debug/deps/work_package_date_filters-d80b967e0b3db05c)
 
@@ -1818,7 +1833,7 @@ running 2 tests
 test t04_work_package_date_filters_recording_consistency ... ok
 test t04_work_package_date_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
 
      Running tests/work_package_filters.rs (target/debug/deps/work_package_filters-483215992df4373a)
 
@@ -1826,7 +1841,7 @@ running 2 tests
 test t04_work_package_filters_recording_consistency ... ok
 test t04_work_package_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
 
      Running tests/work_package_groups.rs (target/debug/deps/work_package_groups-e3095cedb18711f2)
 
@@ -1834,7 +1849,7 @@ running 2 tests
 test t04_work_package_groups_recording_consistency ... ok
 test t04_work_package_groups_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
 
      Running tests/work_package_groups_extra.rs (target/debug/deps/work_package_groups_extra-6a09c45cf45b15c1)
 
@@ -1842,7 +1857,7 @@ running 2 tests
 test t04_work_package_groups_extra_recording_consistency ... ok
 test t04_work_package_groups_extra_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
 
      Running tests/work_package_groups_multi.rs (target/debug/deps/work_package_groups_multi-767df0fc4b9a99da)
 
@@ -1850,7 +1865,7 @@ running 2 tests
 test t04_work_package_groups_multi_recording_consistency ... ok
 test t04_work_package_groups_multi_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
 
      Running tests/work_package_label_dates.rs (target/debug/deps/work_package_label_dates-8a16f7ca820bfb54)
 
@@ -1858,7 +1873,7 @@ running 2 tests
 test t04_work_package_label_dates_recording_consistency ... ok
 test t04_work_package_label_dates_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.13s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
 
      Running tests/work_package_list_filters.rs (target/debug/deps/work_package_list_filters-e0bfab607d78a05f)
 
@@ -1866,7 +1881,7 @@ running 2 tests
 test t04_work_package_list_filters_recording_consistency ... ok
 test t04_work_package_list_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
 
      Running tests/work_package_list_filters_ext.rs (target/debug/deps/work_package_list_filters_ext-42dc415164219194)
 
@@ -1874,7 +1889,7 @@ running 2 tests
 test t04_work_package_list_filters_ext_recording_consistency ... ok
 test t04_work_package_list_filters_ext_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
 
      Running tests/work_package_numeric_filters.rs (target/debug/deps/work_package_numeric_filters-e4f3518c7794da16)
 
@@ -1882,7 +1897,7 @@ running 2 tests
 test t04_work_package_numeric_filters_recording_consistency ... ok
 test t04_work_package_numeric_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.82s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.87s
 
      Running tests/work_package_parent_filter.rs (target/debug/deps/work_package_parent_filter-ad936e7f8035f1c1)
 
@@ -1890,7 +1905,7 @@ running 2 tests
 test t04_work_package_parent_filter_recording_consistency ... ok
 test t04_work_package_parent_filter_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
 
      Running tests/work_package_relation_filters.rs (target/debug/deps/work_package_relation_filters-a826f23a1a58f6c3)
 
@@ -1898,7 +1913,7 @@ running 2 tests
 test t04_work_package_relation_filters_recording_consistency ... ok
 test t04_work_package_relation_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
 
      Running tests/work_package_reminders.rs (target/debug/deps/work_package_reminders-3ab24582aa4c72a5)
 
@@ -1906,7 +1921,7 @@ running 2 tests
 test t04_work_package_reminders_collections ... ok
 test t04_work_package_reminders_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/work_package_schema_collection.rs (target/debug/deps/work_package_schema_collection-62bcd5d8f7436069)
 
@@ -1922,7 +1937,7 @@ running 2 tests
 test t04_work_package_schemas_recording_consistency ... ok
 test t04_work_package_schemas_and_errors ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
 
      Running tests/work_package_shared_filters.rs (target/debug/deps/work_package_shared_filters-9d699089145fb6cb)
 
@@ -1930,7 +1945,7 @@ running 2 tests
 test t04_work_package_shared_filters_recording_consistency ... ok
 test t04_work_package_shared_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
 
      Running tests/work_package_sums.rs (target/debug/deps/work_package_sums-87b048e6462d10fd)
 
@@ -1938,7 +1953,7 @@ running 2 tests
 test t04_work_package_sums_recording_consistency ... ok
 test t04_work_package_sums_and_schema ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
 
      Running tests/work_package_text_filters.rs (target/debug/deps/work_package_text_filters-b226d8a989ce2497)
 
@@ -1946,7 +1961,7 @@ running 2 tests
 test t04_work_package_text_filters_recording_consistency ... ok
 test t04_work_package_text_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.88s
 
      Running tests/work_package_version_filters.rs (target/debug/deps/work_package_version_filters-d3b3acb20e79c423)
 
@@ -1954,7 +1969,7 @@ running 2 tests
 test t04_work_package_version_filters_recording_consistency ... ok
 test t04_work_package_version_filters_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
 
      Running tests/work_package_watcher_filter.rs (target/debug/deps/work_package_watcher_filter-c05919f272d0b5f4)
 
@@ -1962,7 +1977,7 @@ running 2 tests
 test t04_work_package_watcher_filter_recording_consistency ... ok
 test t04_work_package_watcher_filter_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
 
      Running tests/work_packages.rs (target/debug/deps/work_packages-7cbb834de5586295)
 
@@ -1978,7 +1993,7 @@ running 2 tests
 test t04_work_package_detail_non_admin_errors_and_recording_consistency ... ok
 test t04_work_package_detail_member_and_share_access ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
 
      Running tests/work_packages_activities.rs (target/debug/deps/work_packages_activities-dcdc6222acbff8d6)
 
@@ -1986,7 +2001,7 @@ running 2 tests
 test t04_work_package_activities_errors_and_recording_consistency ... ok
 test t04_work_package_activities_details_and_links ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
 
      Running tests/work_packages_attachments.rs (target/debug/deps/work_packages_attachments-109bf10b287a3d12)
 
@@ -1994,7 +2009,7 @@ running 2 tests
 test t04_work_package_attachments_visible_collection ... ok
 test t04_work_package_attachments_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
 
      Running tests/work_packages_available_projects.rs (target/debug/deps/work_packages_available_projects-dcd50f3cf7cdb5ef)
 
@@ -2002,7 +2017,7 @@ running 2 tests
 test t04_work_packages_available_projects_collection ... ok
 test t04_work_packages_available_projects_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/work_packages_available_watchers.rs (target/debug/deps/work_packages_available_watchers-c10ce289a92f00c7)
 
@@ -2010,7 +2025,7 @@ running 2 tests
 test t04_available_watchers_pages_and_ordering ... ok
 test t04_available_watchers_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
      Running tests/work_packages_revisions.rs (target/debug/deps/work_packages_revisions-5cea6a6aa36bd168)
 
@@ -2026,7 +2041,7 @@ running 2 tests
 test t04_work_package_relations_redirect_and_watchers_success ... ok
 test t04_work_package_subresource_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
 
      Running tests/working_times.rs (target/debug/deps/working_times-9ef5f5a7bbccc8ef)
 
@@ -2034,7 +2049,7 @@ running 2 tests
 test t04_working_hours_collection_permissions_and_auth ... ok
 test t04_non_working_times_collection_year_and_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
 
      Running tests/workspace_detail.rs (target/debug/deps/workspace_detail-4459bc26e110d03f)
 
@@ -2042,7 +2057,7 @@ running 2 tests
 test t04_workspace_detail_visible_projects ... ok
 test t04_workspace_detail_errors_and_recording_consistency ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running unittests src/lib.rs (target/debug/deps/oprs_application-ef0345dcac94bde6)
 
@@ -2050,8 +2065,8 @@ running 5 tests
 test tests::api_token_hash_functions_match_reference_algorithms ... ok
 test tests::marshal_session_bytes_match_ruby_sample ... ok
 test tests::share_only_scope_returns_empty_list_and_not_found_detail ... ok
-test tests::readonly_flag_requires_entitlement ... ok
 test tests::missing_work_package_permission_is_rejected ... ok
+test tests::readonly_flag_requires_entitlement ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
@@ -2094,11 +2109,11 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running unittests src/lib.rs (target/debug/deps/oprs_web-a40c438f91d5b7c6)
 
 running 3 tests
-test tests::builds_prefixed_api_root_and_base_url ... ok
 test tests::normalizes_relative_url_root ... ok
+test tests::builds_prefixed_api_root_and_base_url ... ok
 test tests::resolves_locale_from_user_then_header_then_default ... ok
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
      Running unittests src/main.rs (target/debug/deps/oprs_web-f3f484766ad04ef8)
 

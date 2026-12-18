@@ -2075,10 +2075,28 @@
 - 脚本 `tools/reference/record_work_package_columns_edges.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_columns_edges_run1/2` 共 52 用例（200 20 + 400 22 + 500 5 + 422 5），两次 53 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_columns_edges.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dj. 版本列表过滤器完整校验与排序（第一百一十四批）
+
+### 已实现
+
+- `/api/v3/versions` 过滤器校验对齐上游：
+  - `name`（String）：接受 `=`/`!`/`~`/`!~`，`**` 与 `*` 返回非法操作符；空白/空数组返回 `can't be blank.`；`~`/`!~` 取首值按 `LOWER(name)` LIKE（不转义 `%`/`_` 通配符，与上游一致），`=`/`!` 支持多值且保留重复值。
+  - `status`/`sharing`（List）：统一操作符/空白/重复/允许值校验与 `operator ... and filter has invalid values.` 聚合；允许 `-1` 与多值（`status`: open/locked/closed；`sharing`: none/descendants/hierarchy/tree/system）。
+- 排序 `sortBy`：仅 `id`/`name` 升降序与多键组合；空数组回退默认 id 降序且不回写 sortBy；未知键文案 `Orders Created on/Updated on/Cf {id}/{Humanized} does not exist.`，非法方向 `Orders ID/Name is not set...`。
+
+### 限制
+
+- 夹具 3 个版本均为 open/none 且描述为空；非 open 状态、非 none 共享、跨项目 sharing=system 非空结果、`shared_via_work_packages` 路径与可见性边界仍未覆盖；排序仅夹具 3 版本验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_versions_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/versions_filters_orders_run1/2` 共 69 用例（200 37 + 400 32），两次 70 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/versions_filters_orders.rs`（2 个测试覆盖 69 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 125 个测试目标（逐一 `--list`，发现 264 个集成测试 + application 5 + web 3 = 272，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **272 passed / 0 failed / 0 ignored**（143 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 126 个测试目标（逐一 `--list`，发现 266 个集成测试 + application 5 + web 3 = 274，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **274 passed / 0 failed / 0 ignored**（144 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2086,7 +2104,7 @@
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
-- 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
+- 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
 - 阶段只读端点的非活跃阶段与非管理员 view_project_phases 项目样本未实测。

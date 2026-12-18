@@ -1,0 +1,42 @@
+{
+  "method": "GET",
+  "path": "/api/v3/versions?filters=%5B%7B%22sharing%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22none%22%2C%22system%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/versions?filters=%5B%7B%22sharing%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22none%22%2C%22system%22%5D%7D%7D%5D\"},\"createVersionImmediately\":{\"href\":\"/api/v3/versions\",\"method\":\"post\"},\"createVersion\":{\"href\":\"/api/v3/versions/form\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/versions?filters=%5B%7B%22sharing%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22none%22%2C%22system%22%5D%7D%7D%5D"
+      },
+      "createVersionImmediately": {
+        "href": "/api/v3/versions",
+        "method": "post"
+      },
+      "createVersion": {
+        "href": "/api/v3/versions/form",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "d3589c2975cb3f0cec3121a36c61e6aeb28c6018cf0cf36356560141345bc301",
+  "case": "versions_f_sharing_not_multi"
+}
