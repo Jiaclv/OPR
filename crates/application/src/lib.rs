@@ -1590,6 +1590,7 @@ pub enum RoleTypeFilter {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RoleUnitFilter {
     Project,
+    ProjectUnfiltered,
     System,
     NotProject,
     NotSystem,
@@ -14175,6 +14176,48 @@ fn parse_project_orders(
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn validate_role_list_filter<'a>(
+    label: &str,
+    filter: &'a ParsedFilter,
+    allowed: &[&str],
+) -> Result<Vec<&'a str>, ApiError> {
+    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+    let mut errors: Vec<&str> = Vec::new();
+    if !operator_valid {
+        errors.push("is not set to one of the allowed values.");
+    }
+    let present: Vec<&str> = filter
+        .values
+        .iter()
+        .map(String::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .collect();
+    if operator_valid && present.is_empty() {
+        errors.push("can't be blank.");
+    }
+    let mut seen: Vec<&str> = Vec::new();
+    let mut values_valid = true;
+    for value in &present {
+        if seen.contains(value) {
+            values_valid = false;
+        }
+        seen.push(value);
+        if *value != "-1" && !allowed.contains(value) {
+            values_valid = false;
+        }
+    }
+    if !values_valid {
+        errors.push("filter has invalid values.");
+    }
+    if !errors.is_empty() {
+        return Err(ApiError::invalid_query(format!(
+            "Filters {label} {}",
+            errors.join(" and ")
+        )));
+    }
+    Ok(present)
+}
+
 fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiError> {
     let parsed = parse_filter_list(raw)?;
     let mut set = RoleFilterSet::default();
@@ -14183,87 +14226,72 @@ fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiE
         let snake = camel_to_snake(&filter.key);
         let key_v3: &str = match snake.as_str() {
             "name" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "~" | "!" | "!~");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if operator_valid && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Name {}",
+                        errors.join(" and ")
+                    )));
+                }
+                if filter.operator == "!" {
+                    return Err(ApiError::internal());
+                }
                 let mapped = match filter.operator.as_str() {
-                    "~" | "**" => {
+                    "=" => RoleNameFilter::Equals(filter.values.clone()),
+                    "~" => {
                         RoleNameFilter::Contains(filter.values.first().cloned().unwrap_or_default())
                     }
-                    "!~" => RoleNameFilter::NotContains(
+                    _ => RoleNameFilter::NotContains(
                         filter.values.first().cloned().unwrap_or_default(),
                     ),
-                    "=" => RoleNameFilter::Equals(filter.values.clone()),
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Name is not set to one of the allowed values.",
-                        ))
-                    }
                 };
                 set.name = Some(mapped);
                 "name"
             }
             "type" => {
-                let global = match filter.values.first().map(String::as_str) {
-                    Some("global") => true,
-                    Some("project") => false,
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Type filter has invalid values.",
-                        ))
-                    }
-                };
-                let mapped = match filter.operator.as_str() {
-                    "=" => RoleTypeFilter::Equals(global),
-                    "!" => RoleTypeFilter::NotEquals(global),
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Type is not set to one of the allowed values.",
-                        ))
-                    }
+                let present = validate_role_list_filter("Type", &filter, &["global", "project"])?;
+                let is_global = present.first().copied().unwrap_or("project") == "global";
+                let mapped = if filter.operator == "=" {
+                    RoleTypeFilter::Equals(is_global)
+                } else {
+                    RoleTypeFilter::NotEquals(is_global)
                 };
                 set.type_filter = Some(mapped);
                 "type"
             }
             "unit" => {
-                let is_project = match filter.values.first().map(String::as_str) {
-                    Some("project") => true,
-                    Some("system") => false,
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Unit filter has invalid values.",
-                        ))
-                    }
-                };
-                let mapped = match (filter.operator.as_str(), is_project) {
-                    ("=", true) => RoleUnitFilter::Project,
-                    ("=", false) => RoleUnitFilter::System,
-                    ("!", true) => RoleUnitFilter::NotProject,
-                    ("!", false) => RoleUnitFilter::NotSystem,
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Unit is not set to one of the allowed values.",
-                        ))
-                    }
+                let present = validate_role_list_filter("Unit", &filter, &["system", "project"])?;
+                let first = present.first().copied().unwrap_or("project");
+                let mapped = match (filter.operator.as_str(), first) {
+                    ("=", "project") => RoleUnitFilter::Project,
+                    ("=", "system") => RoleUnitFilter::System,
+                    ("=", _) => RoleUnitFilter::ProjectUnfiltered,
+                    ("!", "system") => RoleUnitFilter::NotSystem,
+                    _ => RoleUnitFilter::NotProject,
                 };
                 set.unit = Some(mapped);
                 "unit"
             }
             "grantable" => {
-                let flag = match filter.values.first().map(String::as_str) {
-                    Some("t") => true,
-                    Some("f") => false,
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Grantable filter has invalid values.",
-                        ))
-                    }
-                };
-                let mapped = match filter.operator.as_str() {
-                    "=" => RoleGrantableFilter::Equals(flag),
-                    "!" => RoleGrantableFilter::NotEquals(flag),
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Grantable is not set to one of the allowed values.",
-                        ))
-                    }
+                let present = validate_role_list_filter("Grantable role", &filter, &["t", "f"])?;
+                let flag = present.first().copied().unwrap_or("f") == "t";
+                let mapped = if filter.operator == "=" {
+                    RoleGrantableFilter::Equals(flag)
+                } else {
+                    RoleGrantableFilter::NotEquals(flag)
                 };
                 set.grantable = Some(mapped);
                 "grantable"

@@ -1,0 +1,46 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Member%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":3,\"name\":\"Member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/3\",\"title\":\"Member\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Member%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 3,
+          "name": "Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/3",
+              "title": "Member"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Member%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "fc81adfcaf303ae67cc7a85594352bf8eba90259732023e8592cdfaee834f3a3",
+  "case": "roles_f_name_eq_member"
+}

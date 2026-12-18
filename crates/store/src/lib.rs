@@ -3446,6 +3446,9 @@ impl StatusRepository for PgStatusRepository {
             match filter {
                 RoleUnitFilter::Project => conditions
                     .push("roles.\"type\" = 'ProjectRole' AND roles.builtin = 0".to_string()),
+                RoleUnitFilter::ProjectUnfiltered => {
+                    conditions.push("roles.\"type\" = 'ProjectRole'".to_string())
+                }
                 RoleUnitFilter::System => {
                     conditions.push("roles.\"type\" = 'GlobalRole'".to_string())
                 }

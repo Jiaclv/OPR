@@ -2017,17 +2017,35 @@
 - 脚本 `tools/reference/record_memberships_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_filters_orders_run1/2` 共 103 用例（200 67 + 400 36），两次 104 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/memberships_filters_orders.rs`（2 个测试覆盖 103 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dg. 角色列表过滤器完整校验与边界（第一百一十一批）
+
+### 已实现
+
+- `/api/v3/roles` 过滤器校验对齐上游 `Queries::Roles::Filters`：
+  - `name`（String）：允许 `=`/`~`/`!`/`!~`，`**` 与 `*` 返回 `is not set...`，空白返回 `can't be blank.`；`!` 通过校验后复现上游 500 `InternalServerError`；`~`/`!~` 取首值 ILIKE 并转义 `%`/`_`，`=` 按全部值精确匹配（区分大小写且保留重复值）。
+  - `type`/`unit`/`grantable`（List）：统一校验操作符、空白、重复值与允许值（`type` global/project、`unit` system/project、`grantable` 标签 `Grantable role` t/f，均接受 `-1`），错误按 operator/blank/invalid values 聚合；过滤按首值语义映射，`unit = -1` 匹配全部 ProjectRole（不过滤 builtin），`type`/`grantable` 的 `-1` 分别等同 project/false 分支。
+- `RoleUnitFilter` 新增 `ProjectUnfiltered` 变体供 `unit=-1` 映射；既有 `allowsBecomingAssignee` 行为与录制保持不变。
+
+### 限制
+
+- 未构造 Group/PlaceholderUser 等额外角色或自定义角色权限变化样本；角色排序仍只覆盖 `Orders ID does not exist.` 与 malformed 路径；过滤器错误组合以夹具 12 条角色结果验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_roles_filters_ext.py`（4 线程并发录制）；录制 `evidence/T04/reference/roles_filters_ext_run1/2` 共 66 用例（200 38 + 400 27 + 500 1），两次 67 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/roles_filters_ext.rs`（2 个测试覆盖 66 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 122 个测试目标（逐一 `--list`，发现 258 个集成测试 + application 5 + web 3 = 266，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **266 passed / 0 failed / 0 ignored**（140 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 123 个测试目标（逐一 `--list`，发现 260 个集成测试 + application 5 + web 3 = 268，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **268 passed / 0 failed / 0 ignored**（141 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
-- 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN 与更多目录/CustomField 注入。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述与更多过滤器。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。

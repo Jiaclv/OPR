@@ -1,0 +1,402 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "roles_filters_ext",
+  "cases": [
+    {
+      "case": "roles_f_name_contains_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "37760a85ae44033cb9175b7e2f869941c9f8b866535c5401ec1c3687d451721a"
+    },
+    {
+      "case": "roles_f_name_everywhere_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb"
+    },
+    {
+      "case": "roles_f_name_not_contains_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "288baeeb724d9ea934e42173c7dda57bbccd2b5dd58cbf9513608a12055d0900"
+    },
+    {
+      "case": "roles_f_name_eq_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fc81adfcaf303ae67cc7a85594352bf8eba90259732023e8592cdfaee834f3a3"
+    },
+    {
+      "case": "roles_f_name_eq_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3b824177adbd39eaaf30b55a4db09fec4d583b5c314ba681cad5b4c9d77c9b58"
+    },
+    {
+      "case": "roles_f_name_not_eq_member",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "roles_f_name_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4e29956e80af7392bcabcbd9c33dcefa6c28c90321d747d12cdd31e916da3adb"
+    },
+    {
+      "case": "roles_f_name_blank_eq",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_blank_contains",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_blank_not_contains",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_empty_eq",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_empty_contains",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_dup_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "115bc2ba5d2163e4fc4c0562dd64b5321a8fa3b6bd25377f3dc2a1fde403ac36"
+    },
+    {
+      "case": "roles_f_name_contains_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e294572934b1147b883937c4fce42b4a1b6561014f0b7fb79346650d12e6baed"
+    },
+    {
+      "case": "roles_f_name_contains_whitespace",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ab6f7747db6f026b4e743b5a644cec11abe8189e2837eb9212e599e9ff09a37"
+    },
+    {
+      "case": "roles_f_name_contains_percent",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "69d95b63b8b083ac890cf8331c7c3a0c103b3c4615c348d3d2fadb0313500b86"
+    },
+    {
+      "case": "roles_f_name_contains_underscore",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e70c8e93febc11c9a7ec4fd4f43fdd84ad571cae5228ecf07f1994738136c488"
+    },
+    {
+      "case": "roles_f_name_contains_case_upper",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a223fbc1dca67ff96b10936d7ef014ae388545c8b8a7ea83930daf63a3bc2920"
+    },
+    {
+      "case": "roles_f_name_eq_lower",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1cd12c5c8ad7697d3199a08c2e6193c97417e6d954d41912f44f0d777629409c"
+    },
+    {
+      "case": "roles_f_name_eq_multi_dup",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "295328455cc8434a6d06f67ff0d1b3c68d35e33b1c408b71e9f8841dc8b05567"
+    },
+    {
+      "case": "roles_f_name_not_contains_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "880192d2eb43f89f3fdd72d7ab10c6a96a3fa24678c1172ca09bb208fe47aa2c"
+    },
+    {
+      "case": "roles_f_type_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "212b6d5ea1ba78c87cffe1d1bc68b6e24bb1f16c980f66c898cbefa85654aaba"
+    },
+    {
+      "case": "roles_f_type_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "091879a4bb4c2f540688d03eec334b5fbdb4c95f0db76a2b5df214cde328936f"
+    },
+    {
+      "case": "roles_f_type_not_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5c181cf7d1b8f06da11662cfe138cf98740ab3971d517772f88bc128b77b8326"
+    },
+    {
+      "case": "roles_f_type_not_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5b5ddcddd5f4d74b77bda70ba6d00f1f1513112341049a43514c8723e69cd590"
+    },
+    {
+      "case": "roles_f_type_minus1_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d249c7a1ea2d1f0f5524d5fe5db9c634ddbaf8fca2fb12f8d95dfc352dc6718b"
+    },
+    {
+      "case": "roles_f_type_minus1_not",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d1431ed03336860e692853696818faa22895a434a74caf3906c3550da29ed941"
+    },
+    {
+      "case": "roles_f_type_invalid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "575db7e09df4542a1ac88e09c3f7f5d616d472435415dbdd7452be1b170d9023"
+    },
+    {
+      "case": "roles_f_type_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f0642e9e967dcdefd15e9406a76c7535df5e4392bcc136637d51ec4ea3ea56c4"
+    },
+    {
+      "case": "roles_f_type_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "81bb102827eca6bbe4d4b59b7ab5a504855166c808c181f45fa9a4ec0ff02cb9"
+    },
+    {
+      "case": "roles_f_type_dup",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "575db7e09df4542a1ac88e09c3f7f5d616d472435415dbdd7452be1b170d9023"
+    },
+    {
+      "case": "roles_f_type_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8f3b34a1f9ec800a9edd97f2870f76911d82a9661ed1a04323266760372b5dfe"
+    },
+    {
+      "case": "roles_f_type_multi_rev",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eb47cb057dd7168b6f326739527c0d17f8f057005bdc1b78a6fb03b3a22ebf1b"
+    },
+    {
+      "case": "roles_f_type_tilde",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "81bb102827eca6bbe4d4b59b7ab5a504855166c808c181f45fa9a4ec0ff02cb9"
+    },
+    {
+      "case": "roles_f_type_badop_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5282eac3061cc3d0439b3270d610f5df46991d09bafadc0bbba0a926a83c818d"
+    },
+    {
+      "case": "roles_f_type_blank_repeat",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f0642e9e967dcdefd15e9406a76c7535df5e4392bcc136637d51ec4ea3ea56c4"
+    },
+    {
+      "case": "roles_f_unit_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ebd04d12383d6d0bbd30b1b7df6486b2a96cf88c3bd3c19d4f3a3deaeb500257"
+    },
+    {
+      "case": "roles_f_unit_system",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1862af67f6cf2c39cdc7ce8209a564b39769b87ebf94330867d82344f2ced1bd"
+    },
+    {
+      "case": "roles_f_unit_not_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "11134e59c4a35e6d944f7e0709450b7f4395620a8610d38cc6d419ed34b38196"
+    },
+    {
+      "case": "roles_f_unit_not_system",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8e87569415f07a6a836685c6c14521ea8f2224c9253181e7c6c4d0eae033a0b4"
+    },
+    {
+      "case": "roles_f_unit_minus1_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4ece2423b42631859ef0f0a04d6bca21966c38d04377a78a9c004220c1d91eed"
+    },
+    {
+      "case": "roles_f_unit_minus1_not",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "20b49721a059cc0dbbc64786eef9d84dfee021a3f52aaa5705d0222021f2bc70"
+    },
+    {
+      "case": "roles_f_unit_invalid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ae14b8f7acadfd468931b6053bb3a3dc9cb2a0889e003ba16b00da9af28fa8c6"
+    },
+    {
+      "case": "roles_f_unit_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3d25cb3cd1fd2502df7c2a5ad933e9115bb353e9f3c2d5666cd212bf31084539"
+    },
+    {
+      "case": "roles_f_unit_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "befb37a34dd7478e1c98ec49f4b55f8644adeac35fabe5b270834b97edb20ee3"
+    },
+    {
+      "case": "roles_f_unit_dup",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ae14b8f7acadfd468931b6053bb3a3dc9cb2a0889e003ba16b00da9af28fa8c6"
+    },
+    {
+      "case": "roles_f_unit_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "564ec3a344c5dc765f8fc8090c7674c951d29ce99770088c05e7ebb3fe251235"
+    },
+    {
+      "case": "roles_f_unit_badop_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "63b83ebde64dd66ced54cb8c35f3f325b54b7193b4dc31fe91dba3441833b1f3"
+    },
+    {
+      "case": "roles_f_unit_not_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f9dc44005a720c5269542e0987fbbe589d775d04c3258b4c77e5b420aadfed98"
+    },
+    {
+      "case": "roles_f_grant_eq_t",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "35eabd09039863dfb9833872c1b59cdacce0fafbeb96c76355a7813967d13367"
+    },
+    {
+      "case": "roles_f_grant_eq_f",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ec9f042ea8af0b28dce9a9b043360b4ca098b945a1b10efd3215f280e0f4e8d6"
+    },
+    {
+      "case": "roles_f_grant_not_t",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "68b943acb46ee1f74f7a1ec1a3b59e7cc995280da31d8cf4489f49f99601859d"
+    },
+    {
+      "case": "roles_f_grant_not_f",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "557714b01b2048346e5f0c199d8fe5bae35bbbe6cdae93d1109588ae6df8a0f0"
+    },
+    {
+      "case": "roles_f_grant_minus1_eq",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3cc3d2180f4b591af6620bc8c32f0a56689cf1cb2031e8fc2f9fff271720a129"
+    },
+    {
+      "case": "roles_f_grant_minus1_not",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ec18ba44f69024fbc9a03c61afb7709c80416bc01393c98ce77c03ffa08615d2"
+    },
+    {
+      "case": "roles_f_grant_invalid",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8f1245977a7223aa1b917981aea376c335e74d0643111b1f4c8dc7695d6ce517"
+    },
+    {
+      "case": "roles_f_grant_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dfaf8db45f98dfebb20581da7bbbe193cb34a6524cd1162cad9e7b1607a5edd1"
+    },
+    {
+      "case": "roles_f_grant_star",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "477039ee145b0ccdef1da190ae35a81935b4f1d919ae7d70c5fe4bee56068ce8"
+    },
+    {
+      "case": "roles_f_grant_dup",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8f1245977a7223aa1b917981aea376c335e74d0643111b1f4c8dc7695d6ce517"
+    },
+    {
+      "case": "roles_f_grant_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1537db7517ec73c614593145c488d15b780b02e1bd3ccb0d46455723039932b7"
+    },
+    {
+      "case": "roles_f_grant_badop_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "13844efad6ec36adb767ae64ac011062db975f17862cc92439f35c8244084cb1"
+    },
+    {
+      "case": "roles_f_grant_not_badop",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "477039ee145b0ccdef1da190ae35a81935b4f1d919ae7d70c5fe4bee56068ce8"
+    },
+    {
+      "case": "roles_f_grant_valid_yes",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8f1245977a7223aa1b917981aea376c335e74d0643111b1f4c8dc7695d6ce517"
+    },
+    {
+      "case": "roles_f_combo_name_type",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7f8e1c78153f008daffdd6debb74fa66e232d8ca639704a40923ff82974b3285"
+    },
+    {
+      "case": "roles_f_combo_unit_grant",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ff6612baf9015ba00f676896d4702f969aff08ade105dac4cffeca4d460076e"
+    },
+    {
+      "case": "roles_f_combo_type_unit",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fdc659fb44dbfdc7532b7ac49619ce68436daaeaa688cb3b1dc9d68a6fbf42a3"
+    }
+  ]
+}

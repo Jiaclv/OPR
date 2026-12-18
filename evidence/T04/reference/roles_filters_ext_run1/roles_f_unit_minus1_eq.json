@@ -1,0 +1,90 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?filters=%5B%7B%22unit%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":5,\"count\":5,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":5,\"name\":\"Project admin\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/5\",\"title\":\"Project admin\"}}},{\"_type\":\"Role\",\"id\":4,\"name\":\"Reader\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/4\",\"title\":\"Reader\"}}},{\"_type\":\"Role\",\"id\":3,\"name\":\"Member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/3\",\"title\":\"Member\"}}},{\"_type\":\"Role\",\"id\":2,\"name\":\"Anonymous\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/2\",\"title\":\"Anonymous\"}}},{\"_type\":\"Role\",\"id\":1,\"name\":\"Non member\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/1\",\"title\":\"Non member\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22unit%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 5,
+    "count": 5,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 5,
+          "name": "Project admin",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/5",
+              "title": "Project admin"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 4,
+          "name": "Reader",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/4",
+              "title": "Reader"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 3,
+          "name": "Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/3",
+              "title": "Member"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 2,
+          "name": "Anonymous",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/2",
+              "title": "Anonymous"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 1,
+          "name": "Non member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/1",
+              "title": "Non member"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22unit%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22-1%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "4ece2423b42631859ef0f0a04d6bca21966c38d04377a78a9c004220c1d91eed",
+  "case": "roles_f_unit_minus1_eq"
+}

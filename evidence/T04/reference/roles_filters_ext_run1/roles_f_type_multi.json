@@ -1,0 +1,57 @@
+{
+  "method": "GET",
+  "path": "/api/v3/roles?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22global%22%2C%22project%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":2,\"count\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Role\",\"id\":12,\"name\":\"Standard global role\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/12\",\"title\":\"Standard global role\"}}},{\"_type\":\"Role\",\"id\":11,\"name\":\"Staff and projects manager\",\"_links\":{\"self\":{\"href\":\"/api/v3/roles/11\",\"title\":\"Staff and projects manager\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/roles?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22global%22%2C%22project%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 2,
+    "count": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Role",
+          "id": 12,
+          "name": "Standard global role",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/12",
+              "title": "Standard global role"
+            }
+          }
+        },
+        {
+          "_type": "Role",
+          "id": 11,
+          "name": "Staff and projects manager",
+          "_links": {
+            "self": {
+              "href": "/api/v3/roles/11",
+              "title": "Staff and projects manager"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/roles?filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22global%22%2C%22project%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "8f3b34a1f9ec800a9edd97f2870f76911d82a9661ed1a04323266760372b5dfe",
+  "case": "roles_f_type_multi"
+}
