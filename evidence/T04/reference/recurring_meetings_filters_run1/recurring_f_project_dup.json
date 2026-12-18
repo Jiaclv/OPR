@@ -1,0 +1,97 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings?pageSize=20&filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"RecurringMeeting\",\"id\":1,\"title\":\"Weekly\",\"frequency\":\"weekly\",\"interval\":1,\"endAfter\":\"never\",\"endDate\":null,\"timeZone\":\"Europe/Berlin\",\"startTime\":\"2026-12-17T17:14:32.872Z\",\"duration\":1.0,\"notify\":false,\"createdAt\":\"2026-12-16T07:14:32.899Z\",\"updatedAt\":\"2026-12-16T07:14:32.899Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings/1\",\"title\":\"Weekly\"},\"updateImmediately\":{\"href\":\"/api/v3/recurring_meetings/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/recurring_meetings/1\",\"method\":\"delete\"},\"template\":{\"href\":\"/api/v3/meetings/1\",\"title\":\"Weekly\"},\"occurrencesUpcoming\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/upcoming\"},\"occurrencesPast\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/past\"},\"occurrencesCancelled\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/cancelled\"},\"occurrencesOpen\":{\"href\":\"/api/v3/recurring_meetings/1/occurrences/open\"},\"author\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "RecurringMeeting",
+          "id": 1,
+          "title": "Weekly",
+          "frequency": "weekly",
+          "interval": 1,
+          "endAfter": "never",
+          "endDate": null,
+          "timeZone": "Europe/Berlin",
+          "startTime": "2026-12-17T17:14:32.872Z",
+          "duration": 1.0,
+          "notify": false,
+          "createdAt": "2026-12-16T07:14:32.899Z",
+          "updatedAt": "2026-12-16T07:14:32.899Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/recurring_meetings/1",
+              "title": "Weekly"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/recurring_meetings/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/recurring_meetings/1",
+              "method": "delete"
+            },
+            "template": {
+              "href": "/api/v3/meetings/1",
+              "title": "Weekly"
+            },
+            "occurrencesUpcoming": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/upcoming"
+            },
+            "occurrencesPast": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/past"
+            },
+            "occurrencesCancelled": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/cancelled"
+            },
+            "occurrencesOpen": {
+              "href": "/api/v3/recurring_meetings/1/occurrences/open"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/recurring_meetings?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%2C%221%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "62c9c3342bacaab6dd55da7d8a069da864ff82f56064948608d2bf7c7d2c6b04",
+  "case": "recurring_f_project_dup"
+}

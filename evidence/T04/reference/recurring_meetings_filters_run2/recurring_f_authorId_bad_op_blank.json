@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/recurring_meetings?pageSize=20&filters=%5B%7B%22authorId%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Author is not set to one of the allowed values. and can't be blank. and is not an integer.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Author is not set to one of the allowed values. and can't be blank. and is not an integer."
+  },
+  "canonical_body_sha256": "200c69ead03b651b7c6b16c06a485465160ddbd97eecfa0bbc306aa49f551b3e",
+  "case": "recurring_f_authorId_bad_op_blank"
+}

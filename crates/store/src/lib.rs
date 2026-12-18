@@ -14,12 +14,12 @@ use oprs_application::{
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView, PriorityView,
     ProjectFilterActorIds, ProjectListFilter, ProjectPhaseCondition, ProjectPhaseView,
     ProjectRecord, ProjectTypeColumn, QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter,
-    QueryIntegerOptionalFilter, QueryListFilters, QueryRecord, RecurringMeetingRecord,
-    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
-    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
-    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
+    QueryIntegerOptionalFilter, QueryListFilters, QueryRecord, RecurringMeetingFilterSet,
+    RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
+    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
+    TypeView, UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
     UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
     ViewFilterSet, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
     WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
@@ -6439,13 +6439,28 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_recurring_meetings_page(
         &self,
         viewer: &UserRecord,
+        filters: &RecurringMeetingFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError> {
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = meeting_visibility_clause(viewer, &mut binds);
+        let mut conditions: Vec<String> = vec![visibility];
+        if let Some(filter) = &filters.project {
+            apply_member_list_filter("rm.project_id", filter, &mut conditions, &mut binds);
+        }
+        if let Some(ids) = &filters.author_ids {
+            if ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(ids, &mut binds);
+                conditions.push(format!("rm.author_id IN ({placeholders})"));
+            }
+        }
+        let where_sql = conditions.join(" AND ");
         let count_sql = format!(
-            "SELECT COUNT(*) FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id WHERE {visibility}"
+            "SELECT COUNT(*) FROM recurring_meetings rm JOIN projects p ON p.id = rm.project_id WHERE {where_sql}"
         );
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
@@ -6453,11 +6468,12 @@ impl StatusRepository for PgStatusRepository {
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
+        let order_sql = order_by_sql(orders, "rm");
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "{RECURRING_MEETING_SELECT} WHERE {visibility} ORDER BY rm.start_time ASC, rm.id ASC LIMIT {limit_ph} OFFSET {offset_ph}"
+            "{RECURRING_MEETING_SELECT} WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await

@@ -7978,11 +7978,11 @@ async fn recurring_meetings_list_get(
             let count = elements.len();
             let links = collection_links(
                 &format!("{api_root}/recurring_meetings"),
-                "[]",
+                &view.filters_json,
                 view.page,
                 view.page_size,
                 view.total,
-                None,
+                view.sort_json.as_deref(),
                 None,
             );
             let payload = RecurringMeetingCollectionHal {

@@ -571,7 +571,15 @@ pub struct RecurringMeetingsListView {
     pub total: i64,
     pub page: i64,
     pub page_size: i64,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
     pub elements: Vec<RecurringMeetingView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RecurringMeetingFilterSet {
+    pub project: Option<MemberListFilter>,
+    pub author_ids: Option<Vec<i64>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2803,6 +2811,8 @@ pub trait StatusRepository: Send + Sync {
     async fn list_visible_recurring_meetings_page(
         &self,
         viewer: &UserRecord,
+        filters: &RecurringMeetingFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError>;
@@ -4540,10 +4550,12 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<RecurringMeetingsListView, ApiError> {
+        let (filters, filters_json) = parse_recurring_meeting_filters(params.filters.as_deref())?;
+        let (orders, sort_json) = parse_recurring_meeting_orders(params.sort_by.as_deref())?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
-            .list_visible_recurring_meetings_page(viewer, limit, offset)
+            .list_visible_recurring_meetings_page(viewer, &filters, &orders, limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(records.len());
@@ -4554,6 +4566,8 @@ impl<R: StatusRepository> StatusService<R> {
             total,
             page,
             page_size,
+            filters_json,
+            sort_json,
             elements,
         })
     }
@@ -15683,6 +15697,174 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_recurring_meeting_filters(
+    raw: Option<&str>,
+) -> Result<(RecurringMeetingFilterSet, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut set = RecurringMeetingFilterSet::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "project" | "project_id" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && matches!(filter.operator.as_str(), "=" | "!") && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && matches!(filter.operator.as_str(), "=" | "!")
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Project {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                let op = match filter.operator.as_str() {
+                    "=" => MemberListOp::In,
+                    "!" => MemberListOp::NotIn,
+                    "*" => MemberListOp::Any,
+                    _ => MemberListOp::None,
+                };
+                set.project = Some(MemberListFilter { op, ids });
+                "project"
+            }
+            "author" | "author_id" => {
+                let operator_valid = filter.operator == "=";
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if matches!(filter.operator.as_str(), "=" | "!") && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if matches!(filter.operator.as_str(), "=" | "!")
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Author {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.parse::<i64>().ok())
+                    .collect();
+                set.author_ids = Some(ids);
+                "author"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((set, normalized_filters_json(&normalized)))
+}
+
+fn parse_recurring_meeting_orders(
+    raw: Option<&str>,
+) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let default_orders = vec![
+        ListOrder {
+            column: "start_time",
+            descending: false,
+            parameter: None,
+        },
+        ListOrder {
+            column: "id",
+            descending: false,
+            parameter: None,
+        },
+    ];
+    let Some(raw) = raw else {
+        return Ok((default_orders, None));
+    };
+    let pairs = parse_sort_pairs(raw)?;
+    if pairs.is_empty() {
+        return Ok((default_orders, None));
+    }
+    let mut orders = Vec::with_capacity(pairs.len());
+    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    for (key, direction) in pairs {
+        let snake = camel_to_snake(&key);
+        let display = if snake == "id" {
+            "ID".to_string()
+        } else if snake == "start_time" {
+            "Start time".to_string()
+        } else if matches!(snake.as_str(), "created_at" | "created_on") {
+            "Created on".to_string()
+        } else {
+            humanize(&key)
+        };
+        let column: &'static str = match snake.as_str() {
+            "id" => "id",
+            "start_time" => "start_time",
+            "created_at" => "created_at",
+            _ => {
+                if let Some(id) = custom_field_dynamic_id(&snake) {
+                    return Err(ApiError::invalid_query(format!(
+                        "Orders Cf {id} does not exist."
+                    )));
+                }
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} does not exist."
+                )));
+            }
+        };
+        let direction_lower = direction.to_ascii_lowercase();
+        let descending = match direction_lower.as_str() {
+            "asc" => false,
+            "desc" => true,
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} is not set to one of the allowed values."
+                )))
+            }
+        };
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
+        let v3_name = match column {
+            "start_time" => "startTime",
+            "created_at" => "createdAt",
+            other => other,
+        };
+        normalized.push((v3_name.to_string(), direction_lower));
+    }
+    Ok((orders, Some(normalized_sort_json(&normalized))))
+}
+
 fn parse_day_filter_date(raw: &str) -> Option<(i32, u32, u32)> {
     let parts: Vec<&str> = raw.split('-').collect();
     if parts.len() != 3 {
@@ -17125,6 +17307,8 @@ mod tests {
         async fn list_visible_recurring_meetings_page(
             &self,
             _viewer: &UserRecord,
+            _filters: &RecurringMeetingFilterSet,
+            _orders: &[ListOrder],
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<RecurringMeetingRecord>), RepoError> {
