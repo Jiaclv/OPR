@@ -1,0 +1,27 @@
+{
+  "method": "POST",
+  "path": "/api/v3/render/markdown",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "request_body": "{}",
+  "status": 415,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:TypeNotSupported\",\"message\":\"Expected CONTENT-TYPE to be 'application/json application/hal+json text/plain' but got 'application/x-www-form-urlencoded'.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:TypeNotSupported",
+    "message": "Expected CONTENT-TYPE to be 'application/json application/hal+json text/plain' but got 'application/x-www-form-urlencoded'."
+  },
+  "canonical_body_sha256": "a965230a0042ee9fc98ce8f1a422ae089b9c9abef4b875ec4c8e8d9f5efabc2e",
+  "case": "rnd_post_markdown_missing_ct_with_body_admin"
+}

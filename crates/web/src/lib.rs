@@ -7,7 +7,7 @@ use axum::body::Body;
 use axum::extract::{Form, Path, Query, RawQuery, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
@@ -1048,6 +1048,8 @@ struct WorkPackageCollectionQueryRaw {
     show_hierarchies: Option<String>,
     #[serde(rename = "includeSubprojects")]
     include_subprojects: Option<String>,
+    #[serde(rename = "query_id")]
+    query_id: Option<String>,
     query: Option<String>,
     #[serde(rename = "type")]
     relation_type: Option<String>,
@@ -1089,6 +1091,9 @@ impl WorkPackageCollectionQueryRaw {
         }
         if let Some(value) = &self.page_size {
             parts.push(("pageSize".to_string(), value.clone()));
+        }
+        if let Some(value) = &self.query_id {
+            parts.push(("query_id".to_string(), value.clone()));
         }
         if let Some(value) = &self.show_hierarchies {
             parts.push(("showHierarchies".to_string(), value.clone()));
@@ -9541,6 +9546,78 @@ async fn file_link_subresource_get(
     error_response_without_service_desc(&state.config, &ApiError::not_found(), &locale)
 }
 
+fn render_plain_response(status: StatusCode, body: &'static str) -> Response {
+    Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, "text/plain")
+        .header(header::CACHE_CONTROL, ERROR_CACHE_CONTROL)
+        .header(header::LINK, SERVICE_DESC_LINK)
+        .header(header::VARY, VARY_VALUE)
+        .header("x-content-type-options", "nosniff")
+        .header("x-frame-options", "SAMEORIGIN")
+        .header("content-security-policy", BASELINE_CSP)
+        .body(Body::from(body))
+        .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
+fn render_type_not_supported_response(content_type: &str) -> Response {
+    let message = format!(
+        "Expected CONTENT-TYPE to be 'application/json application/hal+json text/plain' but got '{content_type}'."
+    );
+    let payload = ErrorHal {
+        type_: "Error",
+        error_identifier: "urn:openproject-org:api:v3:errors:TypeNotSupported",
+        message: &message,
+        embedded: None,
+    };
+    json_response(
+        StatusCode::UNSUPPORTED_MEDIA_TYPE,
+        &payload,
+        ERROR_CACHE_CONTROL,
+    )
+}
+
+async fn render_post_any(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Body,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let _ = user;
+    let body_bytes = axum::body::to_bytes(body, 1024 * 1024)
+        .await
+        .unwrap_or_default();
+    let Some(content_type) = headers
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+    else {
+        if body_bytes.is_empty() {
+            return render_plain_response(
+                StatusCode::NOT_ACCEPTABLE,
+                "Missing content-type header",
+            );
+        }
+        return render_type_not_supported_response("application/x-www-form-urlencoded");
+    };
+    let media_type = content_type.split(';').next().unwrap_or("").trim();
+    if !matches!(
+        media_type,
+        "application/json" | "application/hal+json" | "text/plain"
+    ) {
+        return render_type_not_supported_response(media_type);
+    }
+    with_common_headers(
+        Response::builder().status(StatusCode::GONE),
+        ERROR_CACHE_CONTROL,
+        true,
+    )
+    .body(Body::from("410"))
+    .unwrap_or_else(|_| Response::new(Body::empty()))
+}
+
 #[derive(Debug, Serialize)]
 struct CapabilityLinkHref {
     href: String,
@@ -15826,9 +15903,23 @@ pub fn build_router(state: AppState) -> Router {
     let project_work_packages_path = format!("{api_root_path}/projects/{{id}}/work_packages");
     let workspace_queries_default_path =
         format!("{api_root_path}/workspaces/{{id}}/queries/default");
+    let workspace_queries_default_slash_path = format!("{workspace_queries_default_path}/");
     let workspace_query_schema_path = format!("{api_root_path}/workspaces/{{id}}/queries/schema");
+    let workspace_query_schema_slash_path = format!("{workspace_query_schema_path}/");
     let workspace_query_filter_instance_schemas_path =
         format!("{api_root_path}/workspaces/{{id}}/queries/filter_instance_schemas");
+    let workspace_query_filter_instance_schemas_slash_path =
+        format!("{workspace_query_filter_instance_schemas_path}/");
+    let project_queries_default_path = format!("{api_root_path}/projects/{{id}}/queries/default");
+    let project_queries_default_slash_path = format!("{project_queries_default_path}/");
+    let project_query_schema_path = format!("{api_root_path}/projects/{{id}}/queries/schema");
+    let project_query_schema_slash_path = format!("{project_query_schema_path}/");
+    let project_query_filter_instance_schemas_path =
+        format!("{api_root_path}/projects/{{id}}/queries/filter_instance_schemas");
+    let project_query_filter_instance_schemas_slash_path =
+        format!("{project_query_filter_instance_schemas_path}/");
+    let render_format_path = format!("{api_root_path}/render/{{format}}");
+    let render_format_slash_path = format!("{render_format_path}/");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
     let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
@@ -16284,12 +16375,50 @@ pub fn build_router(state: AppState) -> Router {
             get(workspace_query_default_get),
         )
         .route(
+            &workspace_queries_default_slash_path,
+            get(workspace_query_default_get),
+        )
+        .route(
+            &project_queries_default_path,
+            get(workspace_query_default_get),
+        )
+        .route(
+            &project_queries_default_slash_path,
+            get(workspace_query_default_get),
+        )
+        .route(
             &workspace_query_schema_path,
+            get(workspace_query_schema_get),
+        )
+        .route(
+            &workspace_query_schema_slash_path,
+            get(workspace_query_schema_get),
+        )
+        .route(&project_query_schema_path, get(workspace_query_schema_get))
+        .route(
+            &project_query_schema_slash_path,
             get(workspace_query_schema_get),
         )
         .route(
             &workspace_query_filter_instance_schemas_path,
             get(workspace_query_filter_instance_schemas_get),
+        )
+        .route(
+            &workspace_query_filter_instance_schemas_slash_path,
+            get(workspace_query_filter_instance_schemas_get),
+        )
+        .route(
+            &project_query_filter_instance_schemas_path,
+            get(workspace_query_filter_instance_schemas_get),
+        )
+        .route(
+            &project_query_filter_instance_schemas_slash_path,
+            get(workspace_query_filter_instance_schemas_get),
+        )
+        .route(&render_format_path, post(render_post_any).get(fallback))
+        .route(
+            &render_format_slash_path,
+            post(render_post_any).get(fallback),
         )
         .route(&workspace_detail_path, get(project_detail_get))
         .route(&workspaces_schema_path, get(projects_schema_get))

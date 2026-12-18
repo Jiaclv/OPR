@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v3/render/markdown",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "request_body": null,
+  "status": 406,
+  "headers": {
+    "content-type": "text/plain",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "Missing content-type header",
+  "body_json": null,
+  "canonical_body_sha256": "781af3aa0e83de308c1b6fb592c8149581fe8ba1121167a690cbc86acfa419e2",
+  "case": "rnd_post_markdown_missing_ct_admin"
+}

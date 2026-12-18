@@ -1,0 +1,28 @@
+{
+  "method": "POST",
+  "path": "/api/v3/render/markdown",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d",
+    "Content-Type": "application/octet-stream"
+  },
+  "request_body": "{}",
+  "status": 415,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:TypeNotSupported\",\"message\":\"Expected CONTENT-TYPE to be 'application/json application/hal+json text/plain' but got 'application/octet-stream'.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:TypeNotSupported",
+    "message": "Expected CONTENT-TYPE to be 'application/json application/hal+json text/plain' but got 'application/octet-stream'."
+  },
+  "canonical_body_sha256": "c3c35ee2017e5de3623af3cbdebcc019a152477e435ab6dee638e0a5751d1592",
+  "case": "rnd_post_markdown_unknown_ct_admin"
+}

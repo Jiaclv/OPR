@@ -2515,10 +2515,28 @@
 - 脚本 `tools/reference/record_capabilities.py`（4 线程并发录制）；录制 `evidence/T04/reference/capabilities_run1/2` 共 82 用例（200 44 + 400 22 + 401 5 + 404 3 + 422 8），两次 83 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/capabilities.rs`（2 个测试覆盖 82 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ef. 项目查询子端点别名与 Render POST 端点（第一百三十六批）
+
+### 已实现
+
+- 新增 `GET /api/v3/projects/{id}/queries/default`、`/queries/schema`、`/queries/filter_instance_schemas`（数字 ID、identifier 与尾斜杠；复用工作区同名 handler，自链接与响应内容与 `/workspaces/{id}/...` 一致）；补齐工作区同名端点的尾斜杠路由。
+- `queries/default` 自链接追加 `query_id` 参数（按既有参数排序 filters/groupBy/includeSubprojects/offset/pageSize/query_id/showHierarchies/showSums/sortBy 排序）；过滤/列/排序嵌入与分页参数保持既有逻辑。
+- 新增 `POST /api/v3/render/{format}` 与尾斜杠路由：鉴权优先（匿名/过期 401），再按 content-type 判定：缺失且无请求体返回 406 text/plain `Missing content-type header`；缺失但有请求体按 Rack 默认 `application/x-www-form-urlencoded` 走 415；`application/json`/`application/hal+json`/`text/plain`（含 charset）返回 410 Gone 体 `410`（cache-control no-cache、Link service-desc）；其他 content-type 返回 415 TypeNotSupported 文案；同路径 GET 走 fallback 404 鉴权回退。
+- 兼容测试模板扩展支持 GET/POST 与 `request_body` 字段回放。
+
+### 限制
+
+- Render 端点对 `application/vnd.api+json`/`text/html` 等类型上游返回的纯文本 415 变体未实现（统一按 TypeNotSupported JSON 文案；已录制 application/octet-stream 415）；render 端点不解析请求体内容（固定 410）。`query_id` 仅回写自链接，上游默认查询同样不按指定 id 取查询内容。非默认语言/url_root 下自链接未录制。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_query_aliases_render.py`（4 线程并发录制，支持 POST 请求体）；录制 `evidence/T04/reference/project_query_aliases_render_run1/2` 共 52 用例（200 21 + 401 9 + 404 10 + 406 1 + 410 9 + 415 2），两次 53 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/project_query_aliases_render.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 147 个测试目标（逐一 `--list`，发现 308 个集成测试 + application 5 + web 3 = 316，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **316 passed / 0 failed / 0 ignored**（165 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 148 个测试目标（逐一 `--list`，发现 310 个集成测试 + application 5 + web 3 = 318，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **318 passed / 0 failed / 0 ignored**（166 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
