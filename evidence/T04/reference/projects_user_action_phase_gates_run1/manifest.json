@@ -1,0 +1,672 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "projects_user_action_phase_gates",
+  "cases": [
+    {
+      "case": "pug_admin_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "556664e60dad7b161246db8203f572d3fe6be1f758f06bee2bf5400031ab4811"
+    },
+    {
+      "case": "pug_member_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a1fa6f5b6dc81cd62051a8775d18e307e309278c3c880ab456f17ded7a5c5d00"
+    },
+    {
+      "case": "pug_share_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f5fcfeafc1b2d47100866d81e3d0e01e77e8893f16ddc763a9cd4ad45c8a9b23"
+    },
+    {
+      "case": "pug_outsider_default",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "db10aeffda3a51c20536acb895a11dffc4787c76cd69254e95e528de07a35d28"
+    },
+    {
+      "case": "pug_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "pug_expired",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "pug_anonymous_bad_filter",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "pug_expired_gate_filter",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "pug_sg2_eqd_0113_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f49629d0ef53044d0bf3e470fce3557427cba1426a5e24e8714ca2d73da265fa"
+    },
+    {
+      "case": "pug_sg2_eqd_0112_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac9b7c29d29c4e43325e888b48840994ed6a22502a467e7be6f2f09eeb0e3bd2"
+    },
+    {
+      "case": "pug_sg2_eqd_0114_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2823b7f70e16ad05ee3bd1ddd8fb3db2e323739925a49507ab70fed30c25150f"
+    },
+    {
+      "case": "pug_sg2_eqd_last_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "230c2bcaadfb1799067b1e83f721a92420cbea998449fae76f49f302f568cd85"
+    },
+    {
+      "case": "pug_sg2_eqd_first_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "317513358a657eb987f22ca20730b53684cd853c0a3c771bf8dcf8dacdec44fd"
+    },
+    {
+      "case": "pug_sg2_eqd_bad_second_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d91a775fdc9cd3e525bb7ea882da8c303445faaea6945226e406829255a78ee"
+    },
+    {
+      "case": "pug_sg3_eqd_0224_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "99ba1b0f7f0bdf457d23275c545939050cb99b680b96d986df0ac35413a9a6e0"
+    },
+    {
+      "case": "pug_sg3_eqd_0225_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c135629820b760210a2ee19c28b07925a0a0dc63b35bb963ee6a8108ace110db"
+    },
+    {
+      "case": "pug_sg4_eqd_0421_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3bbb2f3884302b440d2367617d2b24c3583a29c17f01f60ee7939689d44aeb80"
+    },
+    {
+      "case": "pug_sg4_eqd_0504_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aad28317e1a3c7d8d0dd462eb92566529b988e140f39f81be11aae5cd3479f6c"
+    },
+    {
+      "case": "pug_sg2_between_same_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f64d9808e84e323d6a97edd35ddadd5f4e55266e670c79e7e32a604f58f29a24"
+    },
+    {
+      "case": "pug_sg2_between_range_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fc228f5028471c292f665585c9237a612ba197608ee2427f0dfda320780d2941"
+    },
+    {
+      "case": "pug_sg2_between_exclude_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f96d88eceeaaf1bc9a25e2c606b0a1b55ada1efa6a9e714ba85cda3ff46456a0"
+    },
+    {
+      "case": "pug_sg2_between_blank_end_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "985553a86d0a9b89b5c94fce2cdc513c592d9ebb0610220007e31e43b99fb2bd"
+    },
+    {
+      "case": "pug_sg2_between_blank_start_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "beb9020b2fc0f6c9065728adcbf85d72fbab2f32e720f10770b033e607aca3bc"
+    },
+    {
+      "case": "pug_sg2_between_blank_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce65bd091451a0b0d24c0c765bf5b3ea1e1cae87cec2a2ed6b2959df607b6ad6"
+    },
+    {
+      "case": "pug_sg2_between_empty_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce65bd091451a0b0d24c0c765bf5b3ea1e1cae87cec2a2ed6b2959df607b6ad6"
+    },
+    {
+      "case": "pug_sg2_none_blank_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f3d36a1b90037f147219e2990da8363bbca9c7e8dffa37d5cd1a24f4be320ab7"
+    },
+    {
+      "case": "pug_sg2_none_empty_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ab7baaf8c3ef2a75e701ce5227bf51463bc9f8f4b4ba829cf3bc6a1785b8b38e"
+    },
+    {
+      "case": "pug_sg2_bad_op_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "542b4bcde3065d348827aa5850a8084998a1e0ee637a0bd5d201812da59013f5"
+    },
+    {
+      "case": "pug_sg2_bad_op_tilde_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "542b4bcde3065d348827aa5850a8084998a1e0ee637a0bd5d201812da59013f5"
+    },
+    {
+      "case": "pug_sg2_bad_date_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d91a775fdc9cd3e525bb7ea882da8c303445faaea6945226e406829255a78ee"
+    },
+    {
+      "case": "pug_sg2_bad_date_13_40_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d91a775fdc9cd3e525bb7ea882da8c303445faaea6945226e406829255a78ee"
+    },
+    {
+      "case": "pug_sg2_blank_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce65bd091451a0b0d24c0c765bf5b3ea1e1cae87cec2a2ed6b2959df607b6ad6"
+    },
+    {
+      "case": "pug_sg2_empty_values_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce65bd091451a0b0d24c0c765bf5b3ea1e1cae87cec2a2ed6b2959df607b6ad6"
+    },
+    {
+      "case": "pug_sg1_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b182c3d8c335028a3197b37ab4608e1f645e8eec56f6691bc1e27c012e5d32a7"
+    },
+    {
+      "case": "pug_fg1_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ec76cbd8976a72cdc1fce5e74920a94bdb224bbbc04839531c3be5d8f2dad982"
+    },
+    {
+      "case": "pug_fg2_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c4890c548b9a75a7ac9cc38109e39b4790a7cc6217e14be2a511e10ea432e128"
+    },
+    {
+      "case": "pug_fg3_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "efcd5d4e641c65da5e24d4b0da2d9c4316f401ceae7f2f216ee95093a11485a1"
+    },
+    {
+      "case": "pug_fg4_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6426767847096570881fccbc1ca26a5758da3806a2d0398ac202e9fcffd7303d"
+    },
+    {
+      "case": "pug_sg99_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0eaf0f6e860152fb28a05953b3f982f06da2775a68a9113b794c7c60c9a30b78"
+    },
+    {
+      "case": "pug_sg0_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "30c2534ffc73be3da2f9085efd678f0d82e4b781e96b092bf2c5ebeb6c6aedb6"
+    },
+    {
+      "case": "pug_sg2_camel_eqd_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f49629d0ef53044d0bf3e470fce3557427cba1426a5e24e8714ca2d73da265fa"
+    },
+    {
+      "case": "pug_sg3_camel_eqd_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "99ba1b0f7f0bdf457d23275c545939050cb99b680b96d986df0ac35413a9a6e0"
+    },
+    {
+      "case": "pug_sg19_camel_eqd_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "40db5de6cb6184e8e8ee48d53e771bf522d2af70d235ab44ac324e7b1abf5c25"
+    },
+    {
+      "case": "pug_sg2_eqd_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8b1d3c9789aecce1d09c1fcc130dc7bd893560a6bc7421a8bbc4a08f9ad85c75"
+    },
+    {
+      "case": "pug_sg2_eqd_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8b1d3c9789aecce1d09c1fcc130dc7bd893560a6bc7421a8bbc4a08f9ad85c75"
+    },
+    {
+      "case": "pug_sg2_eqd_outsider",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8b1d3c9789aecce1d09c1fcc130dc7bd893560a6bc7421a8bbc4a08f9ad85c75"
+    },
+    {
+      "case": "pug_sg2_eqd_sort_name_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3516dee183beeede044d95aaf29ea0c6502bbe0bf72343af00eafb7927ae8d4f"
+    },
+    {
+      "case": "pug_sg2_eqd_page2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d8b50401395be5c2c73ce3cd044465baaf0dcf781f7b475dfe66a3f871bf0620"
+    },
+    {
+      "case": "pug_sg2_eqd_combo_name_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9babb6843fc0145d4e81fb7402253e2148ab699d67db3232e31a0d40678ed4e5"
+    },
+    {
+      "case": "pug_sg2_eqd_combo_bad_name_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bb749d1443ae6fa5cc39d765f1ed0fe985bd31f525505848d6446182fd0d5d3b"
+    },
+    {
+      "case": "pug_sg2_sg3_combo_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "472662e2989191b8cc307fa42075782b6ea5956479118b76b1d91774466a458c"
+    },
+    {
+      "case": "pug_sg2_eqd_bad_sort_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e3bd81ea9fb637fbd5835fc4c9a09f895737f9d3d26820680c7a4231623fdab6"
+    },
+    {
+      "case": "pug_sg2_eqd_malformed_sort_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "pug_ua_bogus_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_bogus_not_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_bogus_amp_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_blank_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dff4e9e92149a3508341da11951046d7c360c604a6547577ce923bdb958c983b"
+    },
+    {
+      "case": "pug_ua_blank_not_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dff4e9e92149a3508341da11951046d7c360c604a6547577ce923bdb958c983b"
+    },
+    {
+      "case": "pug_ua_blank_amp_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dff4e9e92149a3508341da11951046d7c360c604a6547577ce923bdb958c983b"
+    },
+    {
+      "case": "pug_ua_empty_eq_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dff4e9e92149a3508341da11951046d7c360c604a6547577ce923bdb958c983b"
+    },
+    {
+      "case": "pug_ua_space_only_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dff4e9e92149a3508341da11951046d7c360c604a6547577ce923bdb958c983b"
+    },
+    {
+      "case": "pug_ua_star_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e960664ce21e4e71043c8889982604384cf9404d31a9f76411beb1ca11be6b3b"
+    },
+    {
+      "case": "pug_ua_none_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e960664ce21e4e71043c8889982604384cf9404d31a9f76411beb1ca11be6b3b"
+    },
+    {
+      "case": "pug_ua_badop_tilde_known_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e960664ce21e4e71043c8889982604384cf9404d31a9f76411beb1ca11be6b3b"
+    },
+    {
+      "case": "pug_ua_badop_tilde_bogus_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "33cf5c5b641b887ab4decb3d4343c42acd12d1c6999f11d37e9b24f07a824c63"
+    },
+    {
+      "case": "pug_ua_badop_star_known_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e960664ce21e4e71043c8889982604384cf9404d31a9f76411beb1ca11be6b3b"
+    },
+    {
+      "case": "pug_ua_dup_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_mixed_unknown_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_case_sensitive_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_padded_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_minus1_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "837ef73866581361ad6da479f4e573c48d2c679712319bfd1b858ca5fdc25677"
+    },
+    {
+      "case": "pug_ua_minus1_not_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bffd381fedf172105a02cda3fbe8ffc42e365f11744ce7048868c84942397c78"
+    },
+    {
+      "case": "pug_ua_minus1_amp_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "afb3c0f50a395a4efb6262cfdb70591e668cb48c02cff4537a13c34365786550"
+    },
+    {
+      "case": "pug_ua_snake_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "59e5566d3a6e4465ab33311a68481f1a5bb0db9b035bf11f60972af2f539cb7a"
+    },
+    {
+      "case": "pug_ua_wp_create_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "59e5566d3a6e4465ab33311a68481f1a5bb0db9b035bf11f60972af2f539cb7a"
+    },
+    {
+      "case": "pug_ua_wp_create_amp_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a5e79d9e7ec1751fdce9096f7432e64bdb00b871978a95a0fc70b3e9f34ba0aa"
+    },
+    {
+      "case": "pug_ua_wp_create_not_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e234fdd27a015d4ddeccc01ca3441ecfc26fbaa38bf66c581b40153cbf981672"
+    },
+    {
+      "case": "pug_ua_proj_update_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "128aee60af941054ab8ce5c7adc70f23070f0b741d0129a56c0fad33e01ecf8e"
+    },
+    {
+      "case": "pug_ua_proj_update_not_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c5d02f6bcdc16b334af4db27c084001f1f7c337e5ebb6315593b71d08f3caafa"
+    },
+    {
+      "case": "pug_ua_proj_create_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "534530c2b7ef5c2298061e99314bcd5252b32025f2174ec55bd9866232e80bb9"
+    },
+    {
+      "case": "pug_ua_proj_create_not_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2e99af3ab7efc4ec3059b8b65c4421e95a9b5d9f7b3fcd570984af03fe85ce9f"
+    },
+    {
+      "case": "pug_ua_meetings_read_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "960da1703a38e443b0dfc3c038c1c2cc3b38af50a6bd2dd2c94ccceec07cc50b"
+    },
+    {
+      "case": "pug_ua_time_read_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "971d86054cfea6964b6cecb4efbfc206d02fa3b9bd6fb05a9344bc79e445a897"
+    },
+    {
+      "case": "pug_ua_memberships_create_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b434d13377403d8f170b18f54ebbb137db65c696cc2deded47e0efb18a45b375"
+    },
+    {
+      "case": "pug_ua_wp_read_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a2b8405c2f7c5e390ba36470ea34bf21f615fb61ad6811501ce121c33ef91b54"
+    },
+    {
+      "case": "pug_ua_two_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b375af89565a022a3de20ecc14816f8b75c948e8d9f33969968c78ae885bd667"
+    },
+    {
+      "case": "pug_ua_two_amp_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b511f40a91430af6e8e82359b7d01b8e743e7616ad31e5d9b9894fd6b44b71bc"
+    },
+    {
+      "case": "pug_ua_two_amp_conflict_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0fdbdbce538651dc3ebdb8c0f401b66a2b4f0205f668eb3b21e368ce38dddc7c"
+    },
+    {
+      "case": "pug_ua_two_not_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8ac272bcf503c3de3f7c790c11d2efca43041c20fd161db2b869321c0729e83d"
+    },
+    {
+      "case": "pug_ua_mixed_blank_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6216c1ce8752d918c9de214cd246fd1d38747c1fe7cf06365fe47e986c747ece"
+    },
+    {
+      "case": "pug_ua_mixed_space_eq_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "31c8932249861ac192bba89575ab3a32c1a7be24221c3dc4cd4df525ae76dff7"
+    },
+    {
+      "case": "pug_ua_empty_blank_amp_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "52747b4b2edb9b68a6d68d052b5789bb737557563f4a4831e5bae079a8a216b0"
+    },
+    {
+      "case": "pug_ua_wp_create_eq_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e1e08102524b11414fc8b41a8bb7617c45c0331a6a6b2de4dbca1d3d11f2bbd4"
+    },
+    {
+      "case": "pug_ua_wp_create_amp_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fce7f30f7bcd6a1ab2c49338e7469d817a920bac457012a5d46136853f659a3e"
+    },
+    {
+      "case": "pug_ua_wp_create_not_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c8e45268d29ae873ce9d04e205731ddeb48b2dc29a4649833ae8870f8e10c520"
+    },
+    {
+      "case": "pug_ua_proj_update_eq_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2309d43876616544238c8f20f784de172c1e16d15b024b777a21e2f7aff747d5"
+    },
+    {
+      "case": "pug_ua_proj_update_not_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1f34f62c18d20a8083897d56ebeb083ce3e11c44ff277ffbb536fc232e411a08"
+    },
+    {
+      "case": "pug_ua_memberships_create_eq_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "81c6ca84ce157af8bab9e31d0517457f6159bdc50af1019cbd14c586bc51a10b"
+    },
+    {
+      "case": "pug_ua_memberships_create_not_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "363c2209f46e175214cf8d6067035e177f03ffac6ae98b8591c552b6e24f8ba1"
+    },
+    {
+      "case": "pug_ua_wp_create_eq_share",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e1e08102524b11414fc8b41a8bb7617c45c0331a6a6b2de4dbca1d3d11f2bbd4"
+    },
+    {
+      "case": "pug_ua_wp_create_eq_outsider",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e1e08102524b11414fc8b41a8bb7617c45c0331a6a6b2de4dbca1d3d11f2bbd4"
+    },
+    {
+      "case": "pug_ua_wp_create_sort_name_asc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4cc4db9693f2864d949e7198ea710ee4ae568fd5b561f9daa21c4d9d72503b3b"
+    },
+    {
+      "case": "pug_ua_wp_create_sort_name_desc_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "97438fdfef4acb36a4a5fe95f9d9529eb2f78a9b0570ebd136ab6eed94b66b5b"
+    },
+    {
+      "case": "pug_ua_wp_create_page2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a83b0f94aea1bd3428b5a243fd4de20093d9659ff2becdc216334215005efde3"
+    },
+    {
+      "case": "pug_ua_proj_create_page2_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "97f92e9af74d7a1d0d689d8d956746bff8550961cc7a306e130d51993afd41a9"
+    },
+    {
+      "case": "pug_ua_combo_name_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4a728aeaf859deb814ce31e2dda9a075868f8e7b30476c76ea53b871ac248e64"
+    },
+    {
+      "case": "pug_ua_combo_active_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d9e298226a3366787b77d78c1613bbf41b65f289d45f6f17f0da1d89aa9c21dd"
+    },
+    {
+      "case": "pug_ua_combo_gate_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "40d9e9b121019e752d09e1599b30146635c448691b82f9e5716897cea732ae29"
+    },
+    {
+      "case": "pug_ua_combo_gate_bad_ua_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_bad_filter_bad_sort_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "12215c641a6ac6e25e12348ba9a498518c080860cc08e809b9bb8740c4312946"
+    },
+    {
+      "case": "pug_ua_bad_filter_malformed_sort_admin",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    }
+  ]
+}

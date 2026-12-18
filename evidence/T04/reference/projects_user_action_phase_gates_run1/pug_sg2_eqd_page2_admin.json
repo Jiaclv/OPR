@@ -1,0 +1,61 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?pageSize=1&offset=2&filters=%5B%7B%22project_start_gate_2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":0,\"pageSize\":1,\"offset\":2,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1\"},\"jumpTo\":{\"href\":\"/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=1\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=1&pageSize=1\"},\"representations\":[{\"href\":\"/projects.csv?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/projects.xls?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 0,
+    "pageSize": 1,
+    "offset": 2,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1"
+      },
+      "jumpTo": {
+        "href": "/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=1",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/projects?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=1&pageSize=1"
+      },
+      "representations": [
+        {
+          "href": "/projects.csv?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1",
+          "identifier": "csv",
+          "type": "text/csv",
+          "title": "CSV"
+        },
+        {
+          "href": "/projects.xls?filters=%5B%7B%22projectStartGate2%22%3A%7B%22operator%22%3A%22%3Dd%22%2C%22values%22%3A%5B%222027-01-13%22%5D%7D%7D%5D&offset=2&pageSize=1",
+          "identifier": "xls",
+          "type": "application/vnd.ms-excel",
+          "title": "XLS"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "d8b50401395be5c2c73ce3cd044465baaf0dcf781f7b475dfe66a3f871bf0620",
+  "case": "pug_sg2_eqd_page2_admin"
+}

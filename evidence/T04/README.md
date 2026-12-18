@@ -2439,17 +2439,36 @@
 - 脚本 `tools/reference/record_principals_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/principals_filters_run1/2` 共 254 用例（200 138 + 400 100 + 401 4 + 422 5 + 500 7），两次 255 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/principals_filters.rs`（2 个测试覆盖 254 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2eb. 项目列表 userAction 与阶段门动态过滤器（第一百三十二批）
+
+### 已实现
+
+- 项目列表新增 `userAction`（别名 `user_action`，标签 `User action`）：ListAll 操作符 `=`/`!`/`&=`，按 v18.0.2 AccessControl 的 89 条 Action 元数据（`actions_data::ACTION_ROWS`）校验值（允许 `-1`、空白忽略但保留原始值、重复/未知值 `filter has invalid values.`、非法操作符/空白与值错误按上游顺序聚合），规范化键回写 `userAction`。
+- `userAction` SQL 按上游 Capability 默认作用域（member/non_member/non_member_with_anonymous/admin 四分支 UNION）与 Action 元数据构造能力子查询；`=`/`!` 使用单子查询 IN/NOT IN（保留 NOT IN 遇 NULL context 的语义），`&=` 按每个原始值生成独立 IN 子查询以 AND 连接；覆盖多值、空白混入、`-1` 与组合条件。
+- 动态阶段门过滤器：`projectStartGate{id}`/`projectFinishGate{id}`（输入别名 `project_start_gate_{id}`、`project_start_gate{id}` 及 camel 形式），仅注册 `project_phase_definitions.start_gate/finish_gate=true` 的定义（夹具 start_gate id 2/3/4，无 finish_gate）；未注册或不存在定义返回 `Filters Project start|finish gate {id} filter does not exist.`；标签 `Project phase gate: {gate_name 小写}`。
+- 阶段门条件复用 Date 策略校验 `=d`/`<>d`/`!*`/`t`/`w`；`=d` 取 values 最后值（与阶段过滤取首值不同）、`<>d` 首尾值单端/双端、`!*` 阶段门日期为空；SQL 以 `view_project_phases` 项目权限、`pp.active=true`、定义门标记与门列（start_date/finish_date）构造 EXISTS。
+- 项目列表查询参数结构预检对齐：先解析 filters 结构，再校验 sortBy 结构，随后执行过滤器与排序语义校验（语义无效过滤器 + 畸形 sortBy 返回 sortBy malformed 400；语义无效过滤器 + 非法排序键仍先返回过滤器错误）。
+
+### 限制
+
+- 夹具无 finish_gate 定义、无门日期为空的项目阶段、无公开项目/非成员角色能力路径；`userAction` 非管理员非空能力仅成员 project3 空结果；`t`/`w` 门过滤依赖当前日期未持久录制；动态项目自定义字段过滤器（`customFieldN`）仍仅返回不存在文案；`select`/导出未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_user_action_phase_gates.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_user_action_phase_gates_run1/2` 共 111 用例（200 69 + 400 38 + 401 4），两次 112 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_user_action_phase_gates.rs`（2 个测试覆盖 111 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 143 个测试目标（逐一 `--list`，发现 300 个集成测试 + application 5 + web 3 = 308，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **308 passed / 0 failed / 0 ignored**（161 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 144 个测试目标（逐一 `--list`，发现 302 个集成测试 + application 5 + web 3 = 310，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **310 passed / 0 failed / 0 ignored**（162 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 周期会议 occurrence 子端点已覆盖 open/cancelled 持久对照及 upcoming/past 实现与错误路径持久对照（有效 upcoming/past 因依赖当前时间仅做临时逐字节验证，见 2dw、2dx）；occurrence init/cancel 写操作与 working_days 精确例外未实现。
 - 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
+- 项目读取余项：`/api/v3/projects` 的动态自定义字段过滤器（`customFieldN`）与 `select` 投影；`userAction` 与阶段门动态过滤器已覆盖（见 2eb）；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动，以及 34 个模块的扩展读取入口（通知列表过滤校验与排序已覆盖，见 2do）。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。

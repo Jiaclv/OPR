@@ -15,17 +15,17 @@ use oprs_application::{
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView,
     PrincipalFilterCondition, PrincipalFilterSet, PriorityView, ProjectFilterActorIds,
     ProjectListFilter, ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
-    QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter, QueryIntegerOptionalFilter,
-    QueryListFilters, QueryRecord, RecurringMeetingFilterSet, RecurringMeetingRecord,
-    RelationFilterCondition, RelationFilterKind, RelationFilterSet, RelationIdFilter,
-    RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet, RoleGrantableFilter,
-    RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord, ShareListRecord,
-    StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup, TypeView,
-    UserListFilter, UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile,
-    UserWorkingHoursRecord, VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord,
-    ViewFilterSet, ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
-    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
-    WorkspaceAncestorOperator,
+    ProjectUserActionOperator, QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter,
+    QueryIntegerOptionalFilter, QueryListFilters, QueryRecord, RecurringMeetingFilterSet,
+    RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
+    RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
+    RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
+    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
+    TypeView, UserActionDefinition, UserListFilter, UserNonWorkingTimeRecord,
+    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
+    VersionListFilter, VersionNameFilter, VersionRecord, ViewFilterSet, ViewListRecord,
+    WikiPageRecord, WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate,
+    WorkPackageJournalRecord, WorkPackageRecord, WorkspaceAncestorOperator,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -897,6 +897,76 @@ fn principal_order_sql(orders: &[ListOrder], user_format: &str) -> String {
         parts.push("u.id DESC".to_string());
     }
     parts.join(", ")
+}
+
+fn user_action_capabilities_sql(
+    actions: &[UserActionDefinition],
+    binds: &mut Vec<SqlBind>,
+) -> String {
+    let mut rows: Vec<String> = Vec::with_capacity(actions.len());
+    for action in actions {
+        let id_ph = next_ph(binds, SqlBind::Text(action.id.clone()));
+        let permission_ph = next_ph(binds, SqlBind::Text(action.permission.clone()));
+        let global_ph = next_ph(binds, SqlBind::Bool(action.global));
+        let module_sql = match &action.module {
+            Some(module) => next_ph(binds, SqlBind::Text(module.clone())),
+            None => "NULL::text".to_string(),
+        };
+        let grant_ph = next_ph(binds, SqlBind::Bool(action.grant_to_admin));
+        let public_ph = next_ph(binds, SqlBind::Bool(action.public));
+        rows.push(format!(
+            "({id_ph}::text, {permission_ph}::text, {global_ph}::boolean, {module_sql}, {grant_ph}::boolean, {public_ph}::boolean)"
+        ));
+    }
+    let values_sql = if rows.is_empty() {
+        "(SELECT NULL::text, NULL::text, false::boolean, NULL::text, false::boolean, false::boolean WHERE false) AS t(id, permission, global, module, grant_to_admin, \"public\")".to_string()
+    } else {
+        format!(
+            "(VALUES {}) AS t(id, permission, global, module, grant_to_admin, \"public\")",
+            rows.join(", ")
+        )
+    };
+    let actions_sql = format!(
+        "SELECT id, permission, global, module, grant_to_admin, \"public\" FROM {values_sql}"
+    );
+    format!(
+        "(SELECT DISTINCT actions.id AS action, users.id AS principal_id, projects.id AS context_id \
+         FROM ({actions_sql}) actions \
+         LEFT OUTER JOIN role_permissions ON role_permissions.permission = actions.permission \
+         LEFT OUTER JOIN roles ON roles.id = role_permissions.role_id OR actions.\"public\" \
+         LEFT OUTER JOIN member_roles ON member_roles.role_id = roles.id \
+         LEFT OUTER JOIN members ON members.id = member_roles.member_id AND members.entity_type IS NULL AND members.entity_id IS NULL \
+         JOIN users ON users.id = members.user_id \
+         LEFT OUTER JOIN projects ON projects.id = members.project_id \
+         LEFT OUTER JOIN enabled_modules ON enabled_modules.project_id = projects.id AND actions.module = enabled_modules.name \
+         WHERE (projects.active AND (enabled_modules.project_id IS NOT NULL OR actions.module IS NULL)) \
+            OR (projects.id IS NULL AND actions.global) \
+         UNION \
+         SELECT DISTINCT actions.id AS action, users.id AS principal_id, projects.id AS context_id \
+         FROM ({actions_sql}) actions \
+         LEFT JOIN role_permissions ON role_permissions.permission = actions.permission \
+         JOIN roles ON (roles.id = role_permissions.role_id OR actions.\"public\") AND roles.builtin = 1 \
+         JOIN users ON 1 = 1 \
+         JOIN projects ON projects.active = true AND (projects.public = true AND NOT EXISTS (SELECT 1 FROM members WHERE members.project_id = projects.id AND members.user_id = users.id AND members.entity_type IS NULL AND members.entity_id IS NULL LIMIT 1)) \
+         LEFT OUTER JOIN enabled_modules ON enabled_modules.project_id = projects.id AND actions.module = enabled_modules.name \
+         WHERE enabled_modules.project_id IS NOT NULL OR actions.module IS NULL \
+         UNION \
+         SELECT DISTINCT actions.id AS action, users.id AS principal_id, projects.id AS context_id \
+         FROM ({actions_sql}) actions \
+         LEFT JOIN role_permissions ON role_permissions.permission = actions.permission \
+         JOIN roles ON (roles.id = role_permissions.role_id OR actions.\"public\") AND roles.builtin = 2 \
+         JOIN users ON users.type = 'AnonymousUser' \
+         JOIN projects ON projects.active = true AND projects.public = true \
+         LEFT OUTER JOIN enabled_modules ON enabled_modules.project_id = projects.id AND actions.module = enabled_modules.name \
+         WHERE enabled_modules.project_id IS NOT NULL OR actions.module IS NULL \
+         UNION \
+         SELECT DISTINCT actions.id AS action, users.id AS principal_id, projects.id AS context_id \
+         FROM ({actions_sql}) actions \
+         JOIN users ON users.admin = true AND actions.grant_to_admin = true \
+         LEFT OUTER JOIN projects ON projects.active = true AND NOT actions.global \
+         LEFT OUTER JOIN enabled_modules ON enabled_modules.project_id = projects.id AND actions.module = enabled_modules.name \
+         WHERE (projects.id IS NOT NULL AND (enabled_modules.project_id IS NOT NULL OR actions.module IS NULL)) OR actions.global) capabilities"
+    )
 }
 
 #[derive(Clone)]
@@ -3809,6 +3879,118 @@ impl StatusRepository for PgStatusRepository {
                         phase_conditions.join(" AND ")
                     ));
                 }
+                ProjectListFilter::ProjectPhaseGate {
+                    definition_id,
+                    gate,
+                    condition,
+                } => {
+                    let permission_clause = project_permission_visibility_clause(
+                        &mut binds,
+                        viewer,
+                        "view_project_phases",
+                    );
+                    let column = if *gate == "start" {
+                        "start_date"
+                    } else {
+                        "finish_date"
+                    };
+                    let flag_column = if *gate == "start" {
+                        "start_gate"
+                    } else {
+                        "finish_gate"
+                    };
+                    let mut phase_conditions: Vec<String> = vec![
+                        "pp.project_id = p.id".to_string(),
+                        "pp.active = true".to_string(),
+                        permission_clause,
+                    ];
+                    let def_ph = next_ph(&mut binds, SqlBind::Int(*definition_id));
+                    phase_conditions.push(format!("pp.definition_id = {def_ph}"));
+                    phase_conditions.push(format!(
+                        "EXISTS (SELECT 1 FROM project_phase_definitions d WHERE d.id = pp.definition_id AND d.{flag_column} = true)"
+                    ));
+                    match condition {
+                        ProjectPhaseCondition::OnDate(date) => {
+                            let ph = next_ph(&mut binds, SqlBind::Text(date.clone()));
+                            phase_conditions.push(format!("pp.{column} = {ph}::date"));
+                        }
+                        ProjectPhaseCondition::Between { start, end } => {
+                            if let Some(start) = start {
+                                let ph = next_ph(&mut binds, SqlBind::Text(start.clone()));
+                                phase_conditions.push(format!("pp.{column} >= {ph}::date"));
+                            }
+                            if let Some(end) = end {
+                                let ph = next_ph(&mut binds, SqlBind::Text(end.clone()));
+                                phase_conditions.push(format!("pp.{column} <= {ph}::date"));
+                            }
+                        }
+                        ProjectPhaseCondition::None => {
+                            phase_conditions.push(format!("pp.{column} IS NULL"));
+                        }
+                        ProjectPhaseCondition::Today => {
+                            phase_conditions.push(format!("pp.{column} >= CURRENT_DATE"));
+                            phase_conditions.push(format!("pp.{column} <= CURRENT_DATE"));
+                        }
+                        ProjectPhaseCondition::ThisWeek => {
+                            phase_conditions.push(format!(
+                                "pp.{column} >= date_trunc('week', CURRENT_DATE)::date"
+                            ));
+                            phase_conditions.push(format!(
+                                "pp.{column} <= (date_trunc('week', CURRENT_DATE)::date + 6)"
+                            ));
+                        }
+                    }
+                    conditions.push(format!(
+                        "EXISTS (SELECT 1 FROM project_phases pp WHERE {})",
+                        phase_conditions.join(" AND ")
+                    ));
+                }
+                ProjectListFilter::UserAction {
+                    operator,
+                    values,
+                    actions,
+                } => {
+                    let capabilities = user_action_capabilities_sql(actions, &mut binds);
+                    let viewer_ph = next_ph(&mut binds, SqlBind::Int(viewer.id));
+                    match operator {
+                        ProjectUserActionOperator::Equals => {
+                            if values.is_empty() {
+                                conditions.push("1 = 0".to_string());
+                            } else {
+                                let placeholders: Vec<String> = values
+                                    .iter()
+                                    .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                                    .collect();
+                                conditions.push(format!(
+                                    "p.id IN (SELECT capabilities.context_id FROM {capabilities} WHERE capabilities.action IN ({}) AND capabilities.principal_id = {viewer_ph})",
+                                    placeholders.join(", ")
+                                ));
+                            }
+                        }
+                        ProjectUserActionOperator::NotEquals => {
+                            if values.is_empty() {
+                                conditions.push("1 = 1".to_string());
+                            } else {
+                                let placeholders: Vec<String> = values
+                                    .iter()
+                                    .map(|value| next_ph(&mut binds, SqlBind::Text(value.clone())))
+                                    .collect();
+                                conditions.push(format!(
+                                    "p.id NOT IN (SELECT capabilities.context_id FROM {capabilities} WHERE capabilities.action IN ({}) AND capabilities.principal_id = {viewer_ph})",
+                                    placeholders.join(", ")
+                                ));
+                            }
+                        }
+                        ProjectUserActionOperator::EqualsAll => {
+                            for value in values {
+                                let ph = next_ph(&mut binds, SqlBind::Text(value.clone()));
+                                conditions.push(format!(
+                                    "p.id IN (SELECT capabilities.context_id FROM {capabilities} WHERE capabilities.action IN ({ph}) AND capabilities.principal_id = {viewer_ph})"
+                                ));
+                            }
+                        }
+                    }
+                }
                 ProjectListFilter::WorkspaceType(workspace_type) => {
                     let ph = next_ph(&mut binds, SqlBind::Text((*workspace_type).to_string()));
                     conditions.push(format!("p.workspace_type = {ph}"));
@@ -3943,16 +4125,30 @@ impl StatusRepository for PgStatusRepository {
                 .push(row.try_get::<String, _>("identifier").map_err(repo_error)?);
         }
         let phase_rows = sqlx::query(
-            "SELECT id, name FROM project_phase_definitions ORDER BY position ASC, id DESC",
+            "SELECT id, name, start_gate, start_gate_name, finish_gate, finish_gate_name FROM project_phase_definitions ORDER BY position ASC, id DESC",
         )
         .fetch_all(&self.pool)
         .await
         .map_err(repo_error)?;
         let mut phase_definitions = Vec::with_capacity(phase_rows.len());
+        let mut phase_start_gates = Vec::new();
+        let mut phase_finish_gates = Vec::new();
         for row in &phase_rows {
             let id: i64 = row.try_get("id").map_err(repo_error)?;
             let name: String = row.try_get("name").map_err(repo_error)?;
             phase_definitions.push((id, name));
+            let start_gate: bool = row.try_get("start_gate").map_err(repo_error)?;
+            if start_gate {
+                let gate_name: Option<String> =
+                    row.try_get("start_gate_name").map_err(repo_error)?;
+                phase_start_gates.push((id, gate_name.unwrap_or_default()));
+            }
+            let finish_gate: bool = row.try_get("finish_gate").map_err(repo_error)?;
+            if finish_gate {
+                let gate_name: Option<String> =
+                    row.try_get("finish_gate_name").map_err(repo_error)?;
+                phase_finish_gates.push((id, gate_name.unwrap_or_default()));
+            }
         }
         let type_rows = sqlx::query("SELECT id FROM types ORDER BY position ASC, id ASC")
             .fetch_all(&self.pool)
@@ -4018,6 +4214,8 @@ impl StatusRepository for PgStatusRepository {
             visible_project_ids,
             visible_project_identifiers,
             phase_definitions,
+            phase_start_gates,
+            phase_finish_gates,
             type_ids,
             type_variant_ids,
             viewer_is_admin: viewer.active_admin(),

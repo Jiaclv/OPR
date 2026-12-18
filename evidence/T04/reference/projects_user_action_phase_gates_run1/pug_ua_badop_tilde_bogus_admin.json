@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?filters=%5B%7B%22userAction%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22bogus%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters User action is not set to one of the allowed values. and filter has invalid values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters User action is not set to one of the allowed values. and filter has invalid values."
+  },
+  "canonical_body_sha256": "33cf5c5b641b887ab4decb3d4343c42acd12d1c6999f11d37e9b24f07a824c63",
+  "case": "pug_ua_badop_tilde_bogus_admin"
+}

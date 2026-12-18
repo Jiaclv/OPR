@@ -1504,6 +1504,16 @@ pub enum ProjectListFilter {
         definition_id: Option<i64>,
         condition: ProjectPhaseCondition,
     },
+    ProjectPhaseGate {
+        definition_id: i64,
+        gate: &'static str,
+        condition: ProjectPhaseCondition,
+    },
+    UserAction {
+        operator: ProjectUserActionOperator,
+        values: Vec<String>,
+        actions: Vec<UserActionDefinition>,
+    },
     ProjectTypeFilter {
         column: ProjectTypeColumn,
         negated: bool,
@@ -1561,6 +1571,23 @@ pub enum ProjectPhaseCondition {
     ThisWeek,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProjectUserActionOperator {
+    Equals,
+    NotEquals,
+    EqualsAll,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserActionDefinition {
+    pub id: String,
+    pub permission: String,
+    pub global: bool,
+    pub module: Option<String>,
+    pub grant_to_admin: bool,
+    pub public: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct QueryListFilters {
     pub project_id: Option<QueryIntegerOptionalFilter>,
@@ -1608,6 +1635,8 @@ pub struct ProjectFilterActorIds {
     pub visible_project_ids: Vec<i64>,
     pub visible_project_identifiers: Vec<String>,
     pub phase_definitions: Vec<(i64, String)>,
+    pub phase_start_gates: Vec<(i64, String)>,
+    pub phase_finish_gates: Vec<(i64, String)>,
     pub type_ids: Vec<i64>,
     pub type_variant_ids: Vec<i64>,
     pub viewer_is_admin: bool,
@@ -9442,6 +9471,7 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
+        precheck_project_query_syntax(params.filters.as_deref(), params.sort_by.as_deref())?;
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::AllowedToProjectPermission(permission));
@@ -9542,6 +9572,7 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
+        precheck_project_query_syntax(params.filters.as_deref(), params.sort_by.as_deref())?;
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::AllowedToProjectPermission(
@@ -9621,6 +9652,7 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
+        precheck_project_query_syntax(params.filters.as_deref(), params.sort_by.as_deref())?;
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::AllowedToProjectPermission(
@@ -9667,6 +9699,7 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
+        precheck_project_query_syntax(params.filters.as_deref(), params.sort_by.as_deref())?;
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::TimeEntryAvailable);
@@ -9910,6 +9943,7 @@ impl<R: StatusRepository> StatusService<R> {
             .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
+        precheck_project_query_syntax(params.filters.as_deref(), params.sort_by.as_deref())?;
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         if let Some(workspace_type) = workspace_type {
@@ -12465,6 +12499,23 @@ fn parse_project_phase_condition(
     operator: &str,
     values: &[String],
 ) -> Result<ProjectPhaseCondition, ApiError> {
+    parse_project_phase_condition_with(label, operator, values, false)
+}
+
+fn parse_project_phase_gate_condition(
+    label: &str,
+    operator: &str,
+    values: &[String],
+) -> Result<ProjectPhaseCondition, ApiError> {
+    parse_project_phase_condition_with(label, operator, values, true)
+}
+
+fn parse_project_phase_condition_with(
+    label: &str,
+    operator: &str,
+    values: &[String],
+    on_date_uses_last: bool,
+) -> Result<ProjectPhaseCondition, ApiError> {
     let operator_valid = matches!(operator, "t" | "w" | "=d" | "<>d" | "!*");
     let mut errors: Vec<&str> = Vec::new();
     if !operator_valid {
@@ -12495,11 +12546,12 @@ fn parse_project_phase_condition(
     }
     match operator {
         "=d" => {
-            let date = values
-                .first()
-                .map(|value| value.trim())
-                .unwrap_or("")
-                .to_string();
+            let raw = if on_date_uses_last {
+                values.last()
+            } else {
+                values.first()
+            };
+            let date = raw.map(|value| value.trim()).unwrap_or("").to_string();
             Ok(ProjectPhaseCondition::OnDate(date))
         }
         "<>d" => {
@@ -12519,6 +12571,48 @@ fn parse_project_phase_condition(
         "t" => Ok(ProjectPhaseCondition::Today),
         _ => Ok(ProjectPhaseCondition::ThisWeek),
     }
+}
+
+fn project_phase_gate_parts(snake: &str) -> Option<(&'static str, bool, i64)> {
+    for (prefix, gate, is_start) in [
+        ("project_start_gate_", "start", true),
+        ("project_finish_gate_", "finish", false),
+        ("project_start_gate", "start", true),
+        ("project_finish_gate", "finish", false),
+    ] {
+        if let Some(rest) = snake.strip_prefix(prefix) {
+            if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                if let Ok(id) = rest.parse::<i64>() {
+                    return Some((gate, is_start, id));
+                }
+            }
+        }
+    }
+    None
+}
+
+fn resolve_user_action_definitions(values: &[String]) -> Vec<UserActionDefinition> {
+    let mut definitions: Vec<UserActionDefinition> = Vec::new();
+    let mut seen_values: Vec<&str> = Vec::new();
+    for value in values {
+        if seen_values.contains(&value.as_str()) {
+            continue;
+        }
+        seen_values.push(value.as_str());
+        for row in actions_data::ACTION_ROWS {
+            if row.id == value.as_str() {
+                definitions.push(UserActionDefinition {
+                    id: row.id.to_string(),
+                    permission: row.permission.to_string(),
+                    global: row.global,
+                    module: row.module.map(str::to_string),
+                    grant_to_admin: row.grant_to_admin,
+                    public: row.public,
+                });
+            }
+        }
+    }
+    definitions
 }
 
 fn parse_project_custom_field_list_filter(
@@ -13801,6 +13895,17 @@ fn is_valid_iso_date(value: &str) -> bool {
     day <= max_day
 }
 
+fn precheck_project_query_syntax(
+    filters_raw: Option<&str>,
+    sort_raw: Option<&str>,
+) -> Result<(), ApiError> {
+    parse_filter_list(filters_raw)?;
+    if let Some(raw) = sort_raw {
+        parse_sort_pairs(raw)?;
+    }
+    Ok(())
+}
+
 fn parse_project_filters(
     raw: Option<&str>,
     actor_ids: &ProjectFilterActorIds,
@@ -14384,6 +14489,57 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "typeahead");
                 normalized.push(("typeahead".into(), filter.operator, filter.values));
             }
+            "user_action" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "&=");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if operator_valid && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                let mut unique: Vec<&str> = Vec::new();
+                let mut values_valid = true;
+                for value in &present {
+                    if unique.contains(value) {
+                        values_valid = false;
+                    }
+                    unique.push(value);
+                    if *value != "-1"
+                        && !actions_data::ACTION_ROWS.iter().any(|row| row.id == *value)
+                    {
+                        values_valid = false;
+                    }
+                }
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters User action {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let operator = match filter.operator.as_str() {
+                    "=" => ProjectUserActionOperator::Equals,
+                    "!" => ProjectUserActionOperator::NotEquals,
+                    _ => ProjectUserActionOperator::EqualsAll,
+                };
+                let actions = resolve_user_action_definitions(&filter.values);
+                applied.push(ProjectListFilter::UserAction {
+                    operator,
+                    values: filter.values.clone(),
+                    actions,
+                });
+                normalized.retain(|(key, _, _)| key != "userAction");
+                normalized.push(("userAction".into(), filter.operator, filter.values));
+            }
             "available_project_attributes" => {
                 let (negated, ids) = parse_project_custom_field_list_filter(
                     "Available project attributes",
@@ -14521,6 +14677,45 @@ fn parse_project_filters(
                 normalized.push(("projectPhaseAny".into(), filter.operator, filter.values));
             }
             _ => {
+                if let Some((gate, is_start, id)) = project_phase_gate_parts(&snake) {
+                    let gate_name = if is_start {
+                        actor_ids
+                            .phase_start_gates
+                            .iter()
+                            .find(|(definition_id, _)| *definition_id == id)
+                            .map(|(_, name)| name.clone())
+                    } else {
+                        actor_ids
+                            .phase_finish_gates
+                            .iter()
+                            .find(|(definition_id, _)| *definition_id == id)
+                            .map(|(_, name)| name.clone())
+                    };
+                    let Some(gate_name) = gate_name else {
+                        return Err(ApiError::invalid_query(format!(
+                            "Filters Project {gate} gate {id} filter does not exist."
+                        )));
+                    };
+                    let label = format!("Project phase gate: {}", gate_name.to_lowercase());
+                    let condition = parse_project_phase_gate_condition(
+                        &label,
+                        &filter.operator,
+                        &filter.values,
+                    )?;
+                    applied.push(ProjectListFilter::ProjectPhaseGate {
+                        definition_id: id,
+                        gate,
+                        condition,
+                    });
+                    let canonical = if is_start {
+                        format!("projectStartGate{id}")
+                    } else {
+                        format!("projectFinishGate{id}")
+                    };
+                    normalized.retain(|(key, _, _)| *key != canonical);
+                    normalized.push((canonical, filter.operator, filter.values));
+                    continue;
+                }
                 let phase_id = if let Some(rest) = snake.strip_prefix("project_phase_") {
                     if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
                         rest.parse::<i64>().ok()
@@ -20281,6 +20476,12 @@ mod tests {
                     (3, "Executing".to_string()),
                     (4, "Closing".to_string()),
                 ],
+                phase_start_gates: vec![
+                    (2, "Ready for Planning".to_string()),
+                    (3, "Ready for Executing".to_string()),
+                    (4, "Ready for Closing".to_string()),
+                ],
+                phase_finish_gates: Vec::new(),
                 type_ids: vec![1, 2, 3, 4, 5, 6, 7],
                 type_variant_ids: vec![1, 2, 3, 4, 5, 6, 7],
                 viewer_is_admin: viewer.active_admin(),
