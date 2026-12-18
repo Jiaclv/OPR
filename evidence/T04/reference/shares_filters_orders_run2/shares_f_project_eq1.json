@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/shares?pageSize=20&filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "a68cb3a365c41342b3cb817462ba8e026c8f29d7d0f87e2c23e37b3fa9ea2723",
+  "case": "shares_f_project_eq1"
+}

@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/shares?pageSize=20&filters=%5B%7B%22entityId%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22abc%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Entity is not an integer.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Entity is not an integer."
+  },
+  "canonical_body_sha256": "b564d574f3414614d7dbd8f5b8a02a4d60f5c7106d3fd7f5b4b62453ebebe5e3",
+  "case": "shares_f_entity_id_invalid"
+}

@@ -2110,10 +2110,28 @@
 - 脚本 `tools/reference/record_news_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/news_filters_orders_run1/2` 共 41 用例（200 25 + 400 16），两次 42 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/news_filters_orders.rs`（2 个测试覆盖 41 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dl. 共享成员列表过滤与排序（第一百一十六批）
+
+### 已实现
+
+- `/api/v3/shares` 列表接入 `MemberQuery` 过滤与排序（复用成员列表解析/校验）：
+  - 过滤：`project`/`entityType`/`entityId`/`onlyProjectMember`/`alsoProjectMember`/`roleId`/`principalType`/`createdAt`/`updatedAt`/`name`/`status`/`blocked`/`group`/`groupHierarchy`/`principalId` 及任意组合，校验/规范化键/错误文案与 `/api/v3/memberships` 一致。
+  - 排序：`id`/`createdAt`/`updatedAt`/`name`/`mail`（规范化 `email`）/`status`；空数组回退默认 id 降序且不回写；`Orders ID ...`、`Orders Cf {id} ...` 等错误文案；分页链接携带规范化 filters/sortBy。
+- 仓储抽取共享辅助 `apply_member_filter_set`/`member_query_needs_principal` 供成员与共享列表复用；共享列表查询在可见范围/非继承角色条件下叠加过滤与主体连接排序。
+
+### 限制
+
+- 夹具仅 1 条非继承 WorkPackage 共享（id 5）；其他实体类型、多角色/继承角色、Group/PlaceholderUser 主体与写操作仍未覆盖；过滤结果多为 0/1 命中。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_shares_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/shares_filters_orders_run1/2` 共 72 用例（200 60 + 400 12），两次 73 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/shares_filters_orders.rs`（2 个测试覆盖 72 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 127 个测试目标（逐一 `--list`，发现 268 个集成测试 + application 5 + web 3 = 276，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **276 passed / 0 failed / 0 ignored**（145 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 128 个测试目标（逐一 `--list`，发现 270 个集成测试 + application 5 + web 3 = 278，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **278 passed / 0 failed / 0 ignored**（146 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2151,7 +2169,7 @@
 - 视图列表已覆盖 `project`/`type` 过滤与 `sortBy=id`；非管理员可见视图非空路径、自有/全局/私有查询可见性、非标准/新增视图类型与视图写操作仍未验证/未实现。
 - Wiki 页面附件仅覆盖空集合（夹具附件挂 Grids::Grid）；非空 Attachment 元素、上传/prepare 与含 Wiki 页面的项目成员成功路径未实现/未验证。
 - 工作包提醒仅覆盖空集合（夹具 reminders 为空）；非空 Reminder 表示、upcoming_and_visible_to 过滤、POST 创建与多提醒冲突未实现/未验证。
-- 共享成员仅覆盖列表与单个 WorkPackage 共享（non-inherited）；`shares/{id}` 详情（嵌入完整 Project/WorkPackage）、其他实体共享、多角色/继承角色与 filters/sortBy 未实现/未验证。
+- 共享成员列表已覆盖 `MemberQuery` 过滤与排序（见 2dl）；仍限夹具 1 条非继承 WorkPackage 共享样本，其他实体共享、多角色/继承角色、Group/PlaceholderUser 主体与写操作未实现/未验证。
 - 查询元数据已覆盖 v18.0.2 默认注册表（53 列含 7 个动态 relationsToType、11 个 RelationOfType 与 RelationChild，12 分组键、51 操作符、66 过滤器、27 可排序列 × 双方向）；自定义字段列/过滤器（正则登记）、插件/运行期注册变化、本地化标题与非英文语言未实现/未验证。
 - 查询过滤器已覆盖注册表 66 项与英文 human_name；各新条目的权限/错误组合未逐项录制，自定义字段过滤器与本地化未实现/未验证。
 - 过滤器实例 schema 已覆盖 50 个基础过滤器与 category/budget/sharedWithMe 模板（单条 status/assignee/priority 保留既有结构，其余走 v18.0.2 录制模板；category/budget 复现上游 500）；自定义字段过滤器、动态选项值/操作符依赖、form_embedded、权限对单条 schema 的内容影响与非录制角色组合未实现/未验证。

@@ -1160,6 +1160,7 @@ pub struct SharesListView {
     pub page: i64,
     pub page_size: i64,
     pub filters_json: String,
+    pub sort_json: Option<String>,
     pub elements: Vec<ShareSummary>,
 }
 
@@ -2705,6 +2706,8 @@ pub trait StatusRepository: Send + Sync {
     async fn list_visible_shares_page(
         &self,
         viewer: &UserRecord,
+        filters: &MemberFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ShareListRecord>), RepoError>;
@@ -7991,17 +7994,41 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<SharesListView, ApiError> {
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        validate_no_orders(params.sort_by.as_deref())?;
-        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
-        let (total, records) = self
+        let actor_ids = self
             .repo
-            .list_visible_shares_page(viewer, limit, offset)
+            .project_filter_actor_ids(viewer)
             .await
             .map_err(|_| ApiError::internal())?;
         let settings = self
             .repo
             .instance_settings()
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (_, groups) = self
+            .repo
+            .list_groups_page(10_000, 0)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let group_ids: Vec<i64> = groups.into_iter().map(|group| group.id).collect();
+        let (principal_ids, allow_email) = self
+            .repo
+            .membership_filter_principals(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (mut filters, filters_json) = parse_member_filters(
+            params.filters.as_deref(),
+            &actor_ids.role_ids,
+            &group_ids,
+            &principal_ids,
+            viewer.id,
+        )?;
+        filters.user_format = settings.user_format.clone();
+        filters.allow_email = allow_email;
+        let (orders, sort_json) = parse_member_orders(params.sort_by.as_deref())?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, records) = self
+            .repo
+            .list_visible_shares_page(viewer, &filters, &orders, limit, offset)
             .await
             .map_err(|_| ApiError::internal())?;
         let mut elements = Vec::with_capacity(records.len());
@@ -8033,6 +8060,7 @@ impl<R: StatusRepository> StatusService<R> {
             page,
             page_size,
             filters_json,
+            sort_json,
             elements,
         })
     }
@@ -15567,21 +15595,27 @@ fn parse_member_filters(
 }
 
 fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+    let default_orders = vec![ListOrder {
+        column: "id",
+        descending: true,
+        parameter: None,
+    }];
     let Some(raw) = raw else {
-        return Ok((
-            vec![ListOrder {
-                column: "id",
-                descending: true,
-                parameter: None,
-            }],
-            None,
-        ));
+        return Ok((default_orders, None));
     };
     let pairs = parse_sort_pairs(raw)?;
+    if pairs.is_empty() {
+        return Ok((default_orders, None));
+    }
     let mut orders = Vec::with_capacity(pairs.len());
     let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
         let snake = camel_to_snake(&key);
+        let display = if snake == "id" {
+            "ID".to_string()
+        } else {
+            humanize(&key)
+        };
         let column: &'static str = match snake.as_str() {
             "id" => "id",
             "created_at" => "created_at",
@@ -15596,8 +15630,7 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
                     )));
                 }
                 return Err(ApiError::invalid_query(format!(
-                    "Orders {} does not exist.",
-                    humanize(&key)
+                    "Orders {display} does not exist."
                 )));
             }
         };
@@ -15607,8 +15640,7 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
             "desc" => true,
             _ => {
                 return Err(ApiError::invalid_query(format!(
-                    "Orders {} is not set to one of the allowed values.",
-                    humanize(&key)
+                    "Orders {display} is not set to one of the allowed values."
                 )))
             }
         };
@@ -16914,6 +16946,8 @@ mod tests {
         async fn list_visible_shares_page(
             &self,
             _viewer: &UserRecord,
+            _filters: &MemberFilterSet,
+            _orders: &[ListOrder],
             _limit: i64,
             _offset: i64,
         ) -> Result<(i64, Vec<ShareListRecord>), RepoError> {

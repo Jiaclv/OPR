@@ -33,6 +33,318 @@ pub struct PgStatusRepository {
     pool: PgPool,
 }
 
+fn member_query_needs_principal(filters: &MemberFilterSet, orders: &[ListOrder]) -> bool {
+    filters.name.is_some()
+        || filters.any_name_attribute.is_some()
+        || filters.status.is_some()
+        || filters.blocked.is_some()
+        || filters.group.is_some()
+        || filters.group_hierarchy.is_some()
+        || orders
+            .iter()
+            .any(|order| matches!(order.column, "name" | "mail" | "status"))
+}
+
+async fn apply_member_filter_set(
+    pool: &PgPool,
+    filters: &MemberFilterSet,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) -> Result<(), RepoError> {
+    let user_format = filters.user_format.as_str();
+    let allow_email = filters.allow_email;
+    let mut block_threshold = 0i64;
+    let mut block_minutes = 0i64;
+    if filters.blocked.is_some() {
+        let rows = sqlx::query(
+                "SELECT name, value FROM settings WHERE name IN ('brute_force_block_after_failed_logins', 'brute_force_block_minutes')",
+            )
+            .fetch_all(pool)
+            .await
+            .map_err(repo_error)?;
+        for row in &rows {
+            let name: String = row.try_get("name").map_err(repo_error)?;
+            let value: Option<String> = row.try_get("value").map_err(repo_error)?;
+            let parsed = value
+                .as_deref()
+                .and_then(|text| text.trim().parse::<i64>().ok())
+                .unwrap_or(0);
+            if name == "brute_force_block_after_failed_logins" {
+                block_threshold = parsed;
+            } else if name == "brute_force_block_minutes" {
+                block_minutes = parsed;
+            }
+        }
+    }
+    if let Some(filter) = &filters.project {
+        apply_member_project_filter(filter, conditions, binds);
+    }
+    if let Some(filter) = &filters.principal {
+        apply_member_list_filter("m.user_id", filter, conditions, binds);
+    }
+    if let Some(filter) = &filters.name {
+        let name_lower = format!("LOWER({})", user_name_expr("pu", user_format));
+        apply_member_name_filter(&name_lower, filter, conditions, binds);
+    }
+    if let Some(filter) = &filters.any_name_attribute {
+        let fields = if allow_email {
+            "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login, ' ', pu.mail"
+        } else {
+            "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login"
+        };
+        let any_lower = format!("LOWER(CONCAT({fields}))");
+        apply_member_name_filter(&any_lower, filter, conditions, binds);
+    }
+    if let Some(filter) = &filters.status {
+        apply_member_status_filter(filter, conditions, binds);
+    }
+    if let Some(blocked) = filters.blocked {
+        let threshold = next_ph(binds, SqlBind::Int(block_threshold));
+        let minutes = next_ph(binds, SqlBind::Int(block_minutes));
+        let clause = format!(
+                "(pu.failed_login_count >= {threshold} AND pu.last_failed_login_on > NOW() - ({minutes} * INTERVAL '1 minute'))"
+            );
+        if blocked {
+            conditions.push(clause);
+        } else {
+            conditions.push(format!("NOT {clause}"));
+        }
+    }
+    if let Some(filter) = &filters.group {
+        apply_member_group_filter(filter, conditions, binds);
+    }
+    if let Some(filter) = &filters.group_hierarchy {
+        match &filter.op {
+            MemberListOp::Any => {
+                conditions.push("m.user_id IN (SELECT gu.user_id FROM group_users gu)".to_string())
+            }
+            MemberListOp::None => conditions
+                .push("m.user_id NOT IN (SELECT gu.user_id FROM group_users gu)".to_string()),
+            MemberListOp::In | MemberListOp::NotIn => {
+                let selected: Vec<i64> =
+                    filter.ids.iter().copied().filter(|id| *id != -1).collect();
+                if selected.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let rows = sqlx::query(
+                            "WITH RECURSIVE selected_groups(id) AS (SELECT id FROM users WHERE \"type\" = 'Group' AND id = ANY($1)), all_groups(id) AS (SELECT id FROM selected_groups UNION SELECT gd.principal_id FROM group_details gd JOIN all_groups ag ON gd.parent_id = ag.id) SELECT id FROM all_groups UNION SELECT gu.user_id FROM group_users gu WHERE gu.group_id IN (SELECT id FROM all_groups) ORDER BY id",
+                        )
+                        .bind(selected.as_slice())
+                        .fetch_all(pool)
+                        .await
+                        .map_err(repo_error)?;
+                    let mut ids: Vec<i64> = Vec::with_capacity(rows.len());
+                    for row in &rows {
+                        ids.push(row.try_get("id").map_err(repo_error)?);
+                    }
+                    if ids.is_empty() {
+                        conditions.push("1 = 0".to_string());
+                    } else {
+                        let placeholders = int_in_clause_i64(&ids, binds);
+                        if matches!(&filter.op, MemberListOp::In) {
+                            conditions.push(format!("m.user_id IN ({placeholders})"));
+                        } else {
+                            conditions.push(format!("m.user_id NOT IN ({placeholders})"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Some(filter) = &filters.entity_type {
+        match filter {
+            MemberEntityTypeFilter::In(values) | MemberEntityTypeFilter::NotIn(values) => {
+                let negated = matches!(filter, MemberEntityTypeFilter::NotIn(_));
+                if values.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = text_in_clause(values, binds);
+                    if negated {
+                        conditions.push(format!(
+                            "(m.entity_type IS NULL OR m.entity_type NOT IN ({placeholders}))"
+                        ));
+                    } else if values.iter().any(|value| value == "-1") {
+                        conditions.push(format!(
+                            "(m.entity_type IS NULL OR m.entity_type IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!("m.entity_type IN ({placeholders})"));
+                    }
+                }
+            }
+            MemberEntityTypeFilter::Any => {
+                conditions.push("m.entity_type IS NOT NULL".to_string());
+            }
+            MemberEntityTypeFilter::None => {
+                conditions.push("m.entity_type IS NULL".to_string());
+            }
+        }
+    }
+    if let Some(filter) = &filters.entity_id {
+        match filter {
+            MemberEntityIdFilter::In(ids) | MemberEntityIdFilter::NotIn(ids) => {
+                let negated = matches!(filter, MemberEntityIdFilter::NotIn(_));
+                if ids.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if negated {
+                        conditions.push(format!(
+                            "(m.entity_id IS NULL OR m.entity_id NOT IN ({placeholders}))"
+                        ));
+                    } else if ids.contains(&-1) {
+                        conditions.push(format!(
+                            "(m.entity_id IS NULL OR m.entity_id IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!("m.entity_id IN ({placeholders})"));
+                    }
+                }
+            }
+            MemberEntityIdFilter::GreaterOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("m.entity_id >= {ph}"));
+            }
+            MemberEntityIdFilter::LessOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("m.entity_id <= {ph}"));
+            }
+            MemberEntityIdFilter::Any => {
+                conditions.push("m.entity_id IS NOT NULL".to_string());
+            }
+            MemberEntityIdFilter::None => {
+                conditions.push("m.entity_id IS NULL".to_string());
+            }
+        }
+    }
+    if filters.only_project_member == Some(true) {
+        conditions.push("(m.entity_type IS NULL AND m.entity_id IS NULL)".to_string());
+    }
+    if let Some(value) = filters.also_project_member {
+        let exists = "EXISTS (SELECT 1 FROM members pm WHERE pm.user_id = m.user_id AND pm.project_id = m.project_id AND pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.id <> m.id)";
+        conditions.push(if value {
+            exists.to_string()
+        } else {
+            format!("NOT {exists}")
+        });
+    }
+    if let Some(filter) = &filters.role {
+        match filter {
+            MemberRoleFilter::In(ids) | MemberRoleFilter::NotIn(ids) => {
+                let negated = matches!(filter, MemberRoleFilter::NotIn(_));
+                if ids.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if negated {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND (mr.role_id IS NULL OR mr.role_id NOT IN ({placeholders})))"
+                            ));
+                    } else if ids.contains(&-1) {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND (mr.role_id IS NULL OR mr.role_id IN ({placeholders})))"
+                            ));
+                    } else {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IN ({placeholders}))"
+                            ));
+                    }
+                }
+            }
+            MemberRoleFilter::Any => {
+                conditions.push(
+                        "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IS NOT NULL)"
+                            .to_string(),
+                    );
+            }
+            MemberRoleFilter::None => {
+                conditions.push(
+                        "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IS NULL)"
+                            .to_string(),
+                    );
+            }
+        }
+    }
+    if let Some(filter) = &filters.principal_type {
+        match filter {
+            MemberPrincipalTypeFilter::In(values) | MemberPrincipalTypeFilter::NotIn(values) => {
+                let negated = matches!(filter, MemberPrincipalTypeFilter::NotIn(_));
+                if values.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = text_in_clause(values, binds);
+                    if negated {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND (pu.type IS NULL OR pu.type NOT IN ({placeholders})))"
+                            ));
+                    } else if values.iter().any(|value| value == "-1") {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND (pu.type IS NULL OR pu.type IN ({placeholders})))"
+                            ));
+                    } else {
+                        conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND pu.type IN ({placeholders}))"
+                            ));
+                    }
+                }
+            }
+        }
+    }
+    if let Some(from) = filters.created_at_from.as_deref() {
+        let ph = next_ph(binds, SqlBind::Text(from.to_string()));
+        conditions.push(format!(
+            "m.created_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+        ));
+    }
+    if let Some(to) = filters.created_at_to.as_deref() {
+        let ph = next_ph(binds, SqlBind::Text(to.to_string()));
+        if filters.created_at_end_of_day_upper {
+            conditions.push(format!(
+                "m.created_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+            ));
+        } else {
+            conditions.push(format!(
+                "m.created_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+            ));
+        }
+    }
+    if let Some(from) = filters.updated_at_from.as_deref() {
+        let ph = next_ph(binds, SqlBind::Text(from.to_string()));
+        conditions.push(format!(
+            "m.updated_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+        ));
+    }
+    if let Some(to) = filters.updated_at_to.as_deref() {
+        let ph = next_ph(binds, SqlBind::Text(to.to_string()));
+        if filters.updated_at_end_of_day_upper {
+            conditions.push(format!(
+                "m.updated_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+            ));
+        } else {
+            conditions.push(format!(
+                "m.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+            ));
+        }
+    }
+    Ok(())
+}
+
 impl PgStatusRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
@@ -3801,7 +4113,6 @@ impl StatusRepository for PgStatusRepository {
         offset: i64,
     ) -> Result<(i64, Vec<MembershipRecord>), RepoError> {
         let user_format = filters.user_format.as_str();
-        let allow_email = filters.allow_email;
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = member_visibility_clause(&mut binds, viewer);
         let mut conditions: Vec<String> = vec![
@@ -3809,304 +4120,8 @@ impl StatusRepository for PgStatusRepository {
             "m.entity_id IS NULL".to_string(),
             visibility,
         ];
-        let mut block_threshold = 0i64;
-        let mut block_minutes = 0i64;
-        if filters.blocked.is_some() {
-            let rows = sqlx::query(
-                "SELECT name, value FROM settings WHERE name IN ('brute_force_block_after_failed_logins', 'brute_force_block_minutes')",
-            )
-            .fetch_all(&self.pool)
-            .await
-            .map_err(repo_error)?;
-            for row in &rows {
-                let name: String = row.try_get("name").map_err(repo_error)?;
-                let value: Option<String> = row.try_get("value").map_err(repo_error)?;
-                let parsed = value
-                    .as_deref()
-                    .and_then(|text| text.trim().parse::<i64>().ok())
-                    .unwrap_or(0);
-                if name == "brute_force_block_after_failed_logins" {
-                    block_threshold = parsed;
-                } else if name == "brute_force_block_minutes" {
-                    block_minutes = parsed;
-                }
-            }
-        }
-        if let Some(filter) = &filters.project {
-            apply_member_project_filter(filter, &mut conditions, &mut binds);
-        }
-        if let Some(filter) = &filters.principal {
-            apply_member_list_filter("m.user_id", filter, &mut conditions, &mut binds);
-        }
-        if let Some(filter) = &filters.name {
-            let name_lower = format!("LOWER({})", user_name_expr("pu", user_format));
-            apply_member_name_filter(&name_lower, filter, &mut conditions, &mut binds);
-        }
-        if let Some(filter) = &filters.any_name_attribute {
-            let fields = if allow_email {
-                "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login, ' ', pu.mail"
-            } else {
-                "pu.firstname, ' ', pu.lastname, ' ', pu.lastname, ' ', pu.firstname, ' ', pu.login"
-            };
-            let any_lower = format!("LOWER(CONCAT({fields}))");
-            apply_member_name_filter(&any_lower, filter, &mut conditions, &mut binds);
-        }
-        if let Some(filter) = &filters.status {
-            apply_member_status_filter(filter, &mut conditions, &mut binds);
-        }
-        if let Some(blocked) = filters.blocked {
-            let threshold = next_ph(&mut binds, SqlBind::Int(block_threshold));
-            let minutes = next_ph(&mut binds, SqlBind::Int(block_minutes));
-            let clause = format!(
-                "(pu.failed_login_count >= {threshold} AND pu.last_failed_login_on > NOW() - ({minutes} * INTERVAL '1 minute'))"
-            );
-            if blocked {
-                conditions.push(clause);
-            } else {
-                conditions.push(format!("NOT {clause}"));
-            }
-        }
-        if let Some(filter) = &filters.group {
-            apply_member_group_filter(filter, &mut conditions, &mut binds);
-        }
-        if let Some(filter) = &filters.group_hierarchy {
-            match &filter.op {
-                MemberListOp::Any => conditions
-                    .push("m.user_id IN (SELECT gu.user_id FROM group_users gu)".to_string()),
-                MemberListOp::None => conditions
-                    .push("m.user_id NOT IN (SELECT gu.user_id FROM group_users gu)".to_string()),
-                MemberListOp::In | MemberListOp::NotIn => {
-                    let selected: Vec<i64> =
-                        filter.ids.iter().copied().filter(|id| *id != -1).collect();
-                    if selected.is_empty() {
-                        conditions.push("1 = 0".to_string());
-                    } else {
-                        let rows = sqlx::query(
-                            "WITH RECURSIVE selected_groups(id) AS (SELECT id FROM users WHERE \"type\" = 'Group' AND id = ANY($1)), all_groups(id) AS (SELECT id FROM selected_groups UNION SELECT gd.principal_id FROM group_details gd JOIN all_groups ag ON gd.parent_id = ag.id) SELECT id FROM all_groups UNION SELECT gu.user_id FROM group_users gu WHERE gu.group_id IN (SELECT id FROM all_groups) ORDER BY id",
-                        )
-                        .bind(selected.as_slice())
-                        .fetch_all(&self.pool)
-                        .await
-                        .map_err(repo_error)?;
-                        let mut ids: Vec<i64> = Vec::with_capacity(rows.len());
-                        for row in &rows {
-                            ids.push(row.try_get("id").map_err(repo_error)?);
-                        }
-                        if ids.is_empty() {
-                            conditions.push("1 = 0".to_string());
-                        } else {
-                            let placeholders = int_in_clause_i64(&ids, &mut binds);
-                            if matches!(&filter.op, MemberListOp::In) {
-                                conditions.push(format!("m.user_id IN ({placeholders})"));
-                            } else {
-                                conditions.push(format!("m.user_id NOT IN ({placeholders})"));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(filter) = &filters.entity_type {
-            match filter {
-                MemberEntityTypeFilter::In(values) | MemberEntityTypeFilter::NotIn(values) => {
-                    let negated = matches!(filter, MemberEntityTypeFilter::NotIn(_));
-                    if values.is_empty() {
-                        conditions.push(if negated {
-                            "1 = 1".to_string()
-                        } else {
-                            "1 = 0".to_string()
-                        });
-                    } else {
-                        let placeholders = text_in_clause(values, &mut binds);
-                        if negated {
-                            conditions.push(format!(
-                                "(m.entity_type IS NULL OR m.entity_type NOT IN ({placeholders}))"
-                            ));
-                        } else if values.iter().any(|value| value == "-1") {
-                            conditions.push(format!(
-                                "(m.entity_type IS NULL OR m.entity_type IN ({placeholders}))"
-                            ));
-                        } else {
-                            conditions.push(format!("m.entity_type IN ({placeholders})"));
-                        }
-                    }
-                }
-                MemberEntityTypeFilter::Any => {
-                    conditions.push("m.entity_type IS NOT NULL".to_string());
-                }
-                MemberEntityTypeFilter::None => {
-                    conditions.push("m.entity_type IS NULL".to_string());
-                }
-            }
-        }
-        if let Some(filter) = &filters.entity_id {
-            match filter {
-                MemberEntityIdFilter::In(ids) | MemberEntityIdFilter::NotIn(ids) => {
-                    let negated = matches!(filter, MemberEntityIdFilter::NotIn(_));
-                    if ids.is_empty() {
-                        conditions.push(if negated {
-                            "1 = 1".to_string()
-                        } else {
-                            "1 = 0".to_string()
-                        });
-                    } else {
-                        let placeholders = int_in_clause_i64(ids, &mut binds);
-                        if negated {
-                            conditions.push(format!(
-                                "(m.entity_id IS NULL OR m.entity_id NOT IN ({placeholders}))"
-                            ));
-                        } else if ids.contains(&-1) {
-                            conditions.push(format!(
-                                "(m.entity_id IS NULL OR m.entity_id IN ({placeholders}))"
-                            ));
-                        } else {
-                            conditions.push(format!("m.entity_id IN ({placeholders})"));
-                        }
-                    }
-                }
-                MemberEntityIdFilter::GreaterOrEqual(value) => {
-                    let ph = next_ph(&mut binds, SqlBind::Int(*value));
-                    conditions.push(format!("m.entity_id >= {ph}"));
-                }
-                MemberEntityIdFilter::LessOrEqual(value) => {
-                    let ph = next_ph(&mut binds, SqlBind::Int(*value));
-                    conditions.push(format!("m.entity_id <= {ph}"));
-                }
-                MemberEntityIdFilter::Any => {
-                    conditions.push("m.entity_id IS NOT NULL".to_string());
-                }
-                MemberEntityIdFilter::None => {
-                    conditions.push("m.entity_id IS NULL".to_string());
-                }
-            }
-        }
-        if filters.only_project_member == Some(true) {
-            conditions.push("(m.entity_type IS NULL AND m.entity_id IS NULL)".to_string());
-        }
-        if let Some(value) = filters.also_project_member {
-            let exists = "EXISTS (SELECT 1 FROM members pm WHERE pm.user_id = m.user_id AND pm.project_id = m.project_id AND pm.entity_type IS NULL AND pm.entity_id IS NULL AND pm.id <> m.id)";
-            conditions.push(if value {
-                exists.to_string()
-            } else {
-                format!("NOT {exists}")
-            });
-        }
-        if let Some(filter) = &filters.role {
-            match filter {
-                MemberRoleFilter::In(ids) | MemberRoleFilter::NotIn(ids) => {
-                    let negated = matches!(filter, MemberRoleFilter::NotIn(_));
-                    if ids.is_empty() {
-                        conditions.push(if negated {
-                            "1 = 1".to_string()
-                        } else {
-                            "1 = 0".to_string()
-                        });
-                    } else {
-                        let placeholders = int_in_clause_i64(ids, &mut binds);
-                        if negated {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND (mr.role_id IS NULL OR mr.role_id NOT IN ({placeholders})))"
-                            ));
-                        } else if ids.contains(&-1) {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND (mr.role_id IS NULL OR mr.role_id IN ({placeholders})))"
-                            ));
-                        } else {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IN ({placeholders}))"
-                            ));
-                        }
-                    }
-                }
-                MemberRoleFilter::Any => {
-                    conditions.push(
-                        "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IS NOT NULL)"
-                            .to_string(),
-                    );
-                }
-                MemberRoleFilter::None => {
-                    conditions.push(
-                        "EXISTS (SELECT 1 FROM member_roles mr WHERE mr.member_id = m.id AND mr.role_id IS NULL)"
-                            .to_string(),
-                    );
-                }
-            }
-        }
-        if let Some(filter) = &filters.principal_type {
-            match filter {
-                MemberPrincipalTypeFilter::In(values)
-                | MemberPrincipalTypeFilter::NotIn(values) => {
-                    let negated = matches!(filter, MemberPrincipalTypeFilter::NotIn(_));
-                    if values.is_empty() {
-                        conditions.push(if negated {
-                            "1 = 1".to_string()
-                        } else {
-                            "1 = 0".to_string()
-                        });
-                    } else {
-                        let placeholders = text_in_clause(values, &mut binds);
-                        if negated {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND (pu.type IS NULL OR pu.type NOT IN ({placeholders})))"
-                            ));
-                        } else if values.iter().any(|value| value == "-1") {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND (pu.type IS NULL OR pu.type IN ({placeholders})))"
-                            ));
-                        } else {
-                            conditions.push(format!(
-                                "EXISTS (SELECT 1 FROM users pu WHERE pu.id = m.user_id AND pu.type IN ({placeholders}))"
-                            ));
-                        }
-                    }
-                }
-            }
-        }
-        if let Some(from) = filters.created_at_from.as_deref() {
-            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
-            conditions.push(format!(
-                "m.created_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
-            ));
-        }
-        if let Some(to) = filters.created_at_to.as_deref() {
-            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
-            if filters.created_at_end_of_day_upper {
-                conditions.push(format!(
-                    "m.created_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
-                ));
-            } else {
-                conditions.push(format!(
-                    "m.created_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
-                ));
-            }
-        }
-        if let Some(from) = filters.updated_at_from.as_deref() {
-            let ph = next_ph(&mut binds, SqlBind::Text(from.to_string()));
-            conditions.push(format!(
-                "m.updated_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
-            ));
-        }
-        if let Some(to) = filters.updated_at_to.as_deref() {
-            let ph = next_ph(&mut binds, SqlBind::Text(to.to_string()));
-            if filters.updated_at_end_of_day_upper {
-                conditions.push(format!(
-                    "m.updated_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
-                ));
-            } else {
-                conditions.push(format!(
-                    "m.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
-                ));
-            }
-        }
-        let needs_principal = filters.name.is_some()
-            || filters.any_name_attribute.is_some()
-            || filters.status.is_some()
-            || filters.blocked.is_some()
-            || filters.group.is_some()
-            || filters.group_hierarchy.is_some()
-            || orders
-                .iter()
-                .any(|order| matches!(order.column, "name" | "mail" | "status"));
+        apply_member_filter_set(&self.pool, filters, &mut conditions, &mut binds).await?;
+        let needs_principal = member_query_needs_principal(filters, orders);
         let principal_join = if needs_principal {
             " JOIN users pu ON pu.id = m.user_id"
         } else {
@@ -6692,6 +6707,8 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_shares_page(
         &self,
         viewer: &UserRecord,
+        filters: &MemberFilterSet,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<ShareListRecord>), RepoError> {
@@ -6712,19 +6729,28 @@ impl StatusRepository for PgStatusRepository {
             )
         };
         let non_inherited = "EXISTS (SELECT 1 FROM member_roles mr0 WHERE mr0.member_id = m.id AND mr0.inherited_from IS NULL)";
-        let count_sql =
-            format!("SELECT COUNT(*) FROM members m WHERE {visibility} AND {non_inherited}");
+        let mut conditions: Vec<String> = vec![visibility, non_inherited.to_string()];
+        apply_member_filter_set(&self.pool, filters, &mut conditions, &mut binds).await?;
+        let needs_principal = member_query_needs_principal(filters, orders);
+        let principal_join = if needs_principal {
+            " JOIN users pu ON pu.id = m.user_id"
+        } else {
+            ""
+        };
+        let where_sql = conditions.join(" AND ");
+        let count_sql = format!("SELECT COUNT(*) FROM members m{principal_join} WHERE {where_sql}");
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
+        let order_sql = member_order_by_sql(orders, &filters.user_format);
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "SELECT m.id, m.project_id, p.name AS project_name, m.entity_id, wp.subject AS entity_title, m.user_id AS principal_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m JOIN projects p ON p.id = m.project_id LEFT JOIN work_packages wp ON wp.id = m.entity_id AND m.entity_type = 'WorkPackage' WHERE {visibility} AND {non_inherited} ORDER BY m.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+            "SELECT m.id, m.project_id, p.name AS project_name, m.entity_id, wp.subject AS entity_title, m.user_id AS principal_id, to_char(m.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(m.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM members m{principal_join} JOIN projects p ON p.id = m.project_id LEFT JOIN work_packages wp ON wp.id = m.entity_id AND m.entity_type = 'WorkPackage' WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await

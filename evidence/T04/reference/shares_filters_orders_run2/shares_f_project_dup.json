@@ -1,0 +1,75 @@
+{
+  "method": "GET",
+  "path": "/api/v3/shares?pageSize=20&filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Share\",\"id\":5,\"createdAt\":\"2026-12-16T07:19:54.652Z\",\"updatedAt\":\"2026-12-16T07:19:54.660Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/shares/5\",\"title\":\"Ref Share\"},\"project\":{\"href\":\"/api/v3/projects/3\",\"title\":\"Reference P1\"},\"entity\":{\"href\":\"/api/v3/work_packages/38\",\"title\":\"Ref share target WP\"},\"principal\":{\"href\":\"/api/v3/users/6\",\"title\":\"Ref Share\"},\"roles\":[{\"href\":\"/api/v3/roles/8\",\"title\":\"Work package viewer\"}]}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=1&pageSize=20\"},\"jumpTo\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Share",
+          "id": 5,
+          "createdAt": "2026-12-16T07:19:54.652Z",
+          "updatedAt": "2026-12-16T07:19:54.660Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/shares/5",
+              "title": "Ref Share"
+            },
+            "project": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "entity": {
+              "href": "/api/v3/work_packages/38",
+              "title": "Ref share target WP"
+            },
+            "principal": {
+              "href": "/api/v3/users/6",
+              "title": "Ref Share"
+            },
+            "roles": [
+              {
+                "href": "/api/v3/roles/8",
+                "title": "Work package viewer"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=1&pageSize=20"
+      },
+      "jumpTo": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=20",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/shares?filters=%5B%7B%22project%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%223%22%2C%223%22%5D%7D%7D%5D&offset=1&pageSize=%7Bsize%7D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "b082249c607eaa2187d84b111be20ac96388a99081a3d068e1a56e8e71a343a5",
+  "case": "shares_f_project_dup"
+}
