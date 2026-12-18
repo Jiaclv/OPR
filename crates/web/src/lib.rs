@@ -14840,6 +14840,7 @@ pub fn build_router(state: AppState) -> Router {
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
     let workspace_work_packages_path = format!("{api_root_path}/workspaces/{{id}}/work_packages");
+    let project_work_packages_path = format!("{api_root_path}/projects/{{id}}/work_packages");
     let workspace_queries_default_path =
         format!("{api_root_path}/workspaces/{{id}}/queries/default");
     let workspace_query_schema_path = format!("{api_root_path}/workspaces/{{id}}/queries/schema");
@@ -14882,6 +14883,29 @@ pub fn build_router(state: AppState) -> Router {
     } else {
         format!("{url_root}/")
     };
+    let mut export_router = Router::new().route(
+        &project_work_packages_path,
+        get(workspace_work_packages_get),
+    );
+    for extension in ["csv", "xls", "pdf", "atom"] {
+        export_router = export_router
+            .route(
+                &format!("{projects_path}.{extension}"),
+                get(projects_list_get),
+            )
+            .route(
+                &format!("{work_packages_collection_path}.{extension}"),
+                get(work_packages_collection_get),
+            )
+            .route(
+                &format!("{workspace_work_packages_path}.{extension}"),
+                get(workspace_work_packages_get),
+            )
+            .route(
+                &format!("{project_work_packages_path}.{extension}"),
+                get(workspace_work_packages_get),
+            );
+    }
     Router::new()
         .route(&api_root_path, get(api_root_get))
         .route(&collection_path, get(list_statuses))
@@ -15254,6 +15278,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&login_path, get(login_get).post(login_post))
         .route(&logout_path, get(logout_get).post(logout_get))
         .route(&home_path, get(home_get))
+        .merge(export_router)
         .fallback(fallback)
         .with_state(state)
 }

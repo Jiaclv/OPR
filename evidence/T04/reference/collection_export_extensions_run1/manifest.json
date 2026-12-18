@@ -1,0 +1,246 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "collection_export_extensions",
+  "cases": [
+    {
+      "case": "ext_projects_csv_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "556664e60dad7b161246db8203f572d3fe6be1f758f06bee2bf5400031ab4811"
+    },
+    {
+      "case": "ext_projects_xls_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "556664e60dad7b161246db8203f572d3fe6be1f758f06bee2bf5400031ab4811"
+    },
+    {
+      "case": "ext_projects_pdf_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "556664e60dad7b161246db8203f572d3fe6be1f758f06bee2bf5400031ab4811"
+    },
+    {
+      "case": "ext_projects_atom_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "556664e60dad7b161246db8203f572d3fe6be1f758f06bee2bf5400031ab4811"
+    },
+    {
+      "case": "ext_projects_csv_filter_sort_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fbc75dc3bd1542cf772c7213849d29ea97f02c6683f04d166e7a2b22883b7bc6"
+    },
+    {
+      "case": "ext_projects_xls_unknown_filter",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "ext_projects_csv_malformed_sort",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "ext_projects_csv_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a1fa6f5b6dc81cd62051a8775d18e307e309278c3c880ab456f17ded7a5c5d00"
+    },
+    {
+      "case": "ext_projects_csv_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "ext_projects_xls_invalid_token",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21ba6617b50c8076460abf4d871bbe8add414805e69b882bb6413d45b0632d38"
+    },
+    {
+      "case": "ext_wp_csv_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "910b7152d8ac5615e0b7e8154a9528ceb639f1e20ad0cbdf413da9fd0c8d7129"
+    },
+    {
+      "case": "ext_wp_xls_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "910b7152d8ac5615e0b7e8154a9528ceb639f1e20ad0cbdf413da9fd0c8d7129"
+    },
+    {
+      "case": "ext_wp_pdf_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "43f03bbef1a4dec8584b6e5a0135a98f1d3c218e92a9333c36e749fc59767288"
+    },
+    {
+      "case": "ext_wp_atom_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "43f03bbef1a4dec8584b6e5a0135a98f1d3c218e92a9333c36e749fc59767288"
+    },
+    {
+      "case": "ext_wp_csv_filter_sort",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1acc56ca212e13d24f2dcd59696500375f46e018bded801be93263b55c51e5e9"
+    },
+    {
+      "case": "ext_wp_csv_malformed_filters",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d0910e34db86fadbefcf03d35e0ae6e67fdde4fd3cab68a3e470be61c3be791"
+    },
+    {
+      "case": "ext_wp_xls_unknown_sort",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac9e72f495027db64e606c9427ee15db76d194245957c05ba645299cf02f8da2"
+    },
+    {
+      "case": "ext_wp_csv_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9809e3c2eff86becd138be31b91b4714c1b1b203c1a1650197e2eab90e9f94cb"
+    },
+    {
+      "case": "ext_wp_csv_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "ext_workspace_csv_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_workspace_xls_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_workspace_pdf_numeric3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_workspace_atom_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_workspace_csv_show_sums",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4c6673af1133f6cbdf04ea6344c8a651cb675e1e18851fc130261a67ffe2d80b"
+    },
+    {
+      "case": "ext_workspace_csv_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2808f08e5d61e20445c85acf788da6fe759558cdbe04814a6bfc825f0c9e62bb"
+    },
+    {
+      "case": "ext_workspace_csv_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "ext_workspace_csv_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "ext_workspace_xls_missing",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "ext_project_wp_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_numeric3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_csv_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_xls_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_pdf_numeric3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_atom_refp1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c8608433d962e64f269baf3d30461f4f891225c622a0336c668c3dbb258929"
+    },
+    {
+      "case": "ext_project_wp_csv_filter_sort",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "39a01d55edb325e46754470b19ab871354fadc5306a6b42d7d9bc1a08f061eca"
+    },
+    {
+      "case": "ext_project_wp_csv_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2808f08e5d61e20445c85acf788da6fe759558cdbe04814a6bfc825f0c9e62bb"
+    },
+    {
+      "case": "ext_project_wp_csv_outsider",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "ext_project_wp_csv_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "ext_project_wp_xls_missing",
+      "status": 404,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9c78f0a72957a8e3f0865bf1aea59479ac2116df571adc6971f464075e04676e"
+    },
+    {
+      "case": "ext_project_wp_xls_unknown_sort",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac9e72f495027db64e606c9427ee15db76d194245957c05ba645299cf02f8da2"
+    }
+  ]
+}

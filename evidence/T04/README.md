@@ -2128,15 +2128,33 @@
 - 脚本 `tools/reference/record_shares_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/shares_filters_orders_run1/2` 共 72 用例（200 60 + 400 12），两次 73 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/shares_filters_orders.rs`（2 个测试覆盖 72 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dm. 集合导出扩展名与项目工作包路径别名（第一百一十七批）
+
+### 已实现
+
+- 复刻上游 API 格式扩展名行为：`/api/v3/projects.csv|.xls|.pdf|.atom`、`/api/v3/work_packages.csv|.xls|.pdf|.atom`、`/api/v3/workspaces/{id}/work_packages.*` 与新增 `/api/v3/projects/{id}/work_packages` 路径别名及其 `.csv|.xls|.pdf|.atom` 变体，均返回与无扩展名完全相同的 HAL JSON（自链接不带扩展名）；`/api/v3/projects/{id}/work_packages` 支持数字 id 与 identifier，权限/过滤/排序与 workspaces 路径一致。
+- 暴露并修正工作包集合两处校验文案：`filters`/`sortBy` JSON 解析错误按 Ruby JSON 解析错误输出（如 `unexpected token 'notjson' at line 1 column 1`）；未知排序键输出 `Can't sort by column: {name}`（覆盖全局/工作区/项目别名路径）。
+- 说明：上游 API 的 `.csv`/`.xls` 导出链接实际返回 HAL JSON（非二进制 CSV/XLS），本批按原版逐字节复刻。
+
+### 限制
+
+- 未实现 `.json` 扩展名对应的 `application/json` Content-Type 差异与任意未知扩展名的通配行为；仅覆盖 API 文档链接中的 `.csv/.xls/.pdf/.atom`。
+- `/api/v3/projects/{id}/work_packages` 之外的其他历史无前缀路径别名未复核。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_collection_export_extensions.py`（4 线程并发录制）；录制 `evidence/T04/reference/collection_export_extensions_run1/2` 共 40 用例（200 26 + 400 5 + 401 5 + 404 4），两次 41 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/collection_export_extensions.rs`（2 个测试覆盖 40 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 128 个测试目标（逐一 `--list`，发现 270 个集成测试 + application 5 + web 3 = 278，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **278 passed / 0 failed / 0 ignored**（146 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 129 个测试目标（逐一 `--list`，发现 272 个集成测试 + application 5 + web 3 = 280，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **280 passed / 0 failed / 0 ignored**（147 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
-- 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
+- 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。

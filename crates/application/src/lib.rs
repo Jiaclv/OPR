@@ -6303,7 +6303,7 @@ impl<R: StatusRepository> StatusService<R> {
         let mut deduped: Vec<CollectionFilterSpec> = Vec::new();
         if let Some(raw) = params.filters.as_deref() {
             let parsed: serde_json::Value = serde_json::from_str(raw)
-                .map_err(|error| ApiError::invalid_query(error.to_string()))?;
+                .map_err(|error| ApiError::invalid_query(ruby_json_parse_error(raw, &error)))?;
             let entries = parsed
                 .as_array()
                 .ok_or_else(|| ApiError::invalid_query("Filters must be a JSON array."))?;
@@ -7463,7 +7463,7 @@ impl<R: StatusRepository> StatusService<R> {
         let mut sort_criteria: Vec<(String, String)> = vec![("id".to_string(), "asc".to_string())];
         if let Some(raw) = params.sort_by.as_deref() {
             let parsed: serde_json::Value = serde_json::from_str(raw)
-                .map_err(|error| ApiError::invalid_query(error.to_string()))?;
+                .map_err(|error| ApiError::invalid_query(ruby_json_parse_error(raw, &error)))?;
             let entries = parsed
                 .as_array()
                 .ok_or_else(|| ApiError::invalid_query("SortBy must be a JSON array."))?;
@@ -7502,7 +7502,7 @@ impl<R: StatusRepository> StatusService<R> {
                     "manualSorting" => "manual_sorting".to_string(),
                     _ => {
                         return Err(ApiError::invalid_query(format!(
-                            "Orders {attribute} does not exist."
+                            "Can't sort by column: {attribute}"
                         )))
                     }
                 };
@@ -12527,6 +12527,29 @@ struct ParsedFilter {
     key: String,
     operator: String,
     values: Vec<String>,
+}
+
+fn ruby_json_parse_error(raw: &str, error: &serde_json::Error) -> String {
+    let bytes = raw.as_bytes();
+    let mut index = 0usize;
+    while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+        index += 1;
+    }
+    if index < bytes.len() && bytes[index].is_ascii_alphabetic() {
+        let start = index;
+        while index < bytes.len() && (bytes[index].is_ascii_alphanumeric() || bytes[index] == b'_')
+        {
+            index += 1;
+        }
+        let token = &raw[start..index];
+        if !matches!(token, "true" | "false" | "null") {
+            let prefix = &raw[..start];
+            let line = prefix.matches('\n').count() + 1;
+            let column = prefix.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+            return format!("unexpected token '{token}' at line {line} column {column}");
+        }
+    }
+    error.to_string()
 }
 
 fn parse_filter_list(raw: Option<&str>) -> Result<Vec<ParsedFilter>, ApiError> {
