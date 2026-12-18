@@ -2254,14 +2254,20 @@ impl StatusRepository for PgStatusRepository {
             }
         }
         let where_sql = conditions.join(" AND ");
-        let count_sql = format!("SELECT COUNT(*) FROM users u WHERE {where_sql}");
+        let group_order = orders.iter().any(|order| order.column == "group");
+        let joins = if group_order {
+            " JOIN group_users gu ON gu.user_id = u.id JOIN users groups_users ON groups_users.id = gu.group_id"
+        } else {
+            ""
+        };
+        let count_sql = format!("SELECT COUNT(*) FROM users u{joins} WHERE {where_sql}");
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
-        let order_sql = if orders.iter().any(|order| order.column == "name") {
+        let order_sql = {
             let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
             let mut has_id = false;
             for order in orders {
@@ -2281,6 +2287,8 @@ impl StatusRepository for PgStatusRepository {
                         _ => "concat_ws(' ', u.firstname, u.lastname)".to_string(),
                     };
                     parts.push(format!("LOWER({expr}) {direction}"));
+                } else if order.column == "group" {
+                    parts.push(format!("groups_users.lastname {direction}"));
                 } else {
                     parts.push(format!("u.{} {direction}", order.column));
                 }
@@ -2289,14 +2297,12 @@ impl StatusRepository for PgStatusRepository {
                 parts.push("u.id DESC".to_string());
             }
             parts.join(", ")
-        } else {
-            order_by_sql(orders, "u")
         };
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
+            "SELECT u.id, u.login, u.admin, u.status, u.language, u.firstname, u.lastname, u.mail, u.identity_url, to_char(u.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(u.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM users u{joins} WHERE {where_sql} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await

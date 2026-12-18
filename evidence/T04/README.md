@@ -1934,14 +1934,32 @@
 - 脚本 `tools/reference/record_projects_custom_field_and_disk_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_custom_field_and_disk_sort_run1/2` 共 42 用例（200 17 + 400 25），两次 43 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_custom_field_and_disk_sort.rs`（2 个测试覆盖 42 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dc. 用户列表状态/登录过滤器与分组排序（第一百零七批）
+
+### 已实现
+
+- 补全用户 `status` 过滤器校验：`=`/`!` 操作符白名单、空白值、重复值与非法状态错误聚合，状态字符串 `active`/`registered`/`locked`/`invited`/`deleted` 映射数值与 `users.status IN/NOT IN` 查询保持既有 SQL。
+- 补全用户 `login` 过滤器校验：支持 `=`/`!`/`~`/`!~` 操作符与空白值错误（`Filters Username can't be blank.`），大小写敏感等值、`~`/`!~` 分词 ILIKE 与 NULL 包容语义复用既有实现。
+- 用户排序新增 `group`（按 `group_users` 内连接用户组表 `lastname` 升/降序；过滤与排序同时生效时同样内连接，夹具无用户组返回空集合）、非法方向文案 `Orders Group is not set to one of the allowed values.`。
+- 用户排序非法键 `customField1` 返回上游原文 `Orders Cf 1 does not exist.`。
+
+### 限制
+
+- 夹具无用户组（`group_users` 为空），`group` 排序仅覆盖空结果与错误路径；用户自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性等仍未实现/验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_users_status_login_group_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_status_login_group_sort_run1/2` 共 38 用例（200 25 + 400 13），两次 39 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/users_status_login_group_sort.rs`（2 个测试覆盖 38 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 118 个测试目标（逐一 `--list`，发现 250 个集成测试 + application 5 + web 3 = 258，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **258 passed / 0 failed / 0 ignored**（136 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 119 个测试目标（逐一 `--list`，发现 252 个集成测试 + application 5 + web 3 = 260，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **260 passed / 0 failed / 0 ignored**（137 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
-- 用户读取余项：`GET /api/v3/users` 的 name/group/member/blocked/consented_at/自定义字段过滤、Name/Group/自定义字段排序、`select` 投影与全局角色授权。
+- 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影、CSV/XLS 导出字节；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、列/高亮别名混用与多错误聚合等完整参数。
 - 查询/视图/筛选/排序列/分组、角色其余过滤器与错误文案细节、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。

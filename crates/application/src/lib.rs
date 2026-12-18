@@ -11541,6 +11541,17 @@ fn project_phase_dynamic_id(snake: &str) -> Option<i64> {
     rest.parse::<i64>().ok()
 }
 
+fn custom_field_dynamic_id(snake: &str) -> Option<i64> {
+    for prefix in ["custom_field_", "custom_field", "cf_"] {
+        if let Some(rest) = snake.strip_prefix(prefix) {
+            if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+                return rest.parse::<i64>().ok();
+            }
+        }
+    }
+    None
+}
+
 fn humanize(name: &str) -> String {
     camel_to_snake(name)
         .split('_')
@@ -12350,27 +12361,53 @@ fn parse_user_filters(
         let snake = camel_to_snake(&filter.key);
         match snake.as_str() {
             "status" => {
-                if filter.operator != "=" && filter.operator != "!" {
-                    return Err(ApiError::invalid_query(
-                        "Filters Status is not set to one of the allowed values.",
-                    ));
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
                 }
-                let mut ids = Vec::with_capacity(filter.values.len());
-                for value in &filter.values {
-                    let id = match value.as_str() {
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                let mut unique: Vec<&str> = Vec::new();
+                let mut values_valid = true;
+                for value in &present {
+                    if unique.contains(value) {
+                        values_valid = false;
+                    }
+                    unique.push(value);
+                    if !matches!(
+                        *value,
+                        "active" | "registered" | "locked" | "invited" | "deleted"
+                    ) {
+                        values_valid = false;
+                    }
+                }
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Status {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i32> = present
+                    .iter()
+                    .map(|value| match *value {
                         "active" => 1,
                         "registered" => 2,
                         "locked" => 3,
                         "invited" => 4,
-                        "deleted" => 5,
-                        _ => {
-                            return Err(ApiError::invalid_query(
-                                "Filters Status filter has invalid values.",
-                            ))
-                        }
-                    };
-                    ids.push(id);
-                }
+                        _ => 5,
+                    })
+                    .collect();
                 if filter.operator == "=" {
                     applied.push(UserListFilter::StatusIn(ids));
                 } else {
@@ -12380,16 +12417,19 @@ fn parse_user_filters(
                 normalized.push(("status".into(), filter.operator.clone(), filter.values));
             }
             "login" => {
+                if !matches!(filter.operator.as_str(), "=" | "!" | "~" | "!~") {
+                    return Err(ApiError::invalid_query(
+                        "Filters Username is not set to one of the allowed values.",
+                    ));
+                }
+                if filter.values.iter().all(|value| value.trim().is_empty()) {
+                    return Err(ApiError::invalid_query("Filters Username can't be blank."));
+                }
                 let mapped = match filter.operator.as_str() {
                     "=" => UserListFilter::LoginEquals(filter.values.clone()),
                     "!" => UserListFilter::LoginNotEquals(filter.values.clone()),
                     "~" => UserListFilter::LoginContains(filter.values.clone()),
-                    "!~" => UserListFilter::LoginNotContains(filter.values.clone()),
-                    _ => {
-                        return Err(ApiError::invalid_query(
-                            "Filters Username is not set to one of the allowed values.",
-                        ))
-                    }
+                    _ => UserListFilter::LoginNotContains(filter.values.clone()),
                 };
                 applied.push(mapped);
                 normalized.retain(|(key, _, _)| key != "login");
@@ -13819,11 +13859,17 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             "name" => "name",
             "created_at" => "created_at",
             "last_login_on" => "last_login_on",
+            "group" => "group",
             _ => {
+                if let Some(id) = custom_field_dynamic_id(&snake) {
+                    return Err(ApiError::invalid_query(format!(
+                        "Orders Cf {id} does not exist."
+                    )));
+                }
                 return Err(ApiError::invalid_query(format!(
                     "Orders {} does not exist.",
                     humanize(&key)
-                )))
+                )));
             }
         };
         let direction_lower = direction.to_ascii_lowercase();
