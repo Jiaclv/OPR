@@ -8431,11 +8431,34 @@ impl<R: StatusRepository> StatusService<R> {
     /// GET /api/v3/notifications. Mirrors NotificationsAPI index (empty fixture subset).
     pub async fn notifications_list_view(
         &self,
-        _viewer: &UserRecord,
+        viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<NotificationsListView, ApiError> {
-        let filters_json = parse_empty_filters(params.filters.as_deref())?;
-        let sort_json = parse_notification_orders(params.sort_by.as_deref())?;
+        let raw_filters = parse_notification_filter_items(params.filters.as_deref())?;
+        let orders = parse_notification_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_notification_filters(raw_filters);
+        if filters.iter().any(|filter| {
+            !matches!(filter.kind, NotificationFilterKind::Unknown)
+                && matches!(filter.operator, NotificationFilterOperator::NonString)
+        }) {
+            return Err(ApiError::internal());
+        }
+        let mut visible_work_package_ids: Vec<String> = Vec::new();
+        if filters
+            .iter()
+            .any(|filter| matches!(filter.kind, NotificationFilterKind::ResourceId))
+        {
+            let exec_filters = QueryExecutionFilters::default();
+            let ids = self
+                .repo
+                .query_work_package_ids(viewer, 0, None, false, &exec_filters, &[], None)
+                .await
+                .map_err(|_| ApiError::internal())?;
+            visible_work_package_ids = ids.into_iter().map(|id| id.to_string()).collect();
+        }
+        let (filters_json, sort_json) =
+            validate_notification_query(&filters, &orders, &visible_work_package_ids)?;
+        ensure_notification_runtime_filters(&filters)?;
         let (page, page_size, _limit, _offset) = self.resolve_list_window(&params).await?;
         Ok(NotificationsListView {
             page,
@@ -15895,43 +15918,762 @@ fn parse_day_filter_date(raw: &str) -> Option<(i32, u32, u32)> {
     Some((year, month, day))
 }
 
-fn parse_notification_orders(raw: Option<&str>) -> Result<Option<String>, ApiError> {
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum NotificationFilterOperator {
+    Missing,
+    Text(String),
+    NonString,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NotificationFilterKind {
+    Id,
+    Project,
+    Reason,
+    ReadIan,
+    ResourceId,
+    ResourceType,
+    Unknown,
+}
+
+struct NotificationRawFilter {
+    key: String,
+    operator: NotificationFilterOperator,
+    values: Vec<String>,
+}
+
+struct NotificationFilterEntry {
+    resolved: String,
+    kind: NotificationFilterKind,
+    canonical_v3: &'static str,
+    label: String,
+    operator: NotificationFilterOperator,
+    values: Vec<String>,
+}
+
+struct NotificationOrderEntry {
+    attribute: String,
+    direction: String,
+}
+
+const NOTIFICATION_FILTER_KEYS: [&str; 6] = [
+    "id",
+    "project_id",
+    "reason",
+    "read_ian",
+    "resource_id",
+    "resource_type",
+];
+
+const NOTIFICATION_REASON_KEYS: [&str; 13] = [
+    "mentioned",
+    "assigned",
+    "watched",
+    "subscribed",
+    "commented",
+    "created",
+    "processed",
+    "prioritized",
+    "scheduled",
+    "responsible",
+    "shared",
+    "reminder",
+    "dateAlert",
+];
+
+const NOTIFICATION_REASON_ALLOWED: [&str; 14] = [
+    "mentioned",
+    "assigned",
+    "watched",
+    "subscribed",
+    "commented",
+    "created",
+    "processed",
+    "prioritized",
+    "scheduled",
+    "responsible",
+    "shared",
+    "reminder",
+    "dateAlert",
+    "-1",
+];
+
+fn parse_notification_filter_items(
+    raw: Option<&str>,
+) -> Result<Vec<NotificationRawFilter>, ApiError> {
     let Some(raw) = raw else {
-        return Ok(None);
+        return Ok(Vec::new());
+    };
+    let malformed =
+        || ApiError::invalid_query("The query parameter 'filters' is missing or malformed.");
+    let items: Vec<Box<serde_json::value::RawValue>> =
+        serde_json::from_str(raw).map_err(|_| malformed())?;
+    let mut parsed = Vec::with_capacity(items.len());
+    for item in items {
+        let text = item.get().trim();
+        if !text.starts_with('{') {
+            return Err(malformed());
+        }
+        let Some((key, spec_raw)) = first_json_object_entry(text) else {
+            return Err(malformed());
+        };
+        let spec: serde_json::Value = serde_json::from_str(spec_raw).map_err(|_| malformed())?;
+        let Some(spec) = spec.as_object() else {
+            return Err(malformed());
+        };
+        let operator = match spec.get("operator") {
+            None | Some(serde_json::Value::Null) => NotificationFilterOperator::Missing,
+            Some(serde_json::Value::String(text)) => NotificationFilterOperator::Text(text.clone()),
+            Some(_) => NotificationFilterOperator::NonString,
+        };
+        let values = notification_filter_values(spec.get("values"));
+        parsed.push(NotificationRawFilter {
+            key,
+            operator,
+            values,
+        });
+    }
+    Ok(parsed)
+}
+
+fn skip_json_whitespace(bytes: &[u8], mut index: usize) -> usize {
+    while index < bytes.len() && matches!(bytes[index], b' ' | b'\t' | b'\r' | b'\n') {
+        index += 1;
+    }
+    index
+}
+
+fn scan_json_string_end(bytes: &[u8], start: usize) -> Option<usize> {
+    if bytes.get(start) != Some(&b'"') {
+        return None;
+    }
+    let mut index = start + 1;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if escaped {
+            escaped = false;
+        } else if byte == b'\\' {
+            escaped = true;
+        } else if byte == b'"' {
+            return Some(index + 1);
+        }
+        index += 1;
+    }
+    None
+}
+
+fn scan_json_value_end(bytes: &[u8], start: usize) -> Option<usize> {
+    let first = *bytes.get(start)?;
+    match first {
+        b'"' => scan_json_string_end(bytes, start),
+        b'{' | b'[' => {
+            let mut depth = 0_i32;
+            let mut index = start;
+            while index < bytes.len() {
+                match bytes[index] {
+                    b'"' => index = scan_json_string_end(bytes, index)?,
+                    b'{' | b'[' => {
+                        depth += 1;
+                        index += 1;
+                    }
+                    b'}' | b']' => {
+                        depth -= 1;
+                        index += 1;
+                        if depth == 0 {
+                            return Some(index);
+                        }
+                    }
+                    _ => index += 1,
+                }
+            }
+            None
+        }
+        _ => {
+            let mut index = start;
+            while index < bytes.len()
+                && !matches!(
+                    bytes[index],
+                    b',' | b'}' | b']' | b' ' | b'\t' | b'\r' | b'\n'
+                )
+            {
+                index += 1;
+            }
+            if index == start {
+                None
+            } else {
+                Some(index)
+            }
+        }
+    }
+}
+
+fn first_json_object_entry(raw: &str) -> Option<(String, &str)> {
+    let bytes = raw.as_bytes();
+    let mut index = skip_json_whitespace(bytes, 0);
+    if bytes.get(index) != Some(&b'{') {
+        return None;
+    }
+    index = skip_json_whitespace(bytes, index + 1);
+    if bytes.get(index) == Some(&b'}') {
+        return None;
+    }
+    let key_start = index;
+    let key_end = scan_json_string_end(bytes, key_start)?;
+    index = skip_json_whitespace(bytes, key_end);
+    if bytes.get(index) != Some(&b':') {
+        return None;
+    }
+    index = skip_json_whitespace(bytes, index + 1);
+    let value_start = index;
+    let value_end = scan_json_value_end(bytes, value_start)?;
+    let key: String = serde_json::from_str(&raw[key_start..key_end]).ok()?;
+    Some((key, &raw[value_start..value_end]))
+}
+
+fn ruby_json_inspect(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Null => "nil".to_string(),
+        serde_json::Value::Bool(value) => value.to_string(),
+        serde_json::Value::Number(number) => number.to_string(),
+        serde_json::Value::String(text) => {
+            serde_json::to_string(text).unwrap_or_else(|_| format!("\"{text}\""))
+        }
+        serde_json::Value::Array(items) => {
+            let inner = items
+                .iter()
+                .map(ruby_json_inspect)
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("[{inner}]")
+        }
+        serde_json::Value::Object(map) => {
+            let inner = map
+                .iter()
+                .map(|(key, value)| {
+                    format!(
+                        "{} => {}",
+                        ruby_json_inspect(&serde_json::Value::String(key.clone())),
+                        ruby_json_inspect(value)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{{{inner}}}")
+        }
+    }
+}
+
+fn ruby_json_to_s(value: &serde_json::Value) -> String {
+    match value {
+        serde_json::Value::Null => String::new(),
+        serde_json::Value::Bool(value) => value.to_string(),
+        serde_json::Value::Number(number) => number.to_string(),
+        serde_json::Value::String(text) => text.clone(),
+        serde_json::Value::Array(_) | serde_json::Value::Object(_) => ruby_json_inspect(value),
+    }
+}
+
+fn notification_filter_values(value: Option<&serde_json::Value>) -> Vec<String> {
+    match value {
+        None | Some(serde_json::Value::Null) => Vec::new(),
+        Some(serde_json::Value::Array(items)) => items.iter().map(ruby_json_to_s).collect(),
+        Some(serde_json::Value::Object(map)) => {
+            if map.is_empty() {
+                Vec::new()
+            } else {
+                map.iter()
+                    .map(|(key, value)| {
+                        let pair = serde_json::Value::Array(vec![
+                            serde_json::Value::String(key.clone()),
+                            value.clone(),
+                        ]);
+                        ruby_json_inspect(&pair)
+                    })
+                    .collect()
+            }
+        }
+        Some(scalar) => vec![ruby_json_to_s(scalar)],
+    }
+}
+
+fn rails_underscore(name: &str) -> String {
+    let replaced = name.replace("::", "/");
+    let chars: Vec<char> = replaced.chars().collect();
+    let mut pass1 = String::with_capacity(replaced.len() + 4);
+    let mut index = 0;
+    while index < chars.len() {
+        if chars[index].is_ascii_uppercase() {
+            let start = index;
+            while index < chars.len() && chars[index].is_ascii_uppercase() {
+                index += 1;
+            }
+            let run_len = index - start;
+            if run_len >= 2 && index < chars.len() && chars[index].is_ascii_lowercase() {
+                for ch in &chars[start..index - 1] {
+                    pass1.push(*ch);
+                }
+                pass1.push('_');
+                pass1.push(chars[index - 1]);
+            } else {
+                for ch in &chars[start..index] {
+                    pass1.push(*ch);
+                }
+            }
+        } else {
+            pass1.push(chars[index]);
+            index += 1;
+        }
+    }
+    let mut pass2 = String::with_capacity(pass1.len() + 4);
+    let mut previous: Option<char> = None;
+    for ch in pass1.chars() {
+        if ch.is_ascii_uppercase() {
+            if let Some(prev) = previous {
+                if prev.is_ascii_lowercase() || prev.is_ascii_digit() {
+                    pass2.push('_');
+                }
+            }
+        }
+        pass2.push(ch);
+        previous = Some(ch);
+    }
+    pass2.replace('-', "_").to_ascii_lowercase()
+}
+
+fn attribute_underscore(name: &str) -> String {
+    let underscored = rails_underscore(name);
+    let chars: Vec<char> = underscored.chars().collect();
+    let mut with_digits = String::with_capacity(underscored.len() + 2);
+    for (index, ch) in chars.iter().enumerate() {
+        if ch.is_ascii_digit() && index > 0 && chars[index - 1].is_ascii_lowercase() {
+            with_digits.push('_');
+        }
+        with_digits.push(*ch);
+    }
+    if let Some(rest) = with_digits.strip_prefix("custom_field_") {
+        if !rest.is_empty() && rest.chars().all(|ch| ch.is_ascii_digit()) {
+            return format!("cf_{rest}");
+        }
+    }
+    with_digits
+}
+
+fn rails_humanize(name: &str) -> String {
+    let mut attr = name.to_string();
+    if let Some(stripped) = attr.strip_suffix("_id") {
+        attr = stripped.to_string();
+    }
+    let replaced = attr.replace('_', " ");
+    let trimmed = replaced.trim_start_matches(|ch: char| !ch.is_alphanumeric());
+    let lowered = trimmed.to_ascii_lowercase();
+    let mut chars = lowered.chars();
+    match chars.next() {
+        Some(first) => format!("{}{}", first.to_ascii_uppercase(), chars.as_str()),
+        None => String::new(),
+    }
+}
+
+fn resolve_notification_filter_key(key: &str) -> (String, NotificationFilterKind) {
+    let snake = attribute_underscore(key);
+    let resolved = if let Some(name) = snake.strip_suffix("_id") {
+        if NOTIFICATION_FILTER_KEYS.contains(&snake.as_str()) {
+            snake.clone()
+        } else {
+            let plural = format!("{snake}s");
+            if NOTIFICATION_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                name.to_string()
+            }
+        }
+    } else {
+        let id_name = format!("{snake}_id");
+        if NOTIFICATION_FILTER_KEYS.contains(&id_name.as_str()) {
+            id_name
+        } else {
+            let plural = format!("{id_name}s");
+            if NOTIFICATION_FILTER_KEYS.contains(&plural.as_str()) {
+                plural
+            } else {
+                snake.clone()
+            }
+        }
+    };
+    let kind = match resolved.as_str() {
+        "id" => NotificationFilterKind::Id,
+        "project_id" => NotificationFilterKind::Project,
+        "reason" => NotificationFilterKind::Reason,
+        "read_ian" => NotificationFilterKind::ReadIan,
+        "resource_id" => NotificationFilterKind::ResourceId,
+        "resource_type" => NotificationFilterKind::ResourceType,
+        _ => NotificationFilterKind::Unknown,
+    };
+    (resolved, kind)
+}
+
+fn notification_filter_canonical(kind: NotificationFilterKind) -> &'static str {
+    match kind {
+        NotificationFilterKind::Id => "id",
+        NotificationFilterKind::Project => "project",
+        NotificationFilterKind::Reason => "reason",
+        NotificationFilterKind::ReadIan => "readIan",
+        NotificationFilterKind::ResourceId => "resource",
+        NotificationFilterKind::ResourceType => "resourceType",
+        NotificationFilterKind::Unknown => "",
+    }
+}
+
+fn notification_filter_label(resolved: &str, kind: NotificationFilterKind) -> String {
+    match kind {
+        NotificationFilterKind::Id => "Id".to_string(),
+        NotificationFilterKind::Project => "Project".to_string(),
+        NotificationFilterKind::Reason => "Reason".to_string(),
+        NotificationFilterKind::ReadIan => "Read in-app".to_string(),
+        NotificationFilterKind::ResourceId => "Resource".to_string(),
+        NotificationFilterKind::ResourceType => "Resource type".to_string(),
+        NotificationFilterKind::Unknown => rails_humanize(resolved),
+    }
+}
+
+fn resolve_notification_filters(
+    raw_filters: Vec<NotificationRawFilter>,
+) -> Vec<NotificationFilterEntry> {
+    let mut filters: Vec<NotificationFilterEntry> = Vec::new();
+    for raw in raw_filters {
+        let (resolved, kind) = resolve_notification_filter_key(&raw.key);
+        let entry = NotificationFilterEntry {
+            resolved: resolved.clone(),
+            kind,
+            canonical_v3: notification_filter_canonical(kind),
+            label: notification_filter_label(&resolved, kind),
+            operator: raw.operator,
+            values: raw.values,
+        };
+        filters.retain(|existing| existing.resolved != resolved);
+        filters.push(entry);
+    }
+    filters
+}
+
+fn parse_notification_order_items(
+    raw: Option<&str>,
+) -> Result<Vec<NotificationOrderEntry>, ApiError> {
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
     };
     let pairs = parse_sort_pairs(raw)?;
-    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
+    let mut orders: Vec<NotificationOrderEntry> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
-        let snake = camel_to_snake(&key);
-        let display = if snake == "id" {
-            "ID".to_string()
-        } else {
-            humanize(&key)
-        };
-        let canonical = match snake.as_str() {
-            "id" => "id",
-            "reason" => "reason",
-            "project" => "project",
-            "read_i_a_n" => "readIan",
-            _ if key.eq_ignore_ascii_case("readian") => "readIan",
-            _ => {
-                return Err(ApiError::invalid_query(format!(
-                    "Orders {display} does not exist."
-                )))
-            }
-        };
+        let attribute = attribute_underscore(&key);
         let direction_lower = direction.to_ascii_lowercase();
-        if direction_lower != "asc" && direction_lower != "desc" {
-            return Err(ApiError::invalid_query(format!(
-                "Orders {display} is not set to one of the allowed values."
-            )));
+        if let Some(existing) = orders.iter_mut().find(|entry| entry.attribute == attribute) {
+            existing.direction = direction_lower;
+        } else {
+            orders.push(NotificationOrderEntry {
+                attribute,
+                direction: direction_lower,
+            });
         }
-        normalized.push((canonical.to_string(), direction_lower));
     }
-    if normalized.is_empty() {
-        return Ok(None);
+    Ok(orders)
+}
+
+fn notification_order_known(attribute: &str) -> bool {
+    matches!(
+        attribute,
+        "id" | "created_at" | "updated_at" | "project" | "reason" | "read_ian"
+    )
+}
+
+fn notification_order_canonical(attribute: &str) -> &'static str {
+    match attribute {
+        "id" => "id",
+        "created_at" => "createdAt",
+        "updated_at" => "updatedAt",
+        "project" => "project",
+        "reason" => "reason",
+        "read_ian" => "readIan",
+        _ => "",
     }
-    Ok(Some(normalized_sort_json(&normalized)))
+}
+
+fn notification_order_display(attribute: &str) -> String {
+    match attribute {
+        "id" => "ID".to_string(),
+        "created_at" => "Created on".to_string(),
+        "updated_at" => "Updated on".to_string(),
+        "project" => "Project".to_string(),
+        "reason" => "Reason".to_string(),
+        "read_ian" => "Read ian".to_string(),
+        _ => rails_humanize(attribute),
+    }
+}
+
+fn notification_value_blank(value: &str) -> bool {
+    value.trim().is_empty()
+}
+
+fn notification_list_values_invalid(values: &[&str], allowed: &[&str]) -> bool {
+    let mut seen: Vec<&str> = Vec::new();
+    for value in values {
+        if seen.contains(value) || !allowed.contains(value) {
+            return true;
+        }
+        seen.push(value);
+    }
+    false
+}
+
+fn ruby_integer_digits_valid(digits: &str, radix: u32) -> bool {
+    if digits.is_empty() {
+        return false;
+    }
+    let mut previous_underscore = true;
+    let mut saw_digit = false;
+    for ch in digits.chars() {
+        if ch == '_' {
+            if previous_underscore {
+                return false;
+            }
+            previous_underscore = true;
+        } else if ch.is_digit(radix) {
+            saw_digit = true;
+            previous_underscore = false;
+        } else {
+            return false;
+        }
+    }
+    saw_digit && !previous_underscore
+}
+
+fn ruby_integer_valid(value: &str) -> bool {
+    let trimmed = value.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    let unsigned = match trimmed.as_bytes()[0] {
+        b'+' | b'-' => &trimmed[1..],
+        _ => trimmed,
+    };
+    if unsigned.is_empty() {
+        return false;
+    }
+    if let Some(rest) = unsigned
+        .strip_prefix("0x")
+        .or_else(|| unsigned.strip_prefix("0X"))
+    {
+        return ruby_integer_digits_valid(rest, 16);
+    }
+    if let Some(rest) = unsigned
+        .strip_prefix("0b")
+        .or_else(|| unsigned.strip_prefix("0B"))
+    {
+        return ruby_integer_digits_valid(rest, 2);
+    }
+    if let Some(rest) = unsigned
+        .strip_prefix("0o")
+        .or_else(|| unsigned.strip_prefix("0O"))
+    {
+        return ruby_integer_digits_valid(rest, 8);
+    }
+    if let Some(rest) = unsigned
+        .strip_prefix("0d")
+        .or_else(|| unsigned.strip_prefix("0D"))
+    {
+        return ruby_integer_digits_valid(rest, 10);
+    }
+    if unsigned.starts_with('0') && unsigned.len() > 1 {
+        return ruby_integer_digits_valid(unsigned, 8);
+    }
+    ruby_integer_digits_valid(unsigned, 10)
+}
+
+fn validate_notification_query(
+    filters: &[NotificationFilterEntry],
+    orders: &[NotificationOrderEntry],
+    visible_work_package_ids: &[String],
+) -> Result<(String, Option<String>), ApiError> {
+    let mut errors: Vec<String> = Vec::new();
+    for filter in filters {
+        if matches!(filter.kind, NotificationFilterKind::Unknown) {
+            errors.push(format!("Filters {} filter does not exist.", filter.label));
+            continue;
+        }
+        let mut messages: Vec<&str> = Vec::new();
+        let operator_text = match &filter.operator {
+            NotificationFilterOperator::Text(text) => Some(text.as_str()),
+            NotificationFilterOperator::Missing => None,
+            NotificationFilterOperator::NonString => return Err(ApiError::internal()),
+        };
+        let allowed_operators: &[&str] = match filter.kind {
+            NotificationFilterKind::Project => &["=", "!", "*", "!*"],
+            _ => &["=", "!"],
+        };
+        let operator_valid = operator_text
+            .map(|operator| allowed_operators.contains(&operator))
+            .unwrap_or(false);
+        if !operator_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        let requires_value = operator_valid && matches!(operator_text, Some("=") | Some("!"));
+        let present_values: Vec<&str> = filter
+            .values
+            .iter()
+            .map(String::as_str)
+            .filter(|value| !notification_value_blank(value))
+            .collect();
+        if requires_value && present_values.is_empty() {
+            messages.push("can't be blank.");
+        }
+        match filter.kind {
+            NotificationFilterKind::Project => {
+                if requires_value && filter.values.iter().any(|value| !ruby_integer_valid(value)) {
+                    messages.push("is not an integer.");
+                }
+            }
+            NotificationFilterKind::ReadIan => {
+                if notification_list_values_invalid(&present_values, &["t", "f", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+                if present_values.len() > 1 {
+                    messages.push("only one value allowed");
+                }
+            }
+            NotificationFilterKind::Id => {
+                if notification_list_values_invalid(&present_values, &["-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            NotificationFilterKind::Reason => {
+                if notification_list_values_invalid(&present_values, &NOTIFICATION_REASON_ALLOWED) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            NotificationFilterKind::ResourceType => {
+                if notification_list_values_invalid(&present_values, &["WorkPackage", "-1"]) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            NotificationFilterKind::ResourceId => {
+                let mut allowed: Vec<&str> = visible_work_package_ids
+                    .iter()
+                    .map(String::as_str)
+                    .collect();
+                allowed.push("-1");
+                if notification_list_values_invalid(&present_values, &allowed) {
+                    messages.push("filter has invalid values.");
+                }
+            }
+            NotificationFilterKind::Unknown => {}
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Filters {} {}",
+                filter.label,
+                messages.join(" and ")
+            ));
+        }
+    }
+    for order in orders {
+        let direction_valid = matches!(order.direction.as_str(), "asc" | "desc");
+        let known = notification_order_known(&order.attribute);
+        let mut messages: Vec<&str> = Vec::new();
+        if !direction_valid {
+            messages.push("is not set to one of the allowed values.");
+        }
+        if !known {
+            messages.push("does not exist.");
+        }
+        if !messages.is_empty() {
+            errors.push(format!(
+                "Orders {} {}",
+                notification_order_display(&order.attribute),
+                messages.join(" and ")
+            ));
+        }
+    }
+    if errors.len() == 1 {
+        return Err(ApiError::invalid_query(errors.remove(0)));
+    }
+    if errors.len() > 1 {
+        return Err(ApiError::multiple_errors(
+            errors.into_iter().map(ApiError::invalid_query).collect(),
+        ));
+    }
+    let mut normalized_filters: Vec<(String, String, Vec<String>)> =
+        Vec::with_capacity(filters.len());
+    for filter in filters {
+        if let NotificationFilterOperator::Text(operator) = &filter.operator {
+            normalized_filters.push((
+                filter.canonical_v3.to_string(),
+                operator.clone(),
+                filter.values.clone(),
+            ));
+        }
+    }
+    let filters_json = normalized_filters_json(&normalized_filters);
+    let sort_json = if orders.is_empty() {
+        None
+    } else {
+        let normalized_orders: Vec<(String, String)> = orders
+            .iter()
+            .map(|order| {
+                (
+                    notification_order_canonical(&order.attribute).to_string(),
+                    order.direction.clone(),
+                )
+            })
+            .collect();
+        Some(normalized_sort_json(&normalized_orders))
+    };
+    Ok((filters_json, sort_json))
+}
+
+fn ensure_notification_runtime_filters(
+    filters: &[NotificationFilterEntry],
+) -> Result<(), ApiError> {
+    for filter in filters {
+        let NotificationFilterOperator::Text(operator) = &filter.operator else {
+            continue;
+        };
+        match filter.kind {
+            NotificationFilterKind::Reason => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| !NOTIFICATION_REASON_KEYS.contains(&value.as_str()))
+                {
+                    return Err(ApiError::internal());
+                }
+            }
+            NotificationFilterKind::ReadIan => {
+                let valid = match operator.as_str() {
+                    "=" => {
+                        filter.values.len() == 1 && matches!(filter.values[0].as_str(), "t" | "f")
+                    }
+                    "!" => filter.values.len() == 1,
+                    _ => true,
+                };
+                if !valid {
+                    return Err(ApiError::internal());
+                }
+            }
+            NotificationFilterKind::Id | NotificationFilterKind::ResourceId => {
+                if filter
+                    .values
+                    .iter()
+                    .any(|value| notification_value_blank(value))
+                {
+                    return Err(ApiError::internal());
+                }
+            }
+            NotificationFilterKind::Project
+            | NotificationFilterKind::ResourceType
+            | NotificationFilterKind::Unknown => {}
+        }
+    }
+    Ok(())
 }
 
 fn parse_view_filters(raw: Option<&str>) -> Result<(ViewFilterSet, String), ApiError> {

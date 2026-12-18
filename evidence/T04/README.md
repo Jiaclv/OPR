@@ -2164,17 +2164,42 @@
 - 脚本 `tools/reference/record_recurring_meetings_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/recurring_meetings_filters_run1/2` 共 50 用例（200 28 + 400 22），两次 51 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/recurring_meetings_filters.rs`（2 个测试覆盖 50 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2do. 通知列表过滤器校验与排序（第一百一十九批）
+
+### 已实现
+
+- `/api/v3/notifications` 过滤器（APIV3FiltersParser 语义：多键对象仅取首个键、标量/数值 values 按 Ruby `Array#to_s` 归一、缺失/null operator 与非法类型区分）：
+  - `id`（标签 `Id`，别名经属性名转换如 `ID`/`id_id`）：List 仅 `=`/`!`，允许值仅 `-1`（夹具通知为空），空白/非法/重复与操作符错误聚合；混入空白值的可过校验请求复现运行时 500。
+  - `project`（别名 `projectId`/`project_id`/`Project`/`projectIdId`，响应键 `project`）：IntegerListOptional `=`/`!`/`*`/`!*`，Ruby Integer 字面量（空白、正号、下划线）与空白/非法聚合，非整数操作符跳过数值校验。
+  - `reason`（别名 `reasonId`/`ReasonID`，响应键 `reason`）：List 13 个原因键 + `-1`，多值/重复/空白/错误聚合；任何 `-1` 或混入空白值复现上游 where 500。
+  - `readIAN`（别名 `readIan`/`read_ian`/`ReadIAN`/`readIanId`，响应键 `readIan`，标签 `Read in-app`）：BooleanListStrict 仅 `=`/`!`，`t`/`f`/`-1`，单值限制与错误顺序（`filter has invalid values. and only one value allowed`）；`=` `-1` 或混入空白 500，`!` `-1` 200。
+  - `resourceType`（别名 `resource_type`/`ResourceTypeId`，响应键 `resourceType`，标签 `Resource type`）：List 仅 `WorkPackage` + `-1`，重复/非法/空白与错误聚合。
+  - `resourceId`（别名 `resource`/`resource_id`/`Resource`/`ResourceID`，响应键 `resource`，标签 `Resource`）：List 按当前用户可见工作包动态候选校验（admin/member/share/outsider 差异已录）+ `-1`，重复/非法/空白；混入空白 500。
+  - 未知键（`bogus_key`/`customField1`/`cf_1` 等）沿用 Rails humanize（含 `_id` 去尾、首字母大写），重复规范键后者替换并移动到末尾。
+- `sortBy` 支持 `id`/`created_at`/`updated_at`/`project`/`reason`/`read_ian` 全量键升降序与多键（别名规范化、重复键末值生效、空数组/空对象不回写）；错误文案 `Orders ID/Created on/Updated on/Project/Reason/Read ian/...`；多过滤器/多排序错误按顺序聚合为 422 MultipleErrors（单错误仍 400）；`filters`/`sortBy` 畸形优先级与 `The query parameter '...' is missing or malformed.` 对齐。
+- Web 分页链接回写 `filters`/`sortBy`（含过滤顺序与规范化键）。
+
+### 限制
+
+- 夹具 notifications 表为空，列表响应元素始终为空；仅验证过滤校验、链接规范化、排序键与错误路径，非空 Notification 元素、detailsSchemas、非空通知行的过滤/排序 SQL 结果未验证。
+- 通知单条 404、read_ian/unread_ian 写操作与 details 子资源未在本批实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_notifications_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/notifications_filters_orders_run1/2` 共 236 用例（200 92 + 400 124 + 401 1 + 422 7 + 500 12），两次 237 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/notifications_filters_orders.rs`（2 个测试覆盖 236 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 130 个测试目标（逐一 `--list`，发现 274 个集成测试 + application 5 + web 3 = 282，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **282 passed / 0 failed / 0 ignored**（148 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 131 个测试目标（逐一 `--list`，发现 276 个集成测试 + application 5 + web 3 = 284，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **284 passed / 0 failed / 0 ignored**（149 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的其余过滤器（userAction、动态自定义字段等）、`select` 投影；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
 - 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
-- 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动/通知，以及 34 个模块的扩展读取入口。
+- 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动，以及 34 个模块的扩展读取入口（通知列表过滤校验与排序已覆盖，见 2do）。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述（列表 project 过滤与 id/createdAt/updatedAt 排序已覆盖）。
 - 成员关系非管理员 view_members/shared_work_package_members 路径、Group/PlaceholderUser 主体、全局成员；真实组/阻断用户下的组层级与 blocked 过滤器、非 firstname_lastname 姓名排序，以及成员自定义字段/select 等细项。
@@ -2213,7 +2238,7 @@
 - 时间条目 schema 仅覆盖静态 schema 与管理员成功路径；非管理员带时间权限成功路径、自定义字段注入、依赖项与 form_embedded 未验证。
 - 工作区详情仅覆盖 GET 别名；workspaces 的 PATCH/DELETE/update_form 等写入别名未实现。
 - 用户工作时间/非工作时间集合仅覆盖权限/鉴权、空集合与 `year` 参数路径；非管理员带 `manage_working_times` 成功路径、极端年份、非空持久夹具样本与 POST/PATCH/DELETE/单条 GET 未实现/未验证。
-- 值 schema 仅覆盖 startDate/dueDate/date/note 四个静态属性；提醒与通知集合夹具为空，非空 Reminder/Notification 元素、detailsSchemas、通知非空过滤器值校验与排序全量列未实现/未验证。
+- 值 schema 仅覆盖 startDate/dueDate/date/note 四个静态属性；提醒与通知集合夹具为空，非空 Reminder/Notification 元素与 detailsSchemas 未实现/未验证；通知列表过滤校验、链接规范化与排序已覆盖（见 2do），非空通知行的过滤/排序 SQL 结果未验证。
 - 日期集合仅覆盖固定/单端 date 区间与 working 过滤；无过滤器默认当前月（依赖运行日期）、相对日期操作符与本地化星期名称未实现/未验证。`GET /api/v3/days/{date}` 已实现默认月作用域校验，但成功路径因随时间漂移未纳入持久录制。
 - 工作时间/非工作时间单条 GET 仅实现读取与 404/鉴权持久用例，夹具为空故成功路径仅作一次性临时数据对照；PATCH/DELETE 与其他写操作未实现。
 - Capability 仅覆盖 global 静态上下文；AI 文本动作仅空集合；revisions/custom_fields/custom_options/posts 详情仅覆盖 404/鉴权路径，非空元素、custom_fields 层级 items 与 posts 附件未实现/未验证。

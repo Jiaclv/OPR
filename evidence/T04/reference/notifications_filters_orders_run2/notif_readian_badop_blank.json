@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/notifications?pageSize=20&filters=%5B%7B%22readIAN%22%3A%7B%22operator%22%3A%22~%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Read in-app is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Read in-app is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "e2e0d030ef8a50879a1f92b5ac98e291c86f0796f037a1cedfc244d15452c7a9",
+  "case": "notif_readian_badop_blank"
+}

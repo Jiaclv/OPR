@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/notifications?pageSize=20&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/notifications?filters=%5B%5D&offset=1&pageSize=20&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/notifications?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/notifications?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D\",\"templated\":true}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "pageSize": 20,
+    "offset": 1,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/notifications?filters=%5B%5D&offset=1&pageSize=20&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/notifications?filters=%5B%5D&offset=%7Boffset%7D&pageSize=20&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/notifications?filters=%5B%5D&offset=1&pageSize=%7Bsize%7D&sortBy=%5B%5B%22reason%22%2C%22desc%22%5D%5D",
+        "templated": true
+      }
+    }
+  },
+  "canonical_body_sha256": "a29a15521302064b9d6fe308c9ec7f1bd163ce147bdf80d948b5f796360e17fe",
+  "case": "notif_sort_reason_desc"
+}
