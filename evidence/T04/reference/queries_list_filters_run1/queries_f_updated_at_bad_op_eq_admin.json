@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries?filters=%5B%7B%22updatedAt%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222026-12-16%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Updated on is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Filters Updated on is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "d6aed11a17637c217b10771e8f1030ed1b3fb3aa469c8b1f8f7e1febc9e59f57",
+  "case": "queries_f_updated_at_bad_op_eq_admin"
+}

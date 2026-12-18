@@ -1489,10 +1489,51 @@ pub enum ProjectPhaseCondition {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct QueryListFilters {
+    pub project_id: Option<QueryIntegerOptionalFilter>,
+    pub project_identifier: Option<QueryIdentifierFilter>,
+    pub updated_at_from: Option<String>,
+    pub updated_at_to: Option<String>,
+    pub updated_at_to_end_of_day: bool,
+    pub id: Option<QueryIdFilter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryIntegerOptionalFilter {
+    In(Vec<i64>),
+    NotIn(Vec<i64>),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryIdentifierFilter {
+    In(Vec<String>),
+    NotIn(Vec<String>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum QueryIdFilter {
+    In(Vec<i64>),
+    NotIn(Vec<i64>),
+    GreaterOrEqual(i64),
+    LessOrEqual(i64),
+    Any,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct QueryCollectionView {
+    pub elements: Vec<QueryDetailView>,
+    pub filters_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectFilterActorIds {
     pub principal_ids: Vec<i64>,
     pub visible_user_ids: Vec<i64>,
     pub visible_project_ids: Vec<i64>,
+    pub visible_project_identifiers: Vec<String>,
     pub phase_definitions: Vec<(i64, String)>,
     pub type_ids: Vec<i64>,
     pub type_variant_ids: Vec<i64>,
@@ -2635,6 +2676,7 @@ pub trait StatusRepository: Send + Sync {
     async fn list_visible_queries(
         &self,
         viewer: &UserRecord,
+        filters: &QueryListFilters,
     ) -> Result<Vec<QueryRecord>, RepoError>;
     async fn find_visible_share(
         &self,
@@ -5100,7 +5142,8 @@ impl<R: StatusRepository> StatusService<R> {
     pub async fn queries_list_view(
         &self,
         viewer: &UserRecord,
-    ) -> Result<Vec<QueryDetailView>, ApiError> {
+        params: ListQueryParams,
+    ) -> Result<QueryCollectionView, ApiError> {
         if !self
             .repo
             .user_has_any_visible_work_package(viewer)
@@ -5109,9 +5152,32 @@ impl<R: StatusRepository> StatusService<R> {
         {
             return Err(ApiError::missing_permission());
         }
+        if let Some(raw) = params.sort_by.as_deref() {
+            let pairs = parse_sort_pairs(raw)?;
+            if let Some((key, _)) = pairs.first() {
+                let snake = camel_to_snake(key);
+                let display = if snake == "id" {
+                    "ID".to_string()
+                } else {
+                    humanize_phrase(key)
+                };
+                return Err(ApiError::invalid_query(format!(
+                    "Orders {display} does not exist."
+                )));
+            }
+        }
+        let actor_ids = self
+            .repo
+            .project_filter_actor_ids(viewer)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        let (filters, filters_json) = parse_query_list_filters(
+            params.filters.as_deref(),
+            &actor_ids.visible_project_identifiers,
+        )?;
         let records = self
             .repo
-            .list_visible_queries(viewer)
+            .list_visible_queries(viewer, &filters)
             .await
             .map_err(|_| ApiError::internal())?;
         let mut views = Vec::with_capacity(records.len());
@@ -5121,7 +5187,10 @@ impl<R: StatusRepository> StatusService<R> {
                     .await?,
             );
         }
-        Ok(views)
+        Ok(QueryCollectionView {
+            elements: views,
+            filters_json: params.filters.as_deref().map(|_| filters_json),
+        })
     }
 
     async fn build_query_detail_view(
@@ -14360,6 +14429,219 @@ fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
+fn parse_query_list_filters(
+    raw: Option<&str>,
+    allowed_identifiers: &[String],
+) -> Result<(QueryListFilters, String), ApiError> {
+    let parsed = parse_filter_list(raw)?;
+    let mut filters = QueryListFilters::default();
+    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
+    for filter in parsed {
+        let snake = camel_to_snake(&filter.key);
+        let key_v3: &str = match snake.as_str() {
+            "project" | "project_id" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let requires_value = matches!(filter.operator.as_str(), "=" | "!");
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && requires_value && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && requires_value
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.trim().parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Project {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.trim().parse::<i64>().ok())
+                    .collect();
+                filters.project_id = Some(match filter.operator.as_str() {
+                    "=" => QueryIntegerOptionalFilter::In(ids),
+                    "!" => QueryIntegerOptionalFilter::NotIn(ids),
+                    "*" => QueryIntegerOptionalFilter::Any,
+                    _ => QueryIntegerOptionalFilter::None,
+                });
+                if snake == "project" {
+                    "project"
+                } else {
+                    "project_id"
+                }
+            }
+            "project_identifier" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let present: Vec<&str> = filter
+                    .values
+                    .iter()
+                    .map(String::as_str)
+                    .filter(|value| !value.trim().is_empty())
+                    .collect();
+                if matches!(filter.operator.as_str(), "=" | "!") && present.is_empty() {
+                    errors.push("can't be blank.");
+                }
+                let mut allowed_strings: Vec<String> = allowed_identifiers.to_vec();
+                allowed_strings.push("-1".to_string());
+                let mut unique: Vec<&str> = Vec::new();
+                let mut values_valid = true;
+                for value in &present {
+                    if unique.contains(value) {
+                        values_valid = false;
+                    }
+                    unique.push(value);
+                    if !allowed_strings.iter().any(|allowed| allowed == value) {
+                        values_valid = false;
+                    }
+                }
+                if !values_valid {
+                    errors.push("filter has invalid values.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Project identifier {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let values: Vec<String> = present.iter().map(|value| value.to_string()).collect();
+                filters.project_identifier = Some(if filter.operator == "=" {
+                    QueryIdentifierFilter::In(values)
+                } else {
+                    QueryIdentifierFilter::NotIn(values)
+                });
+                "projectIdentifier"
+            }
+            "updated_at" => {
+                let operator_valid = matches!(filter.operator.as_str(), "=d" | "<>d" | ">d" | "<d");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                } else if filter.values.iter().all(|value| value.trim().is_empty()) {
+                    errors.push("can't be blank.");
+                } else {
+                    for value in &filter.values {
+                        let trimmed = value.trim();
+                        if trimmed.is_empty() {
+                            continue;
+                        }
+                        if !is_iso_date(trimmed) {
+                            errors.push("is not a valid date time.");
+                            break;
+                        }
+                    }
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Updated on {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let from_value = filter
+                    .values
+                    .first()
+                    .map(|value| value.trim())
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_string);
+                let to_value = filter
+                    .values
+                    .get(1)
+                    .map(|value| value.trim())
+                    .filter(|value| !value.is_empty())
+                    .map(str::to_string);
+                match filter.operator.as_str() {
+                    "=d" => {
+                        let value = from_value.unwrap_or_default();
+                        filters.updated_at_from = Some(value.clone());
+                        filters.updated_at_to = Some(value);
+                        filters.updated_at_to_end_of_day = true;
+                    }
+                    ">d" => filters.updated_at_from = from_value,
+                    "<d" => {
+                        filters.updated_at_to = from_value;
+                        filters.updated_at_to_end_of_day = false;
+                    }
+                    "<>d" => {
+                        filters.updated_at_from = from_value;
+                        filters.updated_at_to = to_value;
+                        filters.updated_at_to_end_of_day = false;
+                    }
+                    _ => {}
+                }
+                "updatedAt"
+            }
+            "id" => {
+                let operator_valid = matches!(
+                    filter.operator.as_str(),
+                    "=" | "!" | ">=" | "<=" | "*" | "!*"
+                );
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let requires_value = matches!(filter.operator.as_str(), "=" | "!" | ">=" | "<=");
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && requires_value && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && requires_value
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.trim().parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters Id {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let nums: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.trim().parse::<i64>().ok())
+                    .collect();
+                filters.id = Some(match filter.operator.as_str() {
+                    "=" => QueryIdFilter::In(nums),
+                    "!" => QueryIdFilter::NotIn(nums),
+                    ">=" => QueryIdFilter::GreaterOrEqual(*nums.first().unwrap_or(&0)),
+                    "<=" => QueryIdFilter::LessOrEqual(*nums.first().unwrap_or(&0)),
+                    "*" => QueryIdFilter::Any,
+                    _ => QueryIdFilter::None,
+                });
+                "id"
+            }
+            _ => {
+                return Err(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize_phrase(&filter.key)
+                )))
+            }
+        };
+        normalized.retain(|(key, _, _)| key != key_v3);
+        normalized.push((key_v3.to_string(), filter.operator, filter.values));
+    }
+    Ok((filters, normalized_filters_json(&normalized)))
+}
+
 fn parse_member_integer_filter(
     filter: &ParsedFilter,
     filter_label: &str,
@@ -15150,6 +15432,12 @@ mod tests {
                 principal_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
                 visible_user_ids: vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 16, 17, 18, 19],
                 visible_project_ids: vec![1, 2, 3, 4],
+                visible_project_identifiers: vec![
+                    "demo-project".to_string(),
+                    "your-scrum-project".to_string(),
+                    "ref-p1".to_string(),
+                    "ref-p2".to_string(),
+                ],
                 phase_definitions: vec![
                     (1, "Initiating".to_string()),
                     (2, "Planning".to_string()),
@@ -15674,6 +15962,7 @@ mod tests {
         async fn list_visible_queries(
             &self,
             _viewer: &UserRecord,
+            _filters: &QueryListFilters,
         ) -> Result<Vec<QueryRecord>, RepoError> {
             Ok(Vec::new())
         }

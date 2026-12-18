@@ -1,0 +1,34 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries?filters=%5B%7B%22projectIdentifier%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22demo-project%22%2C%22your-scrum-project%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":0,\"count\":0,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/queries?filters=%5B%7B%22projectIdentifier%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22demo-project%22%2C%22your-scrum-project%22%5D%7D%7D%5D\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 0,
+    "count": 0,
+    "_embedded": {
+      "elements": []
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries?filters=%5B%7B%22projectIdentifier%22%3A%7B%22operator%22%3A%22%21%22%2C%22values%22%3A%5B%22demo-project%22%2C%22your-scrum-project%22%5D%7D%7D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "37c0c6192be92ff5d6bc238d98c8aad3ae5cdab8e3d69c357955cc5d4cc0b4b2",
+  "case": "queries_f_proj_ident_not_multi_admin"
+}

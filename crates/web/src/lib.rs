@@ -10378,17 +10378,44 @@ async fn placeholder_user_detail_get(
     }
 }
 
-async fn queries_list_get(State(state): State<AppState>, headers: HeaderMap) -> Response {
+async fn queries_list_get(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<ListQueryRaw>,
+) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
         Ok(user) => user,
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
-    match state.service.queries_list_view(&user).await {
-        Ok(views) => {
+    let params = query.into_params();
+    let offset = params.offset.clone();
+    let page_size = params.page_size.clone();
+    match state.service.queries_list_view(&user, params).await {
+        Ok(view) => {
             let api_root = state.config.api_v3_root();
             let url_root = state.config.url_root.clone();
-            let elements: Vec<QueryDetailHal> = views
+            let mut query_parts: Vec<String> = Vec::new();
+            if let Some(filters_json) = &view.filters_json {
+                query_parts.push(format!("filters={}", encode_query_component(filters_json)));
+            }
+            if let Some(offset) = offset.as_deref() {
+                if !offset.is_empty() {
+                    query_parts.push(format!("offset={}", encode_query_component(offset)));
+                }
+            }
+            if let Some(page_size) = page_size.as_deref() {
+                if !page_size.is_empty() {
+                    query_parts.push(format!("pageSize={}", encode_query_component(page_size)));
+                }
+            }
+            let self_href = if query_parts.is_empty() {
+                format!("{api_root}/queries")
+            } else {
+                format!("{api_root}/queries?{}", query_parts.join("&"))
+            };
+            let elements: Vec<QueryDetailHal> = view
+                .elements
                 .into_iter()
                 .map(|view| query_detail_hal(view, &api_root, &url_root, false))
                 .collect();
@@ -10399,7 +10426,7 @@ async fn queries_list_get(State(state): State<AppState>, headers: HeaderMap) -> 
                 count,
                 embedded: QueryCollectionEmbeddedHal { elements },
                 links: QueryCollectionLinksHal {
-                    self_link: HalLink::new(format!("{api_root}/queries")),
+                    self_link: HalLink::new(self_href),
                 },
             };
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)

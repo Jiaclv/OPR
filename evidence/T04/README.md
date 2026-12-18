@@ -1952,10 +1952,28 @@
 - 脚本 `tools/reference/record_users_status_login_group_sort.py`（4 线程并发录制）；录制 `evidence/T04/reference/users_status_login_group_sort_run1/2` 共 38 用例（200 25 + 400 13），两次 39 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/users_status_login_group_sort.rs`（2 个测试覆盖 38 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2dd. 查询列表过滤器与排序错误（第一百零八批）
+
+### 已实现
+
+- `/api/v3/queries` 新增过滤器解析与查询：`project`（别名 `project_id`，标签 `Project`，IntegerListOptional 校验与 `=`/`!`/`*`/`!*`，响应键按输入保留 `project`/`project_id`）、`projectIdentifier`（标签 `Project identifier`，按当前用户可见项目 identifier 集合校验，`=`/`!` 且内连接语义排除全局查询）、`updatedAt`（标签 `Updated on`，datetime_past 绝对日期日界语义）、`id`（标签 `Id`，Numeric 校验与 `=`/`!`/`>=`/`<=`/`*`/`!*`）。
+- 查询列表排序：任何 `sortBy` 键返回上游 `Orders {Name|ID|...} does not exist.`（`id` → `ID`，其他短语化键名）。
+- 列表响应自链接按上游合并参数：`filters`（规范化 JSON）、`offset`、`pageSize` 按字母序拼接到 `/api/v3/queries?...`；分页参数保持忽略但仍回写链接。
+- `project_filter_actor_ids` 扩展返回 `visible_project_identifiers`；仓储 `list_visible_queries` 接收 `QueryListFilters` 并在管理员/非管理员可见性条件上叠加过滤 SQL。
+
+### 限制
+
+- 夹具 28 条查询均为项目 1/2 查询（2 条全局查询），`projectIdentifier` 非空与内连接排除全局路径已验证；非管理员可见查询的非空场景、未知过滤器文案边界与 `sortBy` 多键/异常 JSON、自定义字段过滤未实现/未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_queries_list_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/queries_list_filters_run1/2` 共 49 用例（200 31 + 400 18），两次 50 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/queries_list_filters.rs`（2 个测试覆盖 49 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 119 个测试目标（逐一 `--list`，发现 252 个集成测试 + application 5 + web 3 = 260，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **260 passed / 0 failed / 0 ignored**（137 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 120 个测试目标（逐一 `--list`，发现 254 个集成测试 + application 5 + web 3 = 262，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **262 passed / 0 failed / 0 ignored**（138 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 

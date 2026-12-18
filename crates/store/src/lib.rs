@@ -12,7 +12,8 @@ use oprs_application::{
     NumericFilterCondition, OAuthApplicationRecord, PasswordUser, PhaseDefinitionView,
     PlaceholderUserView, PriorityView, ProjectFilterActorIds, ProjectListFilter,
     ProjectPhaseCondition, ProjectPhaseView, ProjectRecord, ProjectTypeColumn,
-    QueryExecutionFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
+    QueryExecutionFilters, QueryIdFilter, QueryIdentifierFilter, QueryIntegerOptionalFilter,
+    QueryListFilters, QueryRecord, RecurringMeetingRecord, RelationFilterCondition,
     RelationFilterKind, RelationFilterSet, RelationIdFilter, RelationRecord, RelationTypeFilter,
     RepoError, RoleFilterSet, RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter,
     RoleView, SessionRecord, ShareListRecord, StatusRepository, TextFilterCondition,
@@ -510,6 +511,117 @@ fn project_order_by_sql(
         parts.push("p.id DESC".to_string());
     }
     parts.join(", ")
+}
+
+fn query_list_filter_conditions(
+    filters: &QueryListFilters,
+    binds: &mut Vec<SqlBind>,
+) -> Vec<String> {
+    let mut conditions: Vec<String> = Vec::new();
+    if let Some(filter) = &filters.project_id {
+        match filter {
+            QueryIntegerOptionalFilter::In(ids) | QueryIntegerOptionalFilter::NotIn(ids) => {
+                let negated = matches!(filter, QueryIntegerOptionalFilter::NotIn(_));
+                if ids.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if negated {
+                        conditions.push(format!(
+                            "(q.project_id IS NULL OR q.project_id NOT IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!("q.project_id IN ({placeholders})"));
+                    }
+                }
+            }
+            QueryIntegerOptionalFilter::Any => {
+                conditions.push("q.project_id IS NOT NULL".to_string());
+            }
+            QueryIntegerOptionalFilter::None => {
+                conditions.push("q.project_id IS NULL".to_string());
+            }
+        }
+    }
+    if let Some(filter) = &filters.project_identifier {
+        match filter {
+            QueryIdentifierFilter::In(values) | QueryIdentifierFilter::NotIn(values) => {
+                let negated = matches!(filter, QueryIdentifierFilter::NotIn(_));
+                if values.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = text_in_clause(values, binds);
+                    if negated {
+                        conditions.push(format!(
+                            "(p.id IS NOT NULL AND p.identifier NOT IN ({placeholders}))"
+                        ));
+                    } else {
+                        conditions.push(format!(
+                            "(p.id IS NOT NULL AND p.identifier IN ({placeholders}))"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    if let Some(from) = &filters.updated_at_from {
+        let ph = next_ph(binds, SqlBind::Text(from.clone()));
+        conditions.push(format!(
+            "q.updated_at >= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+        ));
+    }
+    if let Some(to) = &filters.updated_at_to {
+        let ph = next_ph(binds, SqlBind::Text(to.clone()));
+        if filters.updated_at_to_end_of_day {
+            conditions.push(format!(
+                "q.updated_at <= ((({ph}::date)::timestamp AT TIME ZONE 'UTC') + INTERVAL '1 day')"
+            ));
+        } else {
+            conditions.push(format!(
+                "q.updated_at <= (({ph}::date)::timestamp AT TIME ZONE 'UTC')"
+            ));
+        }
+    }
+    if let Some(filter) = &filters.id {
+        match filter {
+            QueryIdFilter::In(ids) | QueryIdFilter::NotIn(ids) => {
+                let negated = matches!(filter, QueryIdFilter::NotIn(_));
+                if ids.is_empty() {
+                    conditions.push(if negated {
+                        "1 = 1".to_string()
+                    } else {
+                        "1 = 0".to_string()
+                    });
+                } else {
+                    let placeholders = int_in_clause_i64(ids, binds);
+                    if negated {
+                        conditions.push(format!("(q.id IS NULL OR q.id NOT IN ({placeholders}))"));
+                    } else {
+                        conditions.push(format!("q.id IN ({placeholders})"));
+                    }
+                }
+            }
+            QueryIdFilter::GreaterOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("q.id >= {ph}"));
+            }
+            QueryIdFilter::LessOrEqual(value) => {
+                let ph = next_ph(binds, SqlBind::Int(*value));
+                conditions.push(format!("q.id <= {ph}"));
+            }
+            QueryIdFilter::Any => conditions.push("q.id IS NOT NULL".to_string()),
+            QueryIdFilter::None => conditions.push("q.id IS NULL".to_string()),
+        }
+    }
+    conditions
 }
 
 async fn fetch_all_bound(
@@ -3007,14 +3119,17 @@ impl StatusRepository for PgStatusRepository {
         let admin_ph = next_ph(&mut binds, SqlBind::Bool(viewer.active_admin()));
         let anonymous_ph = next_ph(&mut binds, SqlBind::Bool(viewer.is_anonymous()));
         let visibility_sql = format!(
-            "SELECT p.id FROM projects p WHERE ({admin_ph}::boolean OR ({anonymous_ph}::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT {anonymous_ph}::boolean AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {viewer_ph} AND m.project_id = p.id)))) ORDER BY p.id"
+            "SELECT p.id, p.identifier FROM projects p WHERE ({admin_ph}::boolean OR ({anonymous_ph}::boolean AND p.active = true AND p.public = true AND EXISTS (SELECT 1 FROM roles r JOIN role_permissions rp ON rp.role_id = r.id AND rp.permission = 'view_project' WHERE r.builtin = 2)) OR (NOT {anonymous_ph}::boolean AND p.active = true AND (p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = {viewer_ph} AND m.project_id = p.id)))) ORDER BY p.id"
         );
         let project_rows = fetch_all_bound(&visibility_sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
         let mut visible_project_ids = Vec::with_capacity(project_rows.len());
+        let mut visible_project_identifiers = Vec::with_capacity(project_rows.len());
         for row in &project_rows {
             visible_project_ids.push(row.try_get::<i64, _>("id").map_err(repo_error)?);
+            visible_project_identifiers
+                .push(row.try_get::<String, _>("identifier").map_err(repo_error)?);
         }
         let phase_rows = sqlx::query(
             "SELECT id, name FROM project_phase_definitions ORDER BY position ASC, id DESC",
@@ -3082,6 +3197,7 @@ impl StatusRepository for PgStatusRepository {
             principal_ids,
             visible_user_ids,
             visible_project_ids,
+            visible_project_identifiers,
             phase_definitions,
             type_ids,
             type_variant_ids,
@@ -6790,15 +6906,23 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_queries(
         &self,
         viewer: &UserRecord,
+        filters: &QueryListFilters,
     ) -> Result<Vec<QueryRecord>, RepoError> {
         let columns = "q.id, q.project_id, p.name AS project_title, p.identifier AS project_identifier, q.user_id, q.name, COALESCE(q.filters, '') AS filters, q.public, q.starred, q.include_subprojects, q.display_sums, q.timeline_visible, q.show_hierarchies, q.timeline_zoom_level, q.timeline_labels, q.highlighting_mode, q.highlighted_attributes, COALESCE(q.column_names, '') AS column_names, COALESCE(q.sort_criteria, '') AS sort_criteria, q.group_by, to_char(q.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(q.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso, q.timestamps, EXISTS (SELECT 1 FROM views v WHERE v.query_id = q.id) AS has_views";
         let rows = if viewer.active_admin() {
-            sqlx::query(&format!(
-                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id ORDER BY q.id DESC"
-            ))
-            .fetch_all(&self.pool)
-            .await
-            .map_err(repo_error)?
+            let mut binds: Vec<SqlBind> = Vec::new();
+            let filter_conditions = query_list_filter_conditions(filters, &mut binds);
+            let where_clause = if filter_conditions.is_empty() {
+                String::new()
+            } else {
+                format!(" WHERE {}", filter_conditions.join(" AND "))
+            };
+            let sql = format!(
+                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id{where_clause} ORDER BY q.id DESC"
+            );
+            fetch_all_bound(&sql, &binds, &self.pool)
+                .await
+                .map_err(repo_error)?
         } else {
             let mut binds: Vec<SqlBind> = Vec::new();
             let visibility =
@@ -6808,8 +6932,14 @@ impl StatusRepository for PgStatusRepository {
                 .user_has_view_work_packages_in_any_project(viewer)
                 .await?;
             let any_ph = next_ph(&mut binds, SqlBind::Bool(any_project));
+            let filter_conditions = query_list_filter_conditions(filters, &mut binds);
+            let filter_sql = if filter_conditions.is_empty() {
+                String::new()
+            } else {
+                format!(" AND ({})", filter_conditions.join(" AND "))
+            };
             let sql = format!(
-                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id WHERE (((q.user_id = {uid_ph} OR q.public = true) AND q.project_id IS NOT NULL AND EXISTS (SELECT 1 FROM projects p WHERE p.id = q.project_id AND {visibility}))) OR ({any_ph}::boolean AND q.project_id IS NULL AND (q.public = true OR q.user_id = {uid_ph})) ORDER BY q.id DESC"
+                "SELECT {columns} FROM queries q LEFT JOIN projects p ON p.id = q.project_id WHERE ((((q.user_id = {uid_ph} OR q.public = true) AND q.project_id IS NOT NULL AND EXISTS (SELECT 1 FROM projects p WHERE p.id = q.project_id AND {visibility}))) OR ({any_ph}::boolean AND q.project_id IS NULL AND (q.public = true OR q.user_id = {uid_ph}))){filter_sql} ORDER BY q.id DESC"
             );
             fetch_all_bound(&sql, &binds, &self.pool)
                 .await
