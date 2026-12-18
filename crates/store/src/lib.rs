@@ -20,7 +20,7 @@ use oprs_application::{
     UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
     VersionListFilter, VersionNameFilter, VersionRecord, ViewListRecord, WikiPageRecord,
     WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate, WorkPackageJournalRecord,
-    WorkPackageRecord,
+    WorkPackageRecord, WorkspaceAncestorOperator,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -456,6 +456,52 @@ fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
     }
     if !has_id {
         parts.push(format!("{alias}.id DESC"));
+    }
+    parts.join(", ")
+}
+
+fn project_order_by_sql(
+    orders: &[ListOrder],
+    viewer: &UserRecord,
+    binds: &mut Vec<SqlBind>,
+) -> String {
+    let mut parts: Vec<String> = Vec::with_capacity(orders.len() + 1);
+    let mut has_id = false;
+    for order in orders {
+        if order.column == "id" {
+            has_id = true;
+        }
+        if order.column == "typeahead" {
+            parts.push("p.lft ASC".to_string());
+            continue;
+        }
+        if order.column == "latest_activity_at" {
+            let direction = if order.descending { "DESC" } else { "ASC" };
+            parts.push(format!("{} {direction}", project_latest_activity_sql("p")));
+            continue;
+        }
+        if order.column == "project_phase" {
+            let direction = if order.descending { "DESC" } else { "ASC" };
+            let definition_id = order.parameter.unwrap_or(0);
+            let definition_ph = next_ph(binds, SqlBind::Int(definition_id));
+            let permission =
+                project_permission_visibility_clause(binds, viewer, "view_project_phases");
+            let start_expr = format!(
+                "(SELECT pp.start_date FROM project_phases pp WHERE pp.project_id = p.id AND pp.active = true AND pp.definition_id = {definition_ph} AND {permission} LIMIT 1)"
+            );
+            let finish_expr = format!(
+                "(SELECT pp.finish_date FROM project_phases pp WHERE pp.project_id = p.id AND pp.active = true AND pp.definition_id = {definition_ph} AND {permission} LIMIT 1)"
+            );
+            parts.push(format!(
+                "{start_expr} {direction}, {finish_expr} {direction}"
+            ));
+            continue;
+        }
+        let direction = if order.descending { "DESC" } else { "ASC" };
+        parts.push(format!("p.{} {direction}", order.column));
+    }
+    if !has_id {
+        parts.push("p.id DESC".to_string());
     }
     parts.join(", ")
 }
@@ -2634,6 +2680,57 @@ impl StatusRepository for PgStatusRepository {
                         ));
                     }
                 }
+                ProjectListFilter::WorkspaceAncestorFilter {
+                    workspace_type,
+                    operator,
+                    ids,
+                } => {
+                    let base = format!(
+                        "p.lft > ancestors.lft AND p.rgt < ancestors.rgt AND ancestors.workspace_type = '{workspace_type}'"
+                    );
+                    let with_ids = |binds: &mut Vec<SqlBind>| -> String {
+                        if ids.is_empty() {
+                            "1 = 0".to_string()
+                        } else {
+                            format!(
+                                "{base} AND ancestors.id IN ({})",
+                                int_in_clause_i64(ids, binds)
+                            )
+                        }
+                    };
+                    match operator {
+                        WorkspaceAncestorOperator::Equals => {
+                            let inner = with_ids(&mut binds);
+                            if ids.is_empty() {
+                                conditions.push("1 = 0".to_string());
+                            } else {
+                                conditions.push(format!(
+                                    "EXISTS (SELECT 1 FROM projects ancestors WHERE {inner})"
+                                ));
+                            }
+                        }
+                        WorkspaceAncestorOperator::NotEquals => {
+                            if ids.is_empty() {
+                                conditions.push("1 = 1".to_string());
+                            } else {
+                                let inner = with_ids(&mut binds);
+                                conditions.push(format!(
+                                    "NOT EXISTS (SELECT 1 FROM projects ancestors WHERE {inner})"
+                                ));
+                            }
+                        }
+                        WorkspaceAncestorOperator::Any => {
+                            conditions.push(format!(
+                                "EXISTS (SELECT 1 FROM projects ancestors WHERE {base})"
+                            ));
+                        }
+                        WorkspaceAncestorOperator::None => {
+                            conditions.push(format!(
+                                "NOT EXISTS (SELECT 1 FROM projects ancestors WHERE {base})"
+                            ));
+                        }
+                    }
+                }
                 ProjectListFilter::ProjectTypeFilter {
                     column,
                     negated,
@@ -2799,8 +2896,8 @@ impl StatusRepository for PgStatusRepository {
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
-        let order_sql = order_by_sql(orders, "p");
         let mut select_binds = binds.clone();
+        let order_sql = project_order_by_sql(orders, viewer, &mut select_binds);
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(

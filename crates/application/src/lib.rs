@@ -1437,6 +1437,11 @@ pub enum ProjectListFilter {
         ids: Vec<i64>,
         include_null: bool,
     },
+    WorkspaceAncestorFilter {
+        workspace_type: &'static str,
+        operator: WorkspaceAncestorOperator,
+        ids: Vec<i64>,
+    },
     TimeEntryAvailable,
     AllowedToProjectPermission(&'static str),
     AvailableParent {
@@ -1444,6 +1449,14 @@ pub enum ProjectListFilter {
         workspace_types: Vec<String>,
     },
     WorkspaceType(&'static str),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WorkspaceAncestorOperator {
+    Equals,
+    NotEquals,
+    Any,
+    None,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1478,6 +1491,7 @@ pub struct ProjectFilterActorIds {
 pub struct ListOrder {
     pub column: &'static str,
     pub descending: bool,
+    pub parameter: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -8893,7 +8907,8 @@ impl<R: StatusRepository> StatusService<R> {
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::AllowedToProjectPermission(permission));
-        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (orders, sort_json) =
+            parse_project_orders(params.sort_by.as_deref(), &actor_ids.phase_definitions)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
@@ -8998,7 +9013,8 @@ impl<R: StatusRepository> StatusService<R> {
             exclude_id,
             workspace_types: allowed_types,
         });
-        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (orders, sort_json) =
+            parse_project_orders(params.sort_by.as_deref(), &actor_ids.phase_definitions)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
@@ -9072,7 +9088,8 @@ impl<R: StatusRepository> StatusService<R> {
         filters.push(ProjectListFilter::AllowedToProjectPermission(
             "move_work_packages",
         ));
-        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (orders, sort_json) =
+            parse_project_orders(params.sort_by.as_deref(), &actor_ids.phase_definitions)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
@@ -9115,7 +9132,8 @@ impl<R: StatusRepository> StatusService<R> {
         let (mut filters, filters_json) =
             parse_project_filters(params.filters.as_deref(), &actor_ids)?;
         filters.push(ProjectListFilter::TimeEntryAvailable);
-        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (orders, sort_json) =
+            parse_project_orders(params.sort_by.as_deref(), &actor_ids.phase_definitions)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
@@ -9326,7 +9344,8 @@ impl<R: StatusRepository> StatusService<R> {
         if let Some(workspace_type) = workspace_type {
             filters.push(ProjectListFilter::WorkspaceType(workspace_type));
         }
-        let (orders, sort_json) = parse_project_orders(params.sort_by.as_deref())?;
+        let (orders, sort_json) =
+            parse_project_orders(params.sort_by.as_deref(), &actor_ids.phase_definitions)?;
         let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
         let (total, records) = self
             .repo
@@ -11497,6 +11516,16 @@ fn camel_to_snake(name: &str) -> String {
     out
 }
 
+fn project_phase_dynamic_id(snake: &str) -> Option<i64> {
+    let rest = snake
+        .strip_prefix("project_phase_")
+        .or_else(|| snake.strip_prefix("project_phase"))?;
+    if rest.is_empty() || !rest.chars().all(|ch| ch.is_ascii_digit()) {
+        return None;
+    }
+    rest.parse::<i64>().ok()
+}
+
 fn humanize(name: &str) -> String {
     camel_to_snake(name)
         .split('_')
@@ -13434,6 +13463,56 @@ fn parse_project_filters(
                 normalized.retain(|(key, _, _)| key != "typeahead");
                 normalized.push(("typeahead".into(), filter.operator, filter.values));
             }
+            "portfolio" | "program" => {
+                let (label, workspace_type) = if snake == "portfolio" {
+                    ("Part of portfolio", "portfolio")
+                } else {
+                    ("Part of program", "program")
+                };
+                let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                let mut errors: Vec<&str> = Vec::new();
+                if !operator_valid {
+                    errors.push("is not set to one of the allowed values.");
+                }
+                let requires_value = matches!(filter.operator.as_str(), "=" | "!");
+                let has_present = filter.values.iter().any(|value| !value.trim().is_empty());
+                if operator_valid && requires_value && !has_present {
+                    errors.push("can't be blank.");
+                }
+                if operator_valid
+                    && requires_value
+                    && filter
+                        .values
+                        .iter()
+                        .any(|value| value.trim().parse::<i64>().is_err())
+                {
+                    errors.push("is not an integer.");
+                }
+                if !errors.is_empty() {
+                    return Err(ApiError::invalid_query(format!(
+                        "Filters {label} {}",
+                        errors.join(" and ")
+                    )));
+                }
+                let ids: Vec<i64> = filter
+                    .values
+                    .iter()
+                    .filter_map(|value| value.trim().parse::<i64>().ok())
+                    .collect();
+                let operator = match filter.operator.as_str() {
+                    "=" => WorkspaceAncestorOperator::Equals,
+                    "!" => WorkspaceAncestorOperator::NotEquals,
+                    "*" => WorkspaceAncestorOperator::Any,
+                    _ => WorkspaceAncestorOperator::None,
+                };
+                applied.push(ProjectListFilter::WorkspaceAncestorFilter {
+                    workspace_type,
+                    operator,
+                    ids,
+                });
+                normalized.retain(|(key, _, _)| key != workspace_type);
+                normalized.push((workspace_type.to_string(), filter.operator, filter.values));
+            }
             "type" | "type_id" => {
                 let parsed = parse_project_type_filter(
                     "Type",
@@ -13570,6 +13649,7 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -13607,7 +13687,11 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
                 )))
             }
         };
-        orders.push(ListOrder { column, descending });
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
         let v3_name = match column {
             "created_at" => "createdAt",
             "last_login_on" => "lastLoginOn",
@@ -13621,12 +13705,16 @@ fn parse_user_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
 
-fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
+fn parse_project_orders(
+    raw: Option<&str>,
+    phase_definitions: &[(i64, String)],
+) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
     let Some(raw) = raw else {
         return Ok((
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -13636,22 +13724,34 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
     let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
     for (key, direction) in pairs {
         let snake = camel_to_snake(&key);
-        let column: &'static str = match snake.as_str() {
-            "id" => "id",
-            "identifier" => "identifier",
-            "name" => "name",
-            "created_at" => "created_at",
-            "updated_at" => "updated_at",
-            "project_status" => "status_code",
-            "public" => "public",
-            "lft" => "lft",
-            "typeahead" => "typeahead",
-            "latest_activity_at" => "latest_activity_at",
-            _ => {
+        let phase_id = project_phase_dynamic_id(&snake);
+        let mut parameter: Option<i64> = None;
+        let column: &'static str = if let Some(id) = phase_id {
+            if !phase_definitions.iter().any(|(def_id, _)| *def_id == id) {
                 return Err(ApiError::invalid_query(format!(
-                    "Orders {} does not exist.",
-                    humanize_phrase(&key)
-                )))
+                    "Orders Project phase {id} Translation missing: en.activerecord.errors.messages.does_not_exist"
+                )));
+            }
+            parameter = Some(id);
+            "project_phase"
+        } else {
+            match snake.as_str() {
+                "id" => "id",
+                "identifier" => "identifier",
+                "name" => "name",
+                "created_at" => "created_at",
+                "updated_at" => "updated_at",
+                "project_status" => "status_code",
+                "public" => "public",
+                "lft" => "lft",
+                "typeahead" => "typeahead",
+                "latest_activity_at" => "latest_activity_at",
+                _ => {
+                    return Err(ApiError::invalid_query(format!(
+                        "Orders {} does not exist.",
+                        humanize_phrase(&key)
+                    )))
+                }
             }
         };
         let direction_lower = direction.to_ascii_lowercase();
@@ -13661,6 +13761,8 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             _ => {
                 let label = if snake == "typeahead" {
                     "Autocomplete".to_string()
+                } else if let Some(id) = phase_id {
+                    format!("Project phase {id}")
                 } else {
                     humanize_phrase(&key)
                 };
@@ -13669,15 +13771,23 @@ fn parse_project_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
                 )));
             }
         };
-        orders.push(ListOrder { column, descending });
-        let v3_name = match column {
-            "created_at" => "createdAt",
-            "updated_at" => "updatedAt",
-            "status_code" => "projectStatus",
-            "latest_activity_at" => "latestActivityAt",
-            other => other,
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter,
+        });
+        let v3_name = if let Some(id) = phase_id {
+            format!("projectPhase{id}")
+        } else {
+            match column {
+                "created_at" => "createdAt".to_string(),
+                "updated_at" => "updatedAt".to_string(),
+                "status_code" => "projectStatus".to_string(),
+                "latest_activity_at" => "latestActivityAt".to_string(),
+                other => other.to_string(),
+            }
         };
-        normalized.push((v3_name.to_string(), direction_lower));
+        normalized.push((v3_name, direction_lower));
     }
     Ok((orders, Some(normalized_sort_json(&normalized))))
 }
@@ -13916,6 +14026,7 @@ fn parse_version_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -13946,7 +14057,11 @@ fn parse_version_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Str
                 )))
             }
         };
-        orders.push(ListOrder { column, descending });
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
         normalized.push((column.to_string(), direction_lower));
     }
     Ok((orders, Some(normalized_sort_json(&normalized))))
@@ -14000,6 +14115,7 @@ fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -14031,7 +14147,11 @@ fn parse_news_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String
                 )))
             }
         };
-        orders.push(ListOrder { column, descending });
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
         let v3_name = match column {
             "created_at" => "createdAt",
             "updated_at" => "updatedAt",
@@ -14098,6 +14218,7 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -14129,7 +14250,11 @@ fn parse_member_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<Stri
                 )))
             }
         };
-        orders.push(ListOrder { column, descending });
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
         let v3_name = match column {
             "created_at" => "createdAt",
             "updated_at" => "updatedAt",
@@ -14525,6 +14650,7 @@ fn parse_relation_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<St
             vec![ListOrder {
                 column: "id",
                 descending: true,
+                parameter: None,
             }],
             None,
         ));
@@ -14557,7 +14683,11 @@ fn parse_relation_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<St
                 )))
             }
         };
-        orders.push(ListOrder { column, descending });
+        orders.push(ListOrder {
+            column,
+            descending,
+            parameter: None,
+        });
         let v3_name = match column {
             "from_id" => "from",
             "to_id" => "to",

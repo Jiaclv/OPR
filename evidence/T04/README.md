@@ -1896,10 +1896,28 @@
 - 脚本 `tools/reference/record_projects_type_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_type_filters_run1/2` 共 40 用例（200 25 + 400 15），两次 41 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/projects_type_filters.rs`（2 个测试覆盖 40 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2da. 项目阶段排序与 portfolio/program 过滤器（第一百零五批）
+
+### 已实现
+
+- 项目排序新增动态阶段排序 `projectPhase{id}`（别名 `project_phase_{id}` 与 `projectPhase{id}` 数字形式，列标记 `project_phase` 并携带定义 ID）：按阶段定义存在性校验（未知 ID 返回上游原文 `Orders Project phase {id} Translation missing: en.activerecord.errors.messages.does_not_exist`）、方向校验文案 `Orders Project phase {id} is not set to one of the allowed values.`、规范化键回写 `projectPhase{id}`；排序按 `ProjectPhaseOrder` 语义先 `start_date` 后 `finish_date`（升/降序与 PostgreSQL 默认 NULL 顺序一致），并通过 `view_project_phases` 权限过滤阶段可见性。
+- `ListOrder` 新增可选参数 `parameter: Option<i64>` 承载阶段定义 ID，不影响其他列表排序。
+- 新增 `portfolio`（标签 `Part of portfolio`）与 `program`（标签 `Part of program`）过滤器：`ListOptional` 操作符 `=`/`!`/`*`/`!*`，IntegerListOptional 校验（仅整数、省略重复与多值允许、空白/非整数错误聚合），按嵌套集合 `lft/rgt` 与祖先 `workspace_type` 生成 `EXISTS`/`NOT EXISTS` 条件。
+- 项目列表排序改为项目专用 `project_order_by_sql`，可在排序表达式中追加权限与阶段参数绑定。
+
+### 限制
+
+- 夹具无 portfolio/program 类型祖先（全部为 project 工作区），`=`/`!` 非空命中与 `*` 命中路径仅覆盖空结果，`!*` 与成员可见范围已覆盖；非管理员带 `view_project_phases` 权限的非空阶段排序、`requiredDiskSpace`/customField 排序、项目剩余 customField/availableAttributes/projectSpecificValues/userAction 过滤器与 `select`/导出仍未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_projects_phase_sort_portfolio_program.py`（4 线程并发录制）；录制 `evidence/T04/reference/projects_phase_sort_portfolio_program_run1/2` 共 37 用例（200 28 + 400 9），两次 38 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/projects_phase_sort_portfolio_program.rs`（2 个测试覆盖 37 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 116 个测试目标（逐一 `--list`，发现 246 个集成测试 + application 5 + web 3 = 254，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **254 passed / 0 failed / 0 ignored**（134 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 117 个测试目标（逐一 `--list`，发现 248 个集成测试 + application 5 + web 3 = 256，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **256 passed / 0 failed / 0 ignored**（135 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
