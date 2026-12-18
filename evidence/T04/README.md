@@ -2292,10 +2292,28 @@
 - 脚本 `tools/reference/record_phase_definitions_filters_orders.py`（4 线程并发录制）；录制 `evidence/T04/reference/phase_definitions_filters_orders_run1/2` 共 82 用例（200 5 + 400 68 + 401 1 + 403 1 + 422 7），两次 83 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/phase_definitions_filters_orders.rs`（2 个测试覆盖 82 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2du. 会议列表排序与 project 过滤（第一百二十五批）
+
+### 已实现
+
+- `/api/v3/meetings` `project` 过滤器（别名 `projectId`/`project_id`/`Project`/`projectIdId`，响应键 `project`，标签 `Project`）：IntegerListOptional `=`/`!`/`*`/`!*`，Ruby 整数字面量与空白/非法/重复键替换聚合；仓储按 `m.project_id` 过滤并保持默认 `id DESC` 与分页。
+- `sortBy` 支持 MeetingQuery DefaultOrder 的 `id`/`start_time`（别名 `ID`/`startTime`），多键、重复键末值去重、方向小写化校验、空数组/空对象不回写与 400/422 聚合；SQL 使用 `order_by_sql`（`start_time` 排序追加 `id DESC` 兜底）；Web 分页链接回写 `filters`/`sortBy`。
+- 未知过滤/排序键按 APIV3FiltersParser/Rails humanize 报错，畸形优先级对齐；修正会议成功/错误/鉴权响应严格不携带 `service-desc` Link 头。
+
+### 限制
+
+- MeetingQuery 其余过滤器（`time`/`attended_user_id`/`invited_user_id`/`author_id`/`dates_interval`/`type`/`title`/`state`）尚未实现，仍按未知过滤器拒绝；`time` 依赖当前时间且夹具会议日期临近当前日期，未纳入持久录制。
+- 其余过滤器 SQL 语义、会议大纲与写操作未在本批范围；`sortBy` 多键 JSON 对象顺序沿用既有 `serde_json` 字典序。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_meetings_sort_project.py`（4 线程并发录制）；录制 `evidence/T04/reference/meetings_sort_project_run1/2` 共 101 用例（200 41 + 400 55 + 401 1 + 422 3 + 500 1），两次 102 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/meetings_sort_project.rs`（2 个测试覆盖 101 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 136 个测试目标（逐一 `--list`，发现 286 个集成测试 + application 5 + web 3 = 294，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **294 passed / 0 failed / 0 ignored**（154 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 137 个测试目标（逐一 `--list`，发现 288 个集成测试 + application 5 + web 3 = 296，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **296 passed / 0 failed / 0 ignored**（155 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2350,7 +2368,7 @@
 - 共享详情仅覆盖夹具中的单条非继承 WorkPackage 共享（id 5）；继承角色/多角色、其他实体共享、Group/PlaceholderUser 主体与更多可见性分支未实现/未验证。
 - 视图详情仅覆盖夹具 8 条项目视图的 admin 读取；视图写操作、非管理员可见项目视图与更多查询过滤器/嵌入配置未实现/未验证。
 - Actions 目录为 v18.0.2 静态 89 条 action 列表（含重复项），仅支持 id 过滤与默认 select；插件权限动态变化、其他过滤/排序与自定义 select 字段未实现/未验证。
-- 会议读取仅覆盖夹具 6 条会议（1 条模板 + 5 条非模板，均 project1/meetings 模块）、空 filters/分页与默认排序；MeetingQuery 过滤器/排序、会议大纲与写操作未实现/未验证（重复会议列表过滤/排序已覆盖，见 2dn）。
+- 会议读取已覆盖夹具 5 条可见非模板会议的分页、默认排序、`project` 过滤与 `id`/`startTime` 排序（见 2du）；其余 MeetingQuery 过滤器（time/attended/invited/author/dates/type/title/state）、会议大纲与写操作未实现/未验证（重复会议列表过滤/排序已覆盖，见 2dn）。
 - 会议子资源仅覆盖 81 个录制用例：结论夹具为空，非空结论表示/作者/工作包嵌入仅按源码实现未验证；会议附件元素恒为空（仅 total 计数），非空附件/过滤排序/上传未实现；议程项 upvote/downvote 仅 vote_based 分支未在夹具验证；议程笔记 Markdown 仅段落与加粗；议程项/章节/结论写操作未实现；工作包议程项通过 meeting_outcomes 间接关联的分支夹具为空未验证。
 - 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
 - 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。版本 `/projects`/`/workspaces` 仅在管理员可见版本成功路径验证；非管理员可见版本与 filters/sortBy 未验证。

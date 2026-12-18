@@ -1,0 +1,612 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "meetings_sort_project",
+  "cases": [
+    {
+      "case": "meet_default_admin",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meet_default_member",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5cfcd4bb943e960f7432f598bed959b6955fb404d93128dae0c647cd12cdbe64"
+    },
+    {
+      "case": "meet_default_anonymous",
+      "status": 401,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6b981876d3c43af0ec0daa9a2c67e398b57ef467df1adb789e0df1248468ba2c"
+    },
+    {
+      "case": "meet_empty_filters",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meet_empty_filters_param",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_proj_eq1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_proj_eq3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5d855bec39e77985db6b25c11aaae7670e541c67cc83a10d0b22508dd7ad35d6"
+    },
+    {
+      "case": "meet_proj_eq4",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8942fd6d33230e27d31c82c39668a9eedc32c1d3030af8e53ab0a0958926ff99"
+    },
+    {
+      "case": "meet_proj_alias_projectId",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_proj_alias_snake",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_proj_alias_cap",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_proj_alias_extra_id",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_proj_not1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4512152e540f4f60bc4653c0ab0bf604eb22c0e5e32a4e4abc614cc28a97159f"
+    },
+    {
+      "case": "meet_proj_star",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "75022f356df97080837624684839fbc3173c00bcb1de473351f15e56cac415c9"
+    },
+    {
+      "case": "meet_proj_none",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "29ad860e8df66948d1f20831f39e2eb5d618b6be381a97fcf248f88985582b5d"
+    },
+    {
+      "case": "meet_proj_minus1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1200aefed60fdd3bfdbf7aa708164565b693e38ad1ce17a3750df956b0d6a14a"
+    },
+    {
+      "case": "meet_proj_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "32bf6d0484ea88012cceaa56e888902bd7d29c857ace9dc873ebc200a51a2142"
+    },
+    {
+      "case": "meet_proj_dup",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "694f140858f08442da57f3ad192c342b4eb95d2df216a518ad821774c3d64d86"
+    },
+    {
+      "case": "meet_proj_ws",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "47014509b6d80ead6b8abfd9d004df064ec18bd01799334ede1dd5efdce620fe"
+    },
+    {
+      "case": "meet_proj_plus",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1056f1183c119b55bb243b089e5a7e8b906a9ef1acc65904d5cb81e527fbd640"
+    },
+    {
+      "case": "meet_proj_under",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "544224ed328c4fcc6d905fc5a2a75896ae40886051021a9ada8cc0fb348432ff"
+    },
+    {
+      "case": "meet_proj_star_value",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6e70b676521a8cbb077029dc6fe972045f993fca38978802bc84cbb1ecc39e3e"
+    },
+    {
+      "case": "meet_proj_none_blank",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "29ad860e8df66948d1f20831f39e2eb5d618b6be381a97fcf248f88985582b5d"
+    },
+    {
+      "case": "meet_proj_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "31935a804a6218f604166160286df1a4e847eb0d80394d6f223fb8d375154fca"
+    },
+    {
+      "case": "meet_proj_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4c3e37e7df1f2d435f32770cf7617bf724085f88a04c47463a5e310ade19e5b1"
+    },
+    {
+      "case": "meet_proj_empty",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c697e863ad40c468b58e1eafd17524e0ea724d9c826c669a6087799c1c336f85"
+    },
+    {
+      "case": "meet_proj_float",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "31935a804a6218f604166160286df1a4e847eb0d80394d6f223fb8d375154fca"
+    },
+    {
+      "case": "meet_proj_badop",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6df3085b7745b219fa43074d11972e46a8293791b1349dff407a110f6de619a6"
+    },
+    {
+      "case": "meet_proj_badop_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6df3085b7745b219fa43074d11972e46a8293791b1349dff407a110f6de619a6"
+    },
+    {
+      "case": "meet_f_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "meet_f_bogus_key",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c22ad8425d0f07477f08ac157da31789aa64323d1970723f0436dfa819b733a4"
+    },
+    {
+      "case": "meet_f_bogusKey",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c22ad8425d0f07477f08ac157da31789aa64323d1970723f0436dfa819b733a4"
+    },
+    {
+      "case": "meet_f_customField1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8daebded91f29e7d5703d2483eea4bee748ce58ae3c8d054601ea15531d26426"
+    },
+    {
+      "case": "meet_f_cf_1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8daebded91f29e7d5703d2483eea4bee748ce58ae3c8d054601ea15531d26426"
+    },
+    {
+      "case": "meet_f_id",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9cd7127a5f8392b4c9666def2f417d56991f868b028af3c1d6756d079520b0e2"
+    },
+    {
+      "case": "meet_f_createdOn",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5059e2a0084f97cdb4bd5191a465a05f10ce04b0f4d46f572247d15ad6c35d62"
+    },
+    {
+      "case": "meet_f_trailing",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2cccd268dcce68bddb439f3c4187766da6bb2f36ff0f0bf9f1033bb6df6870dd"
+    },
+    {
+      "case": "meet_raw_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_raw_object",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_raw_empty_item",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_raw_null_item",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_raw_not_array",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_raw_missing_op",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6df3085b7745b219fa43074d11972e46a8293791b1349dff407a110f6de619a6"
+    },
+    {
+      "case": "meet_raw_missing_values",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c697e863ad40c468b58e1eafd17524e0ea724d9c826c669a6087799c1c336f85"
+    },
+    {
+      "case": "meet_raw_null_op",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6df3085b7745b219fa43074d11972e46a8293791b1349dff407a110f6de619a6"
+    },
+    {
+      "case": "meet_raw_op_number",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "meet_raw_unknown_op_number",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "meet_raw_values_str",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_raw_values_num",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_raw_two_keys_proj_bogus",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_raw_two_keys_bogus_proj",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6c1ee547f95ab50745b5314c183ec63acd57aa768dbf1596682e4a5e0cbec65b"
+    },
+    {
+      "case": "meet_f_two_invalid",
+      "status": 422,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "07c24fa5268bd0db7cd3fcfb772729bbe59030c2387f88ff41bd06b6a9b5c7cf"
+    },
+    {
+      "case": "meet_f_dup_project",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5d855bec39e77985db6b25c11aaae7670e541c67cc83a10d0b22508dd7ad35d6"
+    },
+    {
+      "case": "meet_f_dup_invalid_valid",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "375537a86d9655a56eb7c0027fdb73348dad0cf2437022086c80eb9563ca9e1a"
+    },
+    {
+      "case": "meet_f_bad_sort",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "meet_f_invalid_sort_422",
+      "status": 422,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "94d5b93130c4fdd2ff080af1f1faf67c5baf20741cd907acac901672a834f6a1"
+    },
+    {
+      "case": "meet_combo_malformed_both",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_combo_badfilter_malformed_sort",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_page_project1_offset2_size2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0aa65066d8fd52fea7b73f0bee81751cce09d862c6105f894a480c6aded368c1"
+    },
+    {
+      "case": "meet_page_project3_offset2_size2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1d7efacb01866cb5c5a82d4cc047ea3f0fa46cd66744f7c0687ec95c08263e76"
+    },
+    {
+      "case": "meet_sort_id_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a4a6e9215f19584beb6b56e8c7c9c4cdc5367773f4c3032722bbe92b3b86ac1"
+    },
+    {
+      "case": "meet_sort_id_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "682737143b922543a30b0734abb71fe122d8995c4834ac8c9624c66588f9cd36"
+    },
+    {
+      "case": "meet_sort_start_time_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aa580018eab4fb3bd3e0fac7fc5833de1ed62d7a2aa3211bfa0ecd07e257d6fc"
+    },
+    {
+      "case": "meet_sort_start_time_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "91c0514833bca9ccbac24dffb4be3f3421a5f5e68f1d3c1c4f95b7f9af8f8ccf"
+    },
+    {
+      "case": "meet_sort_startTime_asc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aa580018eab4fb3bd3e0fac7fc5833de1ed62d7a2aa3211bfa0ecd07e257d6fc"
+    },
+    {
+      "case": "meet_sort_upper_alias_ID",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "682737143b922543a30b0734abb71fe122d8995c4834ac8c9624c66588f9cd36"
+    },
+    {
+      "case": "meet_sort_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meet_sort_upper_dir",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a4a6e9215f19584beb6b56e8c7c9c4cdc5367773f4c3032722bbe92b3b86ac1"
+    },
+    {
+      "case": "meet_sort_multi",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a23fc471da9334ff76690cd6b6811eaf1782df1e600791a1562a3141bc2419b2"
+    },
+    {
+      "case": "meet_sort_dup",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "682737143b922543a30b0734abb71fe122d8995c4834ac8c9624c66588f9cd36"
+    },
+    {
+      "case": "meet_sort_dup_bad_good",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a4a6e9215f19584beb6b56e8c7c9c4cdc5367773f4c3032722bbe92b3b86ac1"
+    },
+    {
+      "case": "meet_sort_baddir_id",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "505791d5b3c83f08a35434f16c72704a7c6903b62200750152f6b74d48ce85f3"
+    },
+    {
+      "case": "meet_sort_baddir_start",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "cf85278124cc516b28e86702debbe85ce46e5196b2770ad4030aef9b3ebadcf2"
+    },
+    {
+      "case": "meet_sort_baddir_startTime",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "cf85278124cc516b28e86702debbe85ce46e5196b2770ad4030aef9b3ebadcf2"
+    },
+    {
+      "case": "meet_sort_unknown_name",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2ddcd87cd1b1c86dbb8012f72e71ee1feb5c4e7ce24a13602e5e9a48e842a782"
+    },
+    {
+      "case": "meet_sort_unknown_bogus",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "meet_sort_unknown_cf1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "meet_sort_unknown_customField1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0c1244798a07e32830f854adb161c3a96a197fe6bf969c33e5651476bfe44037"
+    },
+    {
+      "case": "meet_sort_unknown_projectId",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "37f12cac6d2552fb39067a63e8a39eda33199d6649044d02b9da2b9e4b4e80d9"
+    },
+    {
+      "case": "meet_sort_unknown_created_at",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2313fbf9977fcb0ad6df42d5bdf007fa6cd1c28576cc53661975a461a81df0de"
+    },
+    {
+      "case": "meet_sort_unknown_createdOn",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "2313fbf9977fcb0ad6df42d5bdf007fa6cd1c28576cc53661975a461a81df0de"
+    },
+    {
+      "case": "meet_sort_unknown_updatedAt",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8a14343736087bf687212642a5b3cbf47a6c4bec92c2531c4053957126606cd3"
+    },
+    {
+      "case": "meet_sort_unknown_first_name",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "35348742c064a498421fe9e2b1d8bc388ad289ac54d1507c341854441b6f973f"
+    },
+    {
+      "case": "meet_sort_unknown_trailing",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "21fa7c56d59095b352e7b8ff5ebb8ff717502830efcf634fe18cda22efac196b"
+    },
+    {
+      "case": "meet_sort_unknown_x_y_z",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a2953d6dae9f05d4fb672d56136ce6f34492c071f7dfc2613193120f85af4b48"
+    },
+    {
+      "case": "meet_sort_unknown_A_B",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "bdfa1bcada1947819791e6a3144940ffd3d79b18cbdf51a2ce10fb510d468c7f"
+    },
+    {
+      "case": "meet_sort_unknown_baddir",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8cf1322c4cd814bd7dc6c877d87cd3ec840e05158f15e0afaaec4a59fc675312"
+    },
+    {
+      "case": "meet_sort_two_bad",
+      "status": 422,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7e909f02d8dab272efc500fa60696f18b1c9ed359e010c7497dc325c7dd2d82d"
+    },
+    {
+      "case": "meet_sort_bad_then_good",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "meet_sort_good_then_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00e5300f7b03dc1ee0db78825097b86587a5ed0c8ecaad603cea4b7a1696e4f2"
+    },
+    {
+      "case": "meet_sort_start_asc_with_project",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a0eb39a4c83107ecae847d70e01815d191ce49f0ad6bc45a1cae54b6bff92921"
+    },
+    {
+      "case": "meet_sort_obj",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a4a6e9215f19584beb6b56e8c7c9c4cdc5367773f4c3032722bbe92b3b86ac1"
+    },
+    {
+      "case": "meet_sort_obj_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9231417f48b06b695187193d8da0502fb866b9a901cef9ae00b948bf8d5fccf9"
+    },
+    {
+      "case": "meet_sort_obj_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "505791d5b3c83f08a35434f16c72704a7c6903b62200750152f6b74d48ce85f3"
+    },
+    {
+      "case": "meet_sort_malformed_abc",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_malformed_num",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_malformed_short",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_malformed_long",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_malformed_null",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_malformed_obj_num",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    },
+    {
+      "case": "meet_sort_empty_param",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b85766e46d4b5a21dbc9deec64cea2bb2a7959ccdd4f1f47b1f12b9aea12a12a"
+    }
+  ]
+}

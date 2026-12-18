@@ -7347,7 +7347,7 @@ async fn meetings_list_get(
     Query(query): Query<ListQueryRaw>,
     headers: HeaderMap,
 ) -> Response {
-    let user = match require_authenticated_user(&state, &headers).await {
+    let user = match require_authenticated_user_without_service_desc(&state, &headers).await {
         Ok(user) => user,
         Err(response) => return response,
     };
@@ -7360,10 +7360,12 @@ async fn meetings_list_get(
         Ok(view) => {
             let api_root = state.config.api_v3_root();
             let base = format!("{api_root}/meetings");
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
             let make = |offset: &str, size: &str| {
                 format!(
                     "{base}?{}",
-                    collection_query(&view.filters_json, offset, size, None)
+                    collection_query(&filters_json, offset, size, sort_json.as_deref())
                 )
             };
             let page_str = view.page.to_string();
@@ -7418,9 +7420,9 @@ async fn meetings_list_get(
                     }),
                 },
             };
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
         }
-        Err(error) => error_response(&state.config, &error, &locale, None),
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
     }
 }
 

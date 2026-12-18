@@ -6375,12 +6375,20 @@ impl StatusRepository for PgStatusRepository {
     async fn list_visible_meetings_page(
         &self,
         viewer: &UserRecord,
+        project_filter: Option<&MemberListFilter>,
+        orders: &[ListOrder],
         limit: i64,
         offset: i64,
     ) -> Result<(i64, Vec<MeetingRecord>), RepoError> {
         let mut binds: Vec<SqlBind> = Vec::new();
         let visibility = meeting_visibility_clause(viewer, &mut binds);
-        let where_clause = format!("{visibility} AND m.template = false AND m.state <> 4");
+        let mut conditions: Vec<String> = vec![format!(
+            "{visibility} AND m.template = false AND m.state <> 4"
+        )];
+        if let Some(filter) = project_filter {
+            apply_member_list_filter("m.project_id", filter, &mut conditions, &mut binds);
+        }
+        let where_clause = conditions.join(" AND ");
         let count_sql =
             format!("SELECT COUNT(*) FROM meetings m JOIN projects p ON p.id = m.project_id WHERE {where_clause}");
         let total = fetch_scalar_i64_bound(&count_sql, &binds, &self.pool)
@@ -6389,11 +6397,12 @@ impl StatusRepository for PgStatusRepository {
         if limit <= 0 {
             return Ok((total, Vec::new()));
         }
+        let order_sql = order_by_sql(orders, "m");
         let mut select_binds = binds.clone();
         let limit_ph = next_ph(&mut select_binds, SqlBind::Int(limit));
         let offset_ph = next_ph(&mut select_binds, SqlBind::Int(offset));
         let sql = format!(
-            "{MEETING_SELECT_COLUMNS} WHERE {where_clause} ORDER BY m.start_time DESC, m.id DESC LIMIT {limit_ph} OFFSET {offset_ph}"
+            "{MEETING_SELECT_COLUMNS} WHERE {where_clause} ORDER BY {order_sql} LIMIT {limit_ph} OFFSET {offset_ph}"
         );
         let rows = fetch_all_bound(&sql, &select_binds, &self.pool)
             .await
