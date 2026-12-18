@@ -1,0 +1,74 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/1/labels?pageSize=2&offset=2&filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":4,\"count\":2,\"pageSize\":2,\"offset\":2,\"_embedded\":{\"elements\":[{\"_type\":\"Label\",\"id\":5,\"name\":\"UX\",\"createdAt\":\"2026-12-16T07:14:28.859Z\",\"updatedAt\":\"2026-12-16T07:14:28.859Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/5\",\"title\":\"UX\"}}},{\"_type\":\"Label\",\"id\":4,\"name\":\"Security\",\"createdAt\":\"2026-12-16T07:14:28.853Z\",\"updatedAt\":\"2026-12-16T07:14:28.853Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/labels/4\",\"title\":\"Security\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=2&pageSize=2\"},\"jumpTo\":{\"href\":\"/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=2&pageSize=%7Bsize%7D\",\"templated\":true},\"previousByOffset\":{\"href\":\"/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=1&pageSize=2\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 4,
+    "count": 2,
+    "pageSize": 2,
+    "offset": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Label",
+          "id": 5,
+          "name": "UX",
+          "createdAt": "2026-12-16T07:14:28.859Z",
+          "updatedAt": "2026-12-16T07:14:28.859Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/5",
+              "title": "UX"
+            }
+          }
+        },
+        {
+          "_type": "Label",
+          "id": 4,
+          "name": "Security",
+          "createdAt": "2026-12-16T07:14:28.853Z",
+          "updatedAt": "2026-12-16T07:14:28.853Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/labels/4",
+              "title": "Security"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=2&pageSize=2"
+      },
+      "jumpTo": {
+        "href": "/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=%7Boffset%7D&pageSize=2",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=2&pageSize=%7Bsize%7D",
+        "templated": true
+      },
+      "previousByOffset": {
+        "href": "/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%21~%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%5D&offset=1&pageSize=2"
+      }
+    }
+  },
+  "canonical_body_sha256": "5de53553553b1a7c7c1e526182aea4bbc35a47f1b7f4f7a0c6fbdf8e87f44e82",
+  "case": "wsl_filter_not_web_page2_size2"
+}

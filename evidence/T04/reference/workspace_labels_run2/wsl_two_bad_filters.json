@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/1/labels?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22Web%22%5D%7D%7D%2C%7B%22bogus%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22x%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MultipleErrors\",\"message\":\"Multiple field constraints have been violated.\",\"_embedded\":{\"errors\":[{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Name is not set to one of the allowed values.\"},{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Bogus filter does not exist.\"}]}}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MultipleErrors",
+    "message": "Multiple field constraints have been violated.",
+    "_embedded": {
+      "errors": [
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Filters Name is not set to one of the allowed values."
+        },
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Filters Bogus filter does not exist."
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "31e948813a30183e015bd2c24e99cf9ba2e16bc2bb310d34b265d04de79bdc3a",
+  "case": "wsl_two_bad_filters"
+}

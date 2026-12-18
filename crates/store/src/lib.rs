@@ -8124,6 +8124,52 @@ LIMIT $2"#;
         Ok((total, labels))
     }
 
+    async fn list_project_labels_page(
+        &self,
+        project_id: i64,
+        name_filter: Option<&LabelNameFilter>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<LabelView>), RepoError> {
+        let mut filter_sql = String::new();
+        let mut count_binds: Vec<SqlBind> = Vec::new();
+        if let Some(filter) = name_filter {
+            let pattern = format!("%{}%", escape_like(&filter.value));
+            let operator_sql = if filter.negated { "NOT ILIKE" } else { "ILIKE" };
+            let pattern_ph = next_ph(&mut count_binds, SqlBind::Text(pattern));
+            filter_sql = format!("WHERE l.name {operator_sql} {pattern_ph}");
+        }
+        let count_sql = format!("SELECT COUNT(*) FROM labels l {filter_sql}");
+        let total = fetch_scalar_i64_bound(&count_sql, &count_binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        if limit <= 0 {
+            return Ok((total, Vec::new()));
+        }
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let project_ph = next_ph(&mut binds, SqlBind::Int(project_id));
+        let mut select_filter_sql = String::new();
+        if let Some(filter) = name_filter {
+            let pattern = format!("%{}%", escape_like(&filter.value));
+            let operator_sql = if filter.negated { "NOT ILIKE" } else { "ILIKE" };
+            let pattern_ph = next_ph(&mut binds, SqlBind::Text(pattern));
+            select_filter_sql = format!("WHERE l.name {operator_sql} {pattern_ph}");
+        }
+        let limit_ph = next_ph(&mut binds, SqlBind::Int(limit));
+        let offset_ph = next_ph(&mut binds, SqlBind::Int(offset));
+        let sql = format!(
+            "SELECT l.id, l.name, to_char(l.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(l.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM labels l {select_filter_sql} ORDER BY EXISTS (SELECT 1 FROM labelings lg JOIN work_packages wp ON wp.id = lg.labelable_id WHERE lg.label_id = l.id AND lg.labelable_type = 'WorkPackage' AND wp.project_id = {project_ph}) DESC, (SELECT COUNT(*) FROM labelings lg2 WHERE lg2.label_id = l.id) DESC, LOWER(l.name) ASC LIMIT {limit_ph} OFFSET {offset_ph}"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut labels = Vec::with_capacity(rows.len());
+        for row in &rows {
+            labels.push(label_view_from_row(row)?);
+        }
+        Ok((total, labels))
+    }
+
     async fn visible_project_member_user_ids(
         &self,
         viewer: &UserRecord,

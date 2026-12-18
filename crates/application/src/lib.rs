@@ -2454,6 +2454,17 @@ pub struct LabelListView {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectLabelsView {
+    pub project_id: i64,
+    pub total: i64,
+    pub page: i64,
+    pub page_size: i64,
+    pub elements: Vec<LabelView>,
+    pub filters_json: String,
+    pub sort_json: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserListView {
     pub total: i64,
     pub page: i64,
@@ -2681,6 +2692,13 @@ pub trait StatusRepository: Send + Sync {
     ) -> Result<Option<RelationRecord>, RepoError>;
     async fn list_labels_page(
         &self,
+        name_filter: Option<&LabelNameFilter>,
+        limit: i64,
+        offset: i64,
+    ) -> Result<(i64, Vec<LabelView>), RepoError>;
+    async fn list_project_labels_page(
+        &self,
+        project_id: i64,
         name_filter: Option<&LabelNameFilter>,
         limit: i64,
         offset: i64,
@@ -10854,6 +10872,56 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?
             .ok_or_else(ApiError::not_found)
+    }
+
+    /// GET /api/v3/projects/:id/labels and /api/v3/workspaces/:id/labels.
+    /// Mirrors LabelsByWorkspaceAPI index (authorize_in_any_work_package view_work_packages + relevance order).
+    pub async fn project_labels_view(
+        &self,
+        viewer: &UserRecord,
+        key: &str,
+        params: ListQueryParams,
+    ) -> Result<ProjectLabelsView, ApiError> {
+        let record = self
+            .repo
+            .visible_project_detail_record(viewer, key)
+            .await
+            .map_err(|_| ApiError::internal())?
+            .ok_or_else(ApiError::not_found)?;
+        let allowed = self
+            .repo
+            .user_has_work_package_permission_in_project(viewer, record.id, "view_work_packages")
+            .await
+            .map_err(|_| ApiError::internal())?;
+        if !allowed {
+            return Err(ApiError::missing_permission());
+        }
+        let raw_filters = parse_api_filter_items(params.filters.as_deref())?;
+        let orders = parse_api_order_items(params.sort_by.as_deref())?;
+        let filters = resolve_label_filters(raw_filters);
+        if filters.iter().any(|filter| {
+            !matches!(filter.kind, LabelFilterKind::Unknown)
+                && matches!(filter.operator, ApiFilterOperator::NonString)
+        }) {
+            return Err(ApiError::internal());
+        }
+        let (filters_json, sort_json, name_filter) = validate_label_query(&filters, &orders)?;
+        ensure_label_runtime_filters(&filters)?;
+        let (page, page_size, limit, offset) = self.resolve_list_window(&params).await?;
+        let (total, elements) = self
+            .repo
+            .list_project_labels_page(record.id, name_filter.as_ref(), limit, offset)
+            .await
+            .map_err(|_| ApiError::internal())?;
+        Ok(ProjectLabelsView {
+            project_id: record.id,
+            total,
+            page,
+            page_size,
+            elements,
+            filters_json,
+            sort_json,
+        })
     }
 
     /// GET /api/v3/principals. Mirrors PrincipalsAPI index (Principal.visible.not_builtin + UserRepresenter).
@@ -20647,6 +20715,15 @@ mod tests {
         }
         async fn list_labels_page(
             &self,
+            _name_filter: Option<&LabelNameFilter>,
+            _limit: i64,
+            _offset: i64,
+        ) -> Result<(i64, Vec<LabelView>), RepoError> {
+            Ok((0, Vec::new()))
+        }
+        async fn list_project_labels_page(
+            &self,
+            _project_id: i64,
             _name_filter: Option<&LabelNameFilter>,
             _limit: i64,
             _offset: i64,

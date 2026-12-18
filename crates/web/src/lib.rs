@@ -12241,6 +12241,56 @@ async fn label_detail_get(
     }
 }
 
+async fn workspace_labels_get(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(query): Query<ListQueryRaw>,
+    headers: HeaderMap,
+) -> Response {
+    let user = match require_authenticated_user(&state, &headers).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    let locale = resolve_locale(Some(&user), &headers, &state.config);
+    match state
+        .service
+        .project_labels_view(&user, &id, query.into_params())
+        .await
+    {
+        Ok(view) => {
+            let api_root = state.config.api_v3_root();
+            let filters_json = view.filters_json;
+            let sort_json = view.sort_json;
+            let elements: Vec<LabelHal> = view
+                .elements
+                .into_iter()
+                .map(|element| label_hal(element, &api_root))
+                .collect();
+            let count = elements.len();
+            let links = collection_links(
+                &format!("{api_root}/workspaces/{}/labels", view.project_id),
+                &filters_json,
+                view.page,
+                view.page_size,
+                view.total,
+                sort_json.as_deref(),
+                None,
+            );
+            let payload = LabelCollectionPageHal {
+                type_: "Collection",
+                total: view.total,
+                count,
+                page_size: view.page_size,
+                offset: view.page,
+                embedded: EmbeddedLabels { elements },
+                links,
+            };
+            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+        }
+        Err(error) => error_response(&state.config, &error, &locale, None),
+    }
+}
+
 async fn relations_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
@@ -15489,9 +15539,13 @@ pub fn build_router(state: AppState) -> Router {
     let project_configuration_path = format!("{api_root_path}/projects/{{id}}/configuration");
     let project_types_path = format!("{api_root_path}/projects/{{id}}/types");
     let project_categories_path = format!("{api_root_path}/projects/{{id}}/categories");
+    let project_labels_path = format!("{api_root_path}/projects/{{id}}/labels");
+    let project_labels_slash_path = format!("{project_labels_path}/");
     let project_versions_path = format!("{api_root_path}/projects/{{id}}/versions");
     let workspace_types_path = format!("{api_root_path}/workspaces/{{id}}/types");
     let workspace_categories_path = format!("{api_root_path}/workspaces/{{id}}/categories");
+    let workspace_labels_path = format!("{api_root_path}/workspaces/{{id}}/labels");
+    let workspace_labels_slash_path = format!("{workspace_labels_path}/");
     let workspace_versions_path = format!("{api_root_path}/workspaces/{{id}}/versions");
     let configuration_path = format!("{api_root_path}/configuration");
     let project_status_path = format!("{api_root_path}/project_statuses/{{id}}");
@@ -15894,9 +15948,13 @@ pub fn build_router(state: AppState) -> Router {
         .route(&project_configuration_path, get(project_configuration_get))
         .route(&project_types_path, get(project_types_get))
         .route(&project_categories_path, get(project_categories_get))
+        .route(&project_labels_path, get(workspace_labels_get))
+        .route(&project_labels_slash_path, get(workspace_labels_get))
         .route(&project_versions_path, get(project_versions_get))
         .route(&workspace_types_path, get(project_types_get))
         .route(&workspace_categories_path, get(project_categories_get))
+        .route(&workspace_labels_path, get(workspace_labels_get))
+        .route(&workspace_labels_slash_path, get(workspace_labels_get))
         .route(&workspace_versions_path, get(project_versions_get))
         .route(
             &workspace_available_assignees_path,

@@ -2476,10 +2476,28 @@
 - 脚本 `tools/reference/record_openapi_spec.py`（4 线程并发录制，保留 etag 头）；录制 `evidence/T04/reference/openapi_spec_run1/2` 共 25 用例（200 10 + 304 2 + 401 12 + 404 1），两次 26 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/openapi_spec.rs`（2 个测试覆盖 25 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ed. 项目/工作区标签列表（第一百三十四批）
+
+### 已实现
+
+- 新增 `GET /api/v3/projects/{id}/labels` 与 `GET /api/v3/workspaces/{id}/labels`（数字 ID、identifier 与尾斜杠；自链接统一回写 `/api/v3/workspaces/{project_id}/labels`），复用 LabelQuery 的 name 过滤校验、错误聚合、排序拒绝（当前 LabelQuery 无合法排序键）、运行时空值 500 与分页/select 忽略语义。
+- 权限对齐 `authorize_in_any_work_package(:view_work_packages, in_project: project)`：项目不可见/不存在/非法或 0 ID 返回 404；可见但无 `view_work_packages` 权限返回 403；复用 `user_has_work_package_permission_in_project` 覆盖项目成员与工作包分享成员（share 用户通过 WorkPackage 38 的 Work package viewer 角色在项目 3 返回 200）；匿名/过期 401。
+- 排序按 `Label.ordered_by_relevance_for(project)`：先当前项目已使用（EXISTS labelings→work_packages.project_id）DESC，再全局使用次数 DESC，再 LOWER(name) ASC；项目 1 顺序 [Website, Marketing, Speakers, UX, Security]，项目 2–4 顺序 [Website, Marketing, UX, Security, Speakers]；name 过滤后保持 relevance 排序与分页计数。
+- 仓储新增 `list_project_labels_page(project_id, name_filter, limit, offset)`，Web 复用 labels 集合 HAL 渲染与 `/api/v3/workspaces/{id}/labels?filters=...&offset=...&pageSize=...` 链接生成。
+
+### 限制
+
+- 排序键全部被 LabelQuery 拒绝（仅验证错误路径）；`select` 投影忽略；夹具仅 5 个标签且项目 3/4 无 labelings（仅覆盖未使用回退排序）；未构造可见但缺 `view_work_packages` 权限的项目样本；标签写操作未实现。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_workspace_labels.py`（4 线程并发录制）；录制 `evidence/T04/reference/workspace_labels_run1/2` 共 73 用例（200 34 + 400 21 + 401 4 + 404 10 + 422 3 + 500 1），两次 74 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/workspace_labels.rs`（2 个测试覆盖 73 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 145 个测试目标（逐一 `--list`，发现 304 个集成测试 + application 5 + web 3 = 312，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **312 passed / 0 failed / 0 ignored**（163 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 146 个测试目标（逐一 `--list`，发现 306 个集成测试 + application 5 + web 3 = 314，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **314 passed / 0 failed / 0 ignored**（164 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
