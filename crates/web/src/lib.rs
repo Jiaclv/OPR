@@ -15764,6 +15764,9 @@ pub fn build_router(state: AppState) -> Router {
     let post_attachments_path = format!("{api_root_path}/posts/{{id}}/attachments");
     let my_preferences_path = format!("{api_root_path}/my_preferences");
     let projects_path = format!("{api_root_path}/projects");
+    let projects_slash_path = format!("{projects_path}/");
+    let workspaces_path = format!("{api_root_path}/workspaces");
+    let workspaces_slash_path = format!("{workspaces_path}/");
     let projects_schema_path = format!("{api_root_path}/projects/schema");
     let portfolios_path = format!("{api_root_path}/portfolios");
     let portfolio_detail_path = format!("{api_root_path}/portfolios/{{id}}");
@@ -15900,8 +15903,11 @@ pub fn build_router(state: AppState) -> Router {
         format!("{api_root_path}/work_packages/{{id}}/available_assignees");
     let workspace_available_assignees_path =
         format!("{api_root_path}/workspaces/{{id}}/available_assignees");
+    let workspace_available_assignees_slash_path = format!("{workspace_available_assignees_path}/");
     let workspace_work_packages_path = format!("{api_root_path}/workspaces/{{id}}/work_packages");
+    let workspace_work_packages_slash_path = format!("{workspace_work_packages_path}/");
     let project_work_packages_path = format!("{api_root_path}/projects/{{id}}/work_packages");
+    let project_work_packages_slash_path = format!("{project_work_packages_path}/");
     let workspace_queries_default_path =
         format!("{api_root_path}/workspaces/{{id}}/queries/default");
     let workspace_queries_default_slash_path = format!("{workspace_queries_default_path}/");
@@ -15922,9 +15928,11 @@ pub fn build_router(state: AppState) -> Router {
     let render_format_path = format!("{api_root_path}/render/{{format}}");
     let render_format_slash_path = format!("{render_format_path}/");
     let workspace_detail_path = format!("{api_root_path}/workspaces/{{id}}");
+    let workspace_detail_slash_path = format!("{workspace_detail_path}/");
     let workspaces_schema_path = format!("{api_root_path}/workspaces/schema");
     let project_available_assignees_path =
         format!("{api_root_path}/projects/{{id}}/available_assignees");
+    let project_available_assignees_slash_path = format!("{project_available_assignees_path}/");
     let work_package_activities_path = format!("{api_root_path}/work_packages/{{id}}/activities");
     let activity_detail_path = format!("{api_root_path}/activities/{{id}}");
     let activity_attachments_path = format!("{api_root_path}/activities/{{id}}/attachments");
@@ -15942,17 +15950,24 @@ pub fn build_router(state: AppState) -> Router {
     let priorities_path = format!("{api_root_path}/priorities");
     let priority_detail_path = format!("{api_root_path}/priorities/{{id}}");
     let project_detail_path = format!("{api_root_path}/projects/{{id}}");
+    let project_detail_slash_path = format!("{project_detail_path}/");
     let project_configuration_path = format!("{api_root_path}/projects/{{id}}/configuration");
     let project_types_path = format!("{api_root_path}/projects/{{id}}/types");
+    let project_types_slash_path = format!("{project_types_path}/");
     let project_categories_path = format!("{api_root_path}/projects/{{id}}/categories");
+    let project_categories_slash_path = format!("{project_categories_path}/");
     let project_labels_path = format!("{api_root_path}/projects/{{id}}/labels");
     let project_labels_slash_path = format!("{project_labels_path}/");
     let project_versions_path = format!("{api_root_path}/projects/{{id}}/versions");
+    let project_versions_slash_path = format!("{project_versions_path}/");
     let workspace_types_path = format!("{api_root_path}/workspaces/{{id}}/types");
+    let workspace_types_slash_path = format!("{workspace_types_path}/");
     let workspace_categories_path = format!("{api_root_path}/workspaces/{{id}}/categories");
+    let workspace_categories_slash_path = format!("{workspace_categories_path}/");
     let workspace_labels_path = format!("{api_root_path}/workspaces/{{id}}/labels");
     let workspace_labels_slash_path = format!("{workspace_labels_path}/");
     let workspace_versions_path = format!("{api_root_path}/workspaces/{{id}}/versions");
+    let workspace_versions_slash_path = format!("{workspace_versions_path}/");
     let configuration_path = format!("{api_root_path}/configuration");
     let project_status_path = format!("{api_root_path}/project_statuses/{{id}}");
     let login_path = format!("{url_root}/login");
@@ -15983,8 +15998,16 @@ pub fn build_router(state: AppState) -> Router {
             .route(
                 &format!("{project_work_packages_path}.{extension}"),
                 get(workspace_work_packages_get),
+            )
+            .route(
+                &format!("{workspaces_path}.{extension}"),
+                get(projects_list_get),
             );
     }
+    export_router = export_router.route(
+        &project_work_packages_slash_path,
+        get(workspace_work_packages_get),
+    );
     Router::new()
         .route(&api_root_path, get(api_root_get))
         .route(&collection_path, get(list_statuses))
@@ -16189,6 +16212,9 @@ pub fn build_router(state: AppState) -> Router {
         .route(&notification_detail_path, get(notifications_detail_get))
         .route(&my_preferences_path, get(my_preferences_get))
         .route(&projects_path, get(projects_list_get))
+        .route(&projects_slash_path, get(projects_list_get))
+        .route(&workspaces_path, get(projects_list_get))
+        .route(&workspaces_slash_path, get(projects_list_get))
         .route(&projects_schema_path, get(projects_schema_get))
         .route(
             &projects_available_parent_projects_path,
@@ -16353,23 +16379,41 @@ pub fn build_router(state: AppState) -> Router {
         .route(&priorities_path, get(priorities_list_get))
         .route(&priority_detail_path, get(priority_detail_get))
         .route(&project_detail_path, get(project_detail_get))
+        .route(&project_detail_slash_path, get(project_detail_get))
         .route(&project_configuration_path, get(project_configuration_get))
         .route(&project_types_path, get(project_types_get))
+        .route(&project_types_slash_path, get(project_types_get))
         .route(&project_categories_path, get(project_categories_get))
+        .route(&project_categories_slash_path, get(project_categories_get))
         .route(&project_labels_path, get(workspace_labels_get))
         .route(&project_labels_slash_path, get(workspace_labels_get))
         .route(&project_versions_path, get(project_versions_get))
+        .route(&project_versions_slash_path, get(project_versions_get))
         .route(&workspace_types_path, get(project_types_get))
+        .route(&workspace_types_slash_path, get(project_types_get))
         .route(&workspace_categories_path, get(project_categories_get))
+        .route(
+            &workspace_categories_slash_path,
+            get(project_categories_get),
+        )
         .route(&workspace_labels_path, get(workspace_labels_get))
         .route(&workspace_labels_slash_path, get(workspace_labels_get))
         .route(&workspace_versions_path, get(project_versions_get))
+        .route(&workspace_versions_slash_path, get(project_versions_get))
         .route(
             &workspace_available_assignees_path,
             get(project_available_assignees_get),
         )
         .route(
+            &workspace_available_assignees_slash_path,
+            get(project_available_assignees_get),
+        )
+        .route(
             &workspace_work_packages_path,
+            get(workspace_work_packages_get),
+        )
+        .route(
+            &workspace_work_packages_slash_path,
             get(workspace_work_packages_get),
         )
         .route(
@@ -16423,9 +16467,14 @@ pub fn build_router(state: AppState) -> Router {
             post(render_post_any).get(fallback),
         )
         .route(&workspace_detail_path, get(project_detail_get))
+        .route(&workspace_detail_slash_path, get(project_detail_get))
         .route(&workspaces_schema_path, get(projects_schema_get))
         .route(
             &project_available_assignees_path,
+            get(project_available_assignees_get),
+        )
+        .route(
+            &project_available_assignees_slash_path,
             get(project_available_assignees_get),
         )
         .route(&configuration_path, get(config_get))

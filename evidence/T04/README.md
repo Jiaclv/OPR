@@ -2551,10 +2551,29 @@
 - 脚本 `tools/reference/record_memberships_visibility.py`（4 线程并发录制）；录制 `evidence/T04/reference/memberships_visibility_run1/2` 共 39 用例（200 18 + 400 2 + 401 6 + 404 13），两次 40 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/memberships_visibility.rs`（2 个测试覆盖 39 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2eh. 工作区集合别名与项目/工作区尾斜杠（第一百三十八批）
+
+### 已实现
+
+- 新增 `GET /api/v3/workspaces` 与 `/api/v3/workspaces/` 别名，复用 `projects_list_get`（响应与 `/api/v3/projects` 一致，自链接仍为 `/api/v3/projects?...`）；补齐 `GET /api/v3/projects/` 集合尾斜杠。
+- 补齐 `GET /api/v3/workspaces/{id}/`、`/api/v3/projects/{id}/` 详情尾斜杠，以及项目/工作区下 work_packages、available_assignees、types、categories、versions 别名尾斜杠（labels 尾斜杠复用既有路由）。
+- 导出扩展别名补齐 `/api/v3/workspaces.{csv,xls,pdf,atom}`（与 `/api/v3/projects.*` 一致返回标准 HAL JSON）；`.json`/`.xml` 格式后缀未纳入本批（`.json` 上游 content-type 为 application/json）。
+- 本批同时确认 `/api/v3/workspaces` 的过滤（active/id/name/public/templated）、排序（name/id/projectStatus）、分页、错误聚合与鉴权/过期/无效 Token 行为与 `/api/v3/projects` 一致。
+
+### 限制
+
+- `.json`/`.xml` 等格式后缀与非默认 url_root 未覆盖；工作区写操作（PATCH/DELETE/update_form）仍属后续批次。
+- OpenAPI GET 路由中 `GET /api/v3/work_packages/{id}/pdf` 仍未实现（依赖 PDF 渲染与当前时间，未纳入本批）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_workspaces_collection.py`（4 线程并发录制）；录制 `evidence/T04/reference/workspaces_collection_run1/2` 共 64 用例（200 45 + 400 5 + 401 8 + 404 6），两次 65 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/workspaces_collection.rs`（2 个测试覆盖 64 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 149 个测试目标（逐一 `--list`，发现 312 个集成测试 + application 5 + web 3 = 320，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **320 passed / 0 failed / 0 ignored**（167 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 150 个测试目标（逐一 `--list`，发现 314 个集成测试 + application 5 + web 3 = 322，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **322 passed / 0 failed / 0 ignored**（168 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2600,7 +2619,7 @@
 - 过滤器实例 schema 已覆盖 50 个基础过滤器与 category/budget/sharedWithMe 模板（单条 status/assignee/priority 保留既有结构，其余走 v18.0.2 录制模板；category/budget 复现上游 500）；自定义字段过滤器、动态选项值/操作符依赖、form_embedded、权限对单条 schema 的内容影响与非录制角色组合未实现/未验证。
 - 帮助文本附件仅覆盖 404/400/鉴权路径（夹具 attribute_help_texts 为空）；非空 Attachment 元素、上传/prepare 与可见帮助文本成功路径未验证。
 - 时间条目 schema 仅覆盖静态 schema 与管理员成功路径；非管理员带时间权限成功路径、自定义字段注入、依赖项与 form_embedded 未验证。
-- 工作区详情仅覆盖 GET 别名；workspaces 的 PATCH/DELETE/update_form 等写入别名未实现。
+- 工作区集合 GET 与项目/工作区详情及嵌套读取别名（含尾斜杠、workspaces.csv/xls/pdf/atom）已覆盖（见 2eh）；workspaces 的 PATCH/DELETE/update_form 等写入别名、.json/.xml 格式后缀与非默认 url_root 未实现/未验证。
 - 用户工作时间/非工作时间集合仅覆盖权限/鉴权、空集合与 `year` 参数路径；非管理员带 `manage_working_times` 成功路径、极端年份、非空持久夹具样本与 POST/PATCH/DELETE/单条 GET 未实现/未验证。
 - 值 schema 仅覆盖 startDate/dueDate/date/note 四个静态属性；提醒与通知集合夹具为空，非空 Reminder/Notification 元素与 detailsSchemas 未实现/未验证；通知列表过滤校验、链接规范化与排序已覆盖（见 2do），非空通知行的过滤/排序 SQL 结果未验证。
 - 日期集合仅覆盖固定/单端 date 区间与 working 过滤；无过滤器默认当前月（依赖运行日期）、相对日期操作符与本地化星期名称未实现/未验证。`GET /api/v3/days/{date}` 已实现默认月作用域校验，但成功路径因随时间漂移未纳入持久录制。

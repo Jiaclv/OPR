@@ -1,0 +1,50 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/1/categories/",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Category\",\"id\":1,\"name\":\"Category 1 (to be changed in Project settings)\",\"_links\":{\"self\":{\"href\":\"/api/v3/categories/1\",\"title\":\"Category 1 (to be changed in Project settings)\"},\"project\":{\"href\":\"/api/v3/projects/1\",\"title\":\"Demo project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/demo-project/categories\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Category",
+          "id": 1,
+          "name": "Category 1 (to be changed in Project settings)",
+          "_links": {
+            "self": {
+              "href": "/api/v3/categories/1",
+              "title": "Category 1 (to be changed in Project settings)"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/demo-project/categories"
+      }
+    }
+  },
+  "canonical_body_sha256": "1b2895253f6d5a2c11d8d1d31c4d77adfed38553c982951d3ba1970bce26d93d",
+  "case": "ws_categories_1_slash_admin"
+}
