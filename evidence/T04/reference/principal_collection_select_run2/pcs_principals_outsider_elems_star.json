@@ -1,0 +1,41 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=elements%2F%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-outsider-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 7, \"name\": \"Ref Outsider\", \"_type\": \"User\", \"email\": \"ref_outsider@ref.invalid\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/7\", \"title\": \"Ref Outsider\"}}, \"lastname\": \"Outsider\", \"firstname\": \"Ref\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 7,
+          "name": "Ref Outsider",
+          "_type": "User",
+          "email": "ref_outsider@ref.invalid",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/7",
+              "title": "Ref Outsider"
+            }
+          },
+          "lastname": "Outsider",
+          "firstname": "Ref"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "68619ac63e922868a7a7feb1a41a88d56ff4c67404837687689b81983a254244",
+  "case": "pcs_principals_outsider_elems_star"
+}

@@ -1,0 +1,59 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users?pageSize=2&offset=2&select=%2A%2Celements%2Fid%2Celements%2Fname",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 2, \"total\": 15, \"_links\": {\"self\": {\"href\": \"/api/v3/users?filters=%5B%5D&offset=2&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname\"}, \"jumpTo\": {\"href\": \"/api/v3/users?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/users?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&select=%2A%2Celements%2Fid%2Celements%2Fname\", \"templated\": true}, \"nextByOffset\": {\"href\": \"/api/v3/users?filters=%5B%5D&offset=3&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname\"}, \"previousByOffset\": {\"href\": \"/api/v3/users?filters=%5B%5D&offset=1&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname\"}}, \"offset\": 2, \"pageSize\": 2, \"_embedded\": {\"elements\": [{\"id\": 17, \"name\": \"Ref RevokePre\"}, {\"id\": 16, \"name\": \"Ref Revoke\"}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 2,
+    "total": 15,
+    "_links": {
+      "self": {
+        "href": "/api/v3/users?filters=%5B%5D&offset=2&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname"
+      },
+      "jumpTo": {
+        "href": "/api/v3/users?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/users?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&select=%2A%2Celements%2Fid%2Celements%2Fname",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/users?filters=%5B%5D&offset=3&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname"
+      },
+      "previousByOffset": {
+        "href": "/api/v3/users?filters=%5B%5D&offset=1&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2Fname"
+      }
+    },
+    "offset": 2,
+    "pageSize": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "id": 17,
+          "name": "Ref RevokePre"
+        },
+        {
+          "id": 16,
+          "name": "Ref Revoke"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "73592e2fc89308caeb1721163133ef0e3c0a0a740f18faf14f97fc518bb83d05",
+  "case": "pcs_users_page2"
+}

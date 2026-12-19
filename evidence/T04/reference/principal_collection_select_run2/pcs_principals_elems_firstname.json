@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=elements%2Ffirstname",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidSignal\",\"message\":\"The requested select of firstname is not supported. Supported selects are self, _type, id, name, email, *.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidSignal",
+    "message": "The requested select of firstname is not supported. Supported selects are self, _type, id, name, email, *."
+  },
+  "canonical_body_sha256": "afdc70a86ac6ec40e7ce8884a4773575df60e48e1692c0a3f21cb18d55cf361b",
+  "case": "pcs_principals_elems_firstname"
+}

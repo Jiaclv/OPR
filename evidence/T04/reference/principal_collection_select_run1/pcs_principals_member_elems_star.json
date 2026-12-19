@@ -1,0 +1,129 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=elements%2F%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 19, \"name\": \"Ref UnsharePre\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/19\", \"title\": \"Ref UnsharePre\"}}}, {\"id\": 18, \"name\": \"Ref Unshare\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/18\", \"title\": \"Ref Unshare\"}}}, {\"id\": 17, \"name\": \"Ref RevokePre\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/17\", \"title\": \"Ref RevokePre\"}}}, {\"id\": 16, \"name\": \"Ref Revoke\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/16\", \"title\": \"Ref Revoke\"}}}, {\"id\": 14, \"name\": \"Ref Expired\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/14\", \"title\": \"Ref Expired\"}}}, {\"id\": 10, \"name\": \"Ref LangZh\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/10\", \"title\": \"Ref LangZh\"}}}, {\"id\": 9, \"name\": \"Ref LangDe\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/9\", \"title\": \"Ref LangDe\"}}}, {\"id\": 6, \"name\": \"Ref Share\", \"_type\": \"User\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/6\", \"title\": \"Ref Share\"}}}, {\"id\": 5, \"name\": \"Ref Member\", \"_type\": \"User\", \"email\": \"ref_member@ref.invalid\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}, \"lastname\": \"Member\", \"firstname\": \"Ref\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 19,
+          "name": "Ref UnsharePre",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/19",
+              "title": "Ref UnsharePre"
+            }
+          }
+        },
+        {
+          "id": 18,
+          "name": "Ref Unshare",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/18",
+              "title": "Ref Unshare"
+            }
+          }
+        },
+        {
+          "id": 17,
+          "name": "Ref RevokePre",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/17",
+              "title": "Ref RevokePre"
+            }
+          }
+        },
+        {
+          "id": 16,
+          "name": "Ref Revoke",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            }
+          }
+        },
+        {
+          "id": 14,
+          "name": "Ref Expired",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/14",
+              "title": "Ref Expired"
+            }
+          }
+        },
+        {
+          "id": 10,
+          "name": "Ref LangZh",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            }
+          }
+        },
+        {
+          "id": 9,
+          "name": "Ref LangDe",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/9",
+              "title": "Ref LangDe"
+            }
+          }
+        },
+        {
+          "id": 6,
+          "name": "Ref Share",
+          "_type": "User",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/6",
+              "title": "Ref Share"
+            }
+          }
+        },
+        {
+          "id": 5,
+          "name": "Ref Member",
+          "_type": "User",
+          "email": "ref_member@ref.invalid",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          },
+          "lastname": "Member",
+          "firstname": "Ref"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "0dab9aaf227b57b6a52dad40d09f293e36d83e4320066f494b665a6485018661",
+  "case": "pcs_principals_member_elems_star"
+}

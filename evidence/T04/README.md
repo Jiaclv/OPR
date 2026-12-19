@@ -2880,10 +2880,30 @@
 - 脚本 `tools/reference/record_project_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/project_collection_select_run1/2` 共 61 用例（200 49 + 400 10 + 500 2），两次 62 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/project_collection_select.rs`（2 个测试覆盖 61 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2fa. 用户/主体集合 select 投影（第一百五十七批）
+
+### 已实现
+
+- `/api/v3/users`、`/principals`、`/groups`、`/placeholder_users`、`/notifications` 与 `/work_packages/{id}/available_watchers` 接入 `select` 投影；复用 SqlFallbackedIndex 的无值 `select` 默认 `*,elements/*`、InvalidSignal 顶层/元素支持列表、空值/嵌套规则与 jsonb 排序空格输出。
+- 支持顶层字段/链接与 `elements/*`；User 元素 `self/_type/id/name/email/firstname/lastname` 按查看者权限过滤（管理员输出全部，普通用户仅本人输出 email/firstname/lastname）；principals 显式元素白名单为 `self, _type, id, name, email, *`，`elements/*` 仍渲染用户类型完整字段；groups/placeholder_users 空集合元素投影与元素白名单；available_watchers 自链接基路径为 `/api/v3/users`。
+- notifications 根选择正常，但任何包含 `elements` 的选择（含无值 select 默认投影）复现上游 500；空结果集合（groups/placeholder_users/notifications）在未选择 count、仅 total 或嵌入 elements 时复现 SQL 聚合零行 500（如 `select=self`、`select=`、`select=total,self`），count/仅 total/嵌入 elements 正常 200。
+- watchers 集合继续忽略 `select`（上游自定义 UnpaginatedUserCollectionRepresenter）。
+
+### 限制
+
+- 夹具 principals 仅含 User 主体且 groups/placeholder_users 为空；principals 混合列表中 Group/PlaceholderUser 的非空元素类型与字段渲染未验证；groups/placeholder_users 非空元素仅按名称/ID 实现且省略 email。
+- 用户 email/firstname/lastname 可见性按管理员或本人判断，未覆盖非管理员全局 view_user_email/manage_user 自定义角色；available_watchers 仅管理员成功路径（普通成员不可见夹具工作包 5）。
+- Actions 目录等其余 SqlIndex 端点的 select 投影未验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_principal_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/principal_collection_select_run1/2` 共 58 用例（200 36 + 400 12 + 403 1 + 404 1 + 500 8），两次 59 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/principal_collection_select.rs`（2 个测试覆盖 58 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 168 个测试目标（逐一 `--list`，发现 350 个集成测试 + application 5 + web 3 = 358，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **358 passed / 0 failed / 0 ignored**（186 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 169 个测试目标（逐一 `--list`，发现 352 个集成测试 + application 5 + web 3 = 360，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **360 passed / 0 failed / 0 ignored**（187 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 

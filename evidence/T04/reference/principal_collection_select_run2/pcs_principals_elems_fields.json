@@ -1,0 +1,117 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=elements%2Fid%2Celements%2Fname%2Celements%2F_type%2Celements%2Femail",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 19, \"name\": \"Ref UnsharePre\", \"_type\": \"User\", \"email\": \"ref_auth_unshare_pre@ref.invalid\"}, {\"id\": 18, \"name\": \"Ref Unshare\", \"_type\": \"User\", \"email\": \"ref_auth_unshare@ref.invalid\"}, {\"id\": 17, \"name\": \"Ref RevokePre\", \"_type\": \"User\", \"email\": \"ref_auth_revoke_pre@ref.invalid\"}, {\"id\": 16, \"name\": \"Ref Revoke\", \"_type\": \"User\", \"email\": \"ref_auth_revoke@ref.invalid\"}, {\"id\": 14, \"name\": \"Ref Expired\", \"_type\": \"User\", \"email\": \"ref_auth_expired@ref.invalid\"}, {\"id\": 13, \"name\": \"Ref Locked\", \"_type\": \"User\", \"email\": \"ref_auth_locked@ref.invalid\"}, {\"id\": 12, \"name\": \"Ref LangZhOut\", \"_type\": \"User\", \"email\": \"ref_lang_zh_out@ref.invalid\"}, {\"id\": 11, \"name\": \"Ref LangDeOut\", \"_type\": \"User\", \"email\": \"ref_lang_de_out@ref.invalid\"}, {\"id\": 10, \"name\": \"Ref LangZh\", \"_type\": \"User\", \"email\": \"ref_lang_zh@ref.invalid\"}, {\"id\": 9, \"name\": \"Ref LangDe\", \"_type\": \"User\", \"email\": \"ref_lang_de@ref.invalid\"}, {\"id\": 8, \"name\": \"Ref P2Member\", \"_type\": \"User\", \"email\": \"ref_p2member@ref.invalid\"}, {\"id\": 7, \"name\": \"Ref Outsider\", \"_type\": \"User\", \"email\": \"ref_outsider@ref.invalid\"}, {\"id\": 6, \"name\": \"Ref Share\", \"_type\": \"User\", \"email\": \"ref_share@ref.invalid\"}, {\"id\": 5, \"name\": \"Ref Member\", \"_type\": \"User\", \"email\": \"ref_member@ref.invalid\"}, {\"id\": 4, \"name\": \"OpenProject Admin\", \"_type\": \"User\", \"email\": \"admin@example.net\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 19,
+          "name": "Ref UnsharePre",
+          "_type": "User",
+          "email": "ref_auth_unshare_pre@ref.invalid"
+        },
+        {
+          "id": 18,
+          "name": "Ref Unshare",
+          "_type": "User",
+          "email": "ref_auth_unshare@ref.invalid"
+        },
+        {
+          "id": 17,
+          "name": "Ref RevokePre",
+          "_type": "User",
+          "email": "ref_auth_revoke_pre@ref.invalid"
+        },
+        {
+          "id": 16,
+          "name": "Ref Revoke",
+          "_type": "User",
+          "email": "ref_auth_revoke@ref.invalid"
+        },
+        {
+          "id": 14,
+          "name": "Ref Expired",
+          "_type": "User",
+          "email": "ref_auth_expired@ref.invalid"
+        },
+        {
+          "id": 13,
+          "name": "Ref Locked",
+          "_type": "User",
+          "email": "ref_auth_locked@ref.invalid"
+        },
+        {
+          "id": 12,
+          "name": "Ref LangZhOut",
+          "_type": "User",
+          "email": "ref_lang_zh_out@ref.invalid"
+        },
+        {
+          "id": 11,
+          "name": "Ref LangDeOut",
+          "_type": "User",
+          "email": "ref_lang_de_out@ref.invalid"
+        },
+        {
+          "id": 10,
+          "name": "Ref LangZh",
+          "_type": "User",
+          "email": "ref_lang_zh@ref.invalid"
+        },
+        {
+          "id": 9,
+          "name": "Ref LangDe",
+          "_type": "User",
+          "email": "ref_lang_de@ref.invalid"
+        },
+        {
+          "id": 8,
+          "name": "Ref P2Member",
+          "_type": "User",
+          "email": "ref_p2member@ref.invalid"
+        },
+        {
+          "id": 7,
+          "name": "Ref Outsider",
+          "_type": "User",
+          "email": "ref_outsider@ref.invalid"
+        },
+        {
+          "id": 6,
+          "name": "Ref Share",
+          "_type": "User",
+          "email": "ref_share@ref.invalid"
+        },
+        {
+          "id": 5,
+          "name": "Ref Member",
+          "_type": "User",
+          "email": "ref_member@ref.invalid"
+        },
+        {
+          "id": 4,
+          "name": "OpenProject Admin",
+          "_type": "User",
+          "email": "admin@example.net"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "3ed70e94a5ccd5d085e3b786c07793d3f709a345a7b5c19fb005d2e4bac09051",
+  "case": "pcs_principals_elems_fields"
+}

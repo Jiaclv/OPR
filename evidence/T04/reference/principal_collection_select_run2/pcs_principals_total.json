@@ -1,0 +1,24 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=total",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"total\": 15}",
+  "body_json": {
+    "total": 15
+  },
+  "canonical_body_sha256": "2d568e5539e460773ec48831523c7e3eb3b912b242f23b062f4f7953a6a5db06",
+  "case": "pcs_principals_total"
+}

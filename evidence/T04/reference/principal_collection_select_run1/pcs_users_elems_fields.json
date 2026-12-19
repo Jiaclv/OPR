@@ -1,0 +1,147 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users?select=elements%2Fid%2Celements%2Fname%2Celements%2F_type%2Celements%2Femail%2Celements%2Ffirstname%2Celements%2Flastname",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 19, \"name\": \"Ref UnsharePre\", \"_type\": \"User\", \"email\": \"ref_auth_unshare_pre@ref.invalid\", \"lastname\": \"UnsharePre\", \"firstname\": \"Ref\"}, {\"id\": 18, \"name\": \"Ref Unshare\", \"_type\": \"User\", \"email\": \"ref_auth_unshare@ref.invalid\", \"lastname\": \"Unshare\", \"firstname\": \"Ref\"}, {\"id\": 17, \"name\": \"Ref RevokePre\", \"_type\": \"User\", \"email\": \"ref_auth_revoke_pre@ref.invalid\", \"lastname\": \"RevokePre\", \"firstname\": \"Ref\"}, {\"id\": 16, \"name\": \"Ref Revoke\", \"_type\": \"User\", \"email\": \"ref_auth_revoke@ref.invalid\", \"lastname\": \"Revoke\", \"firstname\": \"Ref\"}, {\"id\": 14, \"name\": \"Ref Expired\", \"_type\": \"User\", \"email\": \"ref_auth_expired@ref.invalid\", \"lastname\": \"Expired\", \"firstname\": \"Ref\"}, {\"id\": 13, \"name\": \"Ref Locked\", \"_type\": \"User\", \"email\": \"ref_auth_locked@ref.invalid\", \"lastname\": \"Locked\", \"firstname\": \"Ref\"}, {\"id\": 12, \"name\": \"Ref LangZhOut\", \"_type\": \"User\", \"email\": \"ref_lang_zh_out@ref.invalid\", \"lastname\": \"LangZhOut\", \"firstname\": \"Ref\"}, {\"id\": 11, \"name\": \"Ref LangDeOut\", \"_type\": \"User\", \"email\": \"ref_lang_de_out@ref.invalid\", \"lastname\": \"LangDeOut\", \"firstname\": \"Ref\"}, {\"id\": 10, \"name\": \"Ref LangZh\", \"_type\": \"User\", \"email\": \"ref_lang_zh@ref.invalid\", \"lastname\": \"LangZh\", \"firstname\": \"Ref\"}, {\"id\": 9, \"name\": \"Ref LangDe\", \"_type\": \"User\", \"email\": \"ref_lang_de@ref.invalid\", \"lastname\": \"LangDe\", \"firstname\": \"Ref\"}, {\"id\": 8, \"name\": \"Ref P2Member\", \"_type\": \"User\", \"email\": \"ref_p2member@ref.invalid\", \"lastname\": \"P2Member\", \"firstname\": \"Ref\"}, {\"id\": 7, \"name\": \"Ref Outsider\", \"_type\": \"User\", \"email\": \"ref_outsider@ref.invalid\", \"lastname\": \"Outsider\", \"firstname\": \"Ref\"}, {\"id\": 6, \"name\": \"Ref Share\", \"_type\": \"User\", \"email\": \"ref_share@ref.invalid\", \"lastname\": \"Share\", \"firstname\": \"Ref\"}, {\"id\": 5, \"name\": \"Ref Member\", \"_type\": \"User\", \"email\": \"ref_member@ref.invalid\", \"lastname\": \"Member\", \"firstname\": \"Ref\"}, {\"id\": 4, \"name\": \"OpenProject Admin\", \"_type\": \"User\", \"email\": \"admin@example.net\", \"lastname\": \"Admin\", \"firstname\": \"OpenProject\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 19,
+          "name": "Ref UnsharePre",
+          "_type": "User",
+          "email": "ref_auth_unshare_pre@ref.invalid",
+          "lastname": "UnsharePre",
+          "firstname": "Ref"
+        },
+        {
+          "id": 18,
+          "name": "Ref Unshare",
+          "_type": "User",
+          "email": "ref_auth_unshare@ref.invalid",
+          "lastname": "Unshare",
+          "firstname": "Ref"
+        },
+        {
+          "id": 17,
+          "name": "Ref RevokePre",
+          "_type": "User",
+          "email": "ref_auth_revoke_pre@ref.invalid",
+          "lastname": "RevokePre",
+          "firstname": "Ref"
+        },
+        {
+          "id": 16,
+          "name": "Ref Revoke",
+          "_type": "User",
+          "email": "ref_auth_revoke@ref.invalid",
+          "lastname": "Revoke",
+          "firstname": "Ref"
+        },
+        {
+          "id": 14,
+          "name": "Ref Expired",
+          "_type": "User",
+          "email": "ref_auth_expired@ref.invalid",
+          "lastname": "Expired",
+          "firstname": "Ref"
+        },
+        {
+          "id": 13,
+          "name": "Ref Locked",
+          "_type": "User",
+          "email": "ref_auth_locked@ref.invalid",
+          "lastname": "Locked",
+          "firstname": "Ref"
+        },
+        {
+          "id": 12,
+          "name": "Ref LangZhOut",
+          "_type": "User",
+          "email": "ref_lang_zh_out@ref.invalid",
+          "lastname": "LangZhOut",
+          "firstname": "Ref"
+        },
+        {
+          "id": 11,
+          "name": "Ref LangDeOut",
+          "_type": "User",
+          "email": "ref_lang_de_out@ref.invalid",
+          "lastname": "LangDeOut",
+          "firstname": "Ref"
+        },
+        {
+          "id": 10,
+          "name": "Ref LangZh",
+          "_type": "User",
+          "email": "ref_lang_zh@ref.invalid",
+          "lastname": "LangZh",
+          "firstname": "Ref"
+        },
+        {
+          "id": 9,
+          "name": "Ref LangDe",
+          "_type": "User",
+          "email": "ref_lang_de@ref.invalid",
+          "lastname": "LangDe",
+          "firstname": "Ref"
+        },
+        {
+          "id": 8,
+          "name": "Ref P2Member",
+          "_type": "User",
+          "email": "ref_p2member@ref.invalid",
+          "lastname": "P2Member",
+          "firstname": "Ref"
+        },
+        {
+          "id": 7,
+          "name": "Ref Outsider",
+          "_type": "User",
+          "email": "ref_outsider@ref.invalid",
+          "lastname": "Outsider",
+          "firstname": "Ref"
+        },
+        {
+          "id": 6,
+          "name": "Ref Share",
+          "_type": "User",
+          "email": "ref_share@ref.invalid",
+          "lastname": "Share",
+          "firstname": "Ref"
+        },
+        {
+          "id": 5,
+          "name": "Ref Member",
+          "_type": "User",
+          "email": "ref_member@ref.invalid",
+          "lastname": "Member",
+          "firstname": "Ref"
+        },
+        {
+          "id": 4,
+          "name": "OpenProject Admin",
+          "_type": "User",
+          "email": "admin@example.net",
+          "lastname": "Admin",
+          "firstname": "OpenProject"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "17daffbc5e12a3bc4eb7f0901d086904ad438f6febd438e99e4339d78e74919d",
+  "case": "pcs_users_elems_fields"
+}

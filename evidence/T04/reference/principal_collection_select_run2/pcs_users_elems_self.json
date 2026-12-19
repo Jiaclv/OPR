@@ -1,0 +1,162 @@
+{
+  "method": "GET",
+  "path": "/api/v3/users?select=elements%2Fself%2Celements%2Fname",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"name\": \"Ref UnsharePre\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/19\", \"title\": \"Ref UnsharePre\"}}}, {\"name\": \"Ref Unshare\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/18\", \"title\": \"Ref Unshare\"}}}, {\"name\": \"Ref RevokePre\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/17\", \"title\": \"Ref RevokePre\"}}}, {\"name\": \"Ref Revoke\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/16\", \"title\": \"Ref Revoke\"}}}, {\"name\": \"Ref Expired\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/14\", \"title\": \"Ref Expired\"}}}, {\"name\": \"Ref Locked\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/13\", \"title\": \"Ref Locked\"}}}, {\"name\": \"Ref LangZhOut\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/12\", \"title\": \"Ref LangZhOut\"}}}, {\"name\": \"Ref LangDeOut\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/11\", \"title\": \"Ref LangDeOut\"}}}, {\"name\": \"Ref LangZh\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/10\", \"title\": \"Ref LangZh\"}}}, {\"name\": \"Ref LangDe\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/9\", \"title\": \"Ref LangDe\"}}}, {\"name\": \"Ref P2Member\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/8\", \"title\": \"Ref P2Member\"}}}, {\"name\": \"Ref Outsider\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/7\", \"title\": \"Ref Outsider\"}}}, {\"name\": \"Ref Share\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/6\", \"title\": \"Ref Share\"}}}, {\"name\": \"Ref Member\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/5\", \"title\": \"Ref Member\"}}}, {\"name\": \"OpenProject Admin\", \"_links\": {\"self\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}}}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "name": "Ref UnsharePre",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/19",
+              "title": "Ref UnsharePre"
+            }
+          }
+        },
+        {
+          "name": "Ref Unshare",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/18",
+              "title": "Ref Unshare"
+            }
+          }
+        },
+        {
+          "name": "Ref RevokePre",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/17",
+              "title": "Ref RevokePre"
+            }
+          }
+        },
+        {
+          "name": "Ref Revoke",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/16",
+              "title": "Ref Revoke"
+            }
+          }
+        },
+        {
+          "name": "Ref Expired",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/14",
+              "title": "Ref Expired"
+            }
+          }
+        },
+        {
+          "name": "Ref Locked",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/13",
+              "title": "Ref Locked"
+            }
+          }
+        },
+        {
+          "name": "Ref LangZhOut",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/12",
+              "title": "Ref LangZhOut"
+            }
+          }
+        },
+        {
+          "name": "Ref LangDeOut",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/11",
+              "title": "Ref LangDeOut"
+            }
+          }
+        },
+        {
+          "name": "Ref LangZh",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/10",
+              "title": "Ref LangZh"
+            }
+          }
+        },
+        {
+          "name": "Ref LangDe",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/9",
+              "title": "Ref LangDe"
+            }
+          }
+        },
+        {
+          "name": "Ref P2Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/8",
+              "title": "Ref P2Member"
+            }
+          }
+        },
+        {
+          "name": "Ref Outsider",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/7",
+              "title": "Ref Outsider"
+            }
+          }
+        },
+        {
+          "name": "Ref Share",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/6",
+              "title": "Ref Share"
+            }
+          }
+        },
+        {
+          "name": "Ref Member",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/5",
+              "title": "Ref Member"
+            }
+          }
+        },
+        {
+          "name": "OpenProject Admin",
+          "_links": {
+            "self": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "21142920cad2bd2954afb787d1e38732b6fc56788a391cce9f469f080a93f0d5",
+  "case": "pcs_users_elems_self"
+}

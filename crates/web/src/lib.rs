@@ -10750,6 +10750,7 @@ async fn reminders_get(State(state): State<AppState>, headers: HeaderMap) -> Res
 async fn notifications_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -10763,6 +10764,19 @@ async fn notifications_list_get(
         .await
     {
         Ok(view) => {
+            let base_path = format!("{}/notifications", state.config.api_v3_root());
+            if let Some(response) = notification_collection_select_response(
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let base = format!("{api_root}/notifications");
             let payload = EmptyOffsetCollectionHal {
@@ -11073,6 +11087,7 @@ async fn time_entries_activity_get(
 async fn users_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11086,6 +11101,22 @@ async fn users_list_get(
         .await
     {
         Ok(view) => {
+            let base_path = format!("{}/users", state.config.api_v3_root());
+            if let Some(response) = user_collection_select_response(
+                &view.elements,
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                false,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -11496,6 +11527,7 @@ async fn projects_available_parent_projects_get(
 async fn groups_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11509,6 +11541,28 @@ async fn groups_list_get(
         .await
     {
         Ok(view) => {
+            let compact: Vec<(i64, String)> = view
+                .elements
+                .iter()
+                .map(|element| (element.id, element.name.clone()))
+                .collect();
+            let base_path = format!("{}/groups", state.config.api_v3_root());
+            if let Some(response) = named_principal_collection_select_response(
+                &compact,
+                "Group",
+                "groups",
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -11567,6 +11621,7 @@ async fn group_detail_get(
 async fn placeholder_users_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11580,6 +11635,28 @@ async fn placeholder_users_list_get(
         .await
     {
         Ok(view) => {
+            let compact: Vec<(i64, String)> = view
+                .elements
+                .iter()
+                .map(|element| (element.id, element.name.clone()))
+                .collect();
+            let base_path = format!("{}/placeholder_users", state.config.api_v3_root());
+            if let Some(response) = named_principal_collection_select_response(
+                &compact,
+                "PlaceholderUser",
+                "placeholder_users",
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -12370,6 +12447,7 @@ async fn work_package_available_watchers_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -12393,6 +12471,22 @@ async fn work_package_available_watchers_get(
         .await
     {
         Ok(view) => {
+            let base_path = format!("{}/users", state.config.api_v3_root());
+            if let Some(response) = user_collection_select_response(
+                &view.elements,
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                false,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let elements: Vec<UserHal> = view
                 .elements
@@ -12724,6 +12818,7 @@ async fn work_package_watchers_get(
 async fn principals_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -12737,6 +12832,22 @@ async fn principals_list_get(
         .await
     {
         Ok(view) => {
+            let base_path = format!("{}/principals", state.config.api_v3_root());
+            if let Some(response) = user_collection_select_response(
+                &view.elements,
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                view.sort_json.as_deref(),
+                raw_query.as_deref(),
+                &base_path,
+                true,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -14238,6 +14349,109 @@ fn query_default_hal(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn user_collection_select_response(
+    elements: &[UserView],
+    total: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_query: Option<&str>,
+    base_path: &str,
+    principal_mode: bool,
+    config: &WebConfig,
+    locale: &str,
+) -> Option<Response> {
+    let raw_select = match work_package_select::extract_sql_index_select_param(raw_query) {
+        Ok(Some(value)) => value,
+        Ok(None) => return None,
+        Err(error) => return Some(error_response(config, &error, locale, None)),
+    };
+    match work_package_select::user_collection_select_json(
+        elements,
+        total,
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &raw_select,
+        base_path,
+        &config.api_v3_root(),
+        principal_mode,
+    ) {
+        Ok(body) => Some(raw_json_response(body, SUCCESS_CACHE_CONTROL, true)),
+        Err(error) => Some(error_response(config, &error, locale, None)),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn named_principal_collection_select_response(
+    elements: &[(i64, String)],
+    element_type: &str,
+    link_segment: &str,
+    total: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_query: Option<&str>,
+    base_path: &str,
+    config: &WebConfig,
+    locale: &str,
+) -> Option<Response> {
+    let raw_select = match work_package_select::extract_sql_index_select_param(raw_query) {
+        Ok(Some(value)) => value,
+        Ok(None) => return None,
+        Err(error) => return Some(error_response(config, &error, locale, None)),
+    };
+    match work_package_select::named_principal_collection_select_json(
+        elements,
+        element_type,
+        link_segment,
+        total,
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &raw_select,
+        base_path,
+        &config.api_v3_root(),
+    ) {
+        Ok(body) => Some(raw_json_response(body, SUCCESS_CACHE_CONTROL, true)),
+        Err(error) => Some(error_response(config, &error, locale, None)),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn notification_collection_select_response(
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_query: Option<&str>,
+    base_path: &str,
+    config: &WebConfig,
+    locale: &str,
+) -> Option<Response> {
+    let raw_select = match work_package_select::extract_sql_index_select_param(raw_query) {
+        Ok(Some(value)) => value,
+        Ok(None) => return None,
+        Err(error) => return Some(error_response(config, &error, locale, None)),
+    };
+    match work_package_select::notification_collection_select_json(
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &raw_select,
+        base_path,
+    ) {
+        Ok(body) => Some(raw_json_response(body, SUCCESS_CACHE_CONTROL, true)),
+        Err(error) => Some(error_response(config, &error, locale, None)),
+    }
+}
+
 fn project_collection_select_response(
     view: &ProjectListView,
     raw_query: Option<&str>,
@@ -14246,7 +14460,7 @@ fn project_collection_select_response(
     config: &WebConfig,
     locale: &str,
 ) -> Option<Response> {
-    let raw_select = match work_package_select::extract_project_select_param(raw_query) {
+    let raw_select = match work_package_select::extract_sql_index_select_param(raw_query) {
         Ok(Some(value)) => value,
         Ok(None) => return None,
         Err(error) => return Some(error_response(config, &error, locale, None)),

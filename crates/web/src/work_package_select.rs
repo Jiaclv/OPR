@@ -39,6 +39,19 @@ const ELEMENT_VALID_SELECTS: [&str; 15] = [
     "*",
 ];
 
+const USER_ELEMENT_VALID_SELECTS: [&str; 8] = [
+    "self",
+    "_type",
+    "id",
+    "name",
+    "email",
+    "firstname",
+    "lastname",
+    "*",
+];
+
+const PRINCIPAL_ELEMENT_VALID_SELECTS: [&str; 6] = ["self", "_type", "id", "name", "email", "*"];
+
 const PROJECT_ELEMENT_VALID_SELECTS: [&str; 9] = [
     "self",
     "ancestors",
@@ -81,7 +94,7 @@ fn ruby_split(value: &str, separator: char) -> Vec<&str> {
     parts
 }
 
-pub(crate) fn extract_project_select_param(
+pub(crate) fn extract_sql_index_select_param(
     raw_query: Option<&str>,
 ) -> Result<Option<String>, ApiError> {
     let mut select_state: Option<Option<String>> = None;
@@ -179,6 +192,12 @@ fn normalized_select_href(root: &SelectNode) -> String {
     let mut paths = Vec::new();
     flatten_select_href(root, None, &mut paths);
     paths.join(",")
+}
+
+fn only_total_selected(root: &SelectNode) -> bool {
+    root.children.len() == 1
+        && root.children[0].0 == "total"
+        && root.children[0].1.children.is_empty()
 }
 
 fn cleaned_select_keys(node: &SelectNode) -> Vec<&str> {
@@ -466,6 +485,342 @@ fn build_element_json(
     JsonbValue::Object(entries)
 }
 
+#[allow(clippy::too_many_arguments)]
+fn simple_collection_root_entries(
+    total: i64,
+    count: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    root: &SelectNode,
+    root_keys: &[&str],
+    base_path: &str,
+) -> Vec<(String, JsonbValue)> {
+    let root_all = root_keys.contains(&"*");
+    let root_has = |name: &str| root_all || root_keys.contains(&name);
+    let mut entries: Vec<(String, JsonbValue)> = Vec::new();
+    if root_has("_type") {
+        entries.push((
+            "_type".to_string(),
+            JsonbValue::String("Collection".to_string()),
+        ));
+    }
+    if root_has("count") {
+        entries.push(("count".to_string(), JsonbValue::Number(count)));
+    }
+    if root_has("total") {
+        entries.push(("total".to_string(), JsonbValue::Number(total)));
+    }
+    if root_has("pageSize") {
+        entries.push(("pageSize".to_string(), JsonbValue::Number(page_size)));
+    }
+    if root_has("offset") {
+        entries.push(("offset".to_string(), JsonbValue::Number(page)));
+    }
+    let link_names = [
+        "self",
+        "jumpTo",
+        "changeSize",
+        "previousByOffset",
+        "nextByOffset",
+    ];
+    let any_link_selected = root_all || root_keys.iter().any(|key| link_names.contains(key));
+    if any_link_selected {
+        let select_href = normalized_select_href(root);
+        let page_str = page.to_string();
+        let page_size_str = page_size.to_string();
+        let make = |offset: &str, size: &str| {
+            project_collection_href(
+                base_path,
+                filters_json,
+                offset,
+                size,
+                &select_href,
+                sort_json,
+            )
+        };
+        let mut links: Vec<(String, JsonbValue)> = Vec::new();
+        if root_has("self") {
+            links.push((
+                "self".to_string(),
+                link_object(Some(make(&page_str, &page_size_str)), None),
+            ));
+        }
+        if root_has("jumpTo") {
+            links.push((
+                "jumpTo".to_string(),
+                templated_link_object(make("{offset}", &page_size_str)),
+            ));
+        }
+        if root_has("changeSize") {
+            links.push((
+                "changeSize".to_string(),
+                templated_link_object(make(&page_str, "{size}")),
+            ));
+        }
+        if root_has("previousByOffset") && page > 1 {
+            links.push((
+                "previousByOffset".to_string(),
+                link_object(Some(make(&(page - 1).to_string(), &page_size_str)), None),
+            ));
+        }
+        if root_has("nextByOffset") && (page as i128 * page_size as i128) < total as i128 {
+            links.push((
+                "nextByOffset".to_string(),
+                link_object(Some(make(&(page + 1).to_string(), &page_size_str)), None),
+            ));
+        }
+        entries.push(("_links".to_string(), JsonbValue::Object(links)));
+    }
+    entries
+}
+
+fn user_element_json(
+    view: &UserView,
+    api_root: &str,
+    keys: &[&str],
+    select_all: bool,
+    any_link_selected: bool,
+) -> JsonbValue {
+    let selected = |name: &str| select_all || keys.contains(&name);
+    let mut entries: Vec<(String, JsonbValue)> = Vec::new();
+    if selected("_type") {
+        entries.push(("_type".to_string(), JsonbValue::String("User".to_string())));
+    }
+    if selected("id") {
+        entries.push(("id".to_string(), JsonbValue::Number(view.id)));
+    }
+    if selected("name") {
+        entries.push(("name".to_string(), JsonbValue::String(view.name.clone())));
+    }
+    if selected("email") {
+        if let Some(email) = view.email.as_ref() {
+            entries.push(("email".to_string(), JsonbValue::String(email.clone())));
+        }
+    }
+    if selected("firstname") {
+        if let Some(firstname) = view.first_name.as_ref() {
+            entries.push((
+                "firstname".to_string(),
+                JsonbValue::String(firstname.clone()),
+            ));
+        }
+    }
+    if selected("lastname") {
+        if let Some(lastname) = view.last_name.as_ref() {
+            entries.push(("lastname".to_string(), JsonbValue::String(lastname.clone())));
+        }
+    }
+    if any_link_selected {
+        let mut links: Vec<(String, JsonbValue)> = Vec::new();
+        if selected("self") {
+            links.push((
+                "self".to_string(),
+                link_object(
+                    Some(format!("{api_root}/users/{}", view.id)),
+                    Some(view.name.clone()),
+                ),
+            ));
+        }
+        entries.push(("_links".to_string(), JsonbValue::Object(links)));
+    }
+    JsonbValue::Object(entries)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn user_collection_select_json(
+    elements: &[UserView],
+    total: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_select: &str,
+    base_path: &str,
+    api_root: &str,
+    principal_mode: bool,
+) -> Result<String, ApiError> {
+    let root = parse_select_tree(raw_select);
+    let valid_elements: &[&str] = if principal_mode {
+        &PRINCIPAL_ELEMENT_VALID_SELECTS
+    } else {
+        &USER_ELEMENT_VALID_SELECTS
+    };
+    let elements_node = root
+        .children
+        .iter()
+        .find(|(key, _)| key == "elements")
+        .map(|(_, node)| node);
+    let elements_selection = elements_node.filter(|node| !node.children.is_empty());
+    if let Some(node) = elements_selection {
+        let keys = cleaned_select_keys(node);
+        ensure_valid_selects(&keys, valid_elements)?;
+    }
+    let root_keys = cleaned_select_keys(&root);
+    ensure_valid_selects(&root_keys, &ROOT_VALID_SELECTS)?;
+    let root_all = root_keys.contains(&"*");
+    if elements.is_empty()
+        && !(root_all
+            || root_keys.contains(&"count")
+            || only_total_selected(&root)
+            || elements_selection.is_some())
+    {
+        return Err(ApiError::internal());
+    }
+    let mut entries = simple_collection_root_entries(
+        total,
+        elements.len() as i64,
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &root,
+        &root_keys,
+        base_path,
+    );
+    if let Some(node) = elements_selection {
+        let keys = cleaned_select_keys(node);
+        let select_all = keys.contains(&"*");
+        let any_link_selected = select_all || keys.contains(&"self");
+        let rendered: Vec<JsonbValue> = elements
+            .iter()
+            .map(|element| {
+                user_element_json(element, api_root, &keys, select_all, any_link_selected)
+            })
+            .collect();
+        entries.push((
+            "_embedded".to_string(),
+            JsonbValue::Object(vec![("elements".to_string(), JsonbValue::Array(rendered))]),
+        ));
+    }
+    Ok(jsonb_text(&JsonbValue::Object(entries)))
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn named_principal_collection_select_json(
+    elements: &[(i64, String)],
+    element_type: &str,
+    link_segment: &str,
+    total: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_select: &str,
+    base_path: &str,
+    api_root: &str,
+) -> Result<String, ApiError> {
+    let root = parse_select_tree(raw_select);
+    let elements_node = root
+        .children
+        .iter()
+        .find(|(key, _)| key == "elements")
+        .map(|(_, node)| node);
+    let elements_selection = elements_node.filter(|node| !node.children.is_empty());
+    if let Some(node) = elements_selection {
+        let keys = cleaned_select_keys(node);
+        ensure_valid_selects(&keys, &PRINCIPAL_ELEMENT_VALID_SELECTS)?;
+    }
+    let root_keys = cleaned_select_keys(&root);
+    ensure_valid_selects(&root_keys, &ROOT_VALID_SELECTS)?;
+    let root_all = root_keys.contains(&"*");
+    if elements.is_empty()
+        && !(root_all
+            || root_keys.contains(&"count")
+            || only_total_selected(&root)
+            || elements_selection.is_some())
+    {
+        return Err(ApiError::internal());
+    }
+    let mut entries = simple_collection_root_entries(
+        total,
+        elements.len() as i64,
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &root,
+        &root_keys,
+        base_path,
+    );
+    if let Some(node) = elements_selection {
+        let keys = cleaned_select_keys(node);
+        let select_all = keys.contains(&"*");
+        let selected = |name: &str| select_all || keys.contains(&name);
+        let any_link_selected = select_all || keys.contains(&"self");
+        let rendered: Vec<JsonbValue> = elements
+            .iter()
+            .map(|(id, name)| {
+                let mut item: Vec<(String, JsonbValue)> = Vec::new();
+                if selected("_type") {
+                    item.push((
+                        "_type".to_string(),
+                        JsonbValue::String(element_type.to_string()),
+                    ));
+                }
+                if selected("id") {
+                    item.push(("id".to_string(), JsonbValue::Number(*id)));
+                }
+                if selected("name") {
+                    item.push(("name".to_string(), JsonbValue::String(name.clone())));
+                }
+                if any_link_selected {
+                    let mut links: Vec<(String, JsonbValue)> = Vec::new();
+                    if selected("self") {
+                        links.push((
+                            "self".to_string(),
+                            link_object(
+                                Some(format!("{api_root}/{link_segment}/{id}")),
+                                Some(name.clone()),
+                            ),
+                        ));
+                    }
+                    item.push(("_links".to_string(), JsonbValue::Object(links)));
+                }
+                JsonbValue::Object(item)
+            })
+            .collect();
+        entries.push((
+            "_embedded".to_string(),
+            JsonbValue::Object(vec![("elements".to_string(), JsonbValue::Array(rendered))]),
+        ));
+    }
+    Ok(jsonb_text(&JsonbValue::Object(entries)))
+}
+
+pub(crate) fn notification_collection_select_json(
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    sort_json: Option<&str>,
+    raw_select: &str,
+    base_path: &str,
+) -> Result<String, ApiError> {
+    let root = parse_select_tree(raw_select);
+    if root.children.iter().any(|(key, _)| key == "elements") {
+        return Err(ApiError::internal());
+    }
+    let root_keys = cleaned_select_keys(&root);
+    ensure_valid_selects(&root_keys, &ROOT_VALID_SELECTS)?;
+    let root_all = root_keys.contains(&"*");
+    if !(root_all || root_keys.contains(&"count") || only_total_selected(&root)) {
+        return Err(ApiError::internal());
+    }
+    let entries = simple_collection_root_entries(
+        0,
+        0,
+        page,
+        page_size,
+        filters_json,
+        sort_json,
+        &root,
+        &root_keys,
+        base_path,
+    );
+    Ok(jsonb_text(&JsonbValue::Object(entries)))
+}
+
 fn project_collection_href(
     base_path: &str,
     filters_json: &str,
@@ -561,6 +916,11 @@ pub(crate) fn project_collection_select_json(
 
     let root_all = root_keys.contains(&"*");
     let root_has = |name: &str| root_all || root_keys.contains(&name);
+    if view.elements.is_empty()
+        && !(root_has("count") || only_total_selected(&root) || elements_selection.is_some())
+    {
+        return Err(ApiError::internal());
+    }
     let mut entries: Vec<(String, JsonbValue)> = Vec::new();
     if root_has("_type") {
         entries.push((

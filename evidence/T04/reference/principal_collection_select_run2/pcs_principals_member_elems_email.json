@@ -1,0 +1,38 @@
+{
+  "method": "GET",
+  "path": "/api/v3/principals?select=elements%2Femail",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-member-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{}, {}, {}, {}, {}, {}, {}, {}, {\"email\": \"ref_member@ref.invalid\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {},
+        {
+          "email": "ref_member@ref.invalid"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "1edd9f1e74b970d02a9003667fd4ae906485bb60e92107584bf186ea49354bb4",
+  "case": "pcs_principals_member_elems_email"
+}
