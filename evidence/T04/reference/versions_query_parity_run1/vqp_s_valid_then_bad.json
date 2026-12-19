@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/versions?sortBy=%5B%5B%22name%22%2C%22asc%22%5D%2C%5B%22foo%22%2C%22asc%22%5D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Foo does not exist.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Orders Foo does not exist."
+  },
+  "canonical_body_sha256": "925b078967cc948d3112d1033d5a52e4dd52aadb57546aca8c2a2cbb57a76eb5",
+  "case": "vqp_s_valid_then_bad"
+}

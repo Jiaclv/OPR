@@ -1055,6 +1055,8 @@ struct ListQueryRaw {
     filters: Option<String>,
     #[serde(rename = "sortBy")]
     sort_by: Option<String>,
+    #[serde(rename = "groupBy")]
+    group_by: Option<String>,
 }
 
 impl ListQueryRaw {
@@ -1064,6 +1066,7 @@ impl ListQueryRaw {
             page_size: self.page_size,
             filters: self.filters,
             sort_by: self.sort_by,
+            group_by: self.group_by,
         }
     }
 }
@@ -1232,6 +1235,7 @@ impl AvailableParentsQueryRaw {
                 page_size: self.page_size,
                 filters: self.filters,
                 sort_by: self.sort_by,
+                group_by: None,
             },
             self.of,
             self.workspace_type,
@@ -9977,6 +9981,7 @@ async fn capabilities_list_get(
         page_size: query.page_size.clone(),
         filters: query.filters.clone(),
         sort_by: query.sort_by.clone(),
+        group_by: None,
     };
     match state
         .service

@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/versions?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%221%22%5D%7D%7D%5D&groupBy=name",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MultipleErrors\",\"message\":\"Multiple field constraints have been violated.\",\"_embedded\":{\"errors\":[{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Filters Name is not set to one of the allowed values.\"},{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Group bys Name does not exist.\"}]}}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MultipleErrors",
+    "message": "Multiple field constraints have been violated.",
+    "_embedded": {
+      "errors": [
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Filters Name is not set to one of the allowed values."
+        },
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Group bys Name does not exist."
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "35f8790db87f0cc98784b5a80d5d5723cccc5884d42e0f74c70883f83f200f25",
+  "case": "vqp_multi_filter_group"
+}

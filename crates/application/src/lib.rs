@@ -1602,6 +1602,7 @@ pub struct ListQueryParams {
     pub page_size: Option<String>,
     pub filters: Option<String>,
     pub sort_by: Option<String>,
+    pub group_by: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10006,7 +10007,11 @@ impl<R: StatusRepository> StatusService<R> {
             || permissions
                 .iter()
                 .any(|permission| permission == "manage_versions");
-        let (filters, orders) = parse_project_versions_query(&params)?;
+        let (filters, orders, _, _) = parse_version_collection_query(
+            params.filters.as_deref(),
+            params.sort_by.as_deref(),
+            params.group_by.as_deref(),
+        )?;
         let records = self
             .repo
             .list_project_shared_versions_filtered(record.id, &filters, &orders)
@@ -11100,8 +11105,11 @@ impl<R: StatusRepository> StatusService<R> {
         viewer: &UserRecord,
         params: ListQueryParams,
     ) -> Result<VersionListView, ApiError> {
-        let (filters, filters_json) = parse_version_filters(params.filters.as_deref())?;
-        let (orders, sort_json) = parse_version_orders(params.sort_by.as_deref())?;
+        let (filters, orders, filters_json, sort_json) = parse_version_collection_query(
+            params.filters.as_deref(),
+            params.sort_by.as_deref(),
+            params.group_by.as_deref(),
+        )?;
         let records = self
             .repo
             .list_versions(viewer, &filters, &orders)
@@ -17444,147 +17452,6 @@ fn parse_role_filters(raw: Option<&str>) -> Result<(RoleFilterSet, String), ApiE
     Ok((set, normalized_filters_json(&normalized)))
 }
 
-fn parse_version_filters(raw: Option<&str>) -> Result<(VersionFilterSet, String), ApiError> {
-    let parsed = parse_filter_list(raw)?;
-    let mut set = VersionFilterSet::default();
-    let mut normalized: Vec<(String, String, Vec<String>)> = Vec::new();
-    for filter in parsed {
-        let snake = camel_to_snake(&filter.key);
-        let key_v3: &str = match snake.as_str() {
-            "status" => {
-                let present =
-                    validate_role_list_filter("Status", &filter, &["open", "locked", "closed"])?;
-                let values: Vec<String> = present.iter().map(|value| value.to_string()).collect();
-                let mapped = if filter.operator == "=" {
-                    VersionListFilter::Equals(values)
-                } else {
-                    VersionListFilter::NotEquals(values)
-                };
-                set.status = Some(mapped);
-                "status"
-            }
-            "sharing" => {
-                let present = validate_role_list_filter(
-                    "Sharing",
-                    &filter,
-                    &["none", "descendants", "hierarchy", "tree", "system"],
-                )?;
-                let values: Vec<String> = present.iter().map(|value| value.to_string()).collect();
-                let mapped = if filter.operator == "=" {
-                    VersionListFilter::Equals(values)
-                } else {
-                    VersionListFilter::NotEquals(values)
-                };
-                set.sharing = Some(mapped);
-                "sharing"
-            }
-            "name" => {
-                let operator_valid = matches!(filter.operator.as_str(), "=" | "~" | "!" | "!~");
-                let mut errors: Vec<&str> = Vec::new();
-                if !operator_valid {
-                    errors.push("is not set to one of the allowed values.");
-                }
-                let present: Vec<&str> = filter
-                    .values
-                    .iter()
-                    .map(String::as_str)
-                    .filter(|value| !value.trim().is_empty())
-                    .collect();
-                if operator_valid && present.is_empty() {
-                    errors.push("can't be blank.");
-                }
-                if !errors.is_empty() {
-                    return Err(ApiError::invalid_query(format!(
-                        "Filters Name {}",
-                        errors.join(" and ")
-                    )));
-                }
-                let mapped = match filter.operator.as_str() {
-                    "=" => VersionNameFilter::Equals(filter.values.clone()),
-                    "!" => VersionNameFilter::NotEquals(filter.values.clone()),
-                    "~" => VersionNameFilter::Contains(
-                        filter.values.first().cloned().unwrap_or_default(),
-                    ),
-                    _ => VersionNameFilter::NotContains(
-                        filter.values.first().cloned().unwrap_or_default(),
-                    ),
-                };
-                set.name = Some(mapped);
-                "name"
-            }
-            _ => {
-                return Err(ApiError::invalid_query(format!(
-                    "Filters {} filter does not exist.",
-                    humanize(&filter.key)
-                )))
-            }
-        };
-        normalized.retain(|(key, _, _)| key != key_v3);
-        normalized.push((key_v3.to_string(), filter.operator, filter.values));
-    }
-    Ok((set, normalized_filters_json(&normalized)))
-}
-
-fn parse_version_orders(raw: Option<&str>) -> Result<(Vec<ListOrder>, Option<String>), ApiError> {
-    let default_orders = vec![ListOrder {
-        column: "id",
-        descending: true,
-        parameter: None,
-    }];
-    let Some(raw) = raw else {
-        return Ok((default_orders, None));
-    };
-    let pairs = parse_sort_pairs(raw)?;
-    if pairs.is_empty() {
-        return Ok((default_orders, None));
-    }
-    let mut orders = Vec::with_capacity(pairs.len());
-    let mut normalized: Vec<(String, String)> = Vec::with_capacity(pairs.len());
-    for (key, direction) in pairs {
-        let snake = camel_to_snake(&key);
-        let display = if snake == "id" {
-            "ID".to_string()
-        } else if matches!(snake.as_str(), "created_at" | "created_on") {
-            "Created on".to_string()
-        } else if matches!(snake.as_str(), "updated_at" | "updated_on") {
-            "Updated on".to_string()
-        } else {
-            humanize(&key)
-        };
-        let column: &'static str = match snake.as_str() {
-            "id" => "id",
-            "name" => "name",
-            _ => {
-                if let Some(id) = custom_field_dynamic_id(&snake) {
-                    return Err(ApiError::invalid_query(format!(
-                        "Orders Cf {id} does not exist."
-                    )));
-                }
-                return Err(ApiError::invalid_query(format!(
-                    "Orders {display} does not exist."
-                )));
-            }
-        };
-        let direction_lower = direction.to_ascii_lowercase();
-        let descending = match direction_lower.as_str() {
-            "asc" => false,
-            "desc" => true,
-            _ => {
-                return Err(ApiError::invalid_query(format!(
-                    "Orders {display} is not set to one of the allowed values."
-                )))
-            }
-        };
-        orders.push(ListOrder {
-            column,
-            descending,
-            parameter: None,
-        });
-        normalized.push((column.to_string(), direction_lower));
-    }
-    Ok((orders, Some(normalized_sort_json(&normalized))))
-}
-
 struct VersionFilterInput {
     key: String,
     operator: Option<String>,
@@ -17720,11 +17587,13 @@ fn version_query_order_display(key: &str, snake: &str) -> String {
     }
 }
 
-fn parse_project_versions_query(
-    params: &ProjectVersionQueryParams,
-) -> Result<(VersionFilterSet, Vec<ListOrder>), ApiError> {
-    let parsed_filters = parse_version_filter_inputs(params.filters.as_deref())?;
-    let sort_pairs = match params.sort_by.as_deref() {
+fn parse_version_collection_query(
+    filters_raw: Option<&str>,
+    sort_raw: Option<&str>,
+    group_raw: Option<&str>,
+) -> Result<(VersionFilterSet, Vec<ListOrder>, String, Option<String>), ApiError> {
+    let parsed_filters = parse_version_filter_inputs(filters_raw)?;
+    let sort_pairs = match sort_raw {
         Some(raw) => parse_sort_pairs(raw)?,
         None => Vec::new(),
     };
@@ -17736,43 +17605,75 @@ fn parse_project_versions_query(
     }
     let mut filter_set = VersionFilterSet::default();
     let mut errors: Vec<ApiError> = Vec::new();
+    let mut normalized_filters: Vec<(String, String, Vec<String>)> = Vec::new();
     for filter in ordered_filters {
         let snake = camel_to_snake(&filter.key);
         let operator = filter.operator.as_deref();
-        match snake.as_str() {
-            "status" => {
-                match validate_version_list_filter(
-                    "Status",
-                    operator,
-                    &filter.values,
-                    &["open", "locked", "closed"],
-                ) {
-                    Ok(mapped) => filter_set.status = Some(mapped),
-                    Err(error) => errors.push(error),
+        let key_v3: &str = match snake.as_str() {
+            "status" => match validate_version_list_filter(
+                "Status",
+                operator,
+                &filter.values,
+                &["open", "locked", "closed"],
+            ) {
+                Ok(mapped) => {
+                    filter_set.status = Some(mapped);
+                    "status"
                 }
-            }
-            "sharing" => {
-                match validate_version_list_filter(
-                    "Sharing",
-                    operator,
-                    &filter.values,
-                    &["none", "descendants", "hierarchy", "tree", "system"],
-                ) {
-                    Ok(mapped) => filter_set.sharing = Some(mapped),
-                    Err(error) => errors.push(error),
+                Err(error) => {
+                    errors.push(error);
+                    continue;
                 }
-            }
-            "name" => match validate_version_name_filter(operator, &filter.values) {
-                Ok(mapped) => filter_set.name = Some(mapped),
-                Err(error) => errors.push(error),
             },
-            _ => errors.push(ApiError::invalid_query(format!(
-                "Filters {} filter does not exist.",
-                humanize(&filter.key)
-            ))),
-        }
+            "sharing" => match validate_version_list_filter(
+                "Sharing",
+                operator,
+                &filter.values,
+                &["none", "descendants", "hierarchy", "tree", "system"],
+            ) {
+                Ok(mapped) => {
+                    filter_set.sharing = Some(mapped);
+                    "sharing"
+                }
+                Err(error) => {
+                    errors.push(error);
+                    continue;
+                }
+            },
+            "name" => match validate_version_name_filter(operator, &filter.values) {
+                Ok(mapped) => {
+                    filter_set.name = Some(mapped);
+                    "name"
+                }
+                Err(error) => {
+                    errors.push(error);
+                    continue;
+                }
+            },
+            _ => {
+                errors.push(ApiError::invalid_query(format!(
+                    "Filters {} filter does not exist.",
+                    humanize(&filter.key)
+                )));
+                continue;
+            }
+        };
+        normalized_filters.push((
+            key_v3.to_string(),
+            filter.operator.clone().unwrap_or_default(),
+            filter.values,
+        ));
     }
-    let mut orders: Vec<ListOrder> = Vec::new();
+    let mut orders: Vec<ListOrder> = if sort_pairs.is_empty() {
+        vec![ListOrder {
+            column: "id",
+            descending: true,
+            parameter: None,
+        }]
+    } else {
+        Vec::with_capacity(sort_pairs.len())
+    };
+    let mut normalized_sort: Vec<(String, String)> = Vec::new();
     for (key, direction) in sort_pairs {
         let snake = camel_to_snake(&key);
         let display = version_query_order_display(&key, &snake);
@@ -17780,11 +17681,15 @@ fn parse_project_versions_query(
             "id" | "name" => {
                 let lower = direction.to_ascii_lowercase();
                 match lower.as_str() {
-                    "asc" | "desc" => orders.push(ListOrder {
-                        column: if snake == "id" { "id" } else { "name" },
-                        descending: lower == "desc",
-                        parameter: None,
-                    }),
+                    "asc" | "desc" => {
+                        let column = if snake == "id" { "id" } else { "name" };
+                        orders.push(ListOrder {
+                            column,
+                            descending: lower == "desc",
+                            parameter: None,
+                        });
+                        normalized_sort.push((column.to_string(), lower));
+                    }
                     _ => errors.push(ApiError::invalid_query(format!(
                         "Orders {display} is not set to one of the allowed values."
                     ))),
@@ -17803,7 +17708,12 @@ fn parse_project_versions_query(
             }
         }
     }
-    if let Some(group_by) = &params.group_by {
+    let sort_json = if normalized_sort.is_empty() {
+        None
+    } else {
+        Some(normalized_sort_json(&normalized_sort))
+    };
+    if let Some(group_by) = group_raw {
         let snake = camel_to_snake(group_by);
         let display = version_query_order_display(group_by, &snake);
         errors.push(ApiError::invalid_query(format!(
@@ -17813,7 +17723,12 @@ fn parse_project_versions_query(
     if !errors.is_empty() {
         return Err(ApiError::multiple_errors(errors));
     }
-    Ok((filter_set, orders))
+    Ok((
+        filter_set,
+        orders,
+        normalized_filters_json(&normalized_filters),
+        sort_json,
+    ))
 }
 
 fn parse_news_filters(raw: Option<&str>) -> Result<(NewsFilterSet, String), ApiError> {

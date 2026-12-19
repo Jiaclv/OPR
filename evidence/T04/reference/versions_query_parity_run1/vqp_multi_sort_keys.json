@@ -1,0 +1,40 @@
+{
+  "method": "GET",
+  "path": "/api/v3/versions?sortBy=%7B%22foo%22%3A%22asc%22%2C%22name%22%3A%22up%22%7D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:MultipleErrors\",\"message\":\"Multiple field constraints have been violated.\",\"_embedded\":{\"errors\":[{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Foo does not exist.\"},{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Orders Name is not set to one of the allowed values.\"}]}}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:MultipleErrors",
+    "message": "Multiple field constraints have been violated.",
+    "_embedded": {
+      "errors": [
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Orders Foo does not exist."
+        },
+        {
+          "_type": "Error",
+          "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+          "message": "Orders Name is not set to one of the allowed values."
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "46a753703f9b5c1169e346a8dd340bc45b14ead68fa0e1c9b8e606a701dfc194",
+  "case": "vqp_multi_sort_keys"
+}

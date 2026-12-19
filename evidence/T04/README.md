@@ -2724,10 +2724,27 @@
 - 脚本 `tools/reference/record_wp_collection_valid_subset.py`（4 线程并发录制）；录制 `evidence/T04/reference/wpc_valid_subset_run1/2` 共 58 用例（200 40 + 400 14 + 500 4），两次 59 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_collection_valid_subset.rs`（2 个测试覆盖 58 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2er. 全局版本集合查询参数一致性（第一百四十八批）
+
+### 已实现
+
+- 全局 `/api/v3/versions` 与项目版本端点共用 `parse_version_collection_query`：结构解析（filters 值字符串/数字/null/缺省按 Array 语义归一化；缺失/非字符串操作符按非法操作符；多键对象取首键；重复过滤键后值覆盖）；filters/orders/groupBy 校验错误按顺序聚合（单错误 400、多错误 422 MultipleErrors），结构畸形（filters/sortBy JSON）先于校验错误；groupBy 任意值（含空串/createdAt）返回 `Group bys {name} does not exist.`。
+- 全局列表 HTTP 查询参数新增捕获 `groupBy`（ListQueryParams group_by），自链接沿用规范化 query 参数序列化（filters JSON 规范化为数组/转换后的字符串值、sortBy 规范化为 `[["col","dir"]]` 对、空 filters `[]`、忽略未知参数与分页参数），groupBy 错误路径与上游一致。
+- 项目版本解析复用同一核心并保持原始查询串自链接回写（第一百四十五批行为不变）。
+
+### 限制
+
+- 与全局版本既有相同夹具限制（3 个版本均 open/none、描述为空）；排序仍限 id/name；多键过滤对象依赖 serde_json 键顺序（排序后取首键），重复查询键按末值解析；非字符串 operator 等极端结构未记录。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_versions_query_parity.py`（4 线程并发录制）；录制 `evidence/T04/reference/versions_query_parity_run1/2` 共 42 用例（200 16 + 400 20 + 422 6），两次 43 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/versions_query_parity.rs`（2 个测试覆盖 42 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 159 个测试目标（逐一 `--list`，发现 332 个集成测试 + application 5 + web 3 = 340，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **340 passed / 0 failed / 0 ignored**（177 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 160 个测试目标（逐一 `--list`，发现 334 个集成测试 + application 5 + web 3 = 342，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **342 passed / 0 failed / 0 ignored**（178 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2789,7 +2806,7 @@
 - 会议读取已覆盖夹具 5 条可见非模板会议的分页、默认排序、`project` 过滤与 `id`/`startTime` 排序（见 2du）；其余 MeetingQuery 过滤器（time/attended/invited/author/dates/type/title/state）、会议大纲与写操作未实现/未验证（重复会议列表过滤/排序已覆盖，见 2dn）。
 - 会议子资源仅覆盖 81 个录制用例：结论夹具为空，非空结论表示/作者/工作包嵌入仅按源码实现未验证；会议附件元素恒为空（仅 total 计数），非空附件/过滤排序/上传未实现；议程项 upvote/downvote 仅 vote_based 分支未在夹具验证；议程笔记 Markdown 仅段落与加粗；议程项/章节/结论写操作未实现；工作包议程项通过 meeting_outcomes 间接关联的分支夹具为空未验证。
 - 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
-- 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。项目/工作区版本集合已覆盖 filters/sortBy/groupBy 校验、多错误聚合与自链接原样参数回写（见 2eo）；非管理员非空版本、非 none 共享范围与 locked/closed 状态未在夹具验证。
+- 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。项目/工作区版本集合已覆盖 filters/sortBy/groupBy 校验、多错误聚合与自链接原样参数回写（见 2eo）；全局 `/api/v3/versions` 已对齐同一查询语义与规范化自链接（见 2er）；非管理员非空版本、非 none 共享范围与 locked/closed 状态未在夹具验证。
 - 空集合子集（85 用例）覆盖 documents/项目预算/小时费率/sprints/工作包 file_links 与 budgets/rates/sprints/file_links 的 404 详情：夹具对应表均为空，非空元素表示、filters/sortBy 校验、写入与 budgets/portfolios/programs 其余嵌套端点未实现/未验证。
 - 第六十五批（55 用例）覆盖 portfolios/programs 空列表与详情 404、custom_actions 权限 403/404、notification details/attachment uploaded/users schema/posts attachments 的 404 路径；上述夹具均为空，非空表示与写入未实现。
 - 第六十六批（84 用例）覆盖 storages/project_storages/file_links 的空集合与 404/400/鉴权路径、capabilities 404、工作包评论表情回应空集合与 versions/schema 403；夹具为空，未实现非空表示或真实存储适配器。
