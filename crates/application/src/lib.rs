@@ -5845,7 +5845,18 @@ impl<R: StatusRepository> StatusService<R> {
                 return Err(ApiError::not_found());
             }
         }
-        let omit_results_highlighted = apply_query_detail_params(&mut record, &params)?;
+        let has_backlogs = match record.project_id {
+            Some(project_id) => self
+                .repo
+                .project_enabled_modules(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .iter()
+                .any(|module_name| module_name == "backlogs"),
+            None => true,
+        };
+        let omit_results_highlighted =
+            apply_query_detail_params(&mut record, &params, has_backlogs)?;
         let page_size_override = params
             .page_size
             .as_deref()
@@ -6294,26 +6305,26 @@ impl<R: StatusRepository> StatusService<R> {
         let mut results_total_sums: Option<WorkPackageSumsView> = None;
         if load_results {
             let mut exec_sorts: Vec<(String, String)> = Vec::new();
-            if let Some(item) = sort_by.first() {
+            for item in &sort_by {
                 let column = match item.column_id.as_str() {
-                    "id" => "id",
                     "status" => "status",
                     "manualSorting" => "manual_sorting",
+                    "sprint" => "sprint",
+                    "position" => "position",
                     _ => "id",
                 };
                 exec_sorts.push((column.to_string(), item.direction.clone()));
-                if column == "status" {
-                    exec_sorts.push((
-                        "id".to_string(),
-                        if item.direction == "asc" {
-                            "desc".to_string()
-                        } else {
-                            "asc".to_string()
-                        },
-                    ));
-                } else if column == "manual_sorting" {
-                    exec_sorts.push(("id".to_string(), item.direction.clone()));
+            }
+            if let Some((_, manual_direction)) = exec_sorts
+                .iter()
+                .find(|(column, _)| column == "manual_sorting")
+                .cloned()
+            {
+                if !exec_sorts.iter().any(|(column, _)| column == "id") {
+                    exec_sorts.push(("id".to_string(), manual_direction));
                 }
+            } else if !exec_sorts.iter().any(|(column, _)| column == "id") {
+                exec_sorts.push(("id".to_string(), "desc".to_string()));
             }
             let ids = self
                 .repo
@@ -15202,6 +15213,7 @@ fn parse_grape_boolean_param(raw: Option<&str>) -> Result<Option<bool>, ApiError
 fn apply_query_detail_params(
     record: &mut QueryRecord,
     params: &QueryDetailParams,
+    has_backlogs: bool,
 ) -> Result<bool, ApiError> {
     let valid_subset = parse_grape_boolean_param(params.valid_subset.as_deref())? == Some(true);
     let mut omit_results_highlighted = false;
@@ -15294,6 +15306,14 @@ fn apply_query_detail_params(
                     "Can't sort by column: {raw_column}"
                 )));
             };
+            if matches!(ar, "sprint" | "position") && !has_backlogs {
+                if valid_subset {
+                    continue;
+                }
+                return Err(ApiError::invalid_query(format!(
+                    "Can't sort by column: {raw_column}"
+                )));
+            }
             pairs.push((ar.to_string(), raw_direction));
         }
         record.sort_criteria = serialize_query_sort_yaml(&pairs);

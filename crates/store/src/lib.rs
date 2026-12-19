@@ -6222,24 +6222,21 @@ impl StatusRepository for PgStatusRepository {
                 _ => {}
             }
         }
-        for (column, direction) in sorts.iter().take(3) {
+        for (column, direction) in sorts.iter().take(4) {
             let asc = direction != "desc";
+            let dir_sql = if asc { "ASC" } else { "DESC" };
             match column.as_str() {
-                "id" => order_parts.push(format!("wp.id {}", if asc { "ASC" } else { "DESC" })),
+                "id" => order_parts.push(format!("wp.id {dir_sql}")),
                 "status" => {
                     needs_status_join = true;
-                    order_parts.push(format!(
-                        "status_sort.position {}",
-                        if asc { "ASC" } else { "DESC" }
-                    ));
+                    order_parts.push(format!("status_sort.position {dir_sql}"));
                 }
                 "manual_sorting" => {
                     needs_ordered_join = true;
-                    order_parts.push(format!(
-                        "ordered_sort.position {} NULLS LAST",
-                        if asc { "ASC" } else { "DESC" }
-                    ));
+                    order_parts.push(format!("ordered_sort.position {dir_sql} NULLS LAST"));
                 }
+                "sprint" => order_parts.push(format!("wp.sprint_id {dir_sql}")),
+                "position" => order_parts.push(format!("wp.position {dir_sql}")),
                 _ => order_parts.push("wp.id DESC".to_string()),
             }
         }
