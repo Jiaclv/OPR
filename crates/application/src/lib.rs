@@ -823,7 +823,22 @@ pub enum NumericFilterCondition {
     None,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubprojectFilterMode {
+    Any,
+    None,
+    Equals,
+    NotEquals,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SubprojectFilterCondition {
+    pub project_id: i64,
+    pub mode: SubprojectFilterMode,
+    pub values: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct QueryExecutionFilters {
     pub status_open: bool,
     pub status_to_do: bool,
@@ -920,6 +935,12 @@ pub struct QueryExecutionFilters {
     pub updated_at_from: Option<String>,
     pub updated_at_to: Option<String>,
     pub updated_at_end_of_day_upper: bool,
+    pub subproject_filter: Option<SubprojectFilterCondition>,
+    pub only_subproject_ids: Option<Vec<i64>>,
+    pub project_phase_definition_ids: Vec<i64>,
+    pub project_phase_definition_not_ids: Vec<i64>,
+    pub project_phase_definition_any: bool,
+    pub project_phase_definition_none: bool,
     pub group_by: Option<String>,
     pub manual_sort_ow: bool,
     pub impossible: bool,
@@ -1125,6 +1146,9 @@ fn normalize_collection_filter_key(key: &str) -> String {
         "sharedWithMe" | "shared_with_me" => "sharedWithMe",
         "sharedWithUser" | "shared_with_user" => "sharedWithUser",
         "assigneeOrGroup" | "assignee_or_group" => "assigneeOrGroup",
+        "subproject_id" | "subprojectId" => "subprojectId",
+        "only_subproject_id" | "onlySubprojectId" => "onlySubprojectId",
+        "project_phase_definition_id" | "projectPhaseDefinition" => "projectPhaseDefinition",
         "attachmentFileName" | "attachment_file_name" => "attachmentFileName",
         "attachmentContent" | "attachment_content" => "attachmentContent",
         "subject" => "subject",
@@ -2987,6 +3011,13 @@ pub trait StatusRepository: Send + Sync {
         viewer: &UserRecord,
         project_id: Option<i64>,
     ) -> Result<bool, RepoError>;
+    async fn list_visible_subproject_ids(
+        &self,
+        _viewer: &UserRecord,
+        _project_id: i64,
+    ) -> Result<Vec<i64>, RepoError> {
+        Ok(Vec::new())
+    }
     async fn list_visible_grid_ids(&self, viewer: &UserRecord) -> Result<Vec<i64>, RepoError>;
     async fn list_grid_attachment_ids(&self, grid_id: i64) -> Result<Vec<i64>, RepoError>;
     async fn attachment_visible(
@@ -8278,6 +8309,221 @@ impl<R: StatusRepository> StatusService<R> {
                     }
                     if filter.operator == "=" && exec_filters.parent_ids.is_empty() {
                         exec_filters.impossible = true;
+                    }
+                }
+                "subprojectId" => {
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
+                    }
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    let requires_values = matches!(filter.operator.as_str(), "=" | "!");
+                    if requires_values && present.is_empty() {
+                        errors.push("can't be blank.");
+                    }
+                    let allowed_ids: Vec<i64> = match project_id {
+                        Some(pid) => self
+                            .repo
+                            .list_visible_subproject_ids(viewer, pid)
+                            .await
+                            .map_err(|_| ApiError::internal())?,
+                        None => Vec::new(),
+                    };
+                    let mut value_error = false;
+                    let mut seen: Vec<&str> = Vec::new();
+                    let mut ids: Vec<i64> = Vec::new();
+                    for raw in &present {
+                        if seen.contains(raw) {
+                            value_error = true;
+                            continue;
+                        }
+                        seen.push(raw);
+                        match raw.parse::<i64>() {
+                            Ok(id) if allowed_ids.contains(&id) => ids.push(id),
+                            _ => value_error = true,
+                        }
+                    }
+                    if value_error {
+                        errors.push("filter has invalid values.");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Including subproject {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    match filter.operator.as_str() {
+                        "*" | "!*" => {
+                            let Some(pid) = project_id else {
+                                return Err(ApiError::internal());
+                            };
+                            let mode = if filter.operator == "*" {
+                                SubprojectFilterMode::Any
+                            } else {
+                                SubprojectFilterMode::None
+                            };
+                            exec_filters.subproject_filter = Some(SubprojectFilterCondition {
+                                project_id: pid,
+                                mode,
+                                values: Vec::new(),
+                            });
+                        }
+                        "=" | "!" => {
+                            let Some(pid) = project_id else {
+                                return Err(ApiError::internal());
+                            };
+                            let mode = if filter.operator == "=" {
+                                SubprojectFilterMode::Equals
+                            } else {
+                                SubprojectFilterMode::NotEquals
+                            };
+                            exec_filters.subproject_filter = Some(SubprojectFilterCondition {
+                                project_id: pid,
+                                mode,
+                                values: ids,
+                            });
+                        }
+                        _ => {}
+                    }
+                }
+                "onlySubprojectId" => {
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "!");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
+                    }
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    if operator_valid && present.is_empty() {
+                        errors.push("can't be blank.");
+                    }
+                    let allowed_ids: Vec<i64> = match project_id {
+                        Some(pid) => self
+                            .repo
+                            .list_visible_subproject_ids(viewer, pid)
+                            .await
+                            .map_err(|_| ApiError::internal())?,
+                        None => Vec::new(),
+                    };
+                    let mut value_error = false;
+                    let mut seen: Vec<&str> = Vec::new();
+                    let mut ids: Vec<i64> = Vec::new();
+                    for raw in &present {
+                        if seen.contains(raw) {
+                            value_error = true;
+                            continue;
+                        }
+                        seen.push(raw);
+                        match raw.parse::<i64>() {
+                            Ok(id) if allowed_ids.contains(&id) => ids.push(id),
+                            _ => value_error = true,
+                        }
+                    }
+                    if value_error {
+                        errors.push("filter has invalid values.");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Only subproject {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    if operator_valid {
+                        if filter.operator == "=" {
+                            exec_filters.only_subproject_ids = Some(ids);
+                        } else {
+                            let remaining: Vec<i64> = allowed_ids
+                                .iter()
+                                .filter(|id| !ids.contains(id))
+                                .copied()
+                                .collect();
+                            exec_filters.only_subproject_ids = Some(remaining);
+                        }
+                    }
+                }
+                "projectPhaseDefinition" => {
+                    let operator_valid = matches!(filter.operator.as_str(), "=" | "!" | "*" | "!*");
+                    let mut errors: Vec<&str> = Vec::new();
+                    if !operator_valid {
+                        errors.push("Operator is not set to one of the allowed values.");
+                    }
+                    let present: Vec<&str> = filter
+                        .values
+                        .iter()
+                        .map(|value| value.trim())
+                        .filter(|value| !value.is_empty())
+                        .collect();
+                    let requires_values = matches!(filter.operator.as_str(), "=" | "!");
+                    if requires_values && present.is_empty() {
+                        errors.push("can't be blank.");
+                    }
+                    let has_view_phases = match project_id {
+                        Some(pid) => self
+                            .repo
+                            .project_permissions(viewer, pid)
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .iter()
+                            .any(|permission| permission == "view_project_phases"),
+                        None => self
+                            .repo
+                            .user_has_project_permission_in_any_project(
+                                viewer,
+                                &["view_project_phases"],
+                            )
+                            .await
+                            .map_err(|_| ApiError::internal())?,
+                    };
+                    let allowed_ids: Vec<i64> = if has_view_phases {
+                        self.repo
+                            .list_phase_definitions()
+                            .await
+                            .map_err(|_| ApiError::internal())?
+                            .into_iter()
+                            .map(|definition| definition.id)
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    let mut value_error = false;
+                    let mut seen: Vec<&str> = Vec::new();
+                    let mut ids: Vec<i64> = Vec::new();
+                    for raw in &present {
+                        if seen.contains(raw) {
+                            value_error = true;
+                            continue;
+                        }
+                        seen.push(raw);
+                        match raw.parse::<i64>() {
+                            Ok(id) if allowed_ids.contains(&id) => ids.push(id),
+                            _ => value_error = true,
+                        }
+                    }
+                    if value_error {
+                        errors.push("filter has invalid values.");
+                    }
+                    if !errors.is_empty() {
+                        return Err(ApiError::invalid_query(format!(
+                            "Project phase {}",
+                            errors.join(" and ")
+                        )));
+                    }
+                    match filter.operator.as_str() {
+                        "*" => exec_filters.project_phase_definition_any = true,
+                        "!*" => exec_filters.project_phase_definition_none = true,
+                        "=" => exec_filters.project_phase_definition_ids = ids,
+                        "!" => exec_filters.project_phase_definition_not_ids = ids,
+                        _ => {}
                     }
                 }
                 "manualSort" => {

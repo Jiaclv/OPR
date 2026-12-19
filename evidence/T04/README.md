@@ -2655,13 +2655,31 @@
 - 脚本 `tools/reference/record_query_display_timeline.py`（4 线程并发录制）；录制 `evidence/T04/reference/query_display_timeline_run1/2` 共 43 用例（200 28 + 400 13 + 500 2），两次 44 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/query_display_timeline.rs`（2 个测试覆盖 43 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2en. 工作包子项目/仅子项目/项目阶段过滤器（第一百四十四批）
+
+### 已实现
+
+- 工作包集合 `WorkPackageQuery` 补齐 `subproject_id`/`subprojectId`（Including subproject）、`only_subproject_id`/`onlySubprojectId`（Only subproject）与 `projectPhaseDefinition`/`project_phase_definition_id`（Project phase）过滤器校验、规范化键回写（`subprojectId`/`onlySubprojectId`/`projectPhaseDefinition`）及错误聚合文案。
+- 仓储新增 `list_visible_subproject_ids`（按项目 lft/rgt 后代、active/公开/成员可见性），store 执行子项目 Any/None/Equals/NotEquals、仅子项目 `=`/`!` 集合（空集合返回 0）与工作包 `project_phase_definition_id` 的 `=`/`!`/`*`/`!*` 条件；项目阶段值按 `view_project_phases` 权限与阶段定义列表校验。
+- 全局无项目上下文 `subproject_id=*`/`!*` 复现上游 500，值校验/空值/非法操作符/重复值错误与工作区成员路径对齐。
+
+### 限制
+
+- 夹具 4 个项目均为根项目（无嵌套后代），子项目 `=`/`!` 与 `only_subproject_id` 成功分支仅按 SQL 实现未持久录制；工作包 `project_phase_definition_id` 夹具全为空，仅验证 `*`/`!*`/`!`/错误路径；项目阶段过滤器的活跃阶段 join 与权限裁剪未按非空阶段关联数据验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_work_package_subproject_phase_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_subproject_phase_filters_run1/2` 共 48 用例（200 21 + 400 25 + 500 2），两次 49 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_subproject_phase_filters.rs`（2 个测试覆盖 48 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 155 个测试目标（逐一 `--list`，发现 324 个集成测试 + application 5 + web 3 = 332，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **332 passed / 0 failed / 0 ignored**（173 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 156 个测试目标（逐一 `--list`，发现 326 个集成测试 + application 5 + web 3 = 334，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **334 passed / 0 failed / 0 ignored**（174 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
+- 工作包集合的 subprojectId/onlySubprojectId/projectPhaseDefinition 过滤器已覆盖校验与根项目路径（见 2en）；夹具无嵌套项目导致子项目成功分支与项目阶段非空关联路径仅按 SQL 实现未录制。
 - 周期会议 occurrence 子端点已覆盖 open/cancelled 持久对照及 upcoming/past 实现与错误路径持久对照（有效 upcoming/past 因依赖当前时间仅做临时逐字节验证，见 2dw、2dx）；occurrence init/cancel 写操作与 working_days 精确例外未实现。
 - 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。

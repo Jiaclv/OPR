@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/1/work_packages?filters=%5B%7B%22only_subproject_id%22%3A%7B%22operator%22%3A%22%21%2A%22%2C%22values%22%3A%5B%5D%7D%7D%5D&pageSize=2",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Only subproject Operator is not set to one of the allowed values.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Only subproject Operator is not set to one of the allowed values."
+  },
+  "canonical_body_sha256": "29bbcf9d5b05e53c43068985f4c088f6c580af51fb0397e709a378b1fdde22a2",
+  "case": "wpf_only_star2_w1"
+}

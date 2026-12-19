@@ -21,12 +21,13 @@ use oprs_application::{
     RecurringMeetingRecord, RelationFilterCondition, RelationFilterKind, RelationFilterSet,
     RelationIdFilter, RelationRecord, RelationTypeFilter, RepoError, RoleFilterSet,
     RoleGrantableFilter, RoleNameFilter, RoleTypeFilter, RoleUnitFilter, RoleView, SessionRecord,
-    ShareListRecord, StatusRepository, TextFilterCondition, TimeEntryActivityRecord, TokenLookup,
-    TypeView, UserActionDefinition, UserListFilter, UserNonWorkingTimeRecord,
-    UserPreferencesRecord, UserProfile, UserWorkingHoursRecord, VersionFilterSet,
-    VersionListFilter, VersionNameFilter, VersionRecord, ViewFilterSet, ViewListRecord,
-    WikiPageRecord, WorkPackageAggregate, WorkPackageChild, WorkPackageGroupAggregate,
-    WorkPackageJournalRecord, WorkPackageRecord, WorkspaceAncestorOperator,
+    ShareListRecord, StatusRepository, SubprojectFilterMode, TextFilterCondition,
+    TimeEntryActivityRecord, TokenLookup, TypeView, UserActionDefinition, UserListFilter,
+    UserNonWorkingTimeRecord, UserPreferencesRecord, UserProfile, UserWorkingHoursRecord,
+    VersionFilterSet, VersionListFilter, VersionNameFilter, VersionRecord, ViewFilterSet,
+    ViewListRecord, WikiPageRecord, WorkPackageAggregate, WorkPackageChild,
+    WorkPackageGroupAggregate, WorkPackageJournalRecord, WorkPackageRecord,
+    WorkspaceAncestorOperator,
 };
 use oprs_domain::{StatusRecord, UserRecord};
 use sqlx::{PgPool, Row};
@@ -5295,6 +5296,26 @@ impl StatusRepository for PgStatusRepository {
         Ok((format, unit))
     }
 
+    async fn list_visible_subproject_ids(
+        &self,
+        viewer: &UserRecord,
+        project_id: i64,
+    ) -> Result<Vec<i64>, RepoError> {
+        let sql = "SELECT p.id FROM projects p JOIN projects parent ON parent.id = $2 WHERE p.active = true AND p.id <> parent.id AND p.lft > parent.lft AND p.rgt < parent.rgt AND ($3::boolean OR p.public = true OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = $1 AND m.project_id = p.id)) ORDER BY p.id";
+        let rows = sqlx::query(sql)
+            .bind(viewer.id)
+            .bind(project_id)
+            .bind(viewer.active_admin())
+            .fetch_all(&self.pool)
+            .await
+            .map_err(repo_error)?;
+        let mut ids = Vec::with_capacity(rows.len());
+        for row in &rows {
+            ids.push(row.try_get("id").map_err(repo_error)?);
+        }
+        Ok(ids)
+    }
+
     #[allow(clippy::too_many_arguments)]
     async fn query_work_package_ids(
         &self,
@@ -5327,6 +5348,66 @@ impl StatusRepository for PgStatusRepository {
             } else {
                 conditions.push(format!("wp.project_id = {project_ph}"));
             }
+        }
+        if let Some(subproject) = &filters.subproject_filter {
+            match subproject.mode {
+                SubprojectFilterMode::Any => {
+                    let parent_ph = next_ph(&mut binds, SqlBind::Int(subproject.project_id));
+                    conditions.push(format!(
+                        "wp.project_id IN (SELECT p.id FROM projects p, projects parent WHERE parent.id = {parent_ph} AND p.active = true AND p.lft >= parent.lft AND p.rgt <= parent.rgt)"
+                    ));
+                }
+                SubprojectFilterMode::None => {
+                    let parent_ph = next_ph(&mut binds, SqlBind::Int(subproject.project_id));
+                    conditions.push(format!("wp.project_id = {parent_ph}"));
+                }
+                SubprojectFilterMode::Equals => {
+                    let mut ids = vec![subproject.project_id];
+                    ids.extend_from_slice(&subproject.values);
+                    let placeholders = int_in_clause_i64(&ids, &mut binds);
+                    conditions.push(format!("wp.project_id IN ({placeholders})"));
+                }
+                SubprojectFilterMode::NotEquals => {
+                    let parent_ph = next_ph(&mut binds, SqlBind::Int(subproject.project_id));
+                    if subproject.values.is_empty() {
+                        conditions.push(format!(
+                            "wp.project_id IN (SELECT p.id FROM projects p, projects parent WHERE parent.id = {parent_ph} AND p.active = true AND p.lft >= parent.lft AND p.rgt <= parent.rgt)"
+                        ));
+                    } else {
+                        let excluded = int_in_clause_i64(&subproject.values, &mut binds);
+                        conditions.push(format!(
+                            "wp.project_id IN (SELECT p.id FROM projects p, projects parent WHERE parent.id = {parent_ph} AND p.active = true AND p.lft >= parent.lft AND p.rgt <= parent.rgt AND p.id NOT IN ({excluded}))"
+                        ));
+                    }
+                }
+            }
+        }
+        if let Some(only_subproject_ids) = &filters.only_subproject_ids {
+            if only_subproject_ids.is_empty() {
+                conditions.push("1 = 0".to_string());
+            } else {
+                let placeholders = int_in_clause_i64(only_subproject_ids, &mut binds);
+                conditions.push(format!("wp.project_id IN ({placeholders})"));
+            }
+        }
+        if filters.project_phase_definition_any {
+            conditions.push("wp.project_phase_definition_id IS NOT NULL".to_string());
+        }
+        if filters.project_phase_definition_none {
+            conditions.push("wp.project_phase_definition_id IS NULL".to_string());
+        }
+        if !filters.project_phase_definition_ids.is_empty() {
+            let placeholders = int_in_clause_i64(&filters.project_phase_definition_ids, &mut binds);
+            conditions.push(format!(
+                "wp.project_phase_definition_id IN ({placeholders})"
+            ));
+        }
+        if !filters.project_phase_definition_not_ids.is_empty() {
+            let placeholders =
+                int_in_clause_i64(&filters.project_phase_definition_not_ids, &mut binds);
+            conditions.push(format!(
+                "(wp.project_phase_definition_id IS NULL OR wp.project_phase_definition_id NOT IN ({placeholders}))"
+            ));
         }
         if filters.impossible {
             conditions.push("1 = 0".to_string());

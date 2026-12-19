@@ -1,0 +1,294 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "work_package_subproject_phase_filters",
+  "cases": [
+    {
+      "case": "wpf_sub_star_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fe6bbbf13cc0107f0b08b1065080de491ce880f4bea1ba1fbf437d37ee6713ed"
+    },
+    {
+      "case": "wpf_sub_star_alias_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fe6bbbf13cc0107f0b08b1065080de491ce880f4bea1ba1fbf437d37ee6713ed"
+    },
+    {
+      "case": "wpf_sub_none_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "02ab20a394de9ad739784f6c9f97248f23f3c6f3c1b747ecb1eb6f0a2fad3ef6"
+    },
+    {
+      "case": "wpf_sub_eq1_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_eq2_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_not2_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_eq_blank_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8313eeb3f6a518ce7d9a41f4800cc5cf8c40df1909de07b740bbb31c3c989cf0"
+    },
+    {
+      "case": "wpf_sub_eq_abc_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_badop_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1b185437c17109f784d91dae6a3c0831161d3795c69309a3657657f83fe0d002"
+    },
+    {
+      "case": "wpf_sub_dup_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_eq12_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_star_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "6d1bbe3475d94ac706a9c62819fc633af6094fae949bf045a88ff5e28475c482"
+    },
+    {
+      "case": "wpf_sub_none_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7a6be1fa8e01114bcca8ac87dd58bb46d47c1332a621a48192436ccec82a4b6c"
+    },
+    {
+      "case": "wpf_sub_eq3_member_w3",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_star_global",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpf_sub_none_global",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpf_sub_eq1_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "4f114523cd68f635a8b05686d71823fbf60a064622a769c13d82f6cb412bf052"
+    },
+    {
+      "case": "wpf_sub_blank_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8313eeb3f6a518ce7d9a41f4800cc5cf8c40df1909de07b740bbb31c3c989cf0"
+    },
+    {
+      "case": "wpf_only_star_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "29bbcf9d5b05e53c43068985f4c088f6c580af51fb0397e709a378b1fdde22a2"
+    },
+    {
+      "case": "wpf_only_star2_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "29bbcf9d5b05e53c43068985f4c088f6c580af51fb0397e709a378b1fdde22a2"
+    },
+    {
+      "case": "wpf_only_eq1_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14484e5f00c3d5f77b3032a060c3366226ad0c599853928191e80517236d27a"
+    },
+    {
+      "case": "wpf_only_not1_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14484e5f00c3d5f77b3032a060c3366226ad0c599853928191e80517236d27a"
+    },
+    {
+      "case": "wpf_only_blank_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e33ef143b0418a7df7cf072c286bf97bfc39841e8e04106b737cb5cf5a540ed0"
+    },
+    {
+      "case": "wpf_only_abc_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14484e5f00c3d5f77b3032a060c3366226ad0c599853928191e80517236d27a"
+    },
+    {
+      "case": "wpf_only_badop_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "02664a77e4301e216b1529fc73889f59633a47b829845247623b6bb3edc21d57"
+    },
+    {
+      "case": "wpf_only_dup_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14484e5f00c3d5f77b3032a060c3366226ad0c599853928191e80517236d27a"
+    },
+    {
+      "case": "wpf_only_alias_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e14484e5f00c3d5f77b3032a060c3366226ad0c599853928191e80517236d27a"
+    },
+    {
+      "case": "wpf_phase_eq1_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e808ca84d03ec9f195eabd777f00baf8b2734a53bc221f6400a95c1811e7a380"
+    },
+    {
+      "case": "wpf_phase_eq2_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "49bcbc7d6edd84733e959e95c081f4bd75b8d686bd7f04d57db75d167da443ce"
+    },
+    {
+      "case": "wpf_phase_eq12_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f8d490348dcc53666c2a4a8f2a3f581400174ecedd0cf5aceee489c2d0dc80a8"
+    },
+    {
+      "case": "wpf_phase_not2_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f91af5ad3ffc7c1df71826b12b4c4107c968db7c08dd918c786182af5a7542f7"
+    },
+    {
+      "case": "wpf_phase_any_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "633b0a3cd7e292efa934d350b1e77814a212dbf9f269e97dd38e6be535e0a91e"
+    },
+    {
+      "case": "wpf_phase_none_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "383012e971ad2ed86bc69d166ad8e8488f813e241730d66b9ffee0d284456a34"
+    },
+    {
+      "case": "wpf_phase_blank_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "eba3c2f2f9bc359357f0fe6420171887978e70722e719be7f28e7a32a28434c5"
+    },
+    {
+      "case": "wpf_phase_abc_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c7238c6470fccd070de33837506544417885c719b33cc8213b6d81ddc5987e2b"
+    },
+    {
+      "case": "wpf_phase_badop_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "de719e675899d99b232fde212ff9a5cc2e7894c749719a61450d3f0a41a8168b"
+    },
+    {
+      "case": "wpf_phase_dup_global",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "c7238c6470fccd070de33837506544417885c719b33cc8213b6d81ddc5987e2b"
+    },
+    {
+      "case": "wpf_phase_alias_global",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e808ca84d03ec9f195eabd777f00baf8b2734a53bc221f6400a95c1811e7a380"
+    },
+    {
+      "case": "wpf_phase_eq1_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b42fe64f59e358fcdbefa840e3b0d0cae7b6b32475002e2c873b1d01fe10845f"
+    },
+    {
+      "case": "wpf_phase_not2_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5a34d11b036c8a5f437988756b5ce06d048e9c9b84d04b3bbbb26299088a203a"
+    },
+    {
+      "case": "wpf_phase_any_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "72642ec52cb7cadaf14402d2f4f26676c976964e6587b4802f7463c6087a2ebf"
+    },
+    {
+      "case": "wpf_phase_none_w1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "0e3b663474acff3638d5f09a545c1b4e65eebb363ca41317726f3eaa0c231082"
+    },
+    {
+      "case": "wpf_phase_badop_w1",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "de719e675899d99b232fde212ff9a5cc2e7894c749719a61450d3f0a41a8168b"
+    },
+    {
+      "case": "wpf_phase_eq1_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ba7858d7c60ebeb9c964210a5f4bf9d2fa6b4d77f5fbb9c1b7902c719fb955d7"
+    },
+    {
+      "case": "wpf_phase_any_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "88e16e79de12995ab389a99e7ed410d879ee7443cda476c63e7db82aa3c0061a"
+    },
+    {
+      "case": "wpf_phase_not2_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "81f9887ddce07cff8f2fee2531ddf6c4ed411c77e9d6cd09df0dde317cd21876"
+    },
+    {
+      "case": "wpf_phase_eq1_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9b83ce350e6ac3c978d6f406bab79c69af6f1c5214411224da0d39b88264d718"
+    },
+    {
+      "case": "wpf_sub_star_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ef9bd4737a23cb356d8980b2a21857d71af05855ed6bcb65c62f35ffd8020023"
+    }
+  ]
+}
