@@ -1121,6 +1121,8 @@ struct QueryDetailQueryRaw {
     timeline_zoom_level: Option<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: Option<String>,
+    #[serde(rename = "groupBy", alias = "group_by", alias = "g")]
+    group_by: Option<String>,
 }
 
 impl QueryDetailQueryRaw {
@@ -1142,6 +1144,7 @@ impl QueryDetailQueryRaw {
             timeline_visible: self.timeline_visible,
             timeline_zoom_level: self.timeline_zoom_level,
             highlighting_mode: self.highlighting_mode,
+            group_by: self.group_by,
         }
     }
 }
@@ -3070,8 +3073,10 @@ struct QueryResultsLinksHal {
 
 #[derive(Debug, Serialize)]
 struct QueryGroupHal {
-    value: String,
+    value: Option<String>,
     count: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sums: Option<WorkPackageSumsHal>,
     #[serde(rename = "_links")]
     links: QueryGroupLinksHal,
 }
@@ -3079,7 +3084,7 @@ struct QueryGroupHal {
 #[derive(Debug, Serialize)]
 struct QueryGroupLinksHal {
     #[serde(rename = "valueLink")]
-    value_link: Vec<HalLink>,
+    value_link: Vec<WorkPackageGroupValueLinkHal>,
     #[serde(rename = "groupBy")]
     group_by: QueryGroupByTitleHal,
 }
@@ -14256,6 +14261,7 @@ fn query_detail_hal(
         user,
         sort_by,
         group_by,
+        group_by_param,
         columns,
         highlighted_columns,
         filters_param,
@@ -14291,7 +14297,6 @@ fn query_detail_hal(
         } else {
             &[]
         };
-    let group_by_param = group_by.as_ref().map(|item| item.id.as_str());
     let results_page_size_str = results_page_size.to_string();
     let results_offset_str = results_offset.to_string();
     let results_query_id_str = results_query_id.map(|id| id.to_string());
@@ -14304,7 +14309,7 @@ fn query_detail_hal(
         results_columns,
         &filters_param,
         highlighting_mode_param.as_deref(),
-        group_by_param,
+        group_by_param.as_deref(),
         results_highlighted,
         include_subprojects,
         &link_results_offset,
@@ -14319,7 +14324,7 @@ fn query_detail_hal(
         results_columns,
         &filters_param,
         highlighting_mode_param.as_deref(),
-        group_by_param,
+        group_by_param.as_deref(),
         results_highlighted,
         include_subprojects,
         &results_offset_str,
@@ -14334,7 +14339,7 @@ fn query_detail_hal(
         results_columns,
         &filters_param,
         highlighting_mode_param.as_deref(),
-        group_by_param,
+        group_by_param.as_deref(),
         results_highlighted,
         include_subprojects,
         "{offset}",
@@ -14349,7 +14354,7 @@ fn query_detail_hal(
         results_columns,
         &filters_param,
         highlighting_mode_param.as_deref(),
-        group_by_param,
+        group_by_param.as_deref(),
         results_highlighted,
         include_subprojects,
         &results_offset_str,
@@ -14376,7 +14381,7 @@ fn query_detail_hal(
                 results_columns,
                 &filters_param,
                 highlighting_mode_param.as_deref(),
-                group_by_param,
+                group_by_param.as_deref(),
                 results_highlighted,
                 include_subprojects,
                 &prev,
@@ -14398,7 +14403,7 @@ fn query_detail_hal(
                     results_columns,
                     &filters_param,
                     highlighting_mode_param.as_deref(),
-                    group_by_param,
+                    group_by_param.as_deref(),
                     results_highlighted,
                     include_subprojects,
                     &next,
@@ -14440,8 +14445,12 @@ fn query_detail_hal(
                 .map(|group| QueryGroupHal {
                     value: group.value,
                     count: group.count,
+                    sums: group.sums.map(work_package_sums_hal),
                     links: QueryGroupLinksHal {
-                        value_link: vec![HalLink::new(format!("{api_root}{}", group.path))],
+                        value_link: vec![WorkPackageGroupValueLinkHal {
+                            href: group.path.map(|path| format!("{api_root}{path}")),
+                            title: None,
+                        }],
                         group_by: QueryGroupByTitleHal {
                             href: group_href.clone(),
                             title: group_title.clone(),

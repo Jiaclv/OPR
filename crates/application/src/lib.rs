@@ -749,6 +749,7 @@ pub struct QueryDetailView {
     pub user: UserView,
     pub sort_by: Vec<QuerySortByView>,
     pub group_by: Option<QueryMetadataItemView>,
+    pub group_by_param: Option<String>,
     pub columns: Vec<QueryMetadataItemView>,
     pub highlighted_columns: Vec<QueryMetadataItemView>,
     pub filters_param: String,
@@ -769,11 +770,12 @@ pub struct QueryDetailView {
     pub results_total_sums: Option<WorkPackageSumsView>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct QueryGroupView {
-    pub value: String,
+    pub value: Option<String>,
     pub count: usize,
-    pub path: String,
+    pub path: Option<String>,
+    pub sums: Option<WorkPackageSumsView>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1061,6 +1063,7 @@ pub struct QueryDetailParams {
     pub timeline_visible: Option<String>,
     pub timeline_zoom_level: Option<String>,
     pub highlighting_mode: Option<String>,
+    pub group_by: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -5817,7 +5820,15 @@ impl<R: StatusRepository> StatusService<R> {
         let entries = parse_query_filter_yaml(&record.filters);
         let mut filters = Vec::with_capacity(entries.len());
         let mut param_filters: Vec<serde_json::Value> = Vec::with_capacity(entries.len());
-        let mut exec_filters = QueryExecutionFilters::default();
+        let mut exec_filters = QueryExecutionFilters {
+            group_by: record
+                .group_by
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string),
+            ..Default::default()
+        };
         for (key, operator, values) in entries {
             let (type_name, name, schema_id, filter_id, v3_key) = match key.as_str() {
                 "type_id" => ("TypeQueryFilter", "Type", "type", "type", "type"),
@@ -6196,46 +6207,119 @@ impl<R: StatusRepository> StatusService<R> {
                         .await?,
                 );
             }
-            if let Some(group_by) = group_by.as_ref() {
-                if group_by.id == "status" {
-                    let mut groups: Vec<(i64, String, usize)> = Vec::new();
-                    for element in &result_elements {
-                        let status_id = element.record.status_id;
-                        if let Some(existing) =
-                            groups.iter_mut().find(|(id, _, _)| *id == status_id)
-                        {
-                            existing.2 += 1;
-                        } else {
-                            groups.push((status_id, element.status_view.name.clone(), 1));
-                        }
-                    }
-                    result_groups = groups
-                        .into_iter()
-                        .map(|(status_id, value, count)| QueryGroupView {
-                            value,
-                            count,
-                            path: format!("/statuses/{status_id}"),
-                        })
-                        .collect();
-                }
-            }
-            if record.display_sums {
-                let include_costs = match record.project_id {
-                    Some(project_id) => self
-                        .repo
-                        .project_enabled_modules(project_id)
-                        .await
-                        .map_err(|_| ApiError::internal())?
-                        .iter()
-                        .any(|module| module == "costs"),
-                    None => true,
-                };
-                let (currency_format, currency_unit) = self
+            let show_sums = record.display_sums;
+            let include_costs = match record.project_id {
+                Some(project_id) => self
                     .repo
+                    .project_enabled_modules(project_id)
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .iter()
+                    .any(|module| module == "costs"),
+                None => true,
+            };
+            let (currency_format, currency_unit) = if show_sums {
+                self.repo
                     .cost_currency_settings()
                     .await
+                    .map_err(|_| ApiError::internal())?
+            } else {
+                (String::new(), String::new())
+            };
+            let zero_costs = if show_sums {
+                format_currency_value(0.0, &currency_format, &currency_unit)
+            } else {
+                String::new()
+            };
+            if let Some(normalized_group) = record
+                .group_by
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+            {
+                let aggregates = self
+                    .repo
+                    .work_package_group_aggregates(&ids, normalized_group)
+                    .await
                     .map_err(|_| ApiError::internal())?;
-                let zero_costs = format_currency_value(0.0, &currency_format, &currency_unit);
+                let user_format =
+                    if matches!(normalized_group, "assigned_to" | "author" | "responsible") {
+                        Some(
+                            self.repo
+                                .instance_settings()
+                                .await
+                                .map_err(|_| ApiError::internal())?
+                                .user_format,
+                        )
+                    } else {
+                        None
+                    };
+                for aggregate in aggregates {
+                    let (value, path) = match normalized_group {
+                        "status" => (
+                            aggregate.value.clone(),
+                            aggregate.key_id.map(|id| format!("/statuses/{id}")),
+                        ),
+                        "priority" => (
+                            aggregate.value.clone(),
+                            aggregate.key_id.map(|id| format!("/priorities/{id}")),
+                        ),
+                        "type" => (
+                            aggregate.value.clone(),
+                            aggregate.key_id.map(|id| format!("/types/{id}")),
+                        ),
+                        "project" => (
+                            aggregate.value.clone(),
+                            aggregate.key_id.map(|id| format!("/projects/{id}")),
+                        ),
+                        "category" => (
+                            aggregate.value.clone(),
+                            aggregate.key_id.map(|id| format!("/categories/{id}")),
+                        ),
+                        "done_ratio" => {
+                            (aggregate.key_id.map(|percent| format!("{percent}%")), None)
+                        }
+                        "assigned_to" | "author" | "responsible" => match aggregate.key_id {
+                            Some(user_id) => {
+                                let profile = self
+                                    .repo
+                                    .user_profile(user_id)
+                                    .await
+                                    .map_err(|_| ApiError::internal())?;
+                                let name = profile.map(|profile| {
+                                    Self::format_user_name(
+                                        &profile,
+                                        user_format.as_deref().unwrap_or("firstname_lastname"),
+                                    )
+                                });
+                                (name, Some(format!("/users/{user_id}")))
+                            }
+                            None => (None, None),
+                        },
+                        _ => (aggregate.value.clone(), None),
+                    };
+                    let sums = show_sums.then(|| WorkPackageSumsView {
+                        estimated_hours: aggregate.estimated_hours,
+                        story_points: aggregate.story_points,
+                        percentage_done: weighted_percentage_done(
+                            aggregate.estimated_hours,
+                            aggregate.remaining_hours,
+                        ),
+                        remaining_hours: aggregate.remaining_hours,
+                        include_costs,
+                        overall_costs: zero_costs.clone(),
+                        labor_costs: zero_costs.clone(),
+                        material_costs: zero_costs.clone(),
+                    });
+                    result_groups.push(QueryGroupView {
+                        value,
+                        count: usize::try_from(aggregate.count).unwrap_or(0),
+                        path,
+                        sums,
+                    });
+                }
+            }
+            if show_sums {
                 let aggregate = self
                     .repo
                     .work_package_sums(&ids)
@@ -6288,6 +6372,12 @@ impl<R: StatusRepository> StatusService<R> {
             user,
             sort_by,
             group_by,
+            group_by_param: record
+                .group_by
+                .as_deref()
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string),
             columns,
             highlighted_columns,
             filters_param,
@@ -14142,6 +14232,34 @@ fn ruby_capitalize(value: &str) -> String {
     }
 }
 
+fn query_group_by_key(raw: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    match raw {
+        "status" | "status_id" => Some(("status", "status", "Status")),
+        "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => {
+            Some(("assigned_to", "assignee", "Assignee"))
+        }
+        "priority" | "priority_id" => Some(("priority", "priority", "Priority")),
+        "type" | "type_id" => Some(("type", "type", "Type")),
+        "project" | "project_id" => Some(("project", "project", "Project")),
+        "author" | "author_id" => Some(("author", "author", "Author")),
+        "responsible" | "responsible_id" => Some(("responsible", "responsible", "Accountable")),
+        "category" | "category_id" => Some(("category", "category", "Category")),
+        "targetVersions" | "target_versions" => {
+            Some(("target_versions", "targetVersions", "Target versions"))
+        }
+        "observedInVersions" | "observed_in_versions" => Some((
+            "observed_in_versions",
+            "observedInVersions",
+            "Observed in versions",
+        )),
+        "percentageDone" | "done_ratio" | "doneRatio" => {
+            Some(("done_ratio", "percentageDone", "% Complete"))
+        }
+        "labels" => Some(("labels", "labels", "Labels")),
+        _ => None,
+    }
+}
+
 fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
     match name {
         "id" => Some(("id", "ID")),
@@ -14158,6 +14276,13 @@ fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
         "position" => Some(("position", "Position")),
         "done_ratio" => Some(("percentageDone", "% Complete")),
         "manual_sorting" => Some(("manualSorting", "Manual sort order")),
+        "project" => Some(("project", "Project")),
+        "author" => Some(("author", "Author")),
+        "responsible" => Some(("responsible", "Accountable")),
+        "category" => Some(("category", "Category")),
+        "target_versions" => Some(("targetVersions", "Target versions")),
+        "observed_in_versions" => Some(("observedInVersions", "Observed in versions")),
+        "labels" => Some(("labels", "Labels")),
         _ => None,
     }
 }
@@ -14552,6 +14677,34 @@ fn apply_query_detail_params(
                 "auto" => None,
                 _ => Some(record.timeline_zoom_level.unwrap_or(-1)),
             };
+        }
+    }
+    if let Some(raw_group) = params.group_by.as_deref() {
+        let trimmed = raw_group.trim();
+        if trimmed.is_empty() {
+            record.group_by = None;
+            if params.show_hierarchies.is_none() {
+                record.show_hierarchies = false;
+            }
+        } else {
+            let (internal, _, _) = query_group_by_key(trimmed)
+                .ok_or_else(|| ApiError::invalid_query(format!("Can't group by: {trimmed}")))?;
+            record.group_by = Some(internal.to_string());
+            if params.show_hierarchies.is_none() {
+                record.show_hierarchies = false;
+            }
+        }
+    }
+    if let Some(internal) = record
+        .group_by
+        .as_deref()
+        .and_then(|value| query_group_by_key(value).map(|(internal, _, _)| internal))
+    {
+        if params.group_by.is_some() && params.show_hierarchies.is_some() && record.show_hierarchies
+        {
+            return Err(ApiError::invalid_query(format!(
+                "Display mode is mutually exclusive with group by '{internal}'. You cannot activate both."
+            )));
         }
     }
     Ok(())
