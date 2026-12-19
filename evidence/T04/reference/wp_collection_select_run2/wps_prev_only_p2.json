@@ -1,0 +1,28 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&offset=2&select=previousByOffset",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_links\": {\"previousByOffset\": {\"href\": \"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&select=previousByOffset&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"}}}",
+  "body_json": {
+    "_links": {
+      "previousByOffset": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&includeSubprojects=true&offset=1&pageSize=2&select=previousByOffset&showHierarchies=true&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      }
+    }
+  },
+  "canonical_body_sha256": "07b9797780caebdecdca453a8ff9b2ea9e28b5af958de5c92b7c6a238d35084d",
+  "case": "wps_prev_only_p2"
+}

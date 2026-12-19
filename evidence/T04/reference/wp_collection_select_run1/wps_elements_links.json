@@ -1,0 +1,89 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&select=elements%2Fself%2Celements%2Fproject%2Celements%2Fstatus%2Celements%2Ftype%2Celements%2Fauthor%2Celements%2Fassignee%2Celements%2Fresponsible",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"_links\": {\"self\": {\"href\": \"/api/v3/work_packages/5\", \"title\": \"Contact sponsoring partners\"}, \"type\": {\"href\": \"/api/v3/types/1\", \"title\": \"Task\"}, \"author\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"status\": {\"href\": \"/api/v3/statuses/1\", \"title\": \"B-01 To do default renamed\"}, \"project\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"assignee\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"responsible\": {\"href\": null}}}, {\"_links\": {\"self\": {\"href\": \"/api/v3/work_packages/6\", \"title\": \"Create sponsorship brochure and hand-outs\"}, \"type\": {\"href\": \"/api/v3/types/1\", \"title\": \"Task\"}, \"author\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"status\": {\"href\": \"/api/v3/statuses/1\", \"title\": \"B-01 To do default renamed\"}, \"project\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"assignee\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"responsible\": {\"href\": null}}}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/5",
+              "title": "Contact sponsoring partners"
+            },
+            "type": {
+              "href": "/api/v3/types/1",
+              "title": "Task"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "status": {
+              "href": "/api/v3/statuses/1",
+              "title": "B-01 To do default renamed"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            }
+          }
+        },
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/6",
+              "title": "Create sponsorship brochure and hand-outs"
+            },
+            "type": {
+              "href": "/api/v3/types/1",
+              "title": "Task"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "status": {
+              "href": "/api/v3/statuses/1",
+              "title": "B-01 To do default renamed"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "4bd1cd99e05fba2ef256f1e56d2a6a69ecfcc267266f941491c649414600a076",
+  "case": "wps_elements_links"
+}

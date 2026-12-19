@@ -2542,6 +2542,7 @@ pub struct WorkPackageView {
     pub status_view: StatusView,
     pub author_view: UserView,
     pub assignee_view: Option<UserView>,
+    pub responsible_view: Option<UserView>,
     pub target_versions: Vec<VersionView>,
     pub observed_versions: Vec<VersionView>,
     pub labels: Vec<LabelView>,
@@ -12210,6 +12211,21 @@ impl<R: StatusRepository> StatusService<R> {
             },
             None => None,
         };
+        let responsible_view = match record.responsible_id {
+            Some(user_id) => match self
+                .repo
+                .user_profile(user_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+            {
+                Some(profile) => Some(
+                    self.build_user_view(viewer, profile, &settings.user_format)
+                        .await?,
+                ),
+                None => None,
+            },
+            None => None,
+        };
         let permissions = self
             .repo
             .project_permissions(viewer, record.project_id)
@@ -12348,6 +12364,7 @@ impl<R: StatusRepository> StatusService<R> {
             status_view,
             author_view,
             assignee_view,
+            responsible_view,
             target_versions,
             observed_versions,
             labels,

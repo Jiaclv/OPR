@@ -1,0 +1,44 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&groupBy=status&select=%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"WorkPackageCollection\", \"count\": 2, \"total\": 22, \"_links\": {\"self\": {\"href\": \"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=1&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"}, \"jumpTo\": {\"href\": \"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\", \"templated\": true}, \"nextByOffset\": {\"href\": \"/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=2&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D\"}}, \"offset\": 1, \"pageSize\": 2}",
+  "body_json": {
+    "_type": "WorkPackageCollection",
+    "count": 2,
+    "total": 22,
+    "_links": {
+      "self": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=1&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      },
+      "jumpTo": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=%7Boffset%7D&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/work_packages?filters=%5B%7B%22status%22%3A%7B%22operator%22%3A%22o%22%2C%22values%22%3A%5B%22%22%5D%7D%7D%5D&groupBy=status&includeSubprojects=true&offset=2&pageSize=2&select=%2A&showHierarchies=false&showSums=false&sortBy=%5B%5B%22id%22%2C%22asc%22%5D%5D"
+      }
+    },
+    "offset": 1,
+    "pageSize": 2
+  },
+  "canonical_body_sha256": "0dcd14e63e5df8b1c1c71afad45c9131d1242d7afe6f0455679e65fe0fc1610d",
+  "case": "wps_star_group_status"
+}

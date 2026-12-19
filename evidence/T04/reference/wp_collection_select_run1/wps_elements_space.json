@@ -1,0 +1,35 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&select=elements%2Fid%2C%20elements%2FdisplayId",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 5, \"displayId\": \"5\"}, {\"id\": 6, \"displayId\": \"6\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 5,
+          "displayId": "5"
+        },
+        {
+          "id": 6,
+          "displayId": "6"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "abe83308ca83582930b67a62ac034790bf127d4ecb139a8910e7f9d5f1eed39e",
+  "case": "wps_elements_space"
+}

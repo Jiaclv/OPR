@@ -1,0 +1,101 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&select=elements%2F%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 5, \"_type\": \"WorkPackage\", \"_links\": {\"self\": {\"href\": \"/api/v3/work_packages/5\", \"title\": \"Contact sponsoring partners\"}, \"type\": {\"href\": \"/api/v3/types/1\", \"title\": \"Task\"}, \"author\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"status\": {\"href\": \"/api/v3/statuses/1\", \"title\": \"B-01 To do default renamed\"}, \"project\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"assignee\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"responsible\": {\"href\": null}}, \"dueDate\": \"2026-12-15\", \"subject\": \"Contact sponsoring partners\", \"displayId\": \"5\", \"startDate\": \"2026-12-14\"}, {\"id\": 6, \"_type\": \"WorkPackage\", \"_links\": {\"self\": {\"href\": \"/api/v3/work_packages/6\", \"title\": \"Create sponsorship brochure and hand-outs\"}, \"type\": {\"href\": \"/api/v3/types/1\", \"title\": \"Task\"}, \"author\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"status\": {\"href\": \"/api/v3/statuses/1\", \"title\": \"B-01 To do default renamed\"}, \"project\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"assignee\": {\"href\": \"/api/v3/users/4\", \"title\": \"OpenProject Admin\"}, \"responsible\": {\"href\": null}}, \"dueDate\": \"2026-12-17\", \"subject\": \"Create sponsorship brochure and hand-outs\", \"displayId\": \"6\", \"startDate\": \"2026-12-14\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 5,
+          "_type": "WorkPackage",
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/5",
+              "title": "Contact sponsoring partners"
+            },
+            "type": {
+              "href": "/api/v3/types/1",
+              "title": "Task"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "status": {
+              "href": "/api/v3/statuses/1",
+              "title": "B-01 To do default renamed"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            }
+          },
+          "dueDate": "2026-12-15",
+          "subject": "Contact sponsoring partners",
+          "displayId": "5",
+          "startDate": "2026-12-14"
+        },
+        {
+          "id": 6,
+          "_type": "WorkPackage",
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/6",
+              "title": "Create sponsorship brochure and hand-outs"
+            },
+            "type": {
+              "href": "/api/v3/types/1",
+              "title": "Task"
+            },
+            "author": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "status": {
+              "href": "/api/v3/statuses/1",
+              "title": "B-01 To do default renamed"
+            },
+            "project": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "assignee": {
+              "href": "/api/v3/users/4",
+              "title": "OpenProject Admin"
+            },
+            "responsible": {
+              "href": null
+            }
+          },
+          "dueDate": "2026-12-17",
+          "subject": "Create sponsorship brochure and hand-outs",
+          "displayId": "6",
+          "startDate": "2026-12-14"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "ac89801254d010de75462389d77c25c178bde096784c9cb7037c00005e2c02f8",
+  "case": "wps_elements_star_p2"
+}

@@ -8,6 +8,7 @@ pub enum ApiErrorKind {
     NotFound,
     InvalidQuery,
     BadRequest,
+    InvalidSignal,
     MultipleErrors,
     Internal,
 }
@@ -68,6 +69,14 @@ impl ApiError {
         }
     }
 
+    pub fn invalid_signal(message: impl Into<String>) -> Self {
+        Self {
+            kind: ApiErrorKind::InvalidSignal,
+            message: message.into(),
+            errors: Vec::new(),
+        }
+    }
+
     pub fn not_found_with(message: impl Into<String>) -> Self {
         Self {
             kind: ApiErrorKind::NotFound,
@@ -97,7 +106,9 @@ impl ApiError {
             ApiErrorKind::Unauthenticated | ApiErrorKind::InvalidCredentials => 401,
             ApiErrorKind::MissingPermission => 403,
             ApiErrorKind::NotFound => 404,
-            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest => 400,
+            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest | ApiErrorKind::InvalidSignal => {
+                400
+            }
             ApiErrorKind::MultipleErrors => 422,
             ApiErrorKind::Internal => 500,
         }
@@ -106,7 +117,10 @@ impl ApiError {
     pub fn localized_message(&self, locale: &str) -> &str {
         if matches!(
             self.kind,
-            ApiErrorKind::InvalidQuery | ApiErrorKind::BadRequest | ApiErrorKind::MultipleErrors
+            ApiErrorKind::InvalidQuery
+                | ApiErrorKind::BadRequest
+                | ApiErrorKind::InvalidSignal
+                | ApiErrorKind::MultipleErrors
         ) {
             return &self.message;
         }
@@ -127,6 +141,7 @@ impl ApiError {
                 }
                 ApiErrorKind::InvalidQuery
                 | ApiErrorKind::BadRequest
+                | ApiErrorKind::InvalidSignal
                 | ApiErrorKind::MultipleErrors => &self.message,
                 ApiErrorKind::Internal => "Ein interner Fehler ist aufgetreten.",
             },
@@ -137,6 +152,7 @@ impl ApiError {
                 ApiErrorKind::NotFound => "找不到所请求的资源。",
                 ApiErrorKind::InvalidQuery
                 | ApiErrorKind::BadRequest
+                | ApiErrorKind::InvalidSignal
                 | ApiErrorKind::MultipleErrors => &self.message,
                 ApiErrorKind::Internal => "发生内部错误。",
             },
@@ -155,6 +171,7 @@ impl ApiError {
             ApiErrorKind::NotFound => "urn:openproject-org:api:v3:errors:NotFound",
             ApiErrorKind::InvalidQuery => "urn:openproject-org:api:v3:errors:InvalidQuery",
             ApiErrorKind::BadRequest => "urn:openproject-org:api:v3:errors:BadRequest",
+            ApiErrorKind::InvalidSignal => "urn:openproject-org:api:v3:errors:InvalidSignal",
             ApiErrorKind::MultipleErrors => "urn:openproject-org:api:v3:errors:MultipleErrors",
             ApiErrorKind::Internal => "urn:openproject-org:api:v3:errors:InternalServerError",
         }

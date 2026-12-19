@@ -1,0 +1,43 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages?pageSize=2&filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%2238%22%5D%7D%7D%5D&select=elements%2Fassignee%2Celements%2Fresponsible%2Celements%2Fself%2Celements%2FstartDate%2Celements%2FdueDate%2Celements%2Fdate",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"_links\": {\"self\": {\"href\": \"/api/v3/work_packages/38\", \"title\": \"Ref share target WP\"}, \"assignee\": {\"href\": null}, \"responsible\": {\"href\": null}}, \"dueDate\": null, \"startDate\": null}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/work_packages/38",
+              "title": "Ref share target WP"
+            },
+            "assignee": {
+              "href": null
+            },
+            "responsible": {
+              "href": null
+            }
+          },
+          "dueDate": null,
+          "startDate": null
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "4cbeaf4071d82d8843092c76a7bc3cfe213d1a00d206fe4d7643fd1a2bbfa8ca",
+  "case": "wps_elements_unassigned"
+}

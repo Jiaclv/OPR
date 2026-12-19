@@ -31,6 +31,7 @@ use sha2::{Digest, Sha256};
 mod filter_schema_bodies;
 mod grid_bodies;
 mod schema_bodies;
+mod work_package_select;
 mod wp_schema_bodies;
 
 pub const HAL_CONTENT_TYPE: &str = "application/hal+json; charset=utf-8";
@@ -11740,12 +11741,7 @@ async fn work_packages_collection_get(
         .await
     {
         Ok(view) => {
-            let payload = work_package_collection_hal(
-                view,
-                &state.config.api_v3_root(),
-                &state.config.url_root,
-            );
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            work_package_collection_response(view, raw_query.as_deref(), &state.config, &locale)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -11789,12 +11785,7 @@ async fn workspace_work_packages_get(
         .await
     {
         Ok(view) => {
-            let payload = work_package_collection_hal(
-                view,
-                &state.config.api_v3_root(),
-                &state.config.url_root,
-            );
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            work_package_collection_response(view, raw_query.as_deref(), &state.config, &locale)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -11843,12 +11834,7 @@ async fn work_package_available_relation_candidates_get(
         .await
     {
         Ok(view) => {
-            let payload = work_package_collection_hal(
-                view,
-                &state.config.api_v3_root(),
-                &state.config.url_root,
-            );
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            work_package_collection_response(view, raw_query.as_deref(), &state.config, &locale)
         }
         Err(error) => error_response(&state.config, &error, &locale, None),
     }
@@ -13834,6 +13820,41 @@ fn build_work_package_collection_params(
     show_sums: bool,
     timestamps_param: Option<&str>,
 ) -> String {
+    build_work_package_collection_params_with_select(
+        api_root,
+        columns,
+        highlighted_attributes,
+        filters_json,
+        highlighting_mode_param,
+        group_by,
+        sort_json,
+        include_subprojects,
+        offset,
+        page_size,
+        None,
+        show_hierarchies,
+        show_sums,
+        timestamps_param,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_work_package_collection_params_with_select(
+    api_root: &str,
+    columns: Option<&[String]>,
+    highlighted_attributes: Option<&[String]>,
+    filters_json: &str,
+    highlighting_mode_param: Option<&str>,
+    group_by: Option<&str>,
+    sort_json: Option<&str>,
+    include_subprojects: bool,
+    offset: &str,
+    page_size: &str,
+    select_param: Option<&str>,
+    show_hierarchies: bool,
+    show_sums: bool,
+    timestamps_param: Option<&str>,
+) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(columns) = columns {
         for column in columns {
@@ -13862,6 +13883,9 @@ fn build_work_package_collection_params(
     ));
     parts.push(format!("offset={}", encode_query_component(offset)));
     parts.push(format!("pageSize={}", encode_query_component(page_size)));
+    if let Some(select) = select_param {
+        parts.push(format!("select={}", encode_query_component(select)));
+    }
     parts.push(format!(
         "showHierarchies={}",
         if show_hierarchies { "true" } else { "false" }
@@ -14132,6 +14156,31 @@ fn query_default_hal(
             results: collection_hal,
         },
         links,
+    }
+}
+
+fn work_package_collection_response(
+    view: WorkPackageCollectionView,
+    raw_query: Option<&str>,
+    config: &WebConfig,
+    locale: &str,
+) -> Response {
+    let select_param = match work_package_select::extract_select_param(raw_query) {
+        Ok(value) => value,
+        Err(error) => return error_response(config, &error, locale, None),
+    };
+    if let Some(raw_select) = select_param {
+        match work_package_select::work_package_collection_select_json(
+            &view,
+            &raw_select,
+            &config.api_v3_root(),
+        ) {
+            Ok(body) => raw_json_response(body, SUCCESS_CACHE_CONTROL, true),
+            Err(error) => error_response(config, &error, locale, None),
+        }
+    } else {
+        let payload = work_package_collection_hal(view, &config.api_v3_root(), &config.url_root);
+        json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
     }
 }
 
