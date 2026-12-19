@@ -2313,6 +2313,11 @@ pub struct JournalWorkPackageData {
     pub remaining_hours: Option<f64>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ActivityJournalTarget {
+    pub project_id: Option<i64>,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorkPackageJournalRecord {
     pub id: i64,
@@ -3134,6 +3139,12 @@ pub trait StatusRepository: Send + Sync {
         &self,
         journal_id: i64,
     ) -> Result<Option<WorkPackageJournalRecord>, RepoError>;
+    async fn find_non_work_package_activity_journal(
+        &self,
+        _journal_id: i64,
+    ) -> Result<Option<ActivityJournalTarget>, RepoError> {
+        Ok(None)
+    }
     async fn project_enabled_modules(&self, project_id: i64) -> Result<Vec<String>, RepoError>;
     async fn project_has_active_phase(&self, project_id: i64) -> Result<bool, RepoError>;
     async fn list_work_package_versions(
@@ -12162,12 +12173,32 @@ impl<R: StatusRepository> StatusService<R> {
         id: i64,
         url_root: &str,
     ) -> Result<ActivityShowView, ApiError> {
-        let journal = self
+        let Some(journal) = self
             .repo
             .find_work_package_activity_journal(id)
             .await
             .map_err(|_| ApiError::internal())?
-            .ok_or_else(ApiError::not_found)?;
+        else {
+            if let Some(target) = self
+                .repo
+                .find_non_work_package_activity_journal(id)
+                .await
+                .map_err(|_| ApiError::internal())?
+            {
+                if let Some(project_id) = target.project_id {
+                    if self
+                        .repo
+                        .visible_project_detail_record(viewer, &project_id.to_string())
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .is_some()
+                    {
+                        return Err(ApiError::internal());
+                    }
+                }
+            }
+            return Err(ApiError::not_found());
+        };
         if journal_is_meeting_cause(&journal.cause) {
             return Err(ApiError::not_found());
         }

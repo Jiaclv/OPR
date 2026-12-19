@@ -4,13 +4,13 @@ use std::collections::{BTreeSet, HashMap};
 
 use async_trait::async_trait;
 use oprs_application::{
-    AuthRepository, AuthSettings, CapabilityFilterCondition, CapabilityFilterSet, CapabilityRecord,
-    CategoryRecord, ConfigurationSettingsRecord, DayRecord, GroupView, HelpTextRecord,
-    InstanceSettings, JournalWorkPackageData, LabelNameFilter, LabelView, ListOrder,
-    MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet, MeetingOccurrenceRecord,
-    MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord, MeetingSectionRecord,
-    MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter, MemberFilterSet,
-    MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
+    ActivityJournalTarget, AuthRepository, AuthSettings, CapabilityFilterCondition,
+    CapabilityFilterSet, CapabilityRecord, CategoryRecord, ConfigurationSettingsRecord, DayRecord,
+    GroupView, HelpTextRecord, InstanceSettings, JournalWorkPackageData, LabelNameFilter,
+    LabelView, ListOrder, MeetingAgendaItemRecord, MeetingCauseRecord, MeetingListFilterSet,
+    MeetingOccurrenceRecord, MeetingOutcomeRecord, MeetingParticipantFilter, MeetingRecord,
+    MeetingSectionRecord, MeetingTimeFilter, MemberEntityIdFilter, MemberEntityTypeFilter,
+    MemberFilterSet, MemberListFilter, MemberListOp, MemberNameFilter, MemberPrincipalTypeFilter,
     MemberProjectFilter, MemberRoleFilter, MemberStatusFilter, MembershipRecord, NewsFilterSet,
     NewsRecord, NonWorkingDayRecord, NotificationSettingRecord, NumericFilterCondition,
     OAuthApplicationRecord, PasswordUser, PhaseDefinitionView, PlaceholderUserView,
@@ -6533,6 +6533,25 @@ impl StatusRepository for PgStatusRepository {
         row.as_ref()
             .map(work_package_journal_record_from_row)
             .transpose()
+    }
+
+    async fn find_non_work_package_activity_journal(
+        &self,
+        journal_id: i64,
+    ) -> Result<Option<ActivityJournalTarget>, RepoError> {
+        let row = sqlx::query(
+            "SELECT CASE j.journable_type WHEN 'Project' THEN j.journable_id WHEN 'News' THEN (SELECT project_id FROM news WHERE id = j.journable_id) WHEN 'WikiPage' THEN (SELECT w.project_id FROM wiki_pages wp JOIN wikis w ON w.id = wp.wiki_id WHERE wp.id = j.journable_id) WHEN 'Meeting' THEN (SELECT project_id FROM meetings WHERE id = j.journable_id) WHEN 'Attachment' THEN (SELECT g.project_id FROM grids g JOIN attachments a ON a.id = j.journable_id WHERE a.container_type = 'Grids::Grid' AND g.id = a.container_id) ELSE NULL END AS project_id FROM journals j WHERE j.id = $1 AND j.journable_type <> 'WorkPackage' LIMIT 1",
+        )
+        .bind(journal_id)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(repo_error)?;
+        match row {
+            None => Ok(None),
+            Some(row) => Ok(Some(ActivityJournalTarget {
+                project_id: row.try_get("project_id").map_err(repo_error)?,
+            })),
+        }
     }
 
     async fn list_journal_label_names(&self, journal_id: i64) -> Result<Vec<String>, RepoError> {
