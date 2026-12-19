@@ -2826,10 +2826,27 @@
 - 脚本 `tools/reference/record_group_sort_combos.py`（4 线程并发录制）；录制 `evidence/T04/reference/group_sort_combos_run1/2` 共 28 用例（200 24 + 400 4），两次 29 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/group_sort_combos.rs`（2 个测试覆盖 28 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ex. 时间线标签校验（第一百五十四批）
+
+### 已实现
+
+- `timelineLabels` 在工作包集合（全局/项目/工作区）、查询默认与查询详情共用同一解析校验语义：JSON 对象键集合必须恰好为 `left`/`right`/`farRight`（键顺序无关、值类型不限）；重复键后者覆盖且保留首次出现位置。
+- 空白值（`null`、空白或空 JSON 字符串、空数组、空对象）视为无标签，查询默认/详情响应 `timelineLabels:{}`，集合自链接保持省略；非空非对象（非空字符串、非空数组、数值、布尔）复现上游 500 InternalServerError；缺键/多键/未知键 400 `Timeline labels is invalid.`（valid_subset 不豁免）。
+- 对齐 Ruby JSON gem 常见解析错误文案（空值/空白列号、`{` EOF、字母 token `unexpected token` 与 `unexpected character` 区分、对象缺值/尾逗号），并修复集合构建器此前完全忽略 timelineLabels 的缺口。
+
+### 限制
+
+- 极端 JSON 语法错误（未闭合字符串、缺冒号/逗号、多层嵌套畸形等）未逐项对齐 Ruby JSON gem 文案；`timelineLabels` 仅参与校验，不写入集合响应自链接（与上游 QueryParamsRepresenter 一致）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_timeline_labels_validation.py`（4 线程并发录制）；录制 `evidence/T04/reference/timeline_labels_validation_run1/2` 共 60 用例（200 23 + 400 20 + 500 17），两次 61 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/timeline_labels_validation.rs`（2 个测试覆盖 60 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 165 个测试目标（逐一 `--list`，发现 344 个集成测试 + application 5 + web 3 = 352，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **352 passed / 0 failed / 0 ignored**（183 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 166 个测试目标（逐一 `--list`，发现 346 个集成测试 + application 5 + web 3 = 354，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **354 passed / 0 failed / 0 ignored**（184 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 

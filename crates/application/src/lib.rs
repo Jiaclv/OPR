@@ -8921,6 +8921,9 @@ impl<R: StatusRepository> StatusService<R> {
                 return Err(ApiError::internal());
             }
         }
+        if let Some(raw) = params.timeline_labels.as_deref() {
+            parse_query_timeline_labels(raw)?;
+        }
         let timestamps_param = match params.timestamps.as_deref() {
             Some(raw) => {
                 let values = parse_query_timestamps(raw)?;
@@ -15526,6 +15529,138 @@ fn apply_query_detail_params(
     Ok(omit_results_highlighted)
 }
 
+fn json_line_column_at(raw: &str, byte_index: usize) -> (usize, usize) {
+    let prefix = &raw[..byte_index.min(raw.len())];
+    let line = prefix.matches('\n').count() + 1;
+    let column = prefix.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    (line, column)
+}
+
+fn byte_index_for_line_column(raw: &str, line: usize, column: usize) -> Option<usize> {
+    if line == 0 || column == 0 {
+        return None;
+    }
+    let mut line_start = 0usize;
+    let mut current_line = 1usize;
+    for (index, ch) in raw.char_indices() {
+        if current_line == line {
+            break;
+        }
+        if ch == '\n' {
+            current_line += 1;
+            line_start = index + 1;
+        }
+    }
+    if current_line != line {
+        return None;
+    }
+    raw[line_start..]
+        .char_indices()
+        .nth(column - 1)
+        .map(|(offset, _)| line_start + offset)
+}
+
+fn find_trailing_comma_close(raw: &str) -> Option<(usize, char)> {
+    let bytes = raw.as_bytes();
+    let mut index = 0usize;
+    let mut in_string = false;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if in_string {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                in_string = false;
+            }
+            index += 1;
+            continue;
+        }
+        if byte == b'"' {
+            in_string = true;
+            index += 1;
+            continue;
+        }
+        if byte == b',' {
+            let mut next = index + 1;
+            while next < bytes.len() && bytes[next].is_ascii_whitespace() {
+                next += 1;
+            }
+            if next < bytes.len() && (bytes[next] == b'}' || bytes[next] == b']') {
+                return Some((next, bytes[next] as char));
+            }
+        }
+        index += 1;
+    }
+    None
+}
+
+fn ruby_json_timeline_labels_parse_error(raw: &str, error: &serde_json::Error) -> String {
+    let trimmed_start = raw.trim_start();
+    let leading = raw.len() - trimmed_start.len();
+    if trimmed_start.is_empty() {
+        let (line, column) = json_line_column_at(raw, raw.len());
+        return format!("unexpected end of input at line {line} column {column}");
+    }
+    if trimmed_start == "{" {
+        let (line, column) = json_line_column_at(raw, raw.len());
+        return format!("expected object key, got EOF at line {line} column {column}");
+    }
+    let first = trimmed_start.chars().next().unwrap_or('\0');
+    if first.is_ascii_alphabetic() {
+        let token: String = trimmed_start
+            .chars()
+            .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+            .collect();
+        for literal in ["true", "false", "null"] {
+            if token.starts_with(literal) && token.len() > literal.len() {
+                let extra = &trimmed_start[literal.len()..];
+                let (line, column) = json_line_column_at(raw, leading + literal.len());
+                return format!(
+                    "unexpected token at end of stream '{extra}' at line {line} column {column}"
+                );
+            }
+        }
+        let (line, column) = json_line_column_at(raw, leading);
+        if matches!(first, 't' | 'f' | 'n' | 'N' | 'I') {
+            return format!("unexpected token '{token}' at line {line} column {column}");
+        }
+        return format!("unexpected character: '{token}' at line {line} column {column}");
+    }
+    if let Some((close_index, close_char)) = find_trailing_comma_close(raw) {
+        let (line, column) = json_line_column_at(raw, close_index);
+        if close_char == '}' {
+            return format!(
+                "expected object key, got: '{close_char}' at line {line} column {column}"
+            );
+        }
+        return format!("unexpected character: '{close_char}' at line {line} column {column}");
+    }
+    if let Some(after_brace) = trimmed_start.strip_prefix('{') {
+        let rest = after_brace.trim_start();
+        if !rest.is_empty() && !rest.starts_with('"') && !rest.starts_with('}') {
+            let index = raw.len() - rest.len();
+            let (line, column) = json_line_column_at(raw, index);
+            let rest = rest.trim_end_matches('\n').trim_end_matches('\r');
+            return format!("expected object key, got '{rest}' at line {line} column {column}");
+        }
+    }
+    let serde_message = error.to_string();
+    if serde_message.starts_with("expected value") || serde_message.starts_with("expected ident") {
+        if let Some(index) = byte_index_for_line_column(raw, error.line(), error.column()) {
+            if let Some(ch) = raw[index..].chars().next() {
+                if matches!(ch, '}' | ']' | ',' | ':') {
+                    let (line, column) = json_line_column_at(raw, index);
+                    return format!("unexpected character: '{ch}' at line {line} column {column}");
+                }
+            }
+        }
+    }
+    query_json_gem_parse_error(raw, error)
+}
+
 fn split_json_object_members(raw: &str) -> Option<Vec<(String, String)>> {
     let trimmed = raw.trim();
     if !trimmed.starts_with('{') || !trimmed.ends_with('}') {
@@ -15623,29 +15758,33 @@ fn split_json_object_members(raw: &str) -> Option<Vec<(String, String)>> {
 
 fn parse_query_timeline_labels(raw: &str) -> Result<String, ApiError> {
     let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|error| {
-        if raw.trim().is_empty() {
-            ApiError::invalid_query("unexpected end of input at line 1 column 1")
-        } else if raw.trim() == "{" {
-            ApiError::invalid_query("expected object key, got EOF at line 1 column 2")
-        } else {
-            ApiError::invalid_query(query_json_gem_parse_error(raw, &error))
-        }
+        ApiError::invalid_query(ruby_json_timeline_labels_parse_error(raw, &error))
     })?;
-    if !parsed.is_object() {
-        return Err(ApiError::invalid_query("Timeline labels is invalid."));
+    match &parsed {
+        serde_json::Value::Null => return Ok("{}".to_string()),
+        serde_json::Value::String(value) if value.trim().is_empty() => return Ok("{}".to_string()),
+        serde_json::Value::Array(items) if items.is_empty() => return Ok("{}".to_string()),
+        serde_json::Value::Object(map) if map.is_empty() => return Ok("{}".to_string()),
+        serde_json::Value::Object(_) => {}
+        _ => return Err(ApiError::internal()),
     }
     let ordered = split_json_object_members(raw)
         .ok_or_else(|| ApiError::invalid_query("Timeline labels is invalid."))?;
-    if ordered.is_empty() {
-        return Ok("{}".to_string());
+    let mut unique: Vec<(String, String)> = Vec::new();
+    for (key, value) in ordered {
+        if let Some(existing) = unique.iter_mut().find(|(existing, _)| existing == &key) {
+            existing.1 = value;
+        } else {
+            unique.push((key, value));
+        }
     }
-    let mut keys: Vec<&str> = ordered.iter().map(|(key, _)| key.as_str()).collect();
+    let mut keys: Vec<&str> = unique.iter().map(|(key, _)| key.as_str()).collect();
     keys.sort_unstable();
     if keys != ["farRight", "left", "right"] {
         return Err(ApiError::invalid_query("Timeline labels is invalid."));
     }
     let mut out = String::from("{");
-    for (index, (key, value)) in ordered.iter().enumerate() {
+    for (index, (key, value)) in unique.iter().enumerate() {
         if index > 0 {
             out.push(',');
         }
