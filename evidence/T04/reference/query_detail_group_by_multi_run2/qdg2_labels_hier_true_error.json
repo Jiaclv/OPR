@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/3?groupBy=labels&showHierarchies=true",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Display mode is mutually exclusive with group by 'labels'. You cannot activate both.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Display mode is mutually exclusive with group by 'labels'. You cannot activate both."
+  },
+  "canonical_body_sha256": "efc4e7520aca6a6c6240d2e9983fcb750c3bfb995b9e85c9f6e824e571c1ca4f",
+  "case": "qdg2_labels_hier_true_error"
+}

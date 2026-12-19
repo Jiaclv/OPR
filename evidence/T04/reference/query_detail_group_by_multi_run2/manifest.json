@@ -1,0 +1,162 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "query_detail_group_by_multi",
+  "cases": [
+    {
+      "case": "qdg2_labels_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "534ba2cdc995197ac4d3df6800fc934c0ea1372499298061cf1f47edd052fda0"
+    },
+    {
+      "case": "qdg2_labels_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "500091290165a9a1e7e0827a0fd50987949794c7f5c5a5a03e7cb0b4eccca0b4"
+    },
+    {
+      "case": "qdg2_labels_page5_offset2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ef93c5d9957fd6dc2e073bfe75b9d73ec4f14c1c712b40389885605566446c35"
+    },
+    {
+      "case": "qdg2_labels_sums_page3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ece4cc7e4df0cf8115889d1bf5d4f25702379074f7fc71ebdd5bb550ba0130c2"
+    },
+    {
+      "case": "qdg2_labels_filter_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "883e7c5c0aaf72a9d522be7b1575c3dc271311240e0afa9020fa0341effd3015"
+    },
+    {
+      "case": "qdg2_labels_sort_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "854833efbdc3b3d7897b86bd922f8349176873f2f4a508e210e15b515b58deda"
+    },
+    {
+      "case": "qdg2_labels_columns",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "880d8744fd77683066296fde9e5535878996e4b17056fa8ef5fcc27afba2a421"
+    },
+    {
+      "case": "qdg2_labels_highlight_mode",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "76b54250645dda25c47bfb7fb07072f157c0226f354046e6e09956d6d43e4949"
+    },
+    {
+      "case": "qdg2_labels_valid_subset",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "500091290165a9a1e7e0827a0fd50987949794c7f5c5a5a03e7cb0b4eccca0b4"
+    },
+    {
+      "case": "qdg2_labels_hier_false",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d7734d8e859fd423fdf3ce680e1ad75b1c936a0a79c0ced1fad41fa1f7f63d0f"
+    },
+    {
+      "case": "qdg2_labels_hier_true_error",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "efc4e7520aca6a6c6240d2e9983fcb750c3bfb995b9e85c9f6e824e571c1ca4f"
+    },
+    {
+      "case": "qdg2_target_versions_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "13615cae7e637b2c2a7c7b0559e98475813eb85d72c349805917c0b2abaa6548"
+    },
+    {
+      "case": "qdg2_target_versions_filter_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b970ef77a78e5f0bec938ed86cd5717bf03cb5ffd273f613b41ce080f45e8e60"
+    },
+    {
+      "case": "qdg2_target_versions_sums",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b2d3cc0e1b0830df5147555f995f0f4b108bb6352aa115dd88c45cee8659c0ac"
+    },
+    {
+      "case": "qdg2_target_versions_hier_true",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d9c8a6ca90ed807ae3242de45eec88ca942abd2dde958eb059037b36e2191b23"
+    },
+    {
+      "case": "qdg2_observed_versions_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "5b9439296a5eef18758c960fc312fe088fbece1cf2fd140a077f6719efd1c41d"
+    },
+    {
+      "case": "qdg2_observed_versions_filter_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "fb12565cfcf168bc6158839be34c5b2af71a5249154a875339157c4d4f0b1923"
+    },
+    {
+      "case": "qdg2_percentage_done_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ee3d0c006b4659229c606962f05e25e77986604cdb4c59957196ffef767ea1c1"
+    },
+    {
+      "case": "qdg2_done_ratio_alias_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "748fb9f30f8b83b89df25cd4e99646f8db196083500c6b3f38115b34ae6a2540"
+    },
+    {
+      "case": "qdg2_assignee_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8dac2aef213a8f2a98633201516577a268474e8fe7be260a31e7d7a9f05b02b4"
+    },
+    {
+      "case": "qdg2_author_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "00f018cc5bda90d7971dd5318fde4dcbb81f7b47263f094be78b0206c91baef2"
+    },
+    {
+      "case": "qdg2_responsible_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8804f624b21274feadd31b4a5f467026f2b71cacc0afc8525799b3c7bca3319f"
+    },
+    {
+      "case": "qdg2_category_page5",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "513670c51bf13abe0b691c2f06938c16f26729ffd0cb7ed190c1399bba014336"
+    },
+    {
+      "case": "qdg2_assignee_sums",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "25dd7dcd3a6bfe05664d69fc86d0df2a38dc9fc72e482b847337a3a25379961a"
+    },
+    {
+      "case": "qdg2_labels_with_status_filter",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f2945f73110854da9ee1dd44dba88a94d922fd81dd302f553e8eba362ffa1f19"
+    },
+    {
+      "case": "qdg2_labels_trailing_slash",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "500091290165a9a1e7e0827a0fd50987949794c7f5c5a5a03e7cb0b4eccca0b4"
+    }
+  ]
+}

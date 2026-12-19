@@ -14447,10 +14447,14 @@ fn query_detail_hal(
                     count: group.count,
                     sums: group.sums.map(work_package_sums_hal),
                     links: QueryGroupLinksHal {
-                        value_link: vec![WorkPackageGroupValueLinkHal {
-                            href: group.path.map(|path| format!("{api_root}{path}")),
-                            title: None,
-                        }],
+                        value_link: group
+                            .links
+                            .into_iter()
+                            .map(|link| WorkPackageGroupValueLinkHal {
+                                href: link.path.map(|path| format!("{api_root}{path}")),
+                                title: link.title,
+                            })
+                            .collect(),
                         group_by: QueryGroupByTitleHal {
                             href: group_href.clone(),
                             title: group_title.clone(),
@@ -16038,6 +16042,7 @@ pub fn build_router(state: AppState) -> Router {
     let query_operator_path = format!("{api_root_path}/queries/operators/{{id}}");
     let query_sort_by_path = format!("{api_root_path}/queries/sort_bys/{{spec}}");
     let query_detail_path = format!("{api_root_path}/queries/{{id}}");
+    let query_detail_slash_path = format!("{query_detail_path}/");
     let queries_default_path = format!("{api_root_path}/queries/default");
     let queries_collection_path = format!("{api_root_path}/queries");
     let roles_path = format!("{api_root_path}/roles");
@@ -16491,6 +16496,7 @@ pub fn build_router(state: AppState) -> Router {
         .route(&queries_collection_path, get(queries_list_get))
         .route(&queries_default_path, get(query_default_get))
         .route(&query_detail_path, get(query_detail_get))
+        .route(&query_detail_slash_path, get(query_detail_get))
         .route(&roles_path, get(roles_list_get))
         .route(&role_detail_path, get(role_detail_get))
         .route(&category_detail_path, get(category_detail_get))

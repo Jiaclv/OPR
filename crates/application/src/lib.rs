@@ -774,7 +774,7 @@ pub struct QueryDetailView {
 pub struct QueryGroupView {
     pub value: Option<String>,
     pub count: usize,
-    pub path: Option<String>,
+    pub links: Vec<WorkPackageGroupValueLinkView>,
     pub sums: Option<WorkPackageSumsView>,
 }
 
@@ -6254,31 +6254,43 @@ impl<R: StatusRepository> StatusService<R> {
                     } else {
                         None
                     };
+                let scalar_links = |path: Option<String>| {
+                    vec![WorkPackageGroupValueLinkView { path, title: None }]
+                };
+                let mut prepared: Vec<PreparedWorkPackageGroup> =
+                    Vec::with_capacity(aggregates.len());
                 for aggregate in aggregates {
-                    let (value, path) = match normalized_group {
+                    let (value, links, sort_key) = match normalized_group {
                         "status" => (
                             aggregate.value.clone(),
-                            aggregate.key_id.map(|id| format!("/statuses/{id}")),
+                            scalar_links(aggregate.key_id.map(|id| format!("/statuses/{id}"))),
+                            None,
                         ),
                         "priority" => (
                             aggregate.value.clone(),
-                            aggregate.key_id.map(|id| format!("/priorities/{id}")),
+                            scalar_links(aggregate.key_id.map(|id| format!("/priorities/{id}"))),
+                            None,
                         ),
                         "type" => (
                             aggregate.value.clone(),
-                            aggregate.key_id.map(|id| format!("/types/{id}")),
+                            scalar_links(aggregate.key_id.map(|id| format!("/types/{id}"))),
+                            None,
                         ),
                         "project" => (
                             aggregate.value.clone(),
-                            aggregate.key_id.map(|id| format!("/projects/{id}")),
+                            scalar_links(aggregate.key_id.map(|id| format!("/projects/{id}"))),
+                            None,
                         ),
                         "category" => (
                             aggregate.value.clone(),
-                            aggregate.key_id.map(|id| format!("/categories/{id}")),
+                            scalar_links(aggregate.key_id.map(|id| format!("/categories/{id}"))),
+                            None,
                         ),
-                        "done_ratio" => {
-                            (aggregate.key_id.map(|percent| format!("{percent}%")), None)
-                        }
+                        "done_ratio" => (
+                            aggregate.key_id.map(|percent| format!("{percent}%")),
+                            scalar_links(None),
+                            None,
+                        ),
                         "assigned_to" | "author" | "responsible" => match aggregate.key_id {
                             Some(user_id) => {
                                 let profile = self
@@ -6292,12 +6304,119 @@ impl<R: StatusRepository> StatusService<R> {
                                         user_format.as_deref().unwrap_or("firstname_lastname"),
                                     )
                                 });
-                                (name, Some(format!("/users/{user_id}")))
+                                (name, scalar_links(Some(format!("/users/{user_id}"))), None)
                             }
-                            None => (None, None),
+                            None => (None, scalar_links(None), None),
                         },
-                        _ => (aggregate.value.clone(), None),
+                        "target_versions" | "observed_in_versions" => {
+                            let mut refs: Vec<(i64, String)> = Vec::new();
+                            if let Some(key) = aggregate.value.as_deref() {
+                                for part in key.split('.').filter(|part| !part.is_empty()) {
+                                    if let Ok(version_id) = part.parse::<i64>() {
+                                        if let Some(version) = self
+                                            .repo
+                                            .find_visible_version(viewer, version_id)
+                                            .await
+                                            .map_err(|_| ApiError::internal())?
+                                        {
+                                            refs.push((version_id, version.name));
+                                        }
+                                    }
+                                }
+                            }
+                            let links: Vec<WorkPackageGroupValueLinkView> = refs
+                                .iter()
+                                .map(|(id, name)| WorkPackageGroupValueLinkView {
+                                    path: Some(format!("/versions/{id}")),
+                                    title: Some(name.clone()),
+                                })
+                                .collect();
+                            let mut names: Vec<String> =
+                                refs.iter().map(|(_, name)| name.clone()).collect();
+                            names.sort();
+                            let value = if names.is_empty() {
+                                None
+                            } else {
+                                Some(names.join(", "))
+                            };
+                            let sort_key = if refs.is_empty() {
+                                None
+                            } else {
+                                Some(
+                                    refs.iter()
+                                        .map(|(_, name)| name.to_lowercase())
+                                        .collect::<Vec<_>>()
+                                        .join(" "),
+                                )
+                            };
+                            (value, links, sort_key)
+                        }
+                        "labels" => {
+                            let mut refs: Vec<(i64, String)> = Vec::new();
+                            if let Some(key) = aggregate.value.as_deref() {
+                                for part in key.split('.').filter(|part| !part.is_empty()) {
+                                    if let Ok(label_id) = part.parse::<i64>() {
+                                        if let Some(label) = self
+                                            .repo
+                                            .find_label(label_id)
+                                            .await
+                                            .map_err(|_| ApiError::internal())?
+                                        {
+                                            refs.push((label_id, label.name));
+                                        }
+                                    }
+                                }
+                            }
+                            let links: Vec<WorkPackageGroupValueLinkView> = refs
+                                .iter()
+                                .map(|(id, name)| WorkPackageGroupValueLinkView {
+                                    path: Some(format!("/labels/{id}")),
+                                    title: Some(name.clone()),
+                                })
+                                .collect();
+                            let mut names: Vec<String> =
+                                refs.iter().map(|(_, name)| name.clone()).collect();
+                            names.sort();
+                            let value = if names.is_empty() {
+                                None
+                            } else {
+                                Some(names.join(", "))
+                            };
+                            let sort_key = if refs.is_empty() {
+                                None
+                            } else {
+                                Some(
+                                    refs.iter()
+                                        .map(|(_, name)| name.to_lowercase())
+                                        .collect::<Vec<_>>()
+                                        .join(" "),
+                                )
+                            };
+                            (value, links, sort_key)
+                        }
+                        _ => (aggregate.value.clone(), scalar_links(None), None),
                     };
+                    prepared.push(PreparedWorkPackageGroup {
+                        value,
+                        count: usize::try_from(aggregate.count).unwrap_or(0),
+                        aggregate,
+                        links,
+                        sort_key,
+                    });
+                }
+                if matches!(
+                    normalized_group,
+                    "target_versions" | "observed_in_versions" | "labels"
+                ) {
+                    prepared.sort_by(|left, right| match (&left.sort_key, &right.sort_key) {
+                        (Some(a), Some(b)) => a.cmp(b),
+                        (Some(_), None) => std::cmp::Ordering::Less,
+                        (None, Some(_)) => std::cmp::Ordering::Greater,
+                        (None, None) => std::cmp::Ordering::Equal,
+                    });
+                }
+                for prepared_group in prepared {
+                    let aggregate = prepared_group.aggregate;
                     let sums = show_sums.then(|| WorkPackageSumsView {
                         estimated_hours: aggregate.estimated_hours,
                         story_points: aggregate.story_points,
@@ -6312,9 +6431,9 @@ impl<R: StatusRepository> StatusService<R> {
                         material_costs: zero_costs.clone(),
                     });
                     result_groups.push(QueryGroupView {
-                        value,
-                        count: usize::try_from(aggregate.count).unwrap_or(0),
-                        path,
+                        value: prepared_group.value,
+                        count: prepared_group.count,
+                        links: prepared_group.links,
                         sums,
                     });
                 }
