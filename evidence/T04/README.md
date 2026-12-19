@@ -2706,10 +2706,28 @@
 - 脚本 `tools/reference/record_activity_non_work_package.py`（4 线程并发录制）；录制 `evidence/T04/reference/activity_non_work_package_run1/2` 共 81 用例（404 59 + 500 20 + 200 1 + 401 1），两次 82 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/activity_non_work_package.rs`（2 个测试覆盖 81 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2eq. 工作包集合 valid_subset 规范化（第一百四十七批）
+
+### 已实现
+
+- 工作包集合（全局/项目/工作区/identifier，经 `work_package_collection_view`）支持 `valid_subset` 存在且非空（含 false/1，空白等同未提供）时执行子集规范化：无效 `columns[]` 丢弃（全无效回落默认列，自链接省略 columns）、无效 `highlightedAttributes[]` 丢弃（全无效省略；未提供时补默认 status/priority/dueDate，高亮模式非 inline 时链接省略）、无效 sortBy 列剔除（全部剔除后 sort_criteria 为空且自链接省略 sortBy，结果按 id 降序）、无效 groupBy 丢弃（保留 showHierarchies 默认 false 行为）。
+- 过滤器在 valid_subset 下：未知过滤键移除；status `=`/`!` 清理为合法状态 ID（无效/空白/非数字剔除，清空则移除过滤），无值前缀状态操作符清理 values 为空保留；subject/description 清理空白值并在无有效值/非法操作符时移除；默认状态过滤 values 在 valid_subset 下序列化为 `[]`；有效过滤器保持顺序与值清理结果。
+- 关联候选端点 `GET /api/v3/work_packages/{id}/available_relation_candidates` 在 valid_subset 非空时复现上游 500（空白时正常 200）；保留 `highlightingMode` 非法 400（`Highlight mode is not set to one of the allowed values.`）、`timelineZoomLevel` 非法 500、timestamps 非法 400；补充 subject/description 空白基线 400（`Subject/Description can't be blank.`）。
+
+### 限制
+
+- valid_subset 的过滤器清理仅覆盖 status、subject、description 与未知键丢弃；其他已支持过滤器在 valid_subset 下若非法仍按普通错误返回（未逐项实现上游 valid_values! 部分清理）；sortBy 有效列仍限既有 id/status/manualSorting 子集，其余有效可排序列会被当作无效剔除（与上游 sortable_columns 不一致）；groupBy 有效键保持既有子集。
+- 关联候选 valid_subset 为何上游 500 未深究（仅复现状态码）；timelineZoomLevel 有效值不写入集合自链接（与上游一致）；未覆盖公开项目/非管理员组合与自定义字段列（夹具无自定义字段）。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_wp_collection_valid_subset.py`（4 线程并发录制）；录制 `evidence/T04/reference/wpc_valid_subset_run1/2` 共 58 用例（200 40 + 400 14 + 500 4），两次 59 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/work_package_collection_valid_subset.rs`（2 个测试覆盖 58 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 158 个测试目标（逐一 `--list`，发现 330 个集成测试 + application 5 + web 3 = 338，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **338 passed / 0 failed / 0 ignored**（176 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 159 个测试目标（逐一 `--list`，发现 332 个集成测试 + application 5 + web 3 = 340，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **340 passed / 0 failed / 0 ignored**（177 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2718,7 +2736,7 @@
 - 会议列表已覆盖 MeetingQuery 全部过滤器校验与排序及非空结果（见 2du、2dv）；`time` 有效结果依赖当前时间未纳入持久录制，会议模板/取消状态可见性、会议大纲与写操作未验证。
 - 用户读取余项：`GET /api/v3/users` 的自定义字段过滤器与排序、`select` 投影、非管理员邮箱可见性与全局角色授权；`group` 排序仅覆盖夹具空结果。
 - 项目读取余项：`/api/v3/projects` 的动态自定义字段过滤器（`customFieldN`）与 `select` 投影；`userAction` 与阶段门动态过滤器已覆盖（见 2eb）；复杂 Markdown 渲染、父子层级（ancestors/parent）、自定义字段注入（导出扩展名见 2dm）。
-- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列及 timestamps、动态自定义字段列与过滤器/分组/排序组合的多错误聚合、timelineVisible/valid_subset 等其余查询参数。
+- 工作包读取余项：详情非空嵌入/时间戳历史查询、表单/创建/描述接口与工作包列表的自定义字段等动态 groupBy 列、动态自定义字段列与过滤器/分组/排序组合的多错误聚合仍待实现；工作包集合 valid_subset 已覆盖 status/subject/description/未知过滤与列/高亮/排序/分组清理（见 2eq），其余过滤器 valid_values! 清理、完整可排序列与关联候选 valid_subset 上游 500 原因未实现/未验证；timelineVisible 参数未验证。
 - 查询/视图/筛选/排序列/分组、用户偏好独立端点、非网格容器附件元数据、关系/活动，以及 34 个模块的扩展读取入口（通知列表过滤校验与排序已覆盖，见 2do）。
 - 分类 `defaultAssignee` 链接；版本 `shared_via_work_packages`、非空 plain 描述、不可见项目 undisclosed URN、更多目录/CustomField 注入（列表 status/sharing/name 校验与 id/name 排序已覆盖）。
 - Wiki 页面非空附件元素与 direct uploads 的 `prepareAttachment` 链接；新闻复杂 Markdown 描述（列表 project 过滤与 id/createdAt/updatedAt 排序已覆盖）。

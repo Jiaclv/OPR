@@ -1189,6 +1189,7 @@ impl WorkPackageCollectionQueryRaw {
             display_representation: self.display_representation,
             highlighting_mode: self.highlighting_mode,
             valid_subset: self.valid_subset,
+            apply_valid_subset: false,
             typeahead: None,
             relatable_operator: None,
             relatable_wp_id: None,
@@ -11706,6 +11707,11 @@ async fn work_packages_collection_get(
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
     let mut params = query.into_params(20);
+    params.apply_valid_subset = params
+        .valid_subset
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|value| !value.is_empty());
     let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
         CollectionColumnParams::Parsed {
             columns,
@@ -11750,6 +11756,11 @@ async fn workspace_work_packages_get(
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
     let mut params = query.into_params(20);
+    params.apply_valid_subset = params
+        .valid_subset
+        .as_deref()
+        .map(str::trim)
+        .is_some_and(|value| !value.is_empty());
     let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
         CollectionColumnParams::Parsed {
             columns,

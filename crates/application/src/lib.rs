@@ -1072,6 +1072,7 @@ pub struct WorkPackageCollectionParams {
     pub display_representation: Option<String>,
     pub highlighting_mode: Option<String>,
     pub valid_subset: Option<String>,
+    pub apply_valid_subset: bool,
     pub typeahead: Option<String>,
     pub relatable_operator: Option<String>,
     pub relatable_wp_id: Option<i64>,
@@ -1164,6 +1165,65 @@ fn normalize_collection_filter_key(key: &str) -> String {
         other => other,
     }
     .to_string()
+}
+
+fn collection_filter_supported(key: &str) -> bool {
+    matches!(
+        key,
+        "status"
+            | "type"
+            | "assignee"
+            | "responsible"
+            | "category"
+            | "targetVersion"
+            | "observedInVersion"
+            | "id"
+            | "project"
+            | "priority"
+            | "author"
+            | "subject"
+            | "description"
+            | "startDate"
+            | "dueDate"
+            | "createdAt"
+            | "updatedAt"
+            | "percentageDone"
+            | "estimatedTime"
+            | "duration"
+            | "isMilestone"
+            | "watcher"
+            | "sharedWithMe"
+            | "assigneeOrGroup"
+            | "sharedWithUser"
+            | "label"
+            | "datesInterval"
+            | "ancestor"
+            | "memberOfGroup"
+            | "assignedToRole"
+            | "subjectOr"
+            | "comment"
+            | "search"
+            | "attachmentFileName"
+            | "attachmentContent"
+            | "relates"
+            | "precedes"
+            | "follows"
+            | "duplicates"
+            | "duplicated"
+            | "blocks"
+            | "blocked"
+            | "partof"
+            | "includes"
+            | "requires"
+            | "required"
+            | "parent"
+            | "subprojectId"
+            | "onlySubprojectId"
+            | "projectPhaseDefinition"
+            | "manualSort"
+            | "relatable"
+            | "typeahead"
+    )
 }
 
 fn strip_empty_filter_values(filters_json: &str) -> String {
@@ -6601,7 +6661,7 @@ impl<R: StatusRepository> StatusService<R> {
         &self,
         viewer: &UserRecord,
         project_key: Option<&str>,
-        params: WorkPackageCollectionParams,
+        mut params: WorkPackageCollectionParams,
     ) -> Result<QueryDefaultView, ApiError> {
         let timeline_visible = match params.timeline_visible.as_deref() {
             Some("true") => true,
@@ -6693,6 +6753,7 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?;
         let user = self.user_detail_view(viewer, viewer.id).await?;
+        params.apply_valid_subset = valid_subset;
         let mut collection = self
             .build_work_package_collection_view(
                 viewer,
@@ -6703,13 +6764,6 @@ impl<R: StatusRepository> StatusService<R> {
             .await?;
         if valid_subset {
             collection.filters_param = strip_empty_filter_values(&collection.filters_param);
-            if collection.highlighted_attributes_param.is_none() {
-                collection.highlighted_attributes_param = Some(vec![
-                    "status".to_string(),
-                    "priority".to_string(),
-                    "dueDate".to_string(),
-                ]);
-            }
         }
         let request_columns = collection.columns_param.clone();
         let request_highlighted = collection.highlighted_attributes_param.clone();
@@ -7092,6 +7146,13 @@ impl<R: StatusRepository> StatusService<R> {
     ) -> Result<WorkPackageCollectionView, ApiError> {
         self.work_package_detail_view(viewer, work_package_id)
             .await?;
+        if params
+            .valid_subset
+            .as_deref()
+            .is_some_and(|value| !value.trim().is_empty())
+        {
+            return Err(ApiError::internal());
+        }
         self.build_work_package_collection_view(viewer, None, None, params)
             .await
     }
@@ -7103,6 +7164,7 @@ impl<R: StatusRepository> StatusService<R> {
         project_identifier: Option<String>,
         params: WorkPackageCollectionParams,
     ) -> Result<WorkPackageCollectionView, ApiError> {
+        let valid_subset = params.apply_valid_subset;
         let group_by = match params.group_by.as_deref().map(str::trim) {
             Some(raw) if !raw.is_empty() => match raw {
                 "status" | "status_id" => Some(("status", "status", "Status")),
@@ -7129,7 +7191,13 @@ impl<R: StatusRepository> StatusService<R> {
                     Some(("done_ratio", "percentageDone", "% Complete"))
                 }
                 "labels" => Some(("labels", "labels", "Labels")),
-                other => return Err(ApiError::invalid_query(format!("Can't group by: {other}"))),
+                other => {
+                    if valid_subset {
+                        None
+                    } else {
+                        return Err(ApiError::invalid_query(format!("Can't group by: {other}")));
+                    }
+                }
             },
             _ => None,
         };
@@ -7175,13 +7243,17 @@ impl<R: StatusRepository> StatusService<R> {
                         if !normalized.iter().any(|existing| existing == &canonical) {
                             normalized.push(canonical);
                         }
-                    } else {
+                    } else if !valid_subset {
                         column_errors.push(ApiError::invalid_query(format!(
                             "Invalid query column: {ar_name}"
                         )));
                     }
                 }
-                Some(normalized)
+                if valid_subset && normalized.is_empty() {
+                    None
+                } else {
+                    Some(normalized)
+                }
             }
             None => None,
         };
@@ -7202,7 +7274,11 @@ impl<R: StatusRepository> StatusService<R> {
                     };
                     match canonical {
                         Some(canonical) => normalized.push(canonical.to_string()),
-                        None => invalid.push(attr_ar),
+                        None => {
+                            if !valid_subset {
+                                invalid.push(attr_ar);
+                            }
+                        }
                     }
                 }
                 if !invalid.is_empty() {
@@ -7213,9 +7289,23 @@ impl<R: StatusRepository> StatusService<R> {
                         names.join(", ")
                     )));
                 }
-                Some(normalized)
+                if valid_subset && normalized.is_empty() {
+                    None
+                } else {
+                    Some(normalized)
+                }
             }
-            None => None,
+            None => {
+                if valid_subset {
+                    Some(vec![
+                        "status".to_string(),
+                        "priority".to_string(),
+                        "dueDate".to_string(),
+                    ])
+                } else {
+                    None
+                }
+            }
         };
         let mut validation_errors = highlighted_errors;
         validation_errors.extend(column_errors);
@@ -7298,7 +7388,58 @@ impl<R: StatusRepository> StatusService<R> {
             deduped.push(CollectionFilterSpec {
                 key: "status".to_string(),
                 operator: "o".to_string(),
-                values: vec![String::new()],
+                values: if valid_subset {
+                    Vec::new()
+                } else {
+                    vec![String::new()]
+                },
+            });
+        }
+        if valid_subset {
+            let needs_status_ids = deduped.iter().any(|filter| {
+                filter.key == "status" && matches!(filter.operator.as_str(), "=" | "!")
+            });
+            let allowed_status_ids: Vec<i64> = if needs_status_ids {
+                self.repo
+                    .list_statuses()
+                    .await
+                    .map_err(|_| ApiError::internal())?
+                    .into_iter()
+                    .map(|status| status.id)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            deduped.retain_mut(|filter| match filter.key.as_str() {
+                "status" => match filter.operator.as_str() {
+                    "=" | "!" => {
+                        filter.values.retain(|value| {
+                            let trimmed = value.trim();
+                            if trimmed.is_empty() {
+                                return false;
+                            }
+                            match trimmed.parse::<i64>() {
+                                Ok(id) => allowed_status_ids.contains(&id) || id == -1,
+                                Err(_) => false,
+                            }
+                        });
+                        !filter.values.is_empty()
+                    }
+                    "o" | "to_do" | "in_progress" | "c" | "*" => {
+                        filter.values.clear();
+                        true
+                    }
+                    _ => false,
+                },
+                "subject" | "description" => {
+                    if matches!(filter.operator.as_str(), "~" | "!~") {
+                        filter.values.retain(|value| !value.trim().is_empty());
+                        !filter.values.is_empty()
+                    } else {
+                        false
+                    }
+                }
+                other => collection_filter_supported(other),
             });
         }
         let mut exec_filters = QueryExecutionFilters {
@@ -7683,6 +7824,9 @@ impl<R: StatusRepository> StatusService<R> {
                             ))
                         }
                     };
+                    if !filter.values.iter().any(|value| !value.trim().is_empty()) {
+                        return Err(ApiError::invalid_query("Subject can't be blank."));
+                    }
                     for value in &filter.values {
                         let value = value.trim();
                         if value.is_empty() {
@@ -7705,6 +7849,9 @@ impl<R: StatusRepository> StatusService<R> {
                             ))
                         }
                     };
+                    if !filter.values.iter().any(|value| !value.trim().is_empty()) {
+                        return Err(ApiError::invalid_query("Description can't be blank."));
+                    }
                     for value in &filter.values {
                         let value = value.trim();
                         if value.is_empty() {
@@ -8641,9 +8788,12 @@ impl<R: StatusRepository> StatusService<R> {
                     "status" => "status".to_string(),
                     "manualSorting" => "manual_sorting".to_string(),
                     _ => {
+                        if valid_subset {
+                            continue;
+                        }
                         return Err(ApiError::invalid_query(format!(
                             "Can't sort by column: {attribute}"
-                        )))
+                        )));
                     }
                 };
                 parsed_sorts.push((internal, direction));
@@ -8677,6 +8827,26 @@ impl<R: StatusRepository> StatusService<R> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_string);
+        if let Some(mode) = highlighting_mode_param.as_deref() {
+            if !matches!(mode, "inline" | "none" | "status" | "type" | "priority") {
+                return Err(ApiError::invalid_query(
+                    "Highlight mode is not set to one of the allowed values.",
+                ));
+            }
+        }
+        if let Some(zoom) = params
+            .timeline_zoom_level
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+        {
+            if !matches!(
+                zoom,
+                "days" | "weeks" | "months" | "quarters" | "years" | "auto"
+            ) {
+                return Err(ApiError::internal());
+            }
+        }
         let timestamps_param = match params.timestamps.as_deref() {
             Some(raw) => {
                 let values = parse_query_timestamps(raw)?;

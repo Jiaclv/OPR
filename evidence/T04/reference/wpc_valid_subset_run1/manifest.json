@@ -1,0 +1,354 @@
+{
+  "base_url": "http://localhost:18081",
+  "tag": "work_package_collection_valid_subset",
+  "cases": [
+    {
+      "case": "wpcv_base_page2",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "910b7152d8ac5615e0b7e8154a9528ceb639f1e20ad0cbdf413da9fd0c8d7129"
+    },
+    {
+      "case": "wpcv_subject_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "216e6e17cde4c94fad4f63f62d34c7901682b0d12f516c87b84999e2e4504f89"
+    },
+    {
+      "case": "wpcv_subject_space",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "216e6e17cde4c94fad4f63f62d34c7901682b0d12f516c87b84999e2e4504f89"
+    },
+    {
+      "case": "wpcv_subject_empty",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "216e6e17cde4c94fad4f63f62d34c7901682b0d12f516c87b84999e2e4504f89"
+    },
+    {
+      "case": "wpcv_description_blank",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aa3c12deb9fa6b202625cf3fdd38c26b62f8b8f4f84979cd9e8cd927cce45b92"
+    },
+    {
+      "case": "wpcv_description_empty",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "aa3c12deb9fa6b202625cf3fdd38c26b62f8b8f4f84979cd9e8cd927cce45b92"
+    },
+    {
+      "case": "wpcv_subject_valid",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f8bb6663f54f6cec8ae0ba40f31f61e429ce488d1a6b630b286d7edb270e4702"
+    },
+    {
+      "case": "wpcv_status_o_x",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "39ba8bd794002a0ecaeafb663e5928c85dbd8eb327b836a32866e861ca80d240"
+    },
+    {
+      "case": "wpcv_highlight_mode_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e665055b092316e9506ba44cb46ffe12cdd626f68d79c6d910acd64cd0b42299"
+    },
+    {
+      "case": "wpcv_timeline_zoom_bad",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpcv_timeline_zoom_weeks",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "910b7152d8ac5615e0b7e8154a9528ceb639f1e20ad0cbdf413da9fd0c8d7129"
+    },
+    {
+      "case": "wpcv_group_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b09881df519d922be20839977825a0c3bc5ecc879ccd487344f97766f3ed994c"
+    },
+    {
+      "case": "wpcv_sort_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ac9e72f495027db64e606c9427ee15db76d194245957c05ba645299cf02f8da2"
+    },
+    {
+      "case": "wpcv_col_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b6e0cff64eee0cc4910688823d25e27774356ceae1872b05f2d9b0d38487ed49"
+    },
+    {
+      "case": "wpcv_highlight_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "90e4a228ac47a1bea00ef392babd1efd8390090e38b899df2225e3dd81a95db2"
+    },
+    {
+      "case": "wpcv_vs_only",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_false_bad_col",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_one_bad_col",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_empty_bad_col",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b6e0cff64eee0cc4910688823d25e27774356ceae1872b05f2d9b0d38487ed49"
+    },
+    {
+      "case": "wpcv_vs_col_bad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_col_mixed",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "3b9f5b948537d400e3ae2aec8659ae0f1767ddcf0e07714b6d61f396199ef03b"
+    },
+    {
+      "case": "wpcv_vs_col_empty_value",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_col_bad_ws1",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7b440fadc4df737e08ecadb2ff913c2c6fe063e50fdc6de93ce5b9db58e71ba6"
+    },
+    {
+      "case": "wpcv_vs_col_bad_projects_alias",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7b440fadc4df737e08ecadb2ff913c2c6fe063e50fdc6de93ce5b9db58e71ba6"
+    },
+    {
+      "case": "wpcv_vs_col_bad_identifier",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "7b440fadc4df737e08ecadb2ff913c2c6fe063e50fdc6de93ce5b9db58e71ba6"
+    },
+    {
+      "case": "wpcv_vs_col_bad_member_w3",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "51be1af2b0d204f2dd305f6d95c2a1a9adba4725c8ec49f1e270c281dfd19598"
+    },
+    {
+      "case": "wpcv_vs_group_bad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6171e8f0ffa32077f27230b355aa35a7d1eb8231244a7d03fbffb30ab8f0c16"
+    },
+    {
+      "case": "wpcv_vs_group_bad_showhier",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_group_status",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b43df9629a9168eaeed35828fc38015cb82ce7af3d0a5281255acd63cea51ef2"
+    },
+    {
+      "case": "wpcv_vs_group_status_hlbad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9a5ca919a9d998a9fb6c8fdf4467c95a796c5edf5bcfcbb634184e68b455adae"
+    },
+    {
+      "case": "wpcv_vs_sort_bad_only",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "77bc5bf07f9d2aee5d145679b3c4cb270d038b6238deb33abf97adf001f5d5aa"
+    },
+    {
+      "case": "wpcv_vs_sort_mixed",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d124e32187c786c7e8e6c922958a2b0c3f424cd5385f760e5a269ab1484021a"
+    },
+    {
+      "case": "wpcv_vs_sort_id_desc",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "8d124e32187c786c7e8e6c922958a2b0c3f424cd5385f760e5a269ab1484021a"
+    },
+    {
+      "case": "wpcv_vs_filter_unknown",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_status_o_bad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_vs_filter_status_eq_allbad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_status_eq_mixed",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "827b8d64de3f3a62c64fb78edd5345e807c34f3e9e3a663fb35df4a649bed220"
+    },
+    {
+      "case": "wpcv_vs_filter_subject_blank",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_desc_blank",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_two_one_bad",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "9ad59956887d85d744fcbb628b981ae603e8ed3e4c16d202d4129a65f4fad178"
+    },
+    {
+      "case": "wpcv_vs_filter_bad_subject_op",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_and_col",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "ce22fe68bf20203ec6b7d8ab0270244b2e67e365c49fc5d48ae8271ef3f10272"
+    },
+    {
+      "case": "wpcv_vs_filter_and_sort",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d72d3e4cb7e593b7ac77f09b910bc1a84464bbb3c8caf263afedd21a2bbf0706"
+    },
+    {
+      "case": "wpcv_vs_highlight_bad_only",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f9449181e5aff974c1e1d5e28b1532be7b2cf2c88b21315d9d73a6c02592d0ab"
+    },
+    {
+      "case": "wpcv_vs_highlight_mixed",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dcbb96c8c0d59a0083e3168acbd0ab0b27a56aee96394be3442a1ffe3de8c00f"
+    },
+    {
+      "case": "wpcv_vs_highlight_good",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "dcbb96c8c0d59a0083e3168acbd0ab0b27a56aee96394be3442a1ffe3de8c00f"
+    },
+    {
+      "case": "wpcv_vs_hl_mode_inline",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "62d39d84ffdeb828a0ee5867a8c72c6c1000b433a73b2c4062501db6698df1f6"
+    },
+    {
+      "case": "wpcv_vs_hl_mode_none",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1f057d87932f2bf1388fe27dab54bcd8e2125eae3e84059bcd75dfeea1f71fb4"
+    },
+    {
+      "case": "wpcv_vs_hl_mode_status_badhl",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "a24178f253c4226a33c69d8d3c870bcae7f65391eb3b8d359ec2bcbf41e0f416"
+    },
+    {
+      "case": "wpcv_vs_hl_mode_none_goodhl",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "1f057d87932f2bf1388fe27dab54bcd8e2125eae3e84059bcd75dfeea1f71fb4"
+    },
+    {
+      "case": "wpcv_vs_hl_mode_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "e665055b092316e9506ba44cb46ffe12cdd626f68d79c6d910acd64cd0b42299"
+    },
+    {
+      "case": "wpcv_vs_timestamps_bad",
+      "status": 400,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "16b7ca34cc016ef295ea92ee9ab5d37677d86deba4a1a554f19eb399af389ffa"
+    },
+    {
+      "case": "wpcv_vs_timeline_zoom_bad",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpcv_vs_timeline_zoom_weeks",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "f7a09e2d5e572e73d612877e7b067bc292c9e432596608f884a2c0b78c1a2bef"
+    },
+    {
+      "case": "wpcv_cand_vs_true",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpcv_cand_vs_false",
+      "status": 500,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "d6f12aa150755bf4e2fc2eb42adb2bc67edf599bc7b46a39a35d83591dec5036"
+    },
+    {
+      "case": "wpcv_cand_vs_empty",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b5d518fcc74f95b2783e52d25f43dfb6797a096235eb01dbeb571e52942a2db7"
+    },
+    {
+      "case": "wpcv_cand_base",
+      "status": 200,
+      "content_type": "application/hal+json; charset=utf-8",
+      "canonical_body_sha256": "b5d518fcc74f95b2783e52d25f43dfb6797a096235eb01dbeb571e52942a2db7"
+    }
+  ]
+}
