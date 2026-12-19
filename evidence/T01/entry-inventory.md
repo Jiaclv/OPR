@@ -1,31 +1,27 @@
-# T01.6 入口清单（初始基线）
+# T01.6 入口清单
 
-完整逐入口登记（方法+路径/动作、角色、配置、数据版本、副作用、原版预期、Rust 证据）在 T03–T07 随实现展开；本表固定清点口径和已完成的首批入口。
+**2026-12-19 更新：完整入口清点已生成。** 数据源：原版参照源码 `D:/OpenProject/reference/src`（v18.0.2，提交 `c3bd360590c3dc5d07e7f460ee2d374d270abf37`）与公开规范 `crates/web/assets/openapi_v3.json`，生成脚本 `tools/reference/build_entry_inventory.py`（可复跑）。
 
-## 1. 规模清点（基于镜像完整源码与 op-frontend v18.0.2）
+## 1. 完整清单与汇总
 
-| 项目 | 本次实测 | 说明 |
+- 明细：`evidence/T01/entry-inventory.csv`（1481 条，字段：id, entry_type, method, path_or_action, stage, module, source, verification_design, state）。
+- 汇总：`evidence/T01/entry-inventory-summary.json`。
+- 未归属条目：**0**（每条均填写主阶段、模块与验证设计）。
+
+| 类别 | 数量 | 来源 |
 | --- | ---: | --- |
-| modules 目录 | 34 | 与覆盖清单一致 |
-| 核心 API v3 一级目录 | 54 | `lib/api/v3` 目录数（含 utilities/errors） |
-| 核心 `*_api.rb` 文件 | 128 | `lib/api` 下递归（含根级、MCP 等；后续按运行路由拆分） |
-| 模块 `*_api.rb` 文件 | 78 | `modules/` 下递归；后续按运行挂载拆分 |
-| 状态表记录 | 14 | 隔离夹具 A/B 基线（原厂 seed 状态改造为确定性位置/ID 乱序） |
-| 已录制 HTTP 入口 | 1 个资源、2 个方法 | `GET /api/v3/statuses`、`GET /api/v3/statuses/{id}`；A/B 各 26 用例、`/opref` 前缀 7 用例 |
+| API 操作 | 349（262 路径；GET 201 / POST 86 / PATCH 31 / DELETE 31） | openapi_v3.json + reference lib/api/v3 |
+| 页面路由 | 854 | config/routes.rb + 31 个模块 routes.rb |
+| 特殊路由/协议/基础设施 | 49 + 5 | Rails routes、MCP、OAuth metadata 等 |
+| 后台作业 | 134（app/workers 122 + cron 12） | reference/src/app/workers、cronjobs.rb |
+| 邮件 | 15 | app/mailers |
+| Rake 命令 | 41 个任务文件 | lib/tasks |
+| 模块登记 | 34/34 | modules/* |
+| **合计** | **1481** | 未归属 0 |
 
-## 2. 已完成登记的首批入口
+按主阶段：T02 11、T03 96、T04 167、T05 121、T06 185、T07 855、T08 41、T09 1、T10 4。模块行按 COVERAGE 主任务归属（如 auth_* 归 T03、meeting/costs 归 T05、storages/webhooks 归 T06）。
 
-| 编号 | 入口 | 用例 | 原版记录 | Rust 实现 | 证据 | 状态 |
-| --- | --- | --- | --- | --- | --- | --- |
-| API-001 | `GET /api/v3/statuses` | S01、S03、S04(请求处理)、S05–S08 | A/B/prefix 各两次一致 | `oprs-web` statuses handler | `evidence/T02/` | T02 通过；S04 真实会话链待 T03 |
-| API-002 | `GET /api/v3/statuses/{id}` | S02–S08（存在/缺失/非法 ID） | A/B/prefix 各两次一致 | 同上 | `evidence/T02/` | T02 通过；S04 真实会话链待 T03 |
+## 2. 历史基线记录（保留）
 
-## 3. 待清点类别（按主任务归属）
-
-- WebSocket/协作：hocuspocus 连接与文档协议（T09）。
-- MCP：`/mcp` JSON-RPC 工具清单与调用（T06）。
-- 页面与浏览器交互：登录、项目页、工作包页、管理后台（T07/T10）。
-- 作业/定时任务/邮件：GoodJob 队列、cron、通知与外部投递（T06）。
-- 导入导出、附件内容与外部存储（T06）。
-- 数据库结构、CLI、备份恢复与安装升级命令（T08）。
-- 其余 API v3 一级目录与模块扩展目录（T04/T05/T07）。
+- 2026-12-16 初始清点：modules 34、核心 API v3 一级目录 54、核心 *_api.rb 128、模块 *_api.rb 78、状态表 14 行、首批已录制 `GET /api/v3/statuses` 与 `GET /api/v3/statuses/{id}`（A/B 各 26 用例、/opref 前缀 7 用例）。
+- 编号 API-001/002 对应 T02 的 S01–S08 录制证据 `evidence/T02/`。
