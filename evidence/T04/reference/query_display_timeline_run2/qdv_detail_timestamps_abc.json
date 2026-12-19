@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/3?timestamps=abc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"The string \\\"abc\\\" cannot be parsed to a Timestamp.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "The string \"abc\" cannot be parsed to a Timestamp."
+  },
+  "canonical_body_sha256": "1545eeadd41c1792748ac24d515ca1b9fc9f03b2323ca5a9385d39a5285458ea",
+  "case": "qdv_detail_timestamps_abc"
+}

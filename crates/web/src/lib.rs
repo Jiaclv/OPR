@@ -834,6 +834,13 @@ fn query_detail_self_props(raw: Option<&str>) -> String {
         .join("&")
 }
 
+fn raw_json_value(raw: &str) -> Box<serde_json::value::RawValue> {
+    serde_json::value::RawValue::from_string(raw.to_string()).unwrap_or_else(|_| {
+        serde_json::value::RawValue::from_string("{}".to_string())
+            .expect("static empty JSON object")
+    })
+}
+
 fn query_props_value(props: &str, wanted: &str) -> Option<String> {
     props.split('&').find_map(|pair| {
         let (key, value) = pair.split_once('=')?;
@@ -1094,6 +1101,11 @@ struct WorkPackageCollectionQueryRaw {
     timeline_zoom_level: Option<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: Option<String>,
+    #[serde(rename = "displayRepresentation")]
+    display_representation: Option<String>,
+    #[serde(rename = "timelineLabels")]
+    timeline_labels: Option<String>,
+    timestamps: Option<String>,
     #[serde(rename = "valid_subset")]
     valid_subset: Option<String>,
     query: Option<String>,
@@ -1121,6 +1133,11 @@ struct QueryDetailQueryRaw {
     timeline_zoom_level: Option<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: Option<String>,
+    #[serde(rename = "displayRepresentation")]
+    display_representation: Option<String>,
+    #[serde(rename = "timelineLabels")]
+    timeline_labels: Option<String>,
+    timestamps: Option<String>,
     #[serde(rename = "groupBy", alias = "group_by", alias = "g")]
     group_by: Option<String>,
 }
@@ -1143,6 +1160,9 @@ impl QueryDetailQueryRaw {
             include_subprojects: self.include_subprojects,
             timeline_visible: self.timeline_visible,
             timeline_zoom_level: self.timeline_zoom_level,
+            timeline_labels: self.timeline_labels,
+            timestamps: self.timestamps,
+            display_representation: self.display_representation,
             highlighting_mode: self.highlighting_mode,
             group_by: self.group_by,
         }
@@ -1164,6 +1184,9 @@ impl WorkPackageCollectionQueryRaw {
             include_subprojects: self.include_subprojects,
             timeline_visible: self.timeline_visible,
             timeline_zoom_level: self.timeline_zoom_level,
+            timeline_labels: self.timeline_labels,
+            timestamps: self.timestamps,
+            display_representation: self.display_representation,
             highlighting_mode: self.highlighting_mode,
             valid_subset: self.valid_subset,
             typeahead: None,
@@ -3330,8 +3353,13 @@ struct QueryDefaultHal {
     #[serde(rename = "timelineZoomLevel")]
     timeline_zoom_level: String,
     #[serde(rename = "timelineLabels")]
-    timeline_labels: serde_json::Value,
+    timeline_labels: Box<serde_json::value::RawValue>,
     timestamps: Vec<String>,
+    #[serde(
+        rename = "displayRepresentation",
+        skip_serializing_if = "Option::is_none"
+    )]
+    display_representation: Option<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: String,
     #[serde(rename = "_embedded")]
@@ -3387,8 +3415,13 @@ struct QueryDetailHal {
     #[serde(rename = "timelineZoomLevel")]
     timeline_zoom_level: String,
     #[serde(rename = "timelineLabels")]
-    timeline_labels: serde_json::Value,
+    timeline_labels: Box<serde_json::value::RawValue>,
     timestamps: Vec<String>,
+    #[serde(
+        rename = "displayRepresentation",
+        skip_serializing_if = "Option::is_none"
+    )]
+    display_representation: Option<String>,
     #[serde(rename = "highlightingMode")]
     highlighting_mode: String,
     #[serde(rename = "_embedded", skip_serializing_if = "Option::is_none")]
@@ -13572,6 +13605,7 @@ fn build_query_results_params(
     show_hierarchies: bool,
     show_sums: bool,
     sort_param: Option<&str>,
+    timestamps_param: Option<&str>,
 ) -> String {
     let mut parts: Vec<String> = Vec::new();
     for column in columns {
@@ -13610,6 +13644,9 @@ fn build_query_results_params(
     ));
     if let Some(sort_param) = sort_param {
         parts.push(format!("sortBy={}", encode_query_component(sort_param)));
+    }
+    if let Some(timestamps) = timestamps_param {
+        parts.push(format!("timestamps={}", encode_query_component(timestamps)));
     }
     parts.join("&")
 }
@@ -13729,6 +13766,7 @@ fn build_work_package_collection_params(
     page_size: &str,
     show_hierarchies: bool,
     show_sums: bool,
+    timestamps_param: Option<&str>,
 ) -> String {
     let mut parts: Vec<String> = Vec::new();
     if let Some(columns) = columns {
@@ -13769,6 +13807,9 @@ fn build_work_package_collection_params(
     if let Some(sort_json) = sort_json {
         parts.push(format!("sortBy={}", encode_query_component(sort_json)));
     }
+    if let Some(timestamps) = timestamps_param {
+        parts.push(format!("timestamps={}", encode_query_component(timestamps)));
+    }
     parts.join("&")
 }
 
@@ -13794,6 +13835,9 @@ fn query_default_hal(
         highlighted_columns,
         timeline_visible,
         timeline_zoom_level,
+        timeline_labels_json,
+        timestamps,
+        display_representation,
         highlighting_mode,
         highlighting_mode_param: _,
         collection,
@@ -13996,8 +14040,9 @@ fn query_default_hal(
         timeline_visible,
         show_hierarchies,
         timeline_zoom_level,
-        timeline_labels: serde_json::json!({}),
-        timestamps: vec!["PT0S".to_string()],
+        timeline_labels: raw_json_value(&timeline_labels_json),
+        timestamps,
+        display_representation,
         highlighting_mode,
         embedded: QueryDefaultEmbeddedHal {
             project: project.map(|project| project_hal_inner(project, api_root, false)),
@@ -14040,6 +14085,7 @@ fn work_package_collection_hal(
         columns_param,
         highlighted_attributes_param,
         highlighting_mode_param,
+        timestamps_param,
         total_sums,
         filters_param,
         sort_param,
@@ -14079,6 +14125,7 @@ fn work_package_collection_hal(
         &page_size_str,
         show_hierarchies,
         show_sums,
+        timestamps_param.as_deref(),
     );
     let jump_params = build_work_package_collection_params(
         api_root,
@@ -14093,6 +14140,7 @@ fn work_package_collection_hal(
         &page_size_str,
         show_hierarchies,
         show_sums,
+        timestamps_param.as_deref(),
     );
     let size_params = build_work_package_collection_params(
         api_root,
@@ -14107,6 +14155,7 @@ fn work_package_collection_hal(
         "{size}",
         show_hierarchies,
         show_sums,
+        timestamps_param.as_deref(),
     );
     let previous_by_offset = (page > 1).then(|| {
         let prev = (page - 1).to_string();
@@ -14125,6 +14174,7 @@ fn work_package_collection_hal(
                 &page_size_str,
                 show_hierarchies,
                 show_sums,
+                timestamps_param.as_deref(),
             )
         ))
     });
@@ -14145,6 +14195,7 @@ fn work_package_collection_hal(
                 &page_size_str,
                 show_hierarchies,
                 show_sums,
+                timestamps_param.as_deref(),
             )
         ))
     });
@@ -14256,6 +14307,7 @@ fn query_detail_hal(
         timeline_zoom_level,
         timeline_labels_json,
         timestamps,
+        display_representation,
         highlighting_mode,
         highlighting_mode_param,
         user,
@@ -14300,6 +14352,12 @@ fn query_detail_hal(
     let results_page_size_str = results_page_size.to_string();
     let results_offset_str = results_offset.to_string();
     let results_query_id_str = results_query_id.map(|id| id.to_string());
+    let timestamps_param =
+        if timestamps.is_empty() || (timestamps.len() == 1 && timestamps[0] == "PT0S") {
+            None
+        } else {
+            Some(timestamps.join(","))
+        };
     let link_results_offset =
         query_props_value(self_props, "offset").unwrap_or_else(|| "1".to_string());
     let link_results_page_size =
@@ -14318,6 +14376,7 @@ fn query_detail_hal(
         show_hierarchies,
         sums,
         sort_param.as_deref(),
+        timestamps_param.as_deref(),
     );
     let results_self_params = build_query_results_params(
         api_root,
@@ -14333,6 +14392,7 @@ fn query_detail_hal(
         show_hierarchies,
         sums,
         sort_param.as_deref(),
+        timestamps_param.as_deref(),
     );
     let jump_params = build_query_results_params(
         api_root,
@@ -14348,6 +14408,7 @@ fn query_detail_hal(
         show_hierarchies,
         sums,
         sort_param.as_deref(),
+        timestamps_param.as_deref(),
     );
     let size_params = build_query_results_params(
         api_root,
@@ -14363,6 +14424,7 @@ fn query_detail_hal(
         show_hierarchies,
         sums,
         sort_param.as_deref(),
+        timestamps_param.as_deref(),
     );
     let results_base = match project_id {
         Some(project_id) => format!("{api_root}/workspaces/{project_id}/work_packages"),
@@ -14390,6 +14452,7 @@ fn query_detail_hal(
                 show_hierarchies,
                 sums,
                 sort_param.as_deref(),
+                timestamps_param.as_deref(),
             )
         ))
     });
@@ -14412,6 +14475,7 @@ fn query_detail_hal(
                     show_hierarchies,
                     sums,
                     sort_param.as_deref(),
+                    timestamps_param.as_deref(),
                 )
             ))
         });
@@ -14717,8 +14781,7 @@ fn query_detail_hal(
             },
         },
     });
-    let timeline_labels = serde_json::from_str::<serde_json::Value>(&timeline_labels_json)
-        .unwrap_or_else(|_| serde_json::json!({}));
+    let timeline_labels = raw_json_value(&timeline_labels_json);
     QueryDetailHal {
         type_: "Query",
         starred,
@@ -14736,6 +14799,7 @@ fn query_detail_hal(
         timeline_zoom_level,
         timeline_labels,
         timestamps,
+        display_representation,
         highlighting_mode,
         embedded: if embed_embedded {
             Some(QueryDetailEmbeddedHal {

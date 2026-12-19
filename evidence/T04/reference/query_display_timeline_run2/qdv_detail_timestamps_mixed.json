@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/3?timestamps=PT0S%2Cbad",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"The string \\\"bad\\\" cannot be parsed to a Timestamp.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "The string \"bad\" cannot be parsed to a Timestamp."
+  },
+  "canonical_body_sha256": "8d4dcfa41c51d56dba1eb6ddee9b7ccd94aa0148b3f2253a3f9117918d4dd55e",
+  "case": "qdv_detail_timestamps_mixed"
+}

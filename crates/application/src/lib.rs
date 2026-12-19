@@ -744,6 +744,7 @@ pub struct QueryDetailView {
     pub timeline_zoom_level: String,
     pub timeline_labels_json: String,
     pub timestamps: Vec<String>,
+    pub display_representation: Option<String>,
     pub highlighting_mode: String,
     pub highlighting_mode_param: Option<String>,
     pub user: UserView,
@@ -991,6 +992,7 @@ pub struct WorkPackageCollectionView {
     pub columns_param: Option<Vec<String>>,
     pub highlighted_attributes_param: Option<Vec<String>>,
     pub highlighting_mode_param: Option<String>,
+    pub timestamps_param: Option<String>,
     pub total_sums: Option<WorkPackageSumsView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
@@ -1021,6 +1023,9 @@ pub struct QueryDefaultView {
     pub highlighted_columns: Vec<QueryMetadataItemView>,
     pub timeline_visible: bool,
     pub timeline_zoom_level: String,
+    pub timeline_labels_json: String,
+    pub timestamps: Vec<String>,
+    pub display_representation: Option<String>,
     pub highlighting_mode: String,
     pub highlighting_mode_param: Option<String>,
     pub collection: WorkPackageCollectionView,
@@ -1041,6 +1046,9 @@ pub struct WorkPackageCollectionParams {
     pub include_subprojects: Option<String>,
     pub timeline_visible: Option<String>,
     pub timeline_zoom_level: Option<String>,
+    pub timeline_labels: Option<String>,
+    pub timestamps: Option<String>,
+    pub display_representation: Option<String>,
     pub highlighting_mode: Option<String>,
     pub valid_subset: Option<String>,
     pub typeahead: Option<String>,
@@ -1062,6 +1070,9 @@ pub struct QueryDetailParams {
     pub include_subprojects: Option<String>,
     pub timeline_visible: Option<String>,
     pub timeline_zoom_level: Option<String>,
+    pub timeline_labels: Option<String>,
+    pub timestamps: Option<String>,
+    pub display_representation: Option<String>,
     pub highlighting_mode: Option<String>,
     pub group_by: Option<String>,
 }
@@ -5725,8 +5736,17 @@ impl<R: StatusRepository> StatusService<R> {
             .and_then(|raw| raw.trim().parse::<i64>().ok())
             .filter(|value| *value > 0)
             .unwrap_or(1);
-        self.build_query_detail_view_inner(viewer, record, true, true, page_size_override, offset)
-            .await
+        let display_representation = params
+            .display_representation
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        let mut view = self
+            .build_query_detail_view_inner(viewer, record, true, true, page_size_override, offset)
+            .await?;
+        view.display_representation = display_representation;
+        Ok(view)
     }
 
     /// GET /api/v3/queries. Mirrors QueriesAPI index + QueryCollectionRepresenter.
@@ -6486,6 +6506,7 @@ impl<R: StatusRepository> StatusService<R> {
             timeline_zoom_level: timeline_zoom_level.to_string(),
             timeline_labels_json,
             timestamps,
+            display_representation: None,
             highlighting_mode,
             highlighting_mode_param,
             user,
@@ -6530,13 +6551,18 @@ impl<R: StatusRepository> StatusService<R> {
             Some("false") => false,
             _ => false,
         };
-        let timeline_zoom_level = params
+        let timeline_zoom_level = match params
             .timeline_zoom_level
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
-            .unwrap_or("auto")
-            .to_string();
+        {
+            None => "auto".to_string(),
+            Some(value @ ("days" | "weeks" | "months" | "quarters" | "years" | "auto")) => {
+                value.to_string()
+            }
+            Some(_) => return Err(ApiError::internal()),
+        };
         let highlighting_mode_param = params
             .highlighting_mode
             .as_deref()
@@ -6547,6 +6573,27 @@ impl<R: StatusRepository> StatusService<R> {
             .clone()
             .unwrap_or_else(|| "inline".to_string());
         let valid_subset = params.valid_subset.as_deref() == Some("true");
+        let display_representation = params
+            .display_representation
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        let timeline_labels_json = match params.timeline_labels.as_deref() {
+            Some(raw) => parse_query_timeline_labels(raw)?,
+            None => "{}".to_string(),
+        };
+        let timestamps = match params.timestamps.as_deref() {
+            Some(raw) => {
+                let values = parse_query_timestamps(raw)?;
+                if values.is_empty() {
+                    vec!["PT0S".to_string()]
+                } else {
+                    values
+                }
+            }
+            None => vec!["PT0S".to_string()],
+        };
         let mut project_view: Option<ProjectDetailView> = None;
         let (project_id, project_identifier, project_title) = match project_key {
             Some(key) => {
@@ -6752,6 +6799,9 @@ impl<R: StatusRepository> StatusService<R> {
             highlighted_columns,
             timeline_visible,
             timeline_zoom_level,
+            timeline_labels_json,
+            timestamps,
+            display_representation,
             highlighting_mode,
             highlighting_mode_param,
             collection,
@@ -8355,6 +8405,17 @@ impl<R: StatusRepository> StatusService<R> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_string);
+        let timestamps_param = match params.timestamps.as_deref() {
+            Some(raw) => {
+                let values = parse_query_timestamps(raw)?;
+                if values.is_empty() || (values.len() == 1 && values[0] == "PT0S") {
+                    None
+                } else {
+                    Some(values.join(","))
+                }
+            }
+            None => None,
+        };
         if let Some((normalized_group, _, _)) = group_by {
             if params.show_hierarchies.is_some() && show_hierarchies {
                 return Err(ApiError::invalid_query(format!(
@@ -8756,6 +8817,7 @@ impl<R: StatusRepository> StatusService<R> {
             columns_param,
             highlighted_attributes_param,
             highlighting_mode_param,
+            timestamps_param,
             total_sums,
             filters_param,
             sort_param,
@@ -14794,9 +14856,16 @@ fn apply_query_detail_params(
                 "quarters" => Some(3),
                 "years" => Some(4),
                 "auto" => None,
-                _ => Some(record.timeline_zoom_level.unwrap_or(-1)),
+                _ => return Err(ApiError::internal()),
             };
         }
+    }
+    if let Some(raw) = params.timeline_labels.as_deref() {
+        record.timeline_labels = Some(parse_query_timeline_labels(raw)?);
+    }
+    if let Some(raw) = params.timestamps.as_deref() {
+        let values = parse_query_timestamps(raw)?;
+        record.timestamps = Some(serialize_query_timestamps_yaml(&values));
     }
     if let Some(raw_group) = params.group_by.as_deref() {
         let trimmed = raw_group.trim();
@@ -14827,6 +14896,179 @@ fn apply_query_detail_params(
         }
     }
     Ok(())
+}
+
+fn split_json_object_members(raw: &str) -> Option<Vec<(String, String)>> {
+    let trimmed = raw.trim();
+    if !trimmed.starts_with('{') || !trimmed.ends_with('}') {
+        return None;
+    }
+    let inner = &trimmed[1..trimmed.len() - 1];
+    let bytes = inner.as_bytes();
+    let mut index = 0usize;
+    let mut members: Vec<(String, String)> = Vec::new();
+    while index < bytes.len() {
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() {
+            break;
+        }
+        if bytes[index] == b',' {
+            index += 1;
+            continue;
+        }
+        if bytes[index] != b'"' {
+            return None;
+        }
+        let key_start = index;
+        index += 1;
+        while index < bytes.len() {
+            if bytes[index] == b'\\' {
+                index += 2;
+                continue;
+            }
+            if bytes[index] == b'"' {
+                index += 1;
+                break;
+            }
+            index += 1;
+        }
+        if index > bytes.len() {
+            return None;
+        }
+        let key_raw = &inner[key_start..index];
+        let key: String = serde_json::from_str(key_raw).ok()?;
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        if index >= bytes.len() || bytes[index] != b':' {
+            return None;
+        }
+        index += 1;
+        while index < bytes.len() && bytes[index].is_ascii_whitespace() {
+            index += 1;
+        }
+        let value_start = index;
+        let mut depth = 0i32;
+        let mut in_string = false;
+        let mut escaped = false;
+        while index < bytes.len() {
+            let byte = bytes[index];
+            if in_string {
+                if escaped {
+                    escaped = false;
+                } else if byte == b'\\' {
+                    escaped = true;
+                } else if byte == b'"' {
+                    in_string = false;
+                }
+                index += 1;
+                continue;
+            }
+            match byte {
+                b'"' => {
+                    in_string = true;
+                    index += 1;
+                }
+                b'{' | b'[' => {
+                    depth += 1;
+                    index += 1;
+                }
+                b'}' | b']' => {
+                    depth -= 1;
+                    index += 1;
+                }
+                b',' if depth == 0 => break,
+                _ => index += 1,
+            }
+        }
+        let value_raw = &inner[value_start..index];
+        let value: serde_json::Value = serde_json::from_str(value_raw).ok()?;
+        members.push((key, serde_json::to_string(&value).ok()?));
+        if index < bytes.len() && bytes[index] == b',' {
+            index += 1;
+        }
+    }
+    Some(members)
+}
+
+fn parse_query_timeline_labels(raw: &str) -> Result<String, ApiError> {
+    let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|error| {
+        if raw.trim().is_empty() {
+            ApiError::invalid_query("unexpected end of input at line 1 column 1")
+        } else if raw.trim() == "{" {
+            ApiError::invalid_query("expected object key, got EOF at line 1 column 2")
+        } else {
+            ApiError::invalid_query(query_json_gem_parse_error(raw, &error))
+        }
+    })?;
+    if !parsed.is_object() {
+        return Err(ApiError::invalid_query("Timeline labels is invalid."));
+    }
+    let ordered = split_json_object_members(raw)
+        .ok_or_else(|| ApiError::invalid_query("Timeline labels is invalid."))?;
+    if ordered.is_empty() {
+        return Ok("{}".to_string());
+    }
+    let mut keys: Vec<&str> = ordered.iter().map(|(key, _)| key.as_str()).collect();
+    keys.sort_unstable();
+    if keys != ["farRight", "left", "right"] {
+        return Err(ApiError::invalid_query("Timeline labels is invalid."));
+    }
+    let mut out = String::from("{");
+    for (index, (key, value)) in ordered.iter().enumerate() {
+        if index > 0 {
+            out.push(',');
+        }
+        out.push_str(&serde_json::to_string(key).unwrap_or_default());
+        out.push(':');
+        out.push_str(value);
+    }
+    out.push('}');
+    Ok(out)
+}
+
+fn parse_query_timestamps(raw: &str) -> Result<Vec<String>, ApiError> {
+    let mut out = Vec::new();
+    for token in raw
+        .split(',')
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        if token == "now" {
+            out.push("PT0S".to_string());
+            continue;
+        }
+        let body = token
+            .strip_prefix('+')
+            .or_else(|| token.strip_prefix('-'))
+            .unwrap_or(token);
+        let looks_like_duration = body.starts_with('P')
+            && body.len() > 1
+            && body[1..]
+                .chars()
+                .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '+'));
+        if looks_like_duration {
+            out.push(token.to_string());
+        } else {
+            return Err(ApiError::invalid_query(format!(
+                "The string \"{token}\" cannot be parsed to a Timestamp."
+            )));
+        }
+    }
+    Ok(out)
+}
+
+fn serialize_query_timestamps_yaml(values: &[String]) -> String {
+    if values.is_empty() {
+        return String::new();
+    }
+    let mut out = String::from("---\n");
+    for value in values {
+        out.push_str(&format!("- {value}\n"));
+    }
+    out
 }
 
 fn query_filter_caption(id: &str) -> Option<&'static str> {
