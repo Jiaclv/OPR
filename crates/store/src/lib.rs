@@ -6303,6 +6303,9 @@ impl StatusRepository for PgStatusRepository {
                 order_parts.push("wp.id DESC".to_string());
             }
         }
+        if sorts.is_empty() && !order_parts.is_empty() {
+            order_parts.push("wp.id DESC".to_string());
+        }
         if needs_status_join {
             join.push_str(" JOIN statuses status_sort ON status_sort.id = wp.status_id");
         }
