@@ -988,6 +988,7 @@ pub struct WorkPackageCollectionView {
     pub group_by_param: Option<String>,
     pub columns_param: Option<Vec<String>>,
     pub highlighted_attributes_param: Option<Vec<String>>,
+    pub highlighting_mode_param: Option<String>,
     pub total_sums: Option<WorkPackageSumsView>,
     pub filters_param: String,
     pub sort_param: Option<String>,
@@ -1013,8 +1014,13 @@ pub struct QueryDefaultView {
     pub project_title: Option<String>,
     pub project_identifier: Option<String>,
     pub sort_by: Vec<QuerySortByView>,
+    pub group_by: Option<QueryMetadataItemView>,
     pub columns: Vec<QueryMetadataItemView>,
     pub highlighted_columns: Vec<QueryMetadataItemView>,
+    pub timeline_visible: bool,
+    pub timeline_zoom_level: String,
+    pub highlighting_mode: String,
+    pub highlighting_mode_param: Option<String>,
     pub collection: WorkPackageCollectionView,
     pub can_create_query: bool,
 }
@@ -1031,6 +1037,10 @@ pub struct WorkPackageCollectionParams {
     pub show_sums: Option<String>,
     pub show_hierarchies: Option<String>,
     pub include_subprojects: Option<String>,
+    pub timeline_visible: Option<String>,
+    pub timeline_zoom_level: Option<String>,
+    pub highlighting_mode: Option<String>,
+    pub valid_subset: Option<String>,
     pub typeahead: Option<String>,
     pub relatable_operator: Option<String>,
     pub relatable_wp_id: Option<i64>,
@@ -1116,6 +1126,43 @@ fn normalize_collection_filter_key(key: &str) -> String {
         other => other,
     }
     .to_string()
+}
+
+fn strip_empty_filter_values(filters_json: &str) -> String {
+    let Ok(serde_json::Value::Array(entries)) =
+        serde_json::from_str::<serde_json::Value>(filters_json)
+    else {
+        return filters_json.to_string();
+    };
+    let mut normalized = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let Some(object) = entry.as_object() else {
+            normalized.push(entry);
+            continue;
+        };
+        let mut new_object = serde_json::Map::new();
+        for (key, spec) in object {
+            let Some(spec_object) = spec.as_object() else {
+                new_object.insert(key.clone(), spec.clone());
+                continue;
+            };
+            let mut new_spec = spec_object.clone();
+            if let Some(serde_json::Value::Array(values)) = spec_object.get("values") {
+                let cleaned: Vec<serde_json::Value> = values
+                    .iter()
+                    .filter(|value| match value {
+                        serde_json::Value::String(text) => !text.is_empty(),
+                        _ => true,
+                    })
+                    .cloned()
+                    .collect();
+                new_spec.insert("values".to_string(), serde_json::Value::Array(cleaned));
+            }
+            new_object.insert(key.clone(), serde_json::Value::Object(new_spec));
+        }
+        normalized.push(serde_json::Value::Object(new_object));
+    }
+    serde_json::to_string(&serde_json::Value::Array(normalized)).unwrap_or_default()
 }
 
 fn serialize_collection_filters(filters: &[CollectionFilterSpec]) -> String {
@@ -6269,6 +6316,28 @@ impl<R: StatusRepository> StatusService<R> {
         project_key: Option<&str>,
         params: WorkPackageCollectionParams,
     ) -> Result<QueryDefaultView, ApiError> {
+        let timeline_visible = match params.timeline_visible.as_deref() {
+            Some("true") => true,
+            Some("false") => false,
+            _ => false,
+        };
+        let timeline_zoom_level = params
+            .timeline_zoom_level
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .unwrap_or("auto")
+            .to_string();
+        let highlighting_mode_param = params
+            .highlighting_mode
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
+        let highlighting_mode = highlighting_mode_param
+            .clone()
+            .unwrap_or_else(|| "inline".to_string());
+        let valid_subset = params.valid_subset.as_deref() == Some("true");
         let mut project_view: Option<ProjectDetailView> = None;
         let (project_id, project_identifier, project_title) = match project_key {
             Some(key) => {
@@ -6311,7 +6380,7 @@ impl<R: StatusRepository> StatusService<R> {
             .await
             .map_err(|_| ApiError::internal())?;
         let user = self.user_detail_view(viewer, viewer.id).await?;
-        let collection = self
+        let mut collection = self
             .build_work_package_collection_view(
                 viewer,
                 project_id,
@@ -6319,6 +6388,19 @@ impl<R: StatusRepository> StatusService<R> {
                 params,
             )
             .await?;
+        if valid_subset {
+            collection.filters_param = strip_empty_filter_values(&collection.filters_param);
+            if collection.highlighted_attributes_param.is_none() {
+                collection.highlighted_attributes_param = Some(vec![
+                    "status".to_string(),
+                    "priority".to_string(),
+                    "dueDate".to_string(),
+                ]);
+            }
+        }
+        let request_columns = collection.columns_param.clone();
+        let request_highlighted = collection.highlighted_attributes_param.clone();
+        let request_group_by = collection.group_by_param.clone();
         let filters = self
             .build_default_query_filters(viewer, &collection.filters_param, &settings.user_format)
             .await?;
@@ -6375,39 +6457,55 @@ impl<R: StatusRepository> StatusService<R> {
             }
         }
         let mut columns = Vec::new();
-        for (id, name) in [
-            ("id", "ID"),
-            ("subject", "Subject"),
-            ("type", "Type"),
-            ("status", "Status"),
-            ("assignee", "Assignee"),
-            ("priority", "Priority"),
-        ] {
-            columns.push(QueryMetadataItemView {
-                id: id.to_string(),
-                name: name.to_string(),
-            });
+        match request_columns.as_deref() {
+            Some(column_ids) => {
+                for column_id in column_ids {
+                    columns.push(query_metadata_for_v3_column(column_id));
+                }
+            }
+            None => {
+                for (id, name) in [
+                    ("id", "ID"),
+                    ("subject", "Subject"),
+                    ("type", "Type"),
+                    ("status", "Status"),
+                    ("assignee", "Assignee"),
+                    ("priority", "Priority"),
+                ] {
+                    columns.push(QueryMetadataItemView {
+                        id: id.to_string(),
+                        name: name.to_string(),
+                    });
+                }
+                if project_id.is_none() {
+                    columns.push(QueryMetadataItemView {
+                        id: "project".to_string(),
+                        name: "Project".to_string(),
+                    });
+                }
+            }
         }
-        if project_id.is_none() {
-            columns.push(QueryMetadataItemView {
-                id: "project".to_string(),
-                name: "Project".to_string(),
-            });
-        }
-        let highlighted_columns = vec![
-            QueryMetadataItemView {
-                id: "status".to_string(),
-                name: "Status".to_string(),
-            },
-            QueryMetadataItemView {
-                id: "priority".to_string(),
-                name: "Priority".to_string(),
-            },
-            QueryMetadataItemView {
-                id: "dueDate".to_string(),
-                name: "Finish date".to_string(),
-            },
-        ];
+        let highlighted_columns = match request_highlighted.as_deref() {
+            Some(attribute_ids) => attribute_ids
+                .iter()
+                .map(|attribute_id| query_metadata_for_v3_column(attribute_id))
+                .collect(),
+            None => vec![
+                QueryMetadataItemView {
+                    id: "status".to_string(),
+                    name: "Status".to_string(),
+                },
+                QueryMetadataItemView {
+                    id: "priority".to_string(),
+                    name: "Priority".to_string(),
+                },
+                QueryMetadataItemView {
+                    id: "dueDate".to_string(),
+                    name: "Finish date".to_string(),
+                },
+            ],
+        };
+        let group_by = request_group_by.as_deref().map(query_metadata_for_group_by);
         let can_create_query = match project_id {
             Some(project_id) => self
                 .repo
@@ -6440,8 +6538,13 @@ impl<R: StatusRepository> StatusService<R> {
             project_title,
             project_identifier,
             sort_by,
+            group_by,
             columns,
             highlighted_columns,
+            timeline_visible,
+            timeline_zoom_level,
+            highlighting_mode,
+            highlighting_mode_param,
             collection,
             can_create_query,
         })
@@ -8032,11 +8135,17 @@ impl<R: StatusRepository> StatusService<R> {
         };
 
         let show_sums = parse_collection_bool(params.show_sums.as_deref(), false);
-        let show_hierarchies = if group_by.is_some() && params.show_hierarchies.is_none() {
+        let show_hierarchies = if params.group_by.is_some() && params.show_hierarchies.is_none() {
             false
         } else {
             parse_collection_bool(params.show_hierarchies.as_deref(), true)
         };
+        let highlighting_mode_param = params
+            .highlighting_mode
+            .as_deref()
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(str::to_string);
         if let Some((normalized_group, _, _)) = group_by {
             if params.show_hierarchies.is_some() && show_hierarchies {
                 return Err(ApiError::invalid_query(format!(
@@ -8437,6 +8546,7 @@ impl<R: StatusRepository> StatusService<R> {
             group_by_param,
             columns_param,
             highlighted_attributes_param,
+            highlighting_mode_param,
             total_sums,
             filters_param,
             sort_param,
@@ -14049,6 +14159,54 @@ fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
         "done_ratio" => Some(("percentageDone", "% Complete")),
         "manual_sorting" => Some(("manualSorting", "Manual sort order")),
         _ => None,
+    }
+}
+
+fn query_metadata_for_v3_column(column_id: &str) -> QueryMetadataItemView {
+    let (id, name) = match column_id {
+        "id" => ("id", "ID"),
+        "subject" => ("subject", "Subject"),
+        "type" => ("type", "Type"),
+        "status" => ("status", "Status"),
+        "assignee" => ("assignee", "Assignee"),
+        "priority" => ("priority", "Priority"),
+        "project" => ("project", "Project"),
+        "startDate" => ("startDate", "Start date"),
+        "dueDate" => ("dueDate", "Finish date"),
+        "duration" => ("duration", "Duration"),
+        "storyPoints" => ("storyPoints", "Story Points"),
+        "sprint" => ("sprint", "Sprint"),
+        "position" => ("position", "Position"),
+        "percentageDone" => ("percentageDone", "% Complete"),
+        "manualSorting" => ("manualSorting", "Manual sort order"),
+        "labels" => ("labels", "Labels"),
+        other => (other, other),
+    };
+    QueryMetadataItemView {
+        id: id.to_string(),
+        name: name.to_string(),
+    }
+}
+
+fn query_metadata_for_group_by(group_id: &str) -> QueryMetadataItemView {
+    let (id, name) = match group_id {
+        "status" => ("status", "Status"),
+        "assigned_to" | "assignee" => ("assignee", "Assignee"),
+        "priority" => ("priority", "Priority"),
+        "type" => ("type", "Type"),
+        "project" => ("project", "Project"),
+        "author" => ("author", "Author"),
+        "responsible" => ("responsible", "Accountable"),
+        "category" => ("category", "Category"),
+        "target_versions" => ("targetVersions", "Target versions"),
+        "observed_in_versions" => ("observedInVersions", "Observed in versions"),
+        "done_ratio" => ("percentageDone", "% Complete"),
+        "labels" => ("labels", "Labels"),
+        other => (other, other),
+    };
+    QueryMetadataItemView {
+        id: id.to_string(),
+        name: name.to_string(),
     }
 }
 

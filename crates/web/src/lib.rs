@@ -1088,8 +1088,14 @@ struct WorkPackageCollectionQueryRaw {
     show_hierarchies: Option<String>,
     #[serde(rename = "includeSubprojects")]
     include_subprojects: Option<String>,
-    #[serde(rename = "query_id")]
-    query_id: Option<String>,
+    #[serde(rename = "timelineVisible")]
+    timeline_visible: Option<String>,
+    #[serde(rename = "timelineZoomLevel")]
+    timeline_zoom_level: Option<String>,
+    #[serde(rename = "highlightingMode")]
+    highlighting_mode: Option<String>,
+    #[serde(rename = "valid_subset")]
+    valid_subset: Option<String>,
     query: Option<String>,
     #[serde(rename = "type")]
     relation_type: Option<String>,
@@ -1153,54 +1159,15 @@ impl WorkPackageCollectionQueryRaw {
             show_sums: self.show_sums,
             show_hierarchies: self.show_hierarchies,
             include_subprojects: self.include_subprojects,
+            timeline_visible: self.timeline_visible,
+            timeline_zoom_level: self.timeline_zoom_level,
+            highlighting_mode: self.highlighting_mode,
+            valid_subset: self.valid_subset,
             typeahead: None,
             relatable_operator: None,
             relatable_wp_id: None,
             default_page_size,
         }
-    }
-
-    fn default_self_props(&self) -> String {
-        let mut parts: Vec<(String, String)> = Vec::new();
-        if let Some(value) = &self.filters {
-            parts.push(("filters".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.group_by {
-            parts.push(("groupBy".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.include_subprojects {
-            parts.push(("includeSubprojects".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.offset {
-            parts.push(("offset".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.page_size {
-            parts.push(("pageSize".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.query_id {
-            parts.push(("query_id".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.show_hierarchies {
-            parts.push(("showHierarchies".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.show_sums {
-            parts.push(("showSums".to_string(), value.clone()));
-        }
-        if let Some(value) = &self.sort_by {
-            parts.push(("sortBy".to_string(), value.clone()));
-        }
-        parts.sort_by(|a, b| a.0.cmp(&b.0));
-        parts
-            .into_iter()
-            .map(|(key, value)| {
-                format!(
-                    "{}={}",
-                    encode_query_component(&key),
-                    encode_query_component(&value)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("&")
     }
 
     fn into_candidate_params(mut self, wp_id: i64) -> WorkPackageCollectionParams {
@@ -3328,6 +3295,8 @@ struct QueryDefaultEmbeddedHal {
     user: UserHal,
     #[serde(rename = "sortBy")]
     sort_by: Vec<QuerySortByHal>,
+    #[serde(rename = "groupBy", skip_serializing_if = "Option::is_none")]
+    group_by: Option<QueryMetadataHal>,
     columns: Vec<QueryMetadataHal>,
     #[serde(rename = "highlightedAttributes")]
     highlighted_attributes: Vec<QueryMetadataHal>,
@@ -11556,6 +11525,7 @@ async fn queries_list_get(
 async fn query_default_get(
     State(state): State<AppState>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11563,12 +11533,23 @@ async fn query_default_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
-    let self_props = query.default_self_props();
-    match state
-        .service
-        .query_default_view(&user, None, query.into_params(20))
-        .await
-    {
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
+    let self_props = query_detail_self_props(raw_query.as_deref());
+    let mut params = query.into_params(20);
+    params.columns = columns;
+    params.highlighted_attributes = highlighted;
+    match state.service.query_default_view(&user, None, params).await {
         Ok(view) => {
             let payload = query_default_hal(
                 view,
@@ -11586,6 +11567,7 @@ async fn workspace_query_default_get(
     State(state): State<AppState>,
     Path(workspace_id): Path<String>,
     Query(query): Query<WorkPackageCollectionQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11593,10 +11575,25 @@ async fn workspace_query_default_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
-    let self_props = query.default_self_props();
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
+    let self_props = query_detail_self_props(raw_query.as_deref());
+    let mut params = query.into_params(20);
+    params.columns = columns;
+    params.highlighted_attributes = highlighted;
     match state
         .service
-        .query_default_view(&user, Some(&workspace_id), query.into_params(20))
+        .query_default_view(&user, Some(&workspace_id), params)
         .await
     {
         Ok(view) => {
@@ -13576,9 +13573,6 @@ fn build_query_results_params(
         parts.push(format!("columns%5B%5D={}", encode_query_component(column)));
     }
     parts.push(format!("filters={}", encode_query_component(filters_param)));
-    if let Some(mode) = highlighting_mode_param {
-        parts.push(format!("highlightingMode={}", encode_query_component(mode)));
-    }
     if let Some(group_by) = group_by {
         parts.push(format!("groupBy={}", encode_query_component(group_by)));
     }
@@ -13588,6 +13582,9 @@ fn build_query_results_params(
             "highlightedAttributes%5B%5D={}",
             encode_query_component(&href)
         ));
+    }
+    if let Some(mode) = highlighting_mode_param {
+        parts.push(format!("highlightingMode={}", encode_query_component(mode)));
     }
     parts.push(format!(
         "includeSubprojects={}",
@@ -13719,6 +13716,7 @@ fn build_work_package_collection_params(
     columns: Option<&[String]>,
     highlighted_attributes: Option<&[String]>,
     filters_json: &str,
+    highlighting_mode_param: Option<&str>,
     group_by: Option<&str>,
     sort_json: Option<&str>,
     include_subprojects: bool,
@@ -13745,6 +13743,9 @@ fn build_work_package_collection_params(
                 encode_query_component(&href)
             ));
         }
+    }
+    if let Some(mode) = highlighting_mode_param {
+        parts.push(format!("highlightingMode={}", encode_query_component(mode)));
     }
     parts.push(format!(
         "includeSubprojects={}",
@@ -13783,8 +13784,13 @@ fn query_default_hal(
         project_title,
         project_identifier,
         sort_by,
+        group_by,
         columns,
         highlighted_columns,
+        timeline_visible,
+        timeline_zoom_level,
+        highlighting_mode,
+        highlighting_mode_param: _,
         collection,
         can_create_query,
     } = view;
@@ -13964,8 +13970,10 @@ fn query_default_hal(
         },
         sort_by: sort_links,
         group_by: QueryGroupByLinkHal {
-            href: None,
-            title: None,
+            href: group_by
+                .as_ref()
+                .map(|item| format!("{api_root}/queries/group_bys/{}", item.id)),
+            title: group_by.as_ref().map(|item| item.name.clone()),
         },
         columns: column_links,
         highlighted_attributes: highlighted_links,
@@ -13980,16 +13988,29 @@ fn query_default_hal(
         sums,
         public: false,
         hidden: true,
-        timeline_visible: false,
+        timeline_visible,
         show_hierarchies,
-        timeline_zoom_level: "auto".to_string(),
+        timeline_zoom_level,
         timeline_labels: serde_json::json!({}),
         timestamps: vec!["PT0S".to_string()],
-        highlighting_mode: "inline".to_string(),
+        highlighting_mode,
         embedded: QueryDefaultEmbeddedHal {
             project: project.map(|project| project_hal_inner(project, api_root, false)),
             user: user_hal(user, api_root),
             sort_by: sort_embed,
+            group_by: group_by.as_ref().map(|item| QueryMetadataHal {
+                type_: "QueryGroupBy",
+                id: item.id.clone(),
+                name: item.name.clone(),
+                links: QueryMetadataLinks {
+                    self_link: HalLink {
+                        href: format!("{api_root}/queries/group_bys/{}", item.id),
+                        title: Some(item.name.clone()),
+                        rel_type: None,
+                        method: None,
+                    },
+                },
+            }),
             columns: column_embed,
             highlighted_attributes: highlighted_embed,
             results: collection_hal,
@@ -14013,6 +14034,7 @@ fn work_package_collection_hal(
         group_by_param,
         columns_param,
         highlighted_attributes_param,
+        highlighting_mode_param,
         total_sums,
         filters_param,
         sort_param,
@@ -14031,11 +14053,20 @@ fn work_package_collection_hal(
     };
     let page_str = page.to_string();
     let page_size_str = page_size.to_string();
+    let links_highlighted = if highlighting_mode_param
+        .as_deref()
+        .is_none_or(|mode| mode == "inline")
+    {
+        highlighted_attributes_param.as_deref()
+    } else {
+        None
+    };
     let self_params = build_work_package_collection_params(
         api_root,
         columns_param.as_deref(),
-        highlighted_attributes_param.as_deref(),
+        links_highlighted,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
@@ -14047,8 +14078,9 @@ fn work_package_collection_hal(
     let jump_params = build_work_package_collection_params(
         api_root,
         columns_param.as_deref(),
-        highlighted_attributes_param.as_deref(),
+        links_highlighted,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
@@ -14060,8 +14092,9 @@ fn work_package_collection_hal(
     let size_params = build_work_package_collection_params(
         api_root,
         columns_param.as_deref(),
-        highlighted_attributes_param.as_deref(),
+        links_highlighted,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param.as_deref(),
         sort_param.as_deref(),
         include_subprojects,
@@ -14077,8 +14110,9 @@ fn work_package_collection_hal(
             build_work_package_collection_params(
                 api_root,
                 columns_param.as_deref(),
-                highlighted_attributes_param.as_deref(),
+                links_highlighted,
                 &filters_param,
+                highlighting_mode_param.as_deref(),
                 group_by_param.as_deref(),
                 sort_param.as_deref(),
                 include_subprojects,
@@ -14096,8 +14130,9 @@ fn work_package_collection_hal(
             build_work_package_collection_params(
                 api_root,
                 columns_param.as_deref(),
-                highlighted_attributes_param.as_deref(),
+                links_highlighted,
                 &filters_param,
+                highlighting_mode_param.as_deref(),
                 group_by_param.as_deref(),
                 sort_param.as_deref(),
                 include_subprojects,
