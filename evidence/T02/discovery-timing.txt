@@ -1,0 +1,5 @@
+# environment: oprs-builder:1.90, rustc 1.90.0, warm target cache, same fixture database and reference data
+single_invocation_discovery_ms=3386
+single_invocation_listed_targets=188
+per_target_loop_invocations=170
+per_target_loop_ms=75017

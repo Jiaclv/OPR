@@ -50,3 +50,26 @@ docker run --rm --network opref_backend -v "${PWD}:/work" -v oprs-cargo:/usr/loc
 - 语言文案仅内置 en/de/zh-CN 四类 API 错误，完整 168 语言目录与前端语言包属 T10/T07。
 - 仅两个状态接口完成；T03–T10 其余范围尚未迁移。
 - 参照端数据库/文件备份恢复仅覆盖隔离夹具；生产规模演练属 T08/G07。
+
+## 5. 复验与新版验证入口（2026-12-19）
+
+状态：**本地通过**（清单 `evidence/inventory/T02.csv` 15/15）。
+
+### 5.1 验证入口调整
+
+- 旧入口：`tools/verify_t04.sh` 对 `crates/compat-tests/tests/*.rs` 逐文件执行 `cargo test --test <name> -- --list`（169 次 Cargo 进程）；`tools/verify.sh` 只发现单个 `statuses` 目标。
+- 新入口（`tools/verify.sh` / `tools/verify_t04.sh`）：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets --locked -- -D warnings`、**单次** `cargo test --workspace --locked -- --list`、单次 `cargo test --workspace --locked`，再由 `tools/reconcile_tests.py` 逐目标、逐测试名对账发现与执行结果（失败/忽略/遗漏返回非零）。`OPRS_TEST_DATABASE_T04` 从 `.data/fixture_database_url` 显式导出，缺库即显式失败。
+- 实测计时（同一构建器、热缓存、同一夹具）：单次发现 **3.386 s**；旧逐目标循环 170 次 Cargo 调用 **75.017 s**（约 22 倍差距）。记录见 `evidence/T02/discovery-timing.txt`。
+
+### 5.2 测试夹具去重
+
+- 共享夹具 `crates/compat-tests/src/lib.rs`：数据库 URL 解析（`OPRS_TEST_DATABASE_T04` → `.data/fixture_database_url` → 容器回退）、录制目录（支持 `OPRS_COMPAT_REFERENCE_ROOT`）、默认 `WebConfig` 路由、用例加载、请求体/POST 支持、逐字节断言与录制一致性断言。
+- 167 个既有测试目标中 165 个迁移到共享夹具；其中 96 个原有严格 `Link` 缺失断言的目标通过 `assert_case_strict` 别名保留原断言强度，其余保留原宽松检查语义。`auth.rs`、`statuses.rs`、`login.rs`、`root_me.rs` 4 个自定义目标保持独立；新增 `actions_collection_select.rs` 直接复用共享夹具。
+
+### 5.3 复验结果
+
+- 测试发现：单次 `cargo test --workspace --locked -- --list` 列出 **188** 个套件、**362** 项测试（无跳过标记）。
+- 执行与对账：`discovered_targets=172 discovered_tests=362 executed_targets=172 executed_tests=362 passed=362 failed=0 ignored=0`、`reconcile_ok`。
+- fmt/clippy 通过；`cargo test --workspace --locked` 全工作区通过（9 个成员包，含 0 测试包）。
+- 阶段证据：`cargo-verification.txt`、`discovery.txt`、`execution.txt`、`reconciliation.txt`、`discovery-timing.txt`、`acceptance.json`。
+- 已知差异记录：会议子资源等部分上游成功响应不发送 `Link: </api/v3/openapi.json>` 头，而当前 Rust 统一附带；该差异属 T04 读取保真待办（原测试未断言该头缺失），不计入 T02 通过条件。

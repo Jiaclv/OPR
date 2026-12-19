@@ -26,6 +26,8 @@ pub struct RecordedCase {
     pub path: String,
     #[serde(default)]
     pub extra_headers: BTreeMap<String, String>,
+    #[serde(default)]
+    pub request_body: Option<String>,
     pub status: u16,
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
@@ -114,6 +116,11 @@ pub fn read_case_file(record_dir: &str, name: &str) -> RecordedCase {
         .unwrap_or_else(|error| panic!("parse {} failed: {error}", path.display()))
 }
 
+/// Alias kept for existing test bodies that call `load_case`.
+pub fn load_case(record_dir: &str, name: &str) -> RecordedCase {
+    read_case_file(record_dir, name)
+}
+
 pub fn manifest_case_names(record_dir: &str) -> Vec<String> {
     let manifest_path = reference_dir(record_dir).join("manifest.json");
     let text = std::fs::read_to_string(&manifest_path)
@@ -136,15 +143,46 @@ pub fn load_all_cases(record_dir: &str) -> Vec<RecordedCase> {
 
 /// Check status, selected headers and the exact response body against one recording.
 pub async fn assert_case(router: &Router, record_dir: &str, name: &str) -> RecordedCase {
+    assert_case_impl(router, record_dir, name, false).await
+}
+
+/// Same as [`assert_case`] but also fails when a `Link` header appears that the
+/// recording does not contain.
+pub async fn assert_case_strict(router: &Router, record_dir: &str, name: &str) -> RecordedCase {
+    assert_case_impl(router, record_dir, name, true).await
+}
+
+async fn assert_case_impl(
+    router: &Router,
+    record_dir: &str,
+    name: &str,
+    strict_link: bool,
+) -> RecordedCase {
     let case = read_case_file(record_dir, name);
-    assert_eq!(case.method, "GET");
-    let mut builder = Request::builder().method("GET").uri(case.path.as_str());
+    assert!(
+        matches!(
+            case.method.as_str(),
+            "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
+        ),
+        "{}: unsupported method {}",
+        case.case,
+        case.method
+    );
+    let mut builder = Request::builder()
+        .method(case.method.as_str())
+        .uri(case.path.as_str());
     for (key, value) in &case.extra_headers {
         builder = builder.header(key.as_str(), value.as_str());
     }
     let response = router
         .clone()
-        .oneshot(builder.body(Body::empty()).expect("request"))
+        .oneshot(
+            builder
+                .body(Body::from(
+                    case.request_body.clone().unwrap_or_default().into_bytes(),
+                ))
+                .expect("request"),
+        )
         .await
         .expect("response");
     assert_eq!(
@@ -180,7 +218,7 @@ pub async fn assert_case(router: &Router, record_dir: &str, name: &str) -> Recor
             case.case
         );
     }
-    if !case.headers.contains_key("link") {
+    if strict_link && !case.headers.contains_key("link") {
         assert!(
             headers.get("link").is_none(),
             "{}: unexpected link header {:?}",

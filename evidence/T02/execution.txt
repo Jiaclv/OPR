@@ -1,0 +1,1491 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+     Running unittests src/lib.rs (target/debug/deps/compat_tests-6c16b9b03775c2bd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/actions.rs (target/debug/deps/actions-9dd8ae81ed7b69c7)
+
+running 2 tests
+test t04_actions_recording_consistency ... ok
+test t04_actions_list_detail_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/actions_collection_select.rs (target/debug/deps/actions_collection_select-af38393180620452)
+
+running 2 tests
+test t04_actions_collection_select_recording_consistency ... ok
+test t04_actions_collection_select_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/activity_detail.rs (target/debug/deps/activity_detail-78ea6933a389af90)
+
+running 2 tests
+test t04_activity_detail_errors_and_recording_consistency ... ok
+test t04_activity_detail_embedded_work_package_and_permissions ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/activity_non_work_package.rs (target/debug/deps/activity_non_work_package-b24c46189f7a48cc)
+
+running 2 tests
+test t04_activity_non_work_package_recording_consistency ... ok
+test t04_activity_non_work_package_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests/activity_subresources.rs (target/debug/deps/activity_subresources-305ae29f5e9d4cbe)
+
+running 2 tests
+test t04_activity_subresource_collections ... ok
+test t04_activity_subresource_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/ai_hierarchy_details.rs (target/debug/deps/ai_hierarchy_details-604621e096baead3)
+
+running 2 tests
+test t04_ai_hierarchy_and_oauth_details ... ok
+test t04_ai_hierarchy_details_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/auth.rs (target/debug/deps/auth-f92ebab5f79162cb)
+
+running 6 tests
+test t03_s04_real_token_share_and_outsider_authorization ... ok
+test t03_s04_invalid_credentials_malformed_locked_expired_deleted ... ok
+test t03_s04_real_api_token_basic_and_bearer_authentication ... ok
+test t03_s04_rails_session_cookie_authentication ... ok
+test t03_s04_rails_session_expiry_revocation_and_unknown_cookie ... ok
+test t03_s04_token_revocation_and_membership_removal ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/available_assignees.rs (target/debug/deps/available_assignees-ec9c0aa48c07d480)
+
+running 2 tests
+test t04_available_assignees_collection ... ok
+test t04_available_assignees_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/available_assignees_filters.rs (target/debug/deps/available_assignees_filters-037865918d8d7e4a)
+
+running 2 tests
+test t04_available_assignees_filters_recording_consistency ... ok
+test t04_available_assignees_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+
+     Running tests/capabilities.rs (target/debug/deps/capabilities-d79644e0c15ceb99)
+
+running 2 tests
+test t04_capabilities_recording_consistency ... ok
+test t04_capabilities_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/cat_versions.rs (target/debug/deps/cat_versions-6546f815fae1258d)
+
+running 3 tests
+test t04_category_detail_permissions_and_errors ... ok
+test t04_versions_collection_filters_sort_and_errors ... ok
+test t04_version_detail_embedded_project_and_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests/collection_export_extensions.rs (target/debug/deps/collection_export_extensions-96d71ff398d18e64)
+
+running 2 tests
+test t04_collection_export_extensions_recording_consistency ... ok
+test t04_collection_export_extensions_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.30s
+
+     Running tests/days_non_working.rs (target/debug/deps/days_non_working-29da428acb74eefd)
+
+running 2 tests
+test t04_days_non_working_collections_and_show ... ok
+test t04_days_non_working_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/days_range.rs (target/debug/deps/days_range-3f35a5b6ac8406f3)
+
+running 2 tests
+test t04_days_range_filters_and_auth ... ok
+test t04_days_range_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/days_week.rs (target/debug/deps/days_week-1247336b571b139b)
+
+running 2 tests
+test t04_days_week_collections_and_show ... ok
+test t04_days_week_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/detail_paths.rs (target/debug/deps/detail_paths-9de80aa1014f76d4)
+
+running 2 tests
+test t04_detail_paths_recording_consistency ... ok
+test t04_working_time_record_and_day_detail_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/empty_misc.rs (target/debug/deps/empty_misc-c1742cf81deeb3ce)
+
+running 2 tests
+test t04_empty_misc_collections_and_details ... ok
+test t04_empty_misc_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/filter_query_schemas.rs (target/debug/deps/filter_query_schemas-de96fda3368d2164)
+
+running 2 tests
+test t04_filter_query_schemas_recording_consistency ... ok
+test t04_filter_query_schemas_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/grids_attachments.rs (target/debug/deps/grids_attachments-e97b1a6e51453e56)
+
+running 2 tests
+test t04_grids_attachments_recording_consistency ... ok
+test t04_grids_attachments_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/group_sort_combos.rs (target/debug/deps/group_sort_combos-faa7800c2c30ee89)
+
+running 2 tests
+test t04_group_sort_combos_recording_consistency ... ok
+test t04_group_sort_combos_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.72s
+
+     Running tests/groups_filters_orders.rs (target/debug/deps/groups_filters_orders-f8c0808a2a730ef3)
+
+running 2 tests
+test t04_groups_filters_orders_cases ... ok
+test t04_groups_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/groups_placeholder.rs (target/debug/deps/groups_placeholder-c6eb5471c5ec5e9a)
+
+running 3 tests
+test t04_group_detail_auth_and_missing ... ok
+test t04_groups_collection_auth_pagination_and_errors ... ok
+test t04_placeholder_users_collection_and_detail ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.75s
+
+     Running tests/help_text_attachments.rs (target/debug/deps/help_text_attachments-bdb8d65eac272681)
+
+running 2 tests
+test t04_help_text_attachments_admin_cases ... ok
+test t04_help_text_attachments_roles_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/labels.rs (target/debug/deps/labels-9ad4c3deca7d6700)
+
+running 2 tests
+test t04_labels_collection_pagination_errors_and_roles ... ok
+test t04_label_detail_roles_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.43s
+
+     Running tests/labels_filters_orders.rs (target/debug/deps/labels_filters_orders-69f7c9bb9ebc318c)
+
+running 2 tests
+test t04_labels_filters_orders_cases ... ok
+test t04_labels_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+
+     Running tests/lists.rs (target/debug/deps/lists-be2bd3afbee7d298)
+
+running 2 tests
+test t04_users_collection_pagination_filters_and_errors ... ok
+test t04_projects_collection_pagination_filters_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s
+
+     Running tests/login.rs (target/debug/deps/login-a7864db773424dc1)
+
+running 2 tests
+test t03_login_form_creates_rails_compatible_session_and_logout_revokes_it ... ok
+test t03_login_rejects_bad_credentials_csrf_and_forced_password_change ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s
+
+     Running tests/meeting_occurrence_schedule.rs (target/debug/deps/meeting_occurrence_schedule-d1095c864da24e25)
+
+running 2 tests
+test t04_meeting_occurrence_schedule_cases ... ok
+test t04_meeting_occurrence_schedule_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/meeting_occurrence_subresources.rs (target/debug/deps/meeting_occurrence_subresources-fc596659b69eac20)
+
+running 2 tests
+test t04_meeting_occurrence_subresources_cases ... ok
+test t04_meeting_occurrence_subresources_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+     Running tests/meeting_subresources.rs (target/debug/deps/meeting_subresources-cd9c94cce7474160)
+
+running 2 tests
+test t04_meeting_subresources_recording_consistency ... ok
+test t04_meeting_subresources_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.66s
+
+     Running tests/meetings.rs (target/debug/deps/meetings-5a047e2dfb95887e)
+
+running 2 tests
+test t04_meetings_list_detail_and_errors ... ok
+test t04_meetings_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.85s
+
+     Running tests/meetings_filters.rs (target/debug/deps/meetings_filters-b683010a889d2b88)
+
+running 2 tests
+test t04_meetings_filters_recording_consistency ... ok
+test t04_meetings_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s
+
+     Running tests/meetings_sort_project.rs (target/debug/deps/meetings_sort_project-02a64dab72a3457c)
+
+running 2 tests
+test t04_meetings_sort_project_recording_consistency ... ok
+test t04_meetings_sort_project_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+     Running tests/memberships.rs (target/debug/deps/memberships-831e1494e8baddca)
+
+running 2 tests
+test t04_membership_detail_embedded_resources_and_errors ... ok
+test t04_memberships_collection_pagination_filters_sort_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+
+     Running tests/memberships_available_projects.rs (target/debug/deps/memberships_available_projects-6ef50f14180ea8ea)
+
+running 2 tests
+test t04_memberships_available_projects_collection ... ok
+test t04_memberships_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/memberships_filters_orders.rs (target/debug/deps/memberships_filters_orders-9f398e48eaebef97)
+
+running 2 tests
+test t04_memberships_filters_orders_recording_consistency ... ok
+test t04_memberships_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+
+     Running tests/memberships_list_filters.rs (target/debug/deps/memberships_list_filters-02f788e04b2bf530)
+
+running 2 tests
+test t04_memberships_list_filters_recording_consistency ... ok
+test t04_memberships_list_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.35s
+
+     Running tests/memberships_visibility.rs (target/debug/deps/memberships_visibility-0e98a6c475f8d650)
+
+running 2 tests
+test t04_memberships_visibility_recording_consistency ... ok
+test t04_memberships_visibility_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/misc_reads.rs (target/debug/deps/misc_reads-424af2f8dd1bae2c)
+
+running 2 tests
+test t04_project_statuses_codes_and_errors ... ok
+test t04_configuration_and_embedded_user_preferences ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/news_filters_orders.rs (target/debug/deps/news_filters_orders-144e43877a8380ba)
+
+running 2 tests
+test t04_news_filters_orders_recording_consistency ... ok
+test t04_news_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+     Running tests/notifications_filters_orders.rs (target/debug/deps/notifications_filters_orders-3baab701c38d39db)
+
+running 2 tests
+test t04_notifications_filters_orders_cases ... ok
+test t04_notifications_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s
+
+     Running tests/oauth_help.rs (target/debug/deps/oauth_help-8ceb713a84ba4928)
+
+running 3 tests
+test t04_help_texts_collection_auth_and_empty_shape ... ok
+test t04_oauth_application_show_admin_only ... ok
+test t04_help_text_detail_missing_and_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/openapi_spec.rs (target/debug/deps/openapi_spec-d77ff89400c05836)
+
+running 2 tests
+test t04_openapi_spec_cases ... ok
+test t04_openapi_spec_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+
+     Running tests/phase_definitions_filters_orders.rs (target/debug/deps/phase_definitions_filters_orders-358fd972e6bfccd5)
+
+running 2 tests
+test t04_phase_definitions_filters_orders_cases ... ok
+test t04_phase_definitions_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/phases.rs (target/debug/deps/phases-12fe3a9ca2b1eb8f)
+
+running 3 tests
+test t04_phase_definition_detail_and_errors ... ok
+test t04_phase_definitions_collection_pagination_and_errors ... ok
+test t04_project_phase_detail_visibility_and_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/placeholder_users_filters_orders.rs (target/debug/deps/placeholder_users_filters_orders-c8ea78863323a9b3)
+
+running 2 tests
+test t04_placeholder_users_filters_orders_cases ... ok
+test t04_placeholder_users_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.49s
+
+     Running tests/portfolios_misc.rs (target/debug/deps/portfolios_misc-ad1adb0d96d3d8ef)
+
+running 2 tests
+test t04_portfolios_misc_recording_consistency ... ok
+test t04_portfolios_programs_and_missing_details ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/principal_collection_select.rs (target/debug/deps/principal_collection_select-13a55afea2bdf9fe)
+
+running 2 tests
+test t04_principal_collection_select_recording_consistency ... ok
+test t04_principal_collection_select_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+
+     Running tests/principals_filters.rs (target/debug/deps/principals_filters-ca7f8d94b63258d0)
+
+running 2 tests
+test t04_principals_filters_recording_consistency ... ok
+test t04_principals_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
+
+     Running tests/principals_string_objects.rs (target/debug/deps/principals_string_objects-41220297bfb03286)
+
+running 3 tests
+test t04_principal_detail_visibility_and_errors ... ok
+test t04_principals_collection_visibility_pagination_sort_and_errors ... ok
+test t04_string_objects_gone_bad_request_and_auth ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/project_available_assignees.rs (target/debug/deps/project_available_assignees-3d2bb5ae5f59c5f0)
+
+running 2 tests
+test t04_project_available_assignees_collection_and_alias ... ok
+test t04_project_available_assignees_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/project_categories.rs (target/debug/deps/project_categories-ad42717fcf580d30)
+
+running 2 tests
+test t04_project_categories_collections ... ok
+test t04_project_categories_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/project_collection_select.rs (target/debug/deps/project_collection_select-5bec76f155d5a05c)
+
+running 2 tests
+test t04_project_collection_select_recording_consistency ... ok
+test t04_project_collection_select_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/project_configuration.rs (target/debug/deps/project_configuration-ebbe18569317e5c9)
+
+running 2 tests
+test t04_project_configuration_visible_projects ... ok
+test t04_project_configuration_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/project_detail.rs (target/debug/deps/project_detail-4d503f831ac19afe)
+
+running 1 test
+test t04_project_detail_visibility_permissions_links_and_formatted_text ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests/project_queries.rs (target/debug/deps/project_queries-03627d2a89d96f95)
+
+running 2 tests
+test t04_project_queries_recording_consistency ... ok
+test t04_project_queries_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.42s
+
+     Running tests/project_query_aliases_render.rs (target/debug/deps/project_query_aliases_render-bdcd93b25ad9651c)
+
+running 2 tests
+test t04_project_query_aliases_render_recording_consistency ... ok
+test t04_project_query_aliases_render_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.25s
+
+     Running tests/project_types.rs (target/debug/deps/project_types-0a10998c35cf9df6)
+
+running 2 tests
+test t04_project_types_collections ... ok
+test t04_project_types_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/project_versions.rs (target/debug/deps/project_versions-f9ba786abbe2c265)
+
+running 2 tests
+test t04_project_versions_collections ... ok
+test t04_project_versions_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/project_versions_query.rs (target/debug/deps/project_versions_query-972011be1fefff91)
+
+running 2 tests
+test t04_project_versions_query_recording_consistency ... ok
+test t04_project_versions_query_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+     Running tests/projects_available_parent_projects.rs (target/debug/deps/projects_available_parent_projects-7c57133391f52add)
+
+running 2 tests
+test t04_projects_available_parent_projects_collection ... ok
+test t04_projects_available_parent_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/projects_custom_field_and_disk_sort.rs (target/debug/deps/projects_custom_field_and_disk_sort-ccc73cb3833032e8)
+
+running 2 tests
+test t04_projects_custom_field_and_disk_sort_recording_consistency ... ok
+test t04_projects_custom_field_and_disk_sort_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/projects_filters_date_parent_sort.rs (target/debug/deps/projects_filters_date_parent_sort-a79a8bbbf8f44146)
+
+running 2 tests
+test t04_projects_filters_date_parent_sort_recording_consistency ... ok
+test t04_projects_filters_date_parent_sort_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/projects_filters_ext.rs (target/debug/deps/projects_filters_ext-5c4d1c75bd685b0f)
+
+running 2 tests
+test t04_projects_filters_ext_recording_consistency ... ok
+test t04_projects_filters_ext_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.99s
+
+     Running tests/projects_latest_activity.rs (target/debug/deps/projects_latest_activity-71efe9b517030ae4)
+
+running 2 tests
+test t04_projects_latest_activity_recording_consistency ... ok
+test t04_projects_latest_activity_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+
+     Running tests/projects_list_filters.rs (target/debug/deps/projects_list_filters-d00bcc8a4faad846)
+
+running 2 tests
+test t04_projects_list_filters_recording_consistency ... ok
+test t04_projects_list_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+     Running tests/projects_phase_sort_portfolio_program.rs (target/debug/deps/projects_phase_sort_portfolio_program-9869a7f22e54c20d)
+
+running 2 tests
+test t04_projects_phase_sort_portfolio_program_recording_consistency ... ok
+test t04_projects_phase_sort_portfolio_program_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/projects_project_phase_filters.rs (target/debug/deps/projects_project_phase_filters-c33125367a1ab2b3)
+
+running 2 tests
+test t04_projects_project_phase_filters_recording_consistency ... ok
+test t04_projects_project_phase_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/projects_type_filters.rs (target/debug/deps/projects_type_filters-46d92ecb5421d901)
+
+running 2 tests
+test t04_projects_type_filters_recording_consistency ... ok
+test t04_projects_type_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/projects_user_action_phase_gates.rs (target/debug/deps/projects_user_action_phase_gates-dfd218a53ff23570)
+
+running 2 tests
+test t04_projects_user_action_phase_gates_recording_consistency ... ok
+test t04_projects_user_action_phase_gates_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s
+
+     Running tests/queries_list_filters.rs (target/debug/deps/queries_list_filters-bf286b7770404779)
+
+running 2 tests
+test t04_queries_list_filters_recording_consistency ... ok
+test t04_queries_list_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.54s
+
+     Running tests/query_available_projects.rs (target/debug/deps/query_available_projects-a505e9a1cd928685)
+
+running 2 tests
+test t04_query_available_projects_collection ... ok
+test t04_query_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/query_columns.rs (target/debug/deps/query_columns-75bc4668d6209758)
+
+running 2 tests
+test t04_query_columns_success_cases ... ok
+test t04_query_columns_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/query_defaults.rs (target/debug/deps/query_defaults-addfe71e03fa7137)
+
+running 2 tests
+test t04_query_defaults_recording_consistency ... ok
+test t04_query_defaults_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+     Running tests/query_defaults_params.rs (target/debug/deps/query_defaults_params-6302b45d49b5a402)
+
+running 2 tests
+test t04_query_defaults_params_recording_consistency ... ok
+test t04_query_defaults_params_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.55s
+
+     Running tests/query_detail.rs (target/debug/deps/query_detail-ab21d31ee9843723)
+
+running 2 tests
+test t04_query_detail_recording_consistency ... ok
+test t04_global_query_detail_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/query_detail_group_by.rs (target/debug/deps/query_detail_group_by-09322df8d74110a8)
+
+running 2 tests
+test t04_query_detail_group_by_recording_consistency ... ok
+test t04_query_detail_group_by_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.97s
+
+     Running tests/query_detail_group_by_multi.rs (target/debug/deps/query_detail_group_by_multi-1efb17fc54852d6f)
+
+running 2 tests
+test t04_query_detail_group_by_multi_recording_consistency ... ok
+test t04_query_detail_group_by_multi_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+
+     Running tests/query_detail_multi_sort.rs (target/debug/deps/query_detail_multi_sort-b4dfb7ea8f7968ab)
+
+running 2 tests
+test t04_query_detail_multi_sort_recording_consistency ... ok
+test t04_query_detail_multi_sort_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.11s
+
+     Running tests/query_detail_params.rs (target/debug/deps/query_detail_params-34e5a4c60d90036d)
+
+running 2 tests
+test t04_query_detail_params_recording_consistency ... ok
+test t04_query_detail_params_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
+
+     Running tests/query_detail_sort_columns.rs (target/debug/deps/query_detail_sort_columns-fe5a8f70a6d82e9d)
+
+running 2 tests
+test t04_query_detail_sort_columns_recording_consistency ... ok
+test t04_query_detail_sort_columns_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.76s
+
+     Running tests/query_display_timeline.rs (target/debug/deps/query_display_timeline-88e1e70c20ac2849)
+
+running 2 tests
+test t04_query_display_timeline_recording_consistency ... ok
+test t04_query_display_timeline_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.47s
+
+     Running tests/query_filter_schemas.rs (target/debug/deps/query_filter_schemas-c725497ec5f48319)
+
+running 2 tests
+test t04_query_filter_schemas_success_cases ... ok
+test t04_query_filter_schemas_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/query_filters.rs (target/debug/deps/query_filters-117e02b7f62fc356)
+
+running 2 tests
+test t04_query_filters_success_cases ... ok
+test t04_query_filters_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/query_group_bys.rs (target/debug/deps/query_group_bys-0b6cc7c6200e17ff)
+
+running 2 tests
+test t04_query_group_bys_success_cases ... ok
+test t04_query_group_bys_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+
+     Running tests/query_lists.rs (target/debug/deps/query_lists-1851bc533022f353)
+
+running 2 tests
+test t04_query_lists_recording_consistency ... ok
+test t04_query_lists_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/query_metadata_full.rs (target/debug/deps/query_metadata_full-967a64dfcd4a36f2)
+
+running 2 tests
+test t04_query_metadata_full_cases ... ok
+test t04_query_metadata_full_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
+
+     Running tests/query_operators.rs (target/debug/deps/query_operators-ea89de63d967fc8f)
+
+running 2 tests
+test t04_query_operators_success_cases ... ok
+test t04_query_operators_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/query_sort_bys.rs (target/debug/deps/query_sort_bys-1c721ce78bdc79fa)
+
+running 2 tests
+test t04_query_sort_bys_success_cases ... ok
+test t04_query_sort_bys_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/query_valid_subset.rs (target/debug/deps/query_valid_subset-bb77c898010779e9)
+
+running 2 tests
+test t04_query_valid_subset_recording_consistency ... ok
+test t04_query_valid_subset_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+
+     Running tests/recurring_meetings_filters.rs (target/debug/deps/recurring_meetings_filters-b4c895300e3ffb93)
+
+running 2 tests
+test t04_recurring_meetings_filters_recording_consistency ... ok
+test t04_recurring_meetings_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/recurring_versions.rs (target/debug/deps/recurring_versions-b00fcf9a51e336ca)
+
+running 2 tests
+test t04_recurring_versions_recording_consistency ... ok
+test t04_recurring_meetings_and_version_workspaces ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/relations.rs (target/debug/deps/relations-27074d91c54342c9)
+
+running 2 tests
+test t04_relations_collection_visibility_and_session_errors ... ok
+test t04_relations_collection_pagination_filters_sort_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/relations_detail.rs (target/debug/deps/relations_detail-d7922f0e0aa990d1)
+
+running 2 tests
+test t04_relation_detail_visibility_errors_and_recording_consistency ... ok
+test t04_relation_detail_admin_embedded_work_packages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/repositories.rs (target/debug/deps/repositories-2d601cc24f6ba040)
+
+running 2 tests
+test t04_repository_details_and_wp_subresources ... ok
+test t04_repositories_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.69s
+
+     Running tests/roles.rs (target/debug/deps/roles-1d213132514a05a5)
+
+running 2 tests
+test t04_roles_collection_filters_and_errors ... ok
+test t04_roles_detail_and_session_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/roles_filter_project_sort.rs (target/debug/deps/roles_filter_project_sort-f07521d90cd7addd)
+
+running 2 tests
+test t04_roles_filter_project_sort_recording_consistency ... ok
+test t04_roles_filter_project_sort_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/roles_filters_ext.rs (target/debug/deps/roles_filters_ext-390561fc0c7b940a)
+
+running 2 tests
+test t04_roles_filters_ext_cases ... ok
+test t04_roles_filters_ext_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/root_me.rs (target/debug/deps/root_me-97c143f1d5198b36)
+
+running 2 tests
+test t04_root_links_per_role_and_session ... ok
+test t04_users_me_representation_per_role_and_auth_scheme ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/schemas.rs (target/debug/deps/schemas-33c7e90d73cf92c3)
+
+running 2 tests
+test t04_schemas_recording_consistency ... ok
+test t04_form_schemas_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/share_detail.rs (target/debug/deps/share_detail-18eb4a1e1c6f444b)
+
+running 2 tests
+test t04_share_detail_recording_consistency ... ok
+test t04_share_detail_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+     Running tests/shares_filters_orders.rs (target/debug/deps/shares_filters_orders-e571449053611844)
+
+running 2 tests
+test t04_shares_filters_orders_recording_consistency ... ok
+test t04_shares_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+
+     Running tests/shares_list.rs (target/debug/deps/shares_list-170e309120314586)
+
+running 2 tests
+test t04_shares_list_errors_and_recording_consistency ... ok
+test t04_shares_list_collections ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/static_empty_details.rs (target/debug/deps/static_empty_details-a97863309ead6e6d)
+
+running 2 tests
+test t04_static_and_empty_detail_paths ... ok
+test t04_static_empty_details_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/statuses.rs (target/debug/deps/statuses-d74be6fe9dd84e7b)
+
+running 8 tests
+test s04_anonymous_and_missing_credentials_request_handling ... ok
+test s01_collection_for_admin_member_and_second_project_member ... ok
+test s06_readonly_color_default_closed_and_null_fields ... ok
+test s05_share_only_user_sees_empty_collection_and_404_detail ... ok
+test s03_admin_member_outsider_and_invalid_token ... ok
+test s02_detail_existing_missing_and_invalid_ids ... ok
+test s07_localized_error_messages_and_self_links ... ok
+test s08_dataset_a_and_b_match_reference_and_change_with_input ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+
+     Running tests/storages_misc.rs (target/debug/deps/storages_misc-837ce94b75705bed)
+
+running 2 tests
+test t04_storages_misc_and_errors ... ok
+test t04_storages_misc_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/time_entries.rs (target/debug/deps/time_entries-a363c208a6ce013f)
+
+running 2 tests
+test t04_time_entries_empty_collection_and_roles ... ok
+test t04_time_entries_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/time_entries_activity.rs (target/debug/deps/time_entries_activity-d3905016ed634ebf)
+
+running 2 tests
+test t04_time_entries_activity_success_cases ... ok
+test t04_time_entries_activity_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/time_entries_available_projects.rs (target/debug/deps/time_entries_available_projects-79a651e1a979e9f9)
+
+running 2 tests
+test t04_time_entries_available_projects_collection ... ok
+test t04_time_entries_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/time_entries_detail.rs (target/debug/deps/time_entries_detail-c1471ee12111a8a8)
+
+running 2 tests
+test t04_time_entries_detail_not_found_cases ... ok
+test t04_time_entries_detail_auth_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/time_entries_filters_orders.rs (target/debug/deps/time_entries_filters_orders-9c7c883acc8e3506)
+
+running 2 tests
+test t04_time_entries_filters_orders_cases ... ok
+test t04_time_entries_filters_orders_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+
+     Running tests/time_entry_schema.rs (target/debug/deps/time_entry_schema-5c6ae76bed87be9d)
+
+running 2 tests
+test t04_time_entry_schema_success_cases ... ok
+test t04_time_entry_schema_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/timeline_labels_validation.rs (target/debug/deps/timeline_labels_validation-10d3ec189940c5f1)
+
+running 2 tests
+test t04_timeline_labels_validation_recording_consistency ... ok
+test t04_timeline_labels_validation_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.67s
+
+     Running tests/types_priorities.rs (target/debug/deps/types_priorities-e9a202d4aa075c63)
+
+running 2 tests
+test t04_types_list_and_detail_permissions_and_errors ... ok
+test t04_priorities_list_and_detail_permissions_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+     Running tests/user_detail.rs (target/debug/deps/user_detail-f14428ba9083f9b9)
+
+running 1 test
+test t04_user_detail_visibility_scope_and_conditional_fields ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/user_preferences.rs (target/debug/deps/user_preferences-9b546112ffa4c4be)
+
+running 2 tests
+test t04_user_preferences_defaults_notifications_and_redirect ... ok
+test t04_user_preferences_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+     Running tests/users_list_filters.rs (target/debug/deps/users_list_filters-3cee8bf4ab18cdaf)
+
+running 2 tests
+test t04_users_list_filters_recording_consistency ... ok
+test t04_users_list_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/users_list_sort_consent.rs (target/debug/deps/users_list_sort_consent-df64f98033676a68)
+
+running 2 tests
+test t04_users_list_sort_consent_recording_consistency ... ok
+test t04_users_list_sort_consent_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+
+     Running tests/users_status_login_group_sort.rs (target/debug/deps/users_status_login_group_sort-b5b2ef8f8b773fa8)
+
+running 2 tests
+test t04_users_status_login_group_sort_recording_consistency ... ok
+test t04_users_status_login_group_sort_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+
+     Running tests/values_reminders_notifications.rs (target/debug/deps/values_reminders_notifications-6bf6dd665fe92359)
+
+running 2 tests
+test t04_value_schemas_and_reminders ... ok
+test t04_notifications_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.01s
+
+     Running tests/versions_available_projects.rs (target/debug/deps/versions_available_projects-a9f6885affb32d73)
+
+running 2 tests
+test t04_versions_available_projects_collection ... ok
+test t04_versions_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/versions_filters_orders.rs (target/debug/deps/versions_filters_orders-238cd33b50d97546)
+
+running 2 tests
+test t04_versions_filters_orders_recording_consistency ... ok
+test t04_versions_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+     Running tests/versions_query_parity.rs (target/debug/deps/versions_query_parity-7b00ed8511a4265b)
+
+running 2 tests
+test t04_versions_query_parity_recording_consistency ... ok
+test t04_versions_query_parity_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+     Running tests/view_detail.rs (target/debug/deps/view_detail-1a90c9ab57d4e9a8)
+
+running 2 tests
+test t04_view_detail_recording_consistency ... ok
+test t04_view_detail_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+
+     Running tests/views_filters_orders.rs (target/debug/deps/views_filters_orders-8ca98f1b64062f1f)
+
+running 2 tests
+test t04_views_filters_orders_recording_consistency ... ok
+test t04_views_filters_orders_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/views_list.rs (target/debug/deps/views_list-24954311882eddb1)
+
+running 2 tests
+test t04_views_list_collections ... ok
+test t04_views_list_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/wiki_news.rs (target/debug/deps/wiki_news-b39ba80fb25411b1)
+
+running 3 tests
+test t04_wiki_page_detail_embedded_collections_and_errors ... ok
+test t04_news_collection_pagination_filters_sort_and_errors ... ok
+test t04_news_detail_embedded_author_project_and_errors ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+
+     Running tests/wiki_page_attachments.rs (target/debug/deps/wiki_page_attachments-f24e1d8cce45abbf)
+
+running 2 tests
+test t04_wiki_page_attachments_visible_collections ... ok
+test t04_wiki_page_attachments_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/work_package_ancestor_group_role.rs (target/debug/deps/work_package_ancestor_group_role-89e64a6c4820c619)
+
+running 2 tests
+test t04_work_package_ancestor_group_role_recording_consistency ... ok
+test t04_work_package_ancestor_group_role_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.72s
+
+     Running tests/work_package_available_projects.rs (target/debug/deps/work_package_available_projects-86ba85814d585381)
+
+running 2 tests
+test t04_work_package_available_projects_collection ... ok
+test t04_work_package_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/work_package_collection_valid_subset.rs (target/debug/deps/work_package_collection_valid_subset-21ee3a02591f5c83)
+
+running 2 tests
+test t04_work_package_collection_valid_subset_recording_consistency ... ok
+test t04_work_package_collection_valid_subset_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.66s
+
+     Running tests/work_package_collections.rs (target/debug/deps/work_package_collections-0df69aa4e5909e7f)
+
+running 2 tests
+test t04_work_package_collections_recording_consistency ... ok
+test t04_work_package_collections_and_candidates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.48s
+
+     Running tests/work_package_columns.rs (target/debug/deps/work_package_columns-e1987aeef1ad195b)
+
+running 2 tests
+test t04_work_package_columns_recording_consistency ... ok
+test t04_work_package_columns_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests/work_package_columns_edges.rs (target/debug/deps/work_package_columns_edges-a259d85cb6520571)
+
+running 2 tests
+test t04_work_package_columns_edges_recording_consistency ... ok
+test t04_work_package_columns_edges_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+
+     Running tests/work_package_columns_full.rs (target/debug/deps/work_package_columns_full-9e9abb6c93903fbb)
+
+running 2 tests
+test t04_work_package_columns_full_recording_consistency ... ok
+test t04_work_package_columns_full_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+
+     Running tests/work_package_date_filters.rs (target/debug/deps/work_package_date_filters-8a8f6c1bfeec6163)
+
+running 2 tests
+test t04_work_package_date_filters_recording_consistency ... ok
+test t04_work_package_date_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+
+     Running tests/work_package_filters.rs (target/debug/deps/work_package_filters-72a7f2e1848cb8c3)
+
+running 2 tests
+test t04_work_package_filters_recording_consistency ... ok
+test t04_work_package_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+     Running tests/work_package_groups.rs (target/debug/deps/work_package_groups-1cdb85c9a34858e1)
+
+running 2 tests
+test t04_work_package_groups_recording_consistency ... ok
+test t04_work_package_groups_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+
+     Running tests/work_package_groups_extra.rs (target/debug/deps/work_package_groups_extra-233a6ea6b896f7e9)
+
+running 2 tests
+test t04_work_package_groups_extra_recording_consistency ... ok
+test t04_work_package_groups_extra_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+     Running tests/work_package_groups_multi.rs (target/debug/deps/work_package_groups_multi-4875c4fd010fea56)
+
+running 2 tests
+test t04_work_package_groups_multi_recording_consistency ... ok
+test t04_work_package_groups_multi_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+     Running tests/work_package_label_dates.rs (target/debug/deps/work_package_label_dates-c9965eca38055b4a)
+
+running 2 tests
+test t04_work_package_label_dates_recording_consistency ... ok
+test t04_work_package_label_dates_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+
+     Running tests/work_package_list_filters.rs (target/debug/deps/work_package_list_filters-9c53a8abee3c3e31)
+
+running 2 tests
+test t04_work_package_list_filters_recording_consistency ... ok
+test t04_work_package_list_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.50s
+
+     Running tests/work_package_list_filters_ext.rs (target/debug/deps/work_package_list_filters_ext-bda419465f5f7241)
+
+running 2 tests
+test t04_work_package_list_filters_ext_recording_consistency ... ok
+test t04_work_package_list_filters_ext_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s
+
+     Running tests/work_package_numeric_filters.rs (target/debug/deps/work_package_numeric_filters-20253983a6894c57)
+
+running 2 tests
+test t04_work_package_numeric_filters_recording_consistency ... ok
+test t04_work_package_numeric_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running tests/work_package_parent_filter.rs (target/debug/deps/work_package_parent_filter-d37f7aa507d19d7d)
+
+running 2 tests
+test t04_work_package_parent_filter_recording_consistency ... ok
+test t04_work_package_parent_filter_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
+
+     Running tests/work_package_relation_filters.rs (target/debug/deps/work_package_relation_filters-0e5c39de79b7797c)
+
+running 2 tests
+test t04_work_package_relation_filters_recording_consistency ... ok
+test t04_work_package_relation_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/work_package_reminders.rs (target/debug/deps/work_package_reminders-4e3f9b03bc85a8be)
+
+running 2 tests
+test t04_work_package_reminders_collections ... ok
+test t04_work_package_reminders_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/work_package_schema_collection.rs (target/debug/deps/work_package_schema_collection-32dc7fb26dc7fb52)
+
+running 2 tests
+test t04_work_package_schema_collection_recording_consistency ... ok
+test t04_work_package_schema_collection_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+
+     Running tests/work_package_schemas.rs (target/debug/deps/work_package_schemas-d235bf8ec4392aad)
+
+running 2 tests
+test t04_work_package_schemas_recording_consistency ... ok
+test t04_work_package_schemas_and_errors ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/work_package_shared_filters.rs (target/debug/deps/work_package_shared_filters-6c0387a7f1d7eea1)
+
+running 2 tests
+test t04_work_package_shared_filters_recording_consistency ... ok
+test t04_work_package_shared_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/work_package_subproject_phase_filters.rs (target/debug/deps/work_package_subproject_phase_filters-8e8b92249af081b2)
+
+running 2 tests
+test t04_work_package_subproject_phase_filters_consistency ... ok
+test t04_work_package_subproject_phase_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.98s
+
+     Running tests/work_package_sums.rs (target/debug/deps/work_package_sums-78164104c85b785e)
+
+running 2 tests
+test t04_work_package_sums_recording_consistency ... ok
+test t04_work_package_sums_and_schema ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests/work_package_text_filters.rs (target/debug/deps/work_package_text_filters-8e9c0fbdf989ea2c)
+
+running 2 tests
+test t04_work_package_text_filters_recording_consistency ... ok
+test t04_work_package_text_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests/work_package_version_filters.rs (target/debug/deps/work_package_version_filters-1d9381e15eced24e)
+
+running 2 tests
+test t04_work_package_version_filters_recording_consistency ... ok
+test t04_work_package_version_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running tests/work_package_watcher_filter.rs (target/debug/deps/work_package_watcher_filter-3fa980c7586d4d6a)
+
+running 2 tests
+test t04_work_package_watcher_filter_recording_consistency ... ok
+test t04_work_package_watcher_filter_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
+
+     Running tests/work_packages.rs (target/debug/deps/work_packages-c9c11a3399a9d9d8)
+
+running 2 tests
+test t04_work_package_detail_visibility_and_errors ... ok
+test t04_work_package_detail_admin_milestones_and_tasks ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+
+     Running tests/work_packages_access.rs (target/debug/deps/work_packages_access-bcfba0f071479dc9)
+
+running 2 tests
+test t04_work_package_detail_non_admin_errors_and_recording_consistency ... ok
+test t04_work_package_detail_member_and_share_access ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/work_packages_activities.rs (target/debug/deps/work_packages_activities-1179d0beff3848ad)
+
+running 2 tests
+test t04_work_package_activities_details_and_links ... ok
+test t04_work_package_activities_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+     Running tests/work_packages_attachments.rs (target/debug/deps/work_packages_attachments-7baebd75398e7413)
+
+running 2 tests
+test t04_work_package_attachments_visible_collection ... ok
+test t04_work_package_attachments_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/work_packages_available_projects.rs (target/debug/deps/work_packages_available_projects-7f7ba25ed16b800d)
+
+running 2 tests
+test t04_work_packages_available_projects_collection ... ok
+test t04_work_packages_available_projects_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/work_packages_available_watchers.rs (target/debug/deps/work_packages_available_watchers-22d5bba505e7246b)
+
+running 2 tests
+test t04_available_watchers_pages_and_ordering ... ok
+test t04_available_watchers_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/work_packages_available_watchers_filters.rs (target/debug/deps/work_packages_available_watchers_filters-7494ea53442ff4b0)
+
+running 2 tests
+test t04_work_packages_available_watchers_filters_recording_consistency ... ok
+test t04_work_packages_available_watchers_filters_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
+
+     Running tests/work_packages_revisions.rs (target/debug/deps/work_packages_revisions-9b7f7f96da4f4867)
+
+running 2 tests
+test t04_work_packages_revisions_visible_collections ... ok
+test t04_work_packages_revisions_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/work_packages_subresources.rs (target/debug/deps/work_packages_subresources-78caeba842325907)
+
+running 2 tests
+test t04_work_package_relations_redirect_and_watchers_success ... ok
+test t04_work_package_subresource_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/working_times.rs (target/debug/deps/working_times-a82a475119b40a89)
+
+running 2 tests
+test t04_working_hours_collection_permissions_and_auth ... ok
+test t04_non_working_times_collection_year_and_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/workspace_detail.rs (target/debug/deps/workspace_detail-940694d2fa33dcdb)
+
+running 2 tests
+test t04_workspace_detail_visible_projects ... ok
+test t04_workspace_detail_errors_and_recording_consistency ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/workspace_labels.rs (target/debug/deps/workspace_labels-0a40ddf1dcdd0de9)
+
+running 2 tests
+test t04_workspace_labels_recording_consistency ... ok
+test t04_workspace_labels_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/workspaces_collection.rs (target/debug/deps/workspaces_collection-f8a96cc941051793)
+
+running 2 tests
+test t04_workspaces_collection_recording_consistency ... ok
+test t04_workspaces_collection_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+
+     Running tests/wp_collection_select.rs (target/debug/deps/wp_collection_select-21cd1ec563a7f34f)
+
+running 2 tests
+test t04_wp_collection_select_recording_consistency ... ok
+test t04_wp_collection_select_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+
+     Running tests/wp_collection_sort_columns.rs (target/debug/deps/wp_collection_sort_columns-9d9e50b14c1a9128)
+
+running 2 tests
+test t04_wp_collection_sort_columns_recording_consistency ... ok
+test t04_wp_collection_sort_columns_cases ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.97s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_application-ef0345dcac94bde6)
+
+running 5 tests
+test tests::api_token_hash_functions_match_reference_algorithms ... ok
+test tests::marshal_session_bytes_match_ruby_sample ... ok
+test tests::readonly_flag_requires_entitlement ... ok
+test tests::missing_work_package_permission_is_rejected ... ok
+test tests::share_only_scope_returns_empty_list_and_not_found_detail ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/deps/oprs-d5e371650153117d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_collab-fb53cebcf300c38d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_domain-6b7b07b2d73af747)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_jobs-c7cc8af7723945e5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_store-db032d04e0045715)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_ui-f0598d9bf5f8a6f6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/deps/oprs_web-27b344d530ed8f92)
+
+running 3 tests
+test tests::builds_prefixed_api_root_and_base_url ... ok
+test tests::resolves_locale_from_user_then_header_then_default ... ok
+test tests::normalizes_relative_url_root ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target/debug/deps/oprs_web-b0e01bccb44789be)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests compat_tests
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_application
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_collab
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_domain
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_jobs
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_store
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_ui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests oprs_web
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

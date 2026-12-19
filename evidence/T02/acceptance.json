@@ -1,0 +1,15 @@
+{
+  "stage": "T02",
+  "inventoryVersion": "90e6d35bf423fefea0a3dcf2117018bd1569d05e",
+  "status": "passed",
+  "required": 15,
+  "passed": 15,
+  "partial": 0,
+  "failed": 0,
+  "skipped": 0,
+  "blocked": 0,
+  "unverified": 0,
+  "unexplained": 0,
+  "expectedTests": 362,
+  "executedTests": 362
+}
