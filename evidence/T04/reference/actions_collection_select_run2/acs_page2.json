@@ -1,0 +1,59 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?pageSize=2&offset=2&select=%2A%2Celements%2Fid%2Celements%2F_type",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\": \"Collection\", \"count\": 2, \"total\": 89, \"_links\": {\"self\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=2&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type\"}, \"jumpTo\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type\", \"templated\": true}, \"changeSize\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&select=%2A%2Celements%2Fid%2Celements%2F_type\", \"templated\": true}, \"nextByOffset\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=3&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type\"}, \"previousByOffset\": {\"href\": \"/api/v3/actions?filters=%5B%5D&offset=1&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type\"}}, \"offset\": 2, \"pageSize\": 2, \"_embedded\": {\"elements\": [{\"id\": \"bcfs/destroy\", \"_type\": \"Action\"}, {\"id\": \"bcfs/read\", \"_type\": \"Action\"}]}}",
+  "body_json": {
+    "_type": "Collection",
+    "count": 2,
+    "total": 89,
+    "_links": {
+      "self": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=2&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type"
+      },
+      "jumpTo": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=%7Boffset%7D&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type",
+        "templated": true
+      },
+      "changeSize": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=2&pageSize=%7Bsize%7D&select=%2A%2Celements%2Fid%2Celements%2F_type",
+        "templated": true
+      },
+      "nextByOffset": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=3&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type"
+      },
+      "previousByOffset": {
+        "href": "/api/v3/actions?filters=%5B%5D&offset=1&pageSize=2&select=%2A%2Celements%2Fid%2Celements%2F_type"
+      }
+    },
+    "offset": 2,
+    "pageSize": 2,
+    "_embedded": {
+      "elements": [
+        {
+          "id": "bcfs/destroy",
+          "_type": "Action"
+        },
+        {
+          "id": "bcfs/read",
+          "_type": "Action"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "5623fa8e4f2fdd4665318f0ee7a4fd4a01574f42e6cac288b7c3a01c701ce38f",
+  "case": "acs_page2"
+}

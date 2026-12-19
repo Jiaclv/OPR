@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
-[dev-dependencies]
+[dependencies]
 axum.workspace = true
 oprs-application = { path = "../application" }
 oprs-domain = { path = "../domain" }

@@ -1,0 +1,36 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?filters=%5B%7B%22id%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22activities%2Fread%22%5D%7D%7D%5D&select=elements%2F%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": \"activities/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/activities/read\"}}}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": "activities/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/activities/read"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "7a528a25a0bed6fdf9a7343dce584c6e306fa73830487741baf19c3439c127dd",
+  "case": "acs_filter_select"
+}

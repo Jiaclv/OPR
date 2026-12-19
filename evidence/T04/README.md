@@ -2900,6 +2900,22 @@
 - 脚本 `tools/reference/record_principal_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/principal_collection_select_run1/2` 共 58 用例（200 36 + 400 12 + 403 1 + 404 1 + 500 8），两次 59 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/principal_collection_select.rs`（2 个测试覆盖 58 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2fb. Actions 集合 select 投影（第一百五十八批）
+
+### 已实现
+
+- `GET /api/v3/actions` 接入 `select` 投影（恢复第 158 批中断改动并补齐验证）：无值 `select` 默认 `*,elements/*`；顶层有效选择与 `elements/*`；Action 元素白名单 `self, _type, id, *`，元素字段为字符串 `id`、`_type:"Action"`、`_links.self = {api_root}/actions/{id}`；空选择/逗号/空白/嵌套路径输出 `{}`；`select[]=*` 复现上游 500；bogus 与混合非法选择输出 InvalidSignal 支持列表文案；匿名/无效凭据保持 401。
+- 公共测试夹具抽取到 `crates/compat-tests/src/lib.rs`（数据库 URL 解析、录制目录、默认路由、用例加载与逐字节断言），新增测试目标直接复用，不再复制约 190 行样板。
+
+### 限制
+
+- 仅覆盖夹具中的 89 个内置 Action 目录与 admin/member/share/outsider 角色；Action 动态注册、非默认语言错误文案与自定义 `filters` 组合未展开。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_actions_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/actions_collection_select_run1/2` 共 42 用例（200 33 + 400 6 + 401 2 + 500 1），两次 43 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/actions_collection_select.rs`（2 个测试覆盖 42 用例 + 两次录制一致性，经共享夹具逐字节比对状态、响应头与响应体）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。

@@ -1,0 +1,45 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?pageSize=2&select=elements%2F_type%2Celements%2Fid%2Celements%2Fself",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": \"activities/read\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/activities/read\"}}}, {\"id\": \"bcfs/create\", \"_type\": \"Action\", \"_links\": {\"self\": {\"href\": \"/api/v3/actions/bcfs/create\"}}}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": "activities/read",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/activities/read"
+            }
+          }
+        },
+        {
+          "id": "bcfs/create",
+          "_type": "Action",
+          "_links": {
+            "self": {
+              "href": "/api/v3/actions/bcfs/create"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "5355c8c96d6712e8b916543f038aa5016e79485923ed94321e5a1b1e411da1c4",
+  "case": "acs_elems_all3"
+}

@@ -11,18 +11,18 @@ use axum::routing::{get, post};
 use axum::Router;
 use base64::Engine;
 use oprs_application::{
-    extract_cookie, AuthService, CapabilitySelect, CapabilityView, CategoryView, DayRecord,
-    FilterInstanceSchemasView, FormattedText, GroupView, HelpTextView, LabelView, ListQueryParams,
-    LoginOutcome, MeetingAgendaItemView, MeetingOccurrenceView, MeetingOutcomeView,
-    MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
-    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectListView,
-    ProjectPhaseView, ProjectVersionQueryParams, QueryColumnView, QueryDefaultView,
-    QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView,
-    SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
-    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
-    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
-    WorkPackageCollectionParams, WorkPackageCollectionView, WorkPackageSchemaView,
-    WorkPackageSumsView, WorkPackageView,
+    extract_cookie, ActionView, AuthService, CapabilitySelect, CapabilityView, CategoryView,
+    DayRecord, FilterInstanceSchemasView, FormattedText, GroupView, HelpTextView, LabelView,
+    ListQueryParams, LoginOutcome, MeetingAgendaItemView, MeetingOccurrenceView,
+    MeetingOutcomeView, MeetingSectionView, MeetingView, MembershipView, NewsView,
+    OAuthApplicationView, PhaseDefinitionView, PlaceholderUserView, PriorityView,
+    ProjectDetailView, ProjectListView, ProjectPhaseView, ProjectVersionQueryParams,
+    QueryColumnView, QueryDefaultView, QueryDetailView, RecurringMeetingView, RelationDetailView,
+    RelationView, RoleView, RootView, SchemaProfile, SchemaTypeKind, SessionAuthOutcome,
+    StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
+    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
+    ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
+    WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -10587,6 +10587,7 @@ async fn work_package_schema_get(
 async fn actions_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -10600,6 +10601,20 @@ async fn actions_list_get(
         .await
     {
         Ok(view) => {
+            let base_path = format!("{}/actions", state.config.api_v3_root());
+            if let Some(response) = actions_collection_select_response(
+                &view.elements,
+                view.total,
+                view.page,
+                view.page_size,
+                &view.filters_json,
+                raw_query.as_deref(),
+                &base_path,
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let base = format!("{api_root}/actions");
             let make = |offset: &str, size: &str| {
@@ -14346,6 +14361,38 @@ fn query_default_hal(
             results: collection_hal,
         },
         links,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn actions_collection_select_response(
+    elements: &[ActionView],
+    total: i64,
+    page: i64,
+    page_size: i64,
+    filters_json: &str,
+    raw_query: Option<&str>,
+    base_path: &str,
+    config: &WebConfig,
+    locale: &str,
+) -> Option<Response> {
+    let raw_select = match work_package_select::extract_sql_index_select_param(raw_query) {
+        Ok(Some(value)) => value,
+        Ok(None) => return None,
+        Err(error) => return Some(error_response(config, &error, locale, None)),
+    };
+    match work_package_select::actions_collection_select_json(
+        elements,
+        total,
+        page,
+        page_size,
+        filters_json,
+        &raw_select,
+        base_path,
+        &config.api_v3_root(),
+    ) {
+        Ok(body) => Some(raw_json_response(body, SUCCESS_CACHE_CONTROL, true)),
+        Err(error) => Some(error_response(config, &error, locale, None)),
     }
 }
 

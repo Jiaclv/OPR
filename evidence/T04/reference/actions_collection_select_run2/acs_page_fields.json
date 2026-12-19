@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?pageSize=2&select=pageSize,offset",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"offset\": 1, \"pageSize\": 2}",
+  "body_json": {
+    "offset": 1,
+    "pageSize": 2
+  },
+  "canonical_body_sha256": "0d1e80d9529cde76db8e0ae719d884e34281e29d109799051e2d58f04f3f423b",
+  "case": "acs_page_fields"
+}

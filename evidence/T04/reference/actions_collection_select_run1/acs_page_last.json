@@ -1,0 +1,294 @@
+{
+  "method": "GET",
+  "path": "/api/v3/actions?pageSize=100&select=elements%2Fid",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": \"activities/read\"}, {\"id\": \"bcfs/create\"}, {\"id\": \"bcfs/destroy\"}, {\"id\": \"bcfs/read\"}, {\"id\": \"bcfs/update\"}, {\"id\": \"boards/create\"}, {\"id\": \"boards/destroy\"}, {\"id\": \"boards/read\"}, {\"id\": \"boards/update\"}, {\"id\": \"calendars/create\"}, {\"id\": \"calendars/destroy\"}, {\"id\": \"calendars/read\"}, {\"id\": \"calendars/read\"}, {\"id\": \"calendars/update\"}, {\"id\": \"default_hourly_rates/create\"}, {\"id\": \"default_hourly_rates/destroy\"}, {\"id\": \"default_hourly_rates/edit\"}, {\"id\": \"file_links/manage\"}, {\"id\": \"file_links/view\"}, {\"id\": \"hourly_rates/create\"}, {\"id\": \"hourly_rates/create_own\"}, {\"id\": \"hourly_rates/destroy\"}, {\"id\": \"hourly_rates/destroy_own\"}, {\"id\": \"hourly_rates/edit\"}, {\"id\": \"hourly_rates/edit_own\"}, {\"id\": \"hourly_rates/read\"}, {\"id\": \"hourly_rates/read_own\"}, {\"id\": \"ifc_models/create\"}, {\"id\": \"ifc_models/destroy\"}, {\"id\": \"ifc_models/read\"}, {\"id\": \"ifc_models/update\"}, {\"id\": \"internal_comments/create\"}, {\"id\": \"internal_comments/read\"}, {\"id\": \"internal_comments/update_others\"}, {\"id\": \"internal_comments/update_own\"}, {\"id\": \"meeting_agenda_items/create\"}, {\"id\": \"meeting_agenda_items/destroy\"}, {\"id\": \"meeting_agenda_items/update\"}, {\"id\": \"meeting_outcomes/create\"}, {\"id\": \"meeting_outcomes/destroy\"}, {\"id\": \"meeting_outcomes/update\"}, {\"id\": \"meetings/create\"}, {\"id\": \"meetings/destroy\"}, {\"id\": \"meetings/read\"}, {\"id\": \"meetings/update\"}, {\"id\": \"memberships/create\"}, {\"id\": \"memberships/destroy\"}, {\"id\": \"memberships/read\"}, {\"id\": \"memberships/update\"}, {\"id\": \"placeholder_users/create\"}, {\"id\": \"placeholder_users/read\"}, {\"id\": \"placeholder_users/update\"}, {\"id\": \"portfolios/create\"}, {\"id\": \"programs/create\"}, {\"id\": \"projects/copy\"}, {\"id\": \"projects/create\"}, {\"id\": \"projects/update\"}, {\"id\": \"projects/update\"}, {\"id\": \"projects/update\"}, {\"id\": \"queries/create\"}, {\"id\": \"resource_allocations/create\"}, {\"id\": \"resource_allocations/destroy\"}, {\"id\": \"resource_allocations/update\"}, {\"id\": \"team_planners/create\"}, {\"id\": \"team_planners/destroy\"}, {\"id\": \"team_planners/read\"}, {\"id\": \"team_planners/update\"}, {\"id\": \"time_entries/create\"}, {\"id\": \"time_entries/create_own\"}, {\"id\": \"time_entries/destroy\"}, {\"id\": \"time_entries/destroy_own\"}, {\"id\": \"time_entries/edit\"}, {\"id\": \"time_entries/edit_own\"}, {\"id\": \"time_entries/read\"}, {\"id\": \"time_entries/read_own\"}, {\"id\": \"users/create\"}, {\"id\": \"users/read\"}, {\"id\": \"users/read\"}, {\"id\": \"users/read\"}, {\"id\": \"users/update\"}, {\"id\": \"wiki_page_links/manage\"}, {\"id\": \"work_package_attachments/create\"}, {\"id\": \"work_packages/assigned\"}, {\"id\": \"work_packages/copy\"}, {\"id\": \"work_packages/create\"}, {\"id\": \"work_package_shares/index\"}, {\"id\": \"work_packages/move\"}, {\"id\": \"work_packages/read\"}, {\"id\": \"work_packages/update\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": "activities/read"
+        },
+        {
+          "id": "bcfs/create"
+        },
+        {
+          "id": "bcfs/destroy"
+        },
+        {
+          "id": "bcfs/read"
+        },
+        {
+          "id": "bcfs/update"
+        },
+        {
+          "id": "boards/create"
+        },
+        {
+          "id": "boards/destroy"
+        },
+        {
+          "id": "boards/read"
+        },
+        {
+          "id": "boards/update"
+        },
+        {
+          "id": "calendars/create"
+        },
+        {
+          "id": "calendars/destroy"
+        },
+        {
+          "id": "calendars/read"
+        },
+        {
+          "id": "calendars/read"
+        },
+        {
+          "id": "calendars/update"
+        },
+        {
+          "id": "default_hourly_rates/create"
+        },
+        {
+          "id": "default_hourly_rates/destroy"
+        },
+        {
+          "id": "default_hourly_rates/edit"
+        },
+        {
+          "id": "file_links/manage"
+        },
+        {
+          "id": "file_links/view"
+        },
+        {
+          "id": "hourly_rates/create"
+        },
+        {
+          "id": "hourly_rates/create_own"
+        },
+        {
+          "id": "hourly_rates/destroy"
+        },
+        {
+          "id": "hourly_rates/destroy_own"
+        },
+        {
+          "id": "hourly_rates/edit"
+        },
+        {
+          "id": "hourly_rates/edit_own"
+        },
+        {
+          "id": "hourly_rates/read"
+        },
+        {
+          "id": "hourly_rates/read_own"
+        },
+        {
+          "id": "ifc_models/create"
+        },
+        {
+          "id": "ifc_models/destroy"
+        },
+        {
+          "id": "ifc_models/read"
+        },
+        {
+          "id": "ifc_models/update"
+        },
+        {
+          "id": "internal_comments/create"
+        },
+        {
+          "id": "internal_comments/read"
+        },
+        {
+          "id": "internal_comments/update_others"
+        },
+        {
+          "id": "internal_comments/update_own"
+        },
+        {
+          "id": "meeting_agenda_items/create"
+        },
+        {
+          "id": "meeting_agenda_items/destroy"
+        },
+        {
+          "id": "meeting_agenda_items/update"
+        },
+        {
+          "id": "meeting_outcomes/create"
+        },
+        {
+          "id": "meeting_outcomes/destroy"
+        },
+        {
+          "id": "meeting_outcomes/update"
+        },
+        {
+          "id": "meetings/create"
+        },
+        {
+          "id": "meetings/destroy"
+        },
+        {
+          "id": "meetings/read"
+        },
+        {
+          "id": "meetings/update"
+        },
+        {
+          "id": "memberships/create"
+        },
+        {
+          "id": "memberships/destroy"
+        },
+        {
+          "id": "memberships/read"
+        },
+        {
+          "id": "memberships/update"
+        },
+        {
+          "id": "placeholder_users/create"
+        },
+        {
+          "id": "placeholder_users/read"
+        },
+        {
+          "id": "placeholder_users/update"
+        },
+        {
+          "id": "portfolios/create"
+        },
+        {
+          "id": "programs/create"
+        },
+        {
+          "id": "projects/copy"
+        },
+        {
+          "id": "projects/create"
+        },
+        {
+          "id": "projects/update"
+        },
+        {
+          "id": "projects/update"
+        },
+        {
+          "id": "projects/update"
+        },
+        {
+          "id": "queries/create"
+        },
+        {
+          "id": "resource_allocations/create"
+        },
+        {
+          "id": "resource_allocations/destroy"
+        },
+        {
+          "id": "resource_allocations/update"
+        },
+        {
+          "id": "team_planners/create"
+        },
+        {
+          "id": "team_planners/destroy"
+        },
+        {
+          "id": "team_planners/read"
+        },
+        {
+          "id": "team_planners/update"
+        },
+        {
+          "id": "time_entries/create"
+        },
+        {
+          "id": "time_entries/create_own"
+        },
+        {
+          "id": "time_entries/destroy"
+        },
+        {
+          "id": "time_entries/destroy_own"
+        },
+        {
+          "id": "time_entries/edit"
+        },
+        {
+          "id": "time_entries/edit_own"
+        },
+        {
+          "id": "time_entries/read"
+        },
+        {
+          "id": "time_entries/read_own"
+        },
+        {
+          "id": "users/create"
+        },
+        {
+          "id": "users/read"
+        },
+        {
+          "id": "users/read"
+        },
+        {
+          "id": "users/read"
+        },
+        {
+          "id": "users/update"
+        },
+        {
+          "id": "wiki_page_links/manage"
+        },
+        {
+          "id": "work_package_attachments/create"
+        },
+        {
+          "id": "work_packages/assigned"
+        },
+        {
+          "id": "work_packages/copy"
+        },
+        {
+          "id": "work_packages/create"
+        },
+        {
+          "id": "work_package_shares/index"
+        },
+        {
+          "id": "work_packages/move"
+        },
+        {
+          "id": "work_packages/read"
+        },
+        {
+          "id": "work_packages/update"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "11549991d86a2c2dc86bc2ca65620ee0a01f807e737658b20a1bb7ce4b9ec960",
+  "case": "acs_page_last"
+}
