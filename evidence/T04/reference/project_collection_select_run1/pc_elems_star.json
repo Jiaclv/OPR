@@ -1,0 +1,87 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=elements%2F%2A",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 4, \"name\": \"Reference P2\", \"_type\": \"Project\", \"_links\": {\"self\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"ancestors\": []}, \"active\": true, \"public\": false, \"identifier\": \"ref-p2\"}, {\"id\": 3, \"name\": \"Reference P1\", \"_type\": \"Project\", \"_links\": {\"self\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"ancestors\": []}, \"active\": true, \"public\": false, \"identifier\": \"ref-p1\"}, {\"id\": 2, \"name\": \"Scrum project\", \"_type\": \"Project\", \"_links\": {\"self\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"ancestors\": []}, \"active\": true, \"public\": false, \"identifier\": \"your-scrum-project\"}, {\"id\": 1, \"name\": \"Demo project\", \"_type\": \"Project\", \"_links\": {\"self\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"ancestors\": []}, \"active\": true, \"public\": false, \"identifier\": \"demo-project\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 4,
+          "name": "Reference P2",
+          "_type": "Project",
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "ancestors": []
+          },
+          "active": true,
+          "public": false,
+          "identifier": "ref-p2"
+        },
+        {
+          "id": 3,
+          "name": "Reference P1",
+          "_type": "Project",
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "ancestors": []
+          },
+          "active": true,
+          "public": false,
+          "identifier": "ref-p1"
+        },
+        {
+          "id": 2,
+          "name": "Scrum project",
+          "_type": "Project",
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "ancestors": []
+          },
+          "active": true,
+          "public": false,
+          "identifier": "your-scrum-project"
+        },
+        {
+          "id": 1,
+          "name": "Demo project",
+          "_type": "Project",
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "ancestors": []
+          },
+          "active": true,
+          "public": false,
+          "identifier": "demo-project"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "98124e2ce4cfd38654890b72dcb89f8a9e447a9f6e3bba1cd152a3e681d26a71",
+  "case": "pc_elems_star"
+}

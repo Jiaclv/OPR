@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=elements%2Fbogus%2Cbogus",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidSignal\",\"message\":\"The requested select of bogus is not supported. Supported selects are self, ancestors, _type, id, name, identifier, active, public, *.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidSignal",
+    "message": "The requested select of bogus is not supported. Supported selects are self, ancestors, _type, id, name, identifier, active, public, *."
+  },
+  "canonical_body_sha256": "eb2446b4728288502d2873fe1b61368fdbc514fe089d5da58051dcf69724afd7",
+  "case": "pc_invalid_both_orders"
+}

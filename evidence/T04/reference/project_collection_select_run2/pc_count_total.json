@@ -1,0 +1,25 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=count,total",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"count\": 4, \"total\": 4}",
+  "body_json": {
+    "count": 4,
+    "total": 4
+  },
+  "canonical_body_sha256": "ec5c7bf86f1531f869f52b219458c41c48d70c5c5fe845792acf1b71b2e9644c",
+  "case": "pc_count_total"
+}

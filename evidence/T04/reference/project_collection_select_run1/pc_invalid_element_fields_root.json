@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=elements%2Fid%2Cname%2Cidentifier%2Cactive%2Cpublic",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidSignal\",\"message\":\"The requested select of name, identifier, active, public is not supported. Supported selects are self, jumpTo, changeSize, previousByOffset, nextByOffset, _type, count, total, pageSize, offset, *.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidSignal",
+    "message": "The requested select of name, identifier, active, public is not supported. Supported selects are self, jumpTo, changeSize, previousByOffset, nextByOffset, _type, count, total, pageSize, offset, *."
+  },
+  "canonical_body_sha256": "bd9713e4712904b1a4fe892aa70a58ecc7cd0447ecfea3cfaf5341a86a18574d",
+  "case": "pc_invalid_element_fields_root"
+}

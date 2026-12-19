@@ -1,0 +1,29 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=total%2Cself",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"total\": 4, \"_links\": {\"self\": {\"href\": \"/api/v3/projects?filters=%5B%5D&offset=1&pageSize=20&select=total%2Cself\"}}}",
+  "body_json": {
+    "total": 4,
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=1&pageSize=20&select=total%2Cself"
+      }
+    }
+  },
+  "canonical_body_sha256": "71fe2d4d4005d02740bf2b9c7cbddcd282cdc187231fa498fbbacec93bdb6ffe",
+  "case": "pc_root_nested_total_self"
+}

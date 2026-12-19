@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=Total",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidSignal\",\"message\":\"The requested select of Total is not supported. Supported selects are self, jumpTo, changeSize, previousByOffset, nextByOffset, _type, count, total, pageSize, offset, *.\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidSignal",
+    "message": "The requested select of Total is not supported. Supported selects are self, jumpTo, changeSize, previousByOffset, nextByOffset, _type, count, total, pageSize, offset, *."
+  },
+  "canonical_body_sha256": "c7ab1a3250a4b42db1950b33cd6edffa787e74055b9c6050e6176684f74b275d",
+  "case": "pc_invalid_upper"
+}

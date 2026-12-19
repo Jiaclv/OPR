@@ -1,0 +1,63 @@
+{
+  "method": "GET",
+  "path": "/api/v3/work_packages/available_projects?select=elements%2Fself%2Celements%2Fancestors",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"_links\": {\"self\": {\"href\": \"/api/v3/projects/4\", \"title\": \"Reference P2\"}, \"ancestors\": []}}, {\"_links\": {\"self\": {\"href\": \"/api/v3/projects/3\", \"title\": \"Reference P1\"}, \"ancestors\": []}}, {\"_links\": {\"self\": {\"href\": \"/api/v3/projects/2\", \"title\": \"Scrum project\"}, \"ancestors\": []}}, {\"_links\": {\"self\": {\"href\": \"/api/v3/projects/1\", \"title\": \"Demo project\"}, \"ancestors\": []}}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/4",
+              "title": "Reference P2"
+            },
+            "ancestors": []
+          }
+        },
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/3",
+              "title": "Reference P1"
+            },
+            "ancestors": []
+          }
+        },
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            },
+            "ancestors": []
+          }
+        },
+        {
+          "_links": {
+            "self": {
+              "href": "/api/v3/projects/1",
+              "title": "Demo project"
+            },
+            "ancestors": []
+          }
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "032c13b1d16f80a7d5ca1be004450d4fd048420cd97f4b6b7cebac29a801d21d",
+  "case": "pc_wp_avail_elements_links"
+}

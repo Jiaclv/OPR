@@ -1,0 +1,28 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects?select=total&select=self",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_links\": {\"self\": {\"href\": \"/api/v3/projects?filters=%5B%5D&offset=1&pageSize=20&select=self\"}}}",
+  "body_json": {
+    "_links": {
+      "self": {
+        "href": "/api/v3/projects?filters=%5B%5D&offset=1&pageSize=20&select=self"
+      }
+    }
+  },
+  "canonical_body_sha256": "cd246c7ffa7901e856ae1a6abf0674f3df8f5651158f95923a6c79bdf832efa6",
+  "case": "pc_dup_scalar_select"
+}

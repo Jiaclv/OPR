@@ -1,0 +1,47 @@
+{
+  "method": "GET",
+  "path": "/api/v3/projects/available_parent_projects?select=elements%2Fid%2Celements%2Fname%2Celements%2F_type",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_embedded\": {\"elements\": [{\"id\": 4, \"name\": \"Reference P2\", \"_type\": \"Project\"}, {\"id\": 3, \"name\": \"Reference P1\", \"_type\": \"Project\"}, {\"id\": 2, \"name\": \"Scrum project\", \"_type\": \"Project\"}, {\"id\": 1, \"name\": \"Demo project\", \"_type\": \"Project\"}]}}",
+  "body_json": {
+    "_embedded": {
+      "elements": [
+        {
+          "id": 4,
+          "name": "Reference P2",
+          "_type": "Project"
+        },
+        {
+          "id": 3,
+          "name": "Reference P1",
+          "_type": "Project"
+        },
+        {
+          "id": 2,
+          "name": "Scrum project",
+          "_type": "Project"
+        },
+        {
+          "id": 1,
+          "name": "Demo project",
+          "_type": "Project"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "4aad75103946292927f319b64473c857bc727575d5478332f7d8373a9ae017f7",
+  "case": "pc_avail_parent_elements_fields"
+}

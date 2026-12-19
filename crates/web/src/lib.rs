@@ -15,13 +15,14 @@ use oprs_application::{
     FilterInstanceSchemasView, FormattedText, GroupView, HelpTextView, LabelView, ListQueryParams,
     LoginOutcome, MeetingAgendaItemView, MeetingOccurrenceView, MeetingOutcomeView,
     MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
-    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    ProjectVersionQueryParams, QueryColumnView, QueryDefaultView, QueryDetailView,
-    RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView, SchemaProfile,
-    SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome,
-    TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
-    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
-    WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
+    PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectListView,
+    ProjectPhaseView, ProjectVersionQueryParams, QueryColumnView, QueryDefaultView,
+    QueryDetailView, RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView,
+    SchemaProfile, SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView,
+    TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView,
+    UserWorkingHoursRecord, UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView,
+    WorkPackageCollectionParams, WorkPackageCollectionView, WorkPackageSchemaView,
+    WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
 use oprs_store::PgStatusRepository;
@@ -9156,6 +9157,7 @@ async fn file_link_detail_get(
 async fn portfolios_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -9169,6 +9171,17 @@ async fn portfolios_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!("{}/projects", state.config.api_v3_root());
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Portfolio",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -9206,6 +9219,7 @@ async fn portfolios_get(
 async fn programs_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -9219,6 +9233,17 @@ async fn programs_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!("{}/projects", state.config.api_v3_root());
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Program",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -10977,9 +11002,9 @@ async fn time_entries_available_projects_get(
                 embedded: EmbeddedProjects { elements },
                 links,
             };
-            json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
+            json_response_with_service_desc(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL, false)
         }
-        Err(error) => error_response(&state.config, &error, &locale, None),
+        Err(error) => error_response_without_service_desc(&state.config, &error, &locale),
     }
 }
 
@@ -11097,6 +11122,7 @@ async fn users_list_get(
 async fn projects_list_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11110,6 +11136,17 @@ async fn projects_list_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!("{}/projects", state.config.api_v3_root());
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Project",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -11147,6 +11184,7 @@ async fn projects_list_get(
 async fn work_packages_available_projects_get(
     State(state): State<AppState>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11160,6 +11198,20 @@ async fn work_packages_available_projects_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!(
+                "{}/work_packages/available_projects",
+                state.config.api_v3_root()
+            );
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Project",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -11199,6 +11251,7 @@ async fn work_package_available_projects_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
     Query(query): Query<ListQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11222,6 +11275,20 @@ async fn work_package_available_projects_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!(
+                "{}/work_packages/{work_package_id}/available_projects",
+                state.config.api_v3_root()
+            );
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Project",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -11361,6 +11428,7 @@ async fn versions_available_projects_get(
 async fn projects_available_parent_projects_get(
     State(state): State<AppState>,
     Query(query): Query<AvailableParentsQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -11380,6 +11448,17 @@ async fn projects_available_parent_projects_get(
         .await
     {
         Ok(view) => {
+            let select_base = format!("{}/projects", state.config.api_v3_root());
+            if let Some(response) = project_collection_select_response(
+                &view,
+                raw_query.as_deref(),
+                &select_base,
+                "Project",
+                &state.config,
+                &locale,
+            ) {
+                return response;
+            }
             let api_root = state.config.api_v3_root();
             let filters_json = view.filters_json;
             let sort_json = view.sort_json;
@@ -14156,6 +14235,31 @@ fn query_default_hal(
             results: collection_hal,
         },
         links,
+    }
+}
+
+fn project_collection_select_response(
+    view: &ProjectListView,
+    raw_query: Option<&str>,
+    base_path: &str,
+    element_type: &str,
+    config: &WebConfig,
+    locale: &str,
+) -> Option<Response> {
+    let raw_select = match work_package_select::extract_project_select_param(raw_query) {
+        Ok(Some(value)) => value,
+        Ok(None) => return None,
+        Err(error) => return Some(error_response(config, &error, locale, None)),
+    };
+    match work_package_select::project_collection_select_json(
+        view,
+        &raw_select,
+        base_path,
+        element_type,
+        &config.api_v3_root(),
+    ) {
+        Ok(body) => Some(raw_json_response(body, SUCCESS_CACHE_CONTROL, true)),
+        Err(error) => Some(error_response(config, &error, locale, None)),
     }
 }
 

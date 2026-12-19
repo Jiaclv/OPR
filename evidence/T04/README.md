@@ -2861,10 +2861,29 @@
 - 脚本 `tools/reference/record_wp_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/wp_collection_select_run1/2` 共 73 用例（200 56 + 400 13 + 500 4），两次 74 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/wp_collection_select.rs`（2 个测试覆盖 73 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ez. 项目集合 select 投影（第一百五十六批）
+
+### 已实现
+
+- `/api/v3/projects`、`/workspaces`、`/portfolios`、`/programs`、`/projects/available_parent_projects`、`/work_packages/available_projects`、`/work_packages/{id}/available_projects` 接入 `select` 投影，复用 CSV 路径解析/校验与 PostgreSQL jsonb 排序空格输出。
+- 支持顶层字段与链接（`*`、self/jumpTo/changeSize/previousByOffset/nextByOffset、_type=Collection/count/total/pageSize/offset）及 `elements/*`/`elements/<字段>`（self/ancestors、_type/id/name/identifier/active/public；ancestors 输出空数组）；保留 filters/sortBy/分页参数并将规范化 `select` 写回各端点自链接。
+- SqlFallbackedIndex 端点无值 `?select` 复现上游默认选择 `*,elements/*` 投影（与工作包集合普通 HAL 回退不同）；`select[]`/`select[foo]` 500；空值/逗号/空白/纯嵌套键返回 `{}`；InvalidSignal 顶层/元素支持列表与嵌套优先校验。
+- 修复 `time_entries/available_projects` 成功/错误响应 Link service-desc 头（上游该自定义端点无 Link），对齐既有录制与新增回归用例。
+
+### 限制
+
+- 仅覆盖使用 ProjectSqlRepresenter 的 SqlFallbackedIndex 项目端点；time_entries/versions/memberships/queries 的 available_projects 为自定义 ProjectCollectionRepresenter，仍忽略 select（time_entries 以回归用例确认）；principals/groups/placeholder_users/notifications/users/watchers 等其他 SqlFallbackedIndex 集合未接入。
+- 嵌套项目 ancestors 非空链未实现（夹具 4 个项目均为空 ancestors）；portfolio/program 非空元素 _type 仅按端点默认类型输出（夹具为空）；项目列表混合 workspace_type 未细分。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_collection_select.py`（4 线程并发录制）；录制 `evidence/T04/reference/project_collection_select_run1/2` 共 61 用例（200 49 + 400 10 + 500 2），两次 62 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/project_collection_select.rs`（2 个测试覆盖 61 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 167 个测试目标（逐一 `--list`，发现 348 个集成测试 + application 5 + web 3 = 356，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **356 passed / 0 failed / 0 ignored**（185 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 168 个测试目标（逐一 `--list`，发现 350 个集成测试 + application 5 + web 3 = 358，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **358 passed / 0 failed / 0 ignored**（186 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
