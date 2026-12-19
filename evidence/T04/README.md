@@ -2672,10 +2672,28 @@
 - 脚本 `tools/reference/record_work_package_subproject_phase_filters.py`（4 线程并发录制）；录制 `evidence/T04/reference/work_package_subproject_phase_filters_run1/2` 共 48 用例（200 21 + 400 25 + 500 2），两次 49 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/work_package_subproject_phase_filters.rs`（2 个测试覆盖 48 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2eo. 项目版本集合查询参数（第一百四十五批）
+
+### 已实现
+
+- 项目/工作区版本集合（`GET /api/v3/projects/{id}/versions` 与 `/workspaces/{id}/versions`，含 identifier 路径）接入上游 `ParamsToQuery` 流程：支持 `filters`（name 字符串 `=`/`~`/`!`/`!~`、status/sharing 列表 `=`/`!` 与 `-1` 特殊值、允许值校验与空白/重复/非法值错误文案）、`sortBy`（id/name 升序降序，含对象/键值对数组、大小写别名，未知键/非法方向文案）与 `groupBy`（`Group bys {name} does not exist.`）；过滤器值支持上游 Array 语义（字符串/数字/缺省/null 归一化），同一过滤键后值覆盖前值。
+- 校验按 filters → orders → groupBy 聚合为 `ApiError::multiple_errors`（单错误 400 InvalidQuery，多错误 422 MultipleErrors 且 `_embedded.errors` 顺序一致）；结构畸形（filters/sortBy JSON 解析失败）优先于校验错误返回 400。
+- 自链接按 Rails `params.except("id").to_query` 规则回写原始查询参数：排除 `id`、键名排序、`+` 空格与 `%XX` 编码、保留未知参数（如 foo/offset/pageSize 不参与执行但进入自链接）；项目 identifier 路径自链接固定为数字 workspace id。
+- 仓储新增 `list_project_shared_versions_filtered`：在既有共享版本范围 SQL（项目自有/system/tree/ancestors/descendants/hierarchy 递归）上叠加版本过滤器条件与 `id`/`name` 排序（默认/无 id 排序追加 `id DESC`）；仓储 trait 提供默认转发实现，旧 `list_project_shared_versions` 复用新方法。
+
+### 限制
+
+- 夹具项目 2 仅有 3 条 `sharing=none`/`status=open` 版本，非 none 共享范围（system/tree/hierarchy/descendants）与 locked/closed 状态分支仅在既有 SQL 中保留，未新增持久数据验证；非管理员仅有项目 3 空版本成功路径（member 200 空集合），非空项目 2 仅管理员可见；多键 filter 对象仅验证首键（serde_json 键排序未保留原始插入顺序），重复查询键仅取末值，嵌套 `filters[]` 形式未纳入。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_project_versions_query.py`（4 线程并发录制）；录制 `evidence/T04/reference/project_versions_query_run1/2` 共 80 用例（200 44 + 400 29 + 422 6 + 401 1），两次 81 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/project_versions_query.rs`（2 个测试覆盖 80 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 156 个测试目标（逐一 `--list`，发现 326 个集成测试 + application 5 + web 3 = 334，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **334 passed / 0 failed / 0 ignored**（174 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 157 个测试目标（逐一 `--list`，发现 328 个集成测试 + application 5 + web 3 = 336，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **336 passed / 0 failed / 0 ignored**（175 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2711,7 +2729,7 @@
 - 工作包修订仅覆盖空集合（夹具无 repositories/changesets）；非空 Revision 表示与 changesets 可见性未实现。时间条目详情仅覆盖 404 路径（夹具无时间条目），非空详情表示未实现/未验证。
 - 可指派父项目仅覆盖管理员与全 project 类型、无层级夹具；program/portfolio 父级过滤与后代排除未验证，非管理员成功路径、`of` identifier、非法 `workspace_type`、ProjectQuery 其余过滤/排序/select/导出未验证。
 - 项目配置仅覆盖 `enabledInternalComments=false`；true 值与 Enterprise 授权交互、非活跃项目管理员访问与其他项目级配置覆盖项未验证。
-- 项目级类型/分类/版本集合未覆盖跨项目共享版本、嵌套项目层级、filters/sortBy、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee。
+- 项目级类型/分类集合未覆盖过滤器/排序参数（项目版本集合已覆盖 filters/sortBy/groupBy，见 2eo）；跨项目共享版本、嵌套项目层级、非管理员 manage_types/manage_versions 成功路径与非空分类 defaultAssignee 仍未验证。
 - 星期/非工作日仅覆盖 week 列表/详情与空 non_working 集合/404 详情；日期范围依赖的 `/days` 与 `/days/{date}`、非法日期 400、本地化星期名、非空非工作日元素与 filters 未验证/未实现。
 - 视图列表已覆盖 `project`/`type` 过滤与 `sortBy=id`；非管理员可见视图非空路径、自有/全局/私有查询可见性、非标准/新增视图类型与视图写操作仍未验证/未实现。
 - Wiki 页面附件仅覆盖空集合（夹具附件挂 Grids::Grid）；非空 Attachment 元素、上传/prepare 与含 Wiki 页面的项目成员成功路径未实现/未验证。
@@ -2737,7 +2755,7 @@
 - 会议读取已覆盖夹具 5 条可见非模板会议的分页、默认排序、`project` 过滤与 `id`/`startTime` 排序（见 2du）；其余 MeetingQuery 过滤器（time/attended/invited/author/dates/type/title/state）、会议大纲与写操作未实现/未验证（重复会议列表过滤/排序已覆盖，见 2dn）。
 - 会议子资源仅覆盖 81 个录制用例：结论夹具为空，非空结论表示/作者/工作包嵌入仅按源码实现未验证；会议附件元素恒为空（仅 total 计数），非空附件/过滤排序/上传未实现；议程项 upvote/downvote 仅 vote_based 分支未在夹具验证；议程笔记 Markdown 仅段落与加粗；议程项/章节/结论写操作未实现；工作包议程项通过 meeting_outcomes 间接关联的分支夹具为空未验证。
 - 表单 Schema 仅覆盖 meetings/memberships/projects(workspaces)/users/work_packages sums 五个默认 root schema（45 用例）；自定义字段注入、项目 _attributeGroups 非空、form/form_embedded 及动态扩展未实现/未验证；schema 属性为 v18.0.2 静态集合。
-- 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。版本 `/projects`/`/workspaces` 仅在管理员可见版本成功路径验证；非管理员可见版本与 filters/sortBy 未验证。
+- 周期会议仅覆盖列表与详情（40 用例含版本工作区）：filters/sortBy 未实现，occurrence 子端点因 upcoming/past 依赖当前时间未实现/未录制；monthly*/iterations/location 非空与非管理员链接裁剪未验证。项目/工作区版本集合已覆盖 filters/sortBy/groupBy 校验、多错误聚合与自链接原样参数回写（见 2eo）；非管理员非空版本、非 none 共享范围与 locked/closed 状态未在夹具验证。
 - 空集合子集（85 用例）覆盖 documents/项目预算/小时费率/sprints/工作包 file_links 与 budgets/rates/sprints/file_links 的 404 详情：夹具对应表均为空，非空元素表示、filters/sortBy 校验、写入与 budgets/portfolios/programs 其余嵌套端点未实现/未验证。
 - 第六十五批（55 用例）覆盖 portfolios/programs 空列表与详情 404、custom_actions 权限 403/404、notification details/attachment uploaded/users schema/posts attachments 的 404 路径；上述夹具均为空，非空表示与写入未实现。
 - 第六十六批（84 用例）覆盖 storages/project_storages/file_links 的空集合与 404/400/鉴权路径、capabilities 404、工作包评论表情回应空集合与 versions/schema 403；夹具为空，未实现非空表示或真实存储适配器。

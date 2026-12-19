@@ -1712,6 +1712,114 @@ fn order_by_sql(orders: &[ListOrder], alias: &str) -> String {
     parts.join(", ")
 }
 
+fn project_shared_versions_scope_sql(project_ph: &str) -> String {
+    format!(
+        "(v.project_id = {project_ph} OR (v.sharing = 'system' AND p.active = true) OR (v.sharing = 'tree' AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = {project_ph} UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id), root AS (SELECT id FROM anc WHERE parent_id IS NULL), tree AS (SELECT id FROM root UNION ALL SELECT c.id FROM projects c JOIN tree t ON c.parent_id = t.id) SELECT id FROM tree)) OR (v.sharing IN ('hierarchy', 'descendants') AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = {project_ph} UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id) SELECT id FROM anc WHERE id <> {project_ph})) OR (v.sharing = 'hierarchy' AND p.active = true AND v.project_id IN (WITH RECURSIVE desc_tree AS (SELECT id FROM projects WHERE id = {project_ph} UNION ALL SELECT c.id FROM projects c JOIN desc_tree d ON c.parent_id = d.id) SELECT id FROM desc_tree)))"
+    )
+}
+
+fn apply_version_filters_sql(
+    alias: &str,
+    filters: &VersionFilterSet,
+    conditions: &mut Vec<String>,
+    binds: &mut Vec<SqlBind>,
+) {
+    if let Some(filter) = &filters.status {
+        match filter {
+            VersionListFilter::Equals(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
+                        .collect();
+                    conditions.push(format!("{alias}.status IN ({})", placeholders.join(", ")));
+                }
+            }
+            VersionListFilter::NotEquals(values) => {
+                if !values.is_empty() {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
+                        .collect();
+                    conditions.push(format!(
+                        "{alias}.status NOT IN ({})",
+                        placeholders.join(", ")
+                    ));
+                }
+            }
+        }
+    }
+    if let Some(filter) = &filters.sharing {
+        match filter {
+            VersionListFilter::Equals(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
+                        .collect();
+                    conditions.push(format!("{alias}.sharing IN ({})", placeholders.join(", ")));
+                }
+            }
+            VersionListFilter::NotEquals(values) => {
+                if !values.is_empty() {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.clone())))
+                        .collect();
+                    conditions.push(format!(
+                        "{alias}.sharing NOT IN ({})",
+                        placeholders.join(", ")
+                    ));
+                }
+            }
+        }
+    }
+    if let Some(filter) = &filters.name {
+        match filter {
+            VersionNameFilter::Equals(values) => {
+                if values.is_empty() {
+                    conditions.push("1 = 0".to_string());
+                } else {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    conditions.push(format!(
+                        "LOWER({alias}.name) IN ({})",
+                        placeholders.join(", ")
+                    ));
+                }
+            }
+            VersionNameFilter::NotEquals(values) => {
+                if !values.is_empty() {
+                    let placeholders: Vec<String> = values
+                        .iter()
+                        .map(|value| next_ph(binds, SqlBind::Text(value.to_lowercase())))
+                        .collect();
+                    conditions.push(format!(
+                        "LOWER({alias}.name) NOT IN ({})",
+                        placeholders.join(", ")
+                    ));
+                }
+            }
+            VersionNameFilter::Contains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!("LOWER({alias}.name) LIKE {ph}"));
+            }
+            VersionNameFilter::NotContains(value) => {
+                let pattern = format!("%{}%", value.to_lowercase());
+                let ph = next_ph(binds, SqlBind::Text(pattern));
+                conditions.push(format!("LOWER({alias}.name) NOT LIKE {ph}"));
+            }
+        }
+    }
+}
+
 fn project_order_by_sql(
     orders: &[ListOrder],
     viewer: &UserRecord,
@@ -6951,10 +7059,26 @@ impl StatusRepository for PgStatusRepository {
         &self,
         project_id: i64,
     ) -> Result<Vec<VersionRecord>, RepoError> {
-        let sql = "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM versions v JOIN projects p ON p.id = v.project_id WHERE (v.project_id = $1 OR (v.sharing = 'system' AND p.active = true) OR (v.sharing = 'tree' AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = $1 UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id), root AS (SELECT id FROM anc WHERE parent_id IS NULL), tree AS (SELECT id FROM root UNION ALL SELECT c.id FROM projects c JOIN tree t ON c.parent_id = t.id) SELECT id FROM tree)) OR (v.sharing IN ('hierarchy', 'descendants') AND p.active = true AND v.project_id IN (WITH RECURSIVE anc AS (SELECT id, parent_id FROM projects WHERE id = $1 UNION ALL SELECT pr.id, pr.parent_id FROM projects pr JOIN anc a ON pr.id = a.parent_id) SELECT id FROM anc WHERE id <> $1)) OR (v.sharing = 'hierarchy' AND p.active = true AND v.project_id IN (WITH RECURSIVE desc_tree AS (SELECT id FROM projects WHERE id = $1 UNION ALL SELECT c.id FROM projects c JOIN desc_tree d ON c.parent_id = d.id) SELECT id FROM desc_tree))) ORDER BY v.id DESC";
-        let rows = sqlx::query(sql)
-            .bind(project_id)
-            .fetch_all(&self.pool)
+        self.list_project_shared_versions_filtered(project_id, &VersionFilterSet::default(), &[])
+            .await
+    }
+
+    async fn list_project_shared_versions_filtered(
+        &self,
+        project_id: i64,
+        filters: &VersionFilterSet,
+        orders: &[ListOrder],
+    ) -> Result<Vec<VersionRecord>, RepoError> {
+        let mut binds: Vec<SqlBind> = Vec::new();
+        let project_ph = next_ph(&mut binds, SqlBind::Int(project_id));
+        let mut conditions: Vec<String> = vec![project_shared_versions_scope_sql(&project_ph)];
+        apply_version_filters_sql("v", filters, &mut conditions, &mut binds);
+        let where_sql = conditions.join(" AND ");
+        let order_sql = order_by_sql(orders, "v");
+        let sql = format!(
+            "SELECT v.id, v.project_id, p.name AS project_name, v.name, COALESCE(v.description, '') AS description, to_char(v.start_date, 'YYYY-MM-DD') AS start_date, to_char(v.effective_date, 'YYYY-MM-DD') AS end_date, v.status, v.sharing, to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at_iso, to_char(v.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at_iso FROM versions v JOIN projects p ON p.id = v.project_id WHERE {where_sql} ORDER BY {order_sql}"
+        );
+        let rows = fetch_all_bound(&sql, &binds, &self.pool)
             .await
             .map_err(repo_error)?;
         rows.iter().map(version_record_from_row).collect()

@@ -1,0 +1,87 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/2/versions?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221.0%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222.0%22%5D%7D%7D%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":1,\"count\":1,\"_embedded\":{\"elements\":[{\"_type\":\"Version\",\"id\":3,\"name\":\"2.0\",\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"startDate\":\"2027-01-11\",\"endDate\":\"2027-01-15\",\"status\":\"open\",\"sharing\":\"none\",\"createdAt\":\"2026-12-16T07:14:34.935Z\",\"updatedAt\":\"2026-12-16T07:14:34.935Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/versions/3\",\"title\":\"2.0\"},\"schema\":{\"href\":\"/api/v3/versions/schema\"},\"update\":{\"href\":\"/api/v3/versions/3/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/versions/3\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/versions/3\",\"method\":\"delete\"},\"availableInProjects\":{\"href\":\"/api/v3/versions/3/workspaces\"},\"definingProject\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/2/versions?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221.0%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222.0%22%5D%7D%7D%5D\"},\"createVersionImmediately\":{\"href\":\"/api/v3/versions\",\"method\":\"post\"},\"createVersion\":{\"href\":\"/api/v3/versions/form\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 1,
+    "count": 1,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Version",
+          "id": 3,
+          "name": "2.0",
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "startDate": "2027-01-11",
+          "endDate": "2027-01-15",
+          "status": "open",
+          "sharing": "none",
+          "createdAt": "2026-12-16T07:14:34.935Z",
+          "updatedAt": "2026-12-16T07:14:34.935Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/versions/3",
+              "title": "2.0"
+            },
+            "schema": {
+              "href": "/api/v3/versions/schema"
+            },
+            "update": {
+              "href": "/api/v3/versions/3/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/versions/3",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/versions/3",
+              "method": "delete"
+            },
+            "availableInProjects": {
+              "href": "/api/v3/versions/3/workspaces"
+            },
+            "definingProject": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/2/versions?filters=%5B%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%221.0%22%5D%7D%7D%2C%7B%22name%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%222.0%22%5D%7D%7D%5D"
+      },
+      "createVersionImmediately": {
+        "href": "/api/v3/versions",
+        "method": "post"
+      },
+      "createVersion": {
+        "href": "/api/v3/versions/form",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "aa6ce3a52d7b1a091055352e655d7b961d86190ce2dfb5dd607957011c19cf5c",
+  "case": "pvq_f_dup_same_key"
+}

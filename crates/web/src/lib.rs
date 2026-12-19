@@ -16,11 +16,11 @@ use oprs_application::{
     LoginOutcome, MeetingAgendaItemView, MeetingOccurrenceView, MeetingOutcomeView,
     MeetingSectionView, MeetingView, MembershipView, NewsView, OAuthApplicationView,
     PhaseDefinitionView, PlaceholderUserView, PriorityView, ProjectDetailView, ProjectPhaseView,
-    QueryColumnView, QueryDefaultView, QueryDetailView, RecurringMeetingView, RelationDetailView,
-    RelationView, RoleView, RootView, SchemaProfile, SchemaTypeKind, SessionAuthOutcome,
-    StatusService, TimeEntriesActivityView, TokenAuthOutcome, TypeView, UserNonWorkingTimeRecord,
-    UserNonWorkingTimesView, UserView, UserWorkingHoursRecord, UserWorkingHoursView,
-    ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
+    ProjectVersionQueryParams, QueryColumnView, QueryDefaultView, QueryDetailView,
+    RecurringMeetingView, RelationDetailView, RelationView, RoleView, RootView, SchemaProfile,
+    SchemaTypeKind, SessionAuthOutcome, StatusService, TimeEntriesActivityView, TokenAuthOutcome,
+    TypeView, UserNonWorkingTimeRecord, UserNonWorkingTimesView, UserView, UserWorkingHoursRecord,
+    UserWorkingHoursView, ValueSchemaView, VersionView, WikiPageView, WorkPackageCollectionParams,
     WorkPackageCollectionView, WorkPackageSchemaView, WorkPackageSumsView, WorkPackageView,
 };
 use oprs_domain::{ApiError, ApiErrorKind, StatusView, UserRecord};
@@ -3725,6 +3725,53 @@ fn filters_sort_query(filters_json: &str, sort_json: Option<&str>) -> String {
         query.push_str(&encode_query_component(sort_json));
     }
     query
+}
+
+fn raw_query_pairs_last_wins(raw: Option<&str>) -> Vec<(String, String)> {
+    let mut entries: Vec<(String, String)> = Vec::new();
+    for pair in raw.unwrap_or("").split('&').filter(|part| !part.is_empty()) {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = percent_decode_form(key);
+        let value = percent_decode_form(value);
+        if let Some(existing) = entries.iter_mut().find(|(existing, _)| *existing == key) {
+            existing.1 = value;
+        } else {
+            entries.push((key, value));
+        }
+    }
+    entries
+}
+
+fn project_versions_query_params(raw: Option<&str>) -> ProjectVersionQueryParams {
+    let entries = raw_query_pairs_last_wins(raw);
+    let get = |wanted: &str| {
+        entries
+            .iter()
+            .find(|(key, _)| key == wanted)
+            .map(|(_, value)| value.clone())
+    };
+    ProjectVersionQueryParams {
+        filters: get("filters"),
+        sort_by: get("sortBy"),
+        group_by: get("groupBy"),
+    }
+}
+
+fn project_versions_self_query(raw: Option<&str>) -> String {
+    let mut entries = raw_query_pairs_last_wins(raw);
+    entries.retain(|(key, _)| key != "id");
+    entries.sort_by(|left, right| left.0.cmp(&right.0));
+    entries
+        .into_iter()
+        .map(|(key, value)| {
+            format!(
+                "{}={}",
+                encode_query_component(&key),
+                encode_query_component(&value)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("&")
 }
 
 #[derive(Debug, Serialize)]
@@ -15631,6 +15678,7 @@ async fn project_categories_get(
 async fn project_versions_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -15638,7 +15686,13 @@ async fn project_versions_get(
         Err(response) => return response,
     };
     let locale = resolve_locale(Some(&user), &headers, &state.config);
-    match state.service.project_versions_view(&user, &id).await {
+    let params = project_versions_query_params(raw_query.as_deref());
+    let self_query = project_versions_self_query(raw_query.as_deref());
+    match state
+        .service
+        .project_versions_view(&user, &id, params)
+        .await
+    {
         Ok(view) => {
             let api_root = state.config.api_v3_root();
             let elements: Vec<VersionHal> = view
@@ -15653,11 +15707,16 @@ async fn project_versions_get(
                 rel_type: None,
                 method: Some(method.to_string()),
             };
-            let links = VersionCollectionLinks {
-                self_link: HalLink::new(format!(
-                    "{api_root}/workspaces/{}/versions",
+            let self_href = if self_query.is_empty() {
+                format!("{api_root}/workspaces/{}/versions", view.project_id)
+            } else {
+                format!(
+                    "{api_root}/workspaces/{}/versions?{self_query}",
                     view.project_id
-                )),
+                )
+            };
+            let links = VersionCollectionLinks {
+                self_link: HalLink::new(self_href),
                 create_version_immediately: view
                     .can_manage_versions
                     .then(|| method_link(format!("{api_root}/versions"), "post")),

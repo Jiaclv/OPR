@@ -1,0 +1,175 @@
+{
+  "method": "GET",
+  "path": "/api/v3/workspaces/2/versions?filters=%5B%5D",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Collection\",\"total\":3,\"count\":3,\"_embedded\":{\"elements\":[{\"_type\":\"Version\",\"id\":3,\"name\":\"2.0\",\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"startDate\":\"2027-01-11\",\"endDate\":\"2027-01-15\",\"status\":\"open\",\"sharing\":\"none\",\"createdAt\":\"2026-12-16T07:14:34.935Z\",\"updatedAt\":\"2026-12-16T07:14:34.935Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/versions/3\",\"title\":\"2.0\"},\"schema\":{\"href\":\"/api/v3/versions/schema\"},\"update\":{\"href\":\"/api/v3/versions/3/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/versions/3\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/versions/3\",\"method\":\"delete\"},\"availableInProjects\":{\"href\":\"/api/v3/versions/3/workspaces\"},\"definingProject\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Version\",\"id\":2,\"name\":\"1.1\",\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"startDate\":\"2027-01-04\",\"endDate\":\"2027-01-08\",\"status\":\"open\",\"sharing\":\"none\",\"createdAt\":\"2026-12-16T07:14:34.929Z\",\"updatedAt\":\"2026-12-16T07:14:34.929Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/versions/2\",\"title\":\"1.1\"},\"schema\":{\"href\":\"/api/v3/versions/schema\"},\"update\":{\"href\":\"/api/v3/versions/2/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/versions/2\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/versions/2\",\"method\":\"delete\"},\"availableInProjects\":{\"href\":\"/api/v3/versions/2/workspaces\"},\"definingProject\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}},{\"_type\":\"Version\",\"id\":1,\"name\":\"1.0\",\"description\":{\"format\":\"plain\",\"raw\":\"\",\"html\":\"\"},\"startDate\":\"2026-12-28\",\"endDate\":\"2027-01-01\",\"status\":\"open\",\"sharing\":\"none\",\"createdAt\":\"2026-12-16T07:14:34.809Z\",\"updatedAt\":\"2026-12-16T07:14:34.914Z\",\"_links\":{\"self\":{\"href\":\"/api/v3/versions/1\",\"title\":\"1.0\"},\"schema\":{\"href\":\"/api/v3/versions/schema\"},\"update\":{\"href\":\"/api/v3/versions/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/versions/1\",\"method\":\"patch\"},\"delete\":{\"href\":\"/api/v3/versions/1\",\"method\":\"delete\"},\"availableInProjects\":{\"href\":\"/api/v3/versions/1/workspaces\"},\"definingProject\":{\"href\":\"/api/v3/projects/2\",\"title\":\"Scrum project\"}}}]},\"_links\":{\"self\":{\"href\":\"/api/v3/workspaces/2/versions?filters=%5B%5D\"},\"createVersionImmediately\":{\"href\":\"/api/v3/versions\",\"method\":\"post\"},\"createVersion\":{\"href\":\"/api/v3/versions/form\",\"method\":\"post\"}}}",
+  "body_json": {
+    "_type": "Collection",
+    "total": 3,
+    "count": 3,
+    "_embedded": {
+      "elements": [
+        {
+          "_type": "Version",
+          "id": 3,
+          "name": "2.0",
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "startDate": "2027-01-11",
+          "endDate": "2027-01-15",
+          "status": "open",
+          "sharing": "none",
+          "createdAt": "2026-12-16T07:14:34.935Z",
+          "updatedAt": "2026-12-16T07:14:34.935Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/versions/3",
+              "title": "2.0"
+            },
+            "schema": {
+              "href": "/api/v3/versions/schema"
+            },
+            "update": {
+              "href": "/api/v3/versions/3/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/versions/3",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/versions/3",
+              "method": "delete"
+            },
+            "availableInProjects": {
+              "href": "/api/v3/versions/3/workspaces"
+            },
+            "definingProject": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Version",
+          "id": 2,
+          "name": "1.1",
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "startDate": "2027-01-04",
+          "endDate": "2027-01-08",
+          "status": "open",
+          "sharing": "none",
+          "createdAt": "2026-12-16T07:14:34.929Z",
+          "updatedAt": "2026-12-16T07:14:34.929Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/versions/2",
+              "title": "1.1"
+            },
+            "schema": {
+              "href": "/api/v3/versions/schema"
+            },
+            "update": {
+              "href": "/api/v3/versions/2/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/versions/2",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/versions/2",
+              "method": "delete"
+            },
+            "availableInProjects": {
+              "href": "/api/v3/versions/2/workspaces"
+            },
+            "definingProject": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        },
+        {
+          "_type": "Version",
+          "id": 1,
+          "name": "1.0",
+          "description": {
+            "format": "plain",
+            "raw": "",
+            "html": ""
+          },
+          "startDate": "2026-12-28",
+          "endDate": "2027-01-01",
+          "status": "open",
+          "sharing": "none",
+          "createdAt": "2026-12-16T07:14:34.809Z",
+          "updatedAt": "2026-12-16T07:14:34.914Z",
+          "_links": {
+            "self": {
+              "href": "/api/v3/versions/1",
+              "title": "1.0"
+            },
+            "schema": {
+              "href": "/api/v3/versions/schema"
+            },
+            "update": {
+              "href": "/api/v3/versions/1/form",
+              "method": "post"
+            },
+            "updateImmediately": {
+              "href": "/api/v3/versions/1",
+              "method": "patch"
+            },
+            "delete": {
+              "href": "/api/v3/versions/1",
+              "method": "delete"
+            },
+            "availableInProjects": {
+              "href": "/api/v3/versions/1/workspaces"
+            },
+            "definingProject": {
+              "href": "/api/v3/projects/2",
+              "title": "Scrum project"
+            }
+          }
+        }
+      ]
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/workspaces/2/versions?filters=%5B%5D"
+      },
+      "createVersionImmediately": {
+        "href": "/api/v3/versions",
+        "method": "post"
+      },
+      "createVersion": {
+        "href": "/api/v3/versions/form",
+        "method": "post"
+      }
+    }
+  },
+  "canonical_body_sha256": "df07d4a426662eb199411435f150d911e63f424105520cf174fb2754c0a1ee18",
+  "case": "pvq_f_empty_array"
+}
