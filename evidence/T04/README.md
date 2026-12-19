@@ -2716,7 +2716,7 @@
 
 ### 限制
 
-- valid_subset 的过滤器清理仅覆盖 status、subject、description 与未知键丢弃；其他已支持过滤器在 valid_subset 下若非法仍按普通错误返回（未逐项实现上游 valid_values! 部分清理）；sortBy 有效列仍限既有 id/status/manualSorting 子集，其余有效可排序列会被当作无效剔除（与上游 sortable_columns 不一致）；groupBy 有效键保持既有子集。
+- valid_subset 的过滤器清理仅覆盖 status、subject、description 与未知键丢弃；其他已支持过滤器在 valid_subset 下若非法仍按普通错误返回（未逐项实现上游 valid_values! 部分清理）；sortBy 已补齐 22 个属性列与模块校验（见 2ev）；groupBy 有效键保持既有子集。
 - 关联候选 valid_subset 为何上游 500 未深究（仅复现状态码）；timelineZoomLevel 有效值不写入集合自链接（与上游一致）；未覆盖公开项目/非管理员组合与自定义字段列（夹具无自定义字段）。
 
 ### 录制与验证
@@ -2792,10 +2792,27 @@
 - 脚本 `tools/reference/record_query_detail_sort_columns.py`（4 线程并发录制）；录制 `evidence/T04/reference/query_detail_sort_columns_run1/2` 共 44 用例（200 42 + 400 2），两次 45 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/query_detail_sort_columns.rs`（2 个测试覆盖 44 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ev. 工作包集合/查询默认 sortBy 属性列补全（第一百五十二批）
+
+### 已实现
+
+- 工作包集合（全局、项目/工作区、query default 通过共享构建器）`sortBy` 支持全部 22 个属性列（subject/type/priority/assignee/author/responsible/category/project/startDate/dueDate/percentageDone/estimatedTime/remainingTime/createdAt/updatedAt/duration/storyPoints/targetVersions/observedInVersions/labels/position/sprint）及别名（assignedTo、start_date、doneRatio 等），回写规范 v3 名称（如 assignee/percentageDone）；`v3_sort_column` 补齐映射。
+- 解析对齐：空数组 `sortBy=[]` 保持默认 `id asc`；未知列、混合非法列 400 `Can't sort by column: ...`；非法方向归一为 asc；malformed JSON 使用 JSON gem 文案（`unexpected character: 'abc' at line 1 column 1`）；valid_subset 下未知/模块受限列剔除；storyPoints/sprint/position 受项目 backlogs 模块限制（项目1/3 400，项目2 200，全局 200；错误文案使用 AR 列名如 story_points）。
+- store 排序在无 id 条件时默认追加 `wp.id DESC` 决胜（manualSorting 追加同向 wp.id）；单列/关联/属性排序结果顺序对齐上游。
+
+### 限制
+
+- 分组与多列排序组合、超过 3 列排序截断、别名之外的 WpPropertyNameConverter 边界（大小写/typeId 等）未验证；关联候选端点排序受同一 store 逻辑影响但未新增录制；project2 backlogs 三列仅录制 asc 单列。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_wp_collection_sort_columns.py`（4 线程并发录制）；录制 `evidence/T04/reference/wp_collection_sort_columns_run1/2` 共 67 用例（200 58 + 400 9），两次 68 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/wp_collection_sort_columns.rs`（2 个测试覆盖 67 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 163 个测试目标（逐一 `--list`，发现 340 个集成测试 + application 5 + web 3 = 348，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **348 passed / 0 failed / 0 ignored**（181 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 164 个测试目标（逐一 `--list`，发现 342 个集成测试 + application 5 + web 3 = 350，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **350 passed / 0 failed / 0 ignored**（182 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 

@@ -6291,6 +6291,18 @@ impl StatusRepository for PgStatusRepository {
                 _ => order_parts.push("wp.id DESC".to_string()),
             }
         }
+        if !sorts.is_empty() && !sorts.iter().any(|(column, _)| column == "id") {
+            if let Some((_, direction)) =
+                sorts.iter().find(|(column, _)| column == "manual_sorting")
+            {
+                order_parts.push(format!(
+                    "wp.id {}",
+                    if direction == "desc" { "DESC" } else { "ASC" }
+                ));
+            } else {
+                order_parts.push("wp.id DESC".to_string());
+            }
+        }
         if needs_status_join {
             join.push_str(" JOIN statuses status_sort ON status_sort.id = wp.status_id");
         }

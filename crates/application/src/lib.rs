@@ -1286,6 +1286,17 @@ fn serialize_collection_filters(filters: &[CollectionFilterSpec]) -> String {
 fn v3_sort_column(column: &str) -> &str {
     match column {
         "manual_sorting" => "manualSorting",
+        "assigned_to" => "assignee",
+        "start_date" => "startDate",
+        "due_date" => "dueDate",
+        "done_ratio" => "percentageDone",
+        "estimated_hours" => "estimatedTime",
+        "remaining_hours" => "remainingTime",
+        "created_at" => "createdAt",
+        "updated_at" => "updatedAt",
+        "story_points" => "storyPoints",
+        "target_versions" => "targetVersions",
+        "observed_in_versions" => "observedInVersions",
         other => other,
     }
 }
@@ -7212,6 +7223,16 @@ impl<R: StatusRepository> StatusService<R> {
         params: WorkPackageCollectionParams,
     ) -> Result<WorkPackageCollectionView, ApiError> {
         let valid_subset = params.apply_valid_subset;
+        let has_backlogs = match project_id {
+            Some(project_id) => self
+                .repo
+                .project_enabled_modules(project_id)
+                .await
+                .map_err(|_| ApiError::internal())?
+                .iter()
+                .any(|module_name| module_name == "backlogs"),
+            None => true,
+        };
         let group_by = match params.group_by.as_deref().map(str::trim) {
             Some(raw) if !raw.is_empty() => match raw {
                 "status" | "status_id" => Some(("status", "status", "Status")),
@@ -8796,59 +8817,65 @@ impl<R: StatusRepository> StatusService<R> {
 
         let mut sort_criteria: Vec<(String, String)> = vec![("id".to_string(), "asc".to_string())];
         if let Some(raw) = params.sort_by.as_deref() {
-            let parsed: serde_json::Value = serde_json::from_str(raw)
-                .map_err(|error| ApiError::invalid_query(ruby_json_parse_error(raw, &error)))?;
+            let parsed: serde_json::Value = serde_json::from_str(raw).map_err(|error| {
+                ApiError::invalid_query(query_json_gem_parse_error(raw, &error))
+            })?;
             let entries = parsed
                 .as_array()
                 .ok_or_else(|| ApiError::invalid_query("SortBy must be a JSON array."))?;
-            let mut parsed_sorts: Vec<(String, String)> = Vec::new();
-            for entry in entries {
-                let (attribute, direction) = match entry {
-                    serde_json::Value::Array(pair) => {
-                        let attribute = pair
-                            .first()
-                            .and_then(|value| value.as_str())
-                            .unwrap_or_default()
-                            .to_string();
-                        let direction = pair
-                            .get(1)
-                            .and_then(|value| value.as_str())
-                            .unwrap_or("asc");
-                        (
-                            attribute,
-                            if direction == "desc" { "desc" } else { "asc" }.to_string(),
-                        )
-                    }
-                    serde_json::Value::String(value) => {
-                        let mut parts = value.split(':');
-                        let attribute = parts.next().unwrap_or_default().to_string();
-                        let direction = parts.next().unwrap_or("asc");
-                        (
-                            attribute,
-                            if direction == "desc" { "desc" } else { "asc" }.to_string(),
-                        )
-                    }
-                    _ => continue,
-                };
-                let internal = match attribute.as_str() {
-                    "id" => "id".to_string(),
-                    "status" => "status".to_string(),
-                    "manualSorting" => "manual_sorting".to_string(),
-                    _ => {
+            if !entries.is_empty() {
+                let mut parsed_sorts: Vec<(String, String)> = Vec::new();
+                for entry in entries {
+                    let (attribute, direction) = match entry {
+                        serde_json::Value::Array(pair) => {
+                            let attribute = pair
+                                .first()
+                                .and_then(|value| value.as_str())
+                                .unwrap_or_default()
+                                .to_string();
+                            let direction = pair
+                                .get(1)
+                                .and_then(|value| value.as_str())
+                                .unwrap_or("asc");
+                            (
+                                attribute,
+                                if direction == "desc" { "desc" } else { "asc" }.to_string(),
+                            )
+                        }
+                        serde_json::Value::String(value) => {
+                            let mut parts = value.split(':');
+                            let attribute = parts.next().unwrap_or_default().to_string();
+                            let direction = parts.next().unwrap_or("asc");
+                            (
+                                attribute,
+                                if direction == "desc" { "desc" } else { "asc" }.to_string(),
+                            )
+                        }
+                        _ => continue,
+                    };
+                    let Some(internal) = query_v3_column_to_ar(&attribute) else {
                         if valid_subset {
                             continue;
                         }
                         return Err(ApiError::invalid_query(format!(
                             "Can't sort by column: {attribute}"
                         )));
+                    };
+                    if matches!(internal, "sprint" | "position" | "story_points") && !has_backlogs {
+                        if valid_subset {
+                            continue;
+                        }
+                        return Err(ApiError::invalid_query(format!(
+                            "Can't sort by column: {internal}"
+                        )));
                     }
-                };
-                parsed_sorts.push((internal, direction));
-                if parsed_sorts.len() == 3 {
-                    break;
+                    parsed_sorts.push((internal.to_string(), direction));
+                    if parsed_sorts.len() == 3 {
+                        break;
+                    }
                 }
+                sort_criteria = parsed_sorts;
             }
-            sort_criteria = parsed_sorts;
         }
         let sort_param = if sort_criteria.is_empty() {
             None
