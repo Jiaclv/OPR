@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/default?valid_subset=abc",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:BadRequest\",\"message\":\"Bad request: valid_subset is invalid\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:BadRequest",
+    "message": "Bad request: valid_subset is invalid"
+  },
+  "canonical_body_sha256": "e51ed3c61dc9ceec95e7e3fc24599885d9161a03c1f43401c4654e7a01d804b4",
+  "case": "qvs_def_vs_abc"
+}

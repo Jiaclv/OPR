@@ -769,6 +769,7 @@ pub struct QueryDetailView {
     pub results_offset: i64,
     pub results_query_id: Option<i64>,
     pub results_total_sums: Option<WorkPackageSumsView>,
+    pub omit_results_highlighted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -1097,6 +1098,7 @@ pub struct QueryDetailParams {
     pub display_representation: Option<String>,
     pub highlighting_mode: Option<String>,
     pub group_by: Option<String>,
+    pub valid_subset: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -5843,7 +5845,7 @@ impl<R: StatusRepository> StatusService<R> {
                 return Err(ApiError::not_found());
             }
         }
-        apply_query_detail_params(&mut record, &params)?;
+        let omit_results_highlighted = apply_query_detail_params(&mut record, &params)?;
         let page_size_override = params
             .page_size
             .as_deref()
@@ -5864,6 +5866,7 @@ impl<R: StatusRepository> StatusService<R> {
             .build_query_detail_view_inner(viewer, record, true, true, page_size_override, offset)
             .await?;
         view.display_representation = display_representation;
+        view.omit_results_highlighted = omit_results_highlighted;
         Ok(view)
     }
 
@@ -6147,14 +6150,18 @@ impl<R: StatusRepository> StatusService<R> {
         let column_keys: Vec<String> = if include_columns_in_results {
             parsed_column_keys
         } else {
-            vec![
+            let mut keys: Vec<String> = vec![
                 "id".into(),
                 "subject".into(),
                 "type".into(),
                 "status".into(),
                 "assigned_to".into(),
                 "priority".into(),
-            ]
+            ];
+            if record.project_id.is_none() {
+                keys.push("project".into());
+            }
+            keys
         };
         let mut columns = Vec::with_capacity(column_keys.len());
         for key in column_keys {
@@ -6201,7 +6208,14 @@ impl<R: StatusRepository> StatusService<R> {
             .map(str::trim)
             .filter(|value| !value.is_empty())
         {
-            Some(raw) => parse_query_list_yaml(raw),
+            Some(raw) => {
+                let parsed = parse_query_list_yaml(raw);
+                if parsed.is_empty() {
+                    vec!["status".into(), "priority".into(), "due_date".into()]
+                } else {
+                    parsed
+                }
+            }
             None => vec!["status".into(), "priority".into(), "due_date".into()],
         };
         let mut highlighted_columns = Vec::new();
@@ -6654,6 +6668,7 @@ impl<R: StatusRepository> StatusService<R> {
             results_offset,
             results_query_id,
             results_total_sums,
+            omit_results_highlighted: false,
         })
     }
 
@@ -6690,7 +6705,7 @@ impl<R: StatusRepository> StatusService<R> {
         let highlighting_mode = highlighting_mode_param
             .clone()
             .unwrap_or_else(|| "inline".to_string());
-        let valid_subset = params.valid_subset.as_deref() == Some("true");
+        let valid_subset = parse_grape_boolean_param(params.valid_subset.as_deref())? == Some(true);
         let display_representation = params
             .display_representation
             .as_deref()
@@ -15170,10 +15185,26 @@ fn serialize_query_list_yaml(values: &[String]) -> String {
     out
 }
 
+fn parse_grape_boolean_param(raw: Option<&str>) -> Result<Option<bool>, ApiError> {
+    let Some(value) = raw else {
+        return Ok(None);
+    };
+    match value.trim().to_ascii_lowercase().as_str() {
+        "" => Ok(None),
+        "true" | "1" | "yes" => Ok(Some(true)),
+        "false" | "0" | "no" => Ok(Some(false)),
+        _ => Err(ApiError::bad_request(
+            "Bad request: valid_subset is invalid",
+        )),
+    }
+}
+
 fn apply_query_detail_params(
     record: &mut QueryRecord,
     params: &QueryDetailParams,
-) -> Result<(), ApiError> {
+) -> Result<bool, ApiError> {
+    let valid_subset = parse_grape_boolean_param(params.valid_subset.as_deref())? == Some(true);
+    let mut omit_results_highlighted = false;
     if let Some(raw) = params.filters.as_deref() {
         let parsed: serde_json::Value = serde_json::from_str(raw)
             .map_err(|error| ApiError::invalid_query(query_json_gem_parse_error(raw, &error)))?;
@@ -15211,9 +15242,15 @@ fn apply_query_detail_params(
                 Some(serde_json::Value::Bool(value)) => vec![value.to_string()],
                 _ => Vec::new(),
             };
-            let ar_key = query_v3_filter_key_to_ar(key).ok_or_else(|| {
-                ApiError::invalid_query(format!("{} filter does not exist.", humanize_phrase(key)))
-            })?;
+            let Some(ar_key) = query_v3_filter_key_to_ar(key) else {
+                if valid_subset {
+                    continue;
+                }
+                return Err(ApiError::invalid_query(format!(
+                    "{} filter does not exist.",
+                    humanize_phrase(key)
+                )));
+            };
             filter_entries.push((ar_key.to_string(), operator, values));
         }
         record.filters = serialize_query_filters_yaml(&filter_entries);
@@ -15249,9 +15286,14 @@ fn apply_query_detail_params(
                 }
                 _ => continue,
             };
-            let ar = query_v3_column_to_ar(&raw_column).ok_or_else(|| {
-                ApiError::invalid_query(format!("Can't sort by column: {raw_column}"))
-            })?;
+            let Some(ar) = query_v3_column_to_ar(&raw_column) else {
+                if valid_subset {
+                    continue;
+                }
+                return Err(ApiError::invalid_query(format!(
+                    "Can't sort by column: {raw_column}"
+                )));
+            };
             pairs.push((ar.to_string(), raw_direction));
         }
         record.sort_criteria = serialize_query_sort_yaml(&pairs);
@@ -15263,8 +15305,14 @@ fn apply_query_detail_params(
             if value.is_empty() {
                 continue;
             }
-            let ar = query_v3_column_to_ar(value)
-                .ok_or_else(|| ApiError::invalid_query(format!("Invalid query column: {value}")))?;
+            let Some(ar) = query_v3_column_to_ar(value) else {
+                if valid_subset {
+                    continue;
+                }
+                return Err(ApiError::invalid_query(format!(
+                    "Invalid query column: {value}"
+                )));
+            };
             if !ar_columns.iter().any(|existing| existing == ar) {
                 ar_columns.push(ar.to_string());
             }
@@ -15287,9 +15335,15 @@ fn apply_query_detail_params(
                     }
                 }
                 Some(other) => {
-                    invalid.push(ruby_capitalize(other));
+                    if !valid_subset {
+                        invalid.push(ruby_capitalize(other));
+                    }
                 }
-                None => invalid.push(ruby_capitalize(attr)),
+                None => {
+                    if !valid_subset {
+                        invalid.push(ruby_capitalize(attr));
+                    }
+                }
             }
         }
         if !invalid.is_empty() {
@@ -15297,6 +15351,9 @@ fn apply_query_detail_params(
                 "Highlighted attributes Attribute(s) not highlightable: {}",
                 invalid.join(", ")
             )));
+        }
+        if valid_subset && ar_attrs.is_empty() {
+            omit_results_highlighted = true;
         }
         record.highlighted_attributes = Some(serialize_query_list_yaml(&ar_attrs));
     }
@@ -15346,13 +15403,20 @@ fn apply_query_detail_params(
             if params.show_hierarchies.is_none() {
                 record.show_hierarchies = false;
             }
-        } else {
-            let (internal, _, _) = query_group_by_key(trimmed)
-                .ok_or_else(|| ApiError::invalid_query(format!("Can't group by: {trimmed}")))?;
+        } else if let Some((internal, _, _)) = query_group_by_key(trimmed) {
             record.group_by = Some(internal.to_string());
             if params.show_hierarchies.is_none() {
                 record.show_hierarchies = false;
             }
+        } else if valid_subset {
+            record.group_by = None;
+            if params.show_hierarchies.is_none() {
+                record.show_hierarchies = false;
+            }
+        } else {
+            return Err(ApiError::invalid_query(format!(
+                "Can't group by: {trimmed}"
+            )));
         }
     }
     if let Some(internal) = record
@@ -15367,7 +15431,7 @@ fn apply_query_detail_params(
             )));
         }
     }
-    Ok(())
+    Ok(omit_results_highlighted)
 }
 
 fn split_json_object_members(raw: &str) -> Option<Vec<(String, String)>> {

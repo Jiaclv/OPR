@@ -2741,10 +2741,27 @@
 - 脚本 `tools/reference/record_versions_query_parity.py`（4 线程并发录制）；录制 `evidence/T04/reference/versions_query_parity_run1/2` 共 42 用例（200 16 + 400 20 + 422 6），两次 43 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/versions_query_parity.rs`（2 个测试覆盖 42 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2es. 查询详情/默认 valid_subset 与 Grape 布尔解析（第一百四十九批）
+
+### 已实现
+
+- Grape Boolean 语义解析 `valid_subset`：true/1/yes/TRUE（忽略大小写）→ true，false/0/no/空 → false，非法值 → 400 BadRequest `Bad request: valid_subset is invalid`；查询默认端点（`/queries/default` 与 workspace/project 别名）改用该解析。
+- 查询详情 `GET /api/v3/queries/{id}` 支持 valid_subset：无效 `columns[]` 丢弃（全无效回落默认列，全局查询默认列末尾包含 project）、无效 `highlightedAttributes[]` 丢弃（全无效时顶层/嵌入高亮回退默认 status/priority/dueDate，但结果自链接省略 highlightedAttributes；有效高亮保留）、无效 filters 键丢弃（全无效时清空过滤器覆盖既有查询过滤）、无效 sortBy 列丢弃（全无效时 sort_criteria 为空、响应 sortBy 为空）、无效 groupBy 丢弃（清空既有分组并沿用 showHierarchies 默认 false；显式 showHierarchies=true 时保留 true）。
+- 查询默认端点通过集合构建器获得同等列/高亮/过滤/排序/分组清理；修复分组查询空结果输出 `groups: []` 与查询详情结果自链接高亮省略标记。
+
+### 限制
+
+- 查询详情/默认 valid_subset 的过滤器/排序清理仅覆盖既有已支持子集（未知键/未知列丢弃）；已知过滤器的 valid_values! 部分清理、完整可排序列与多列结果排序仍限现有实现（全局查询多列排序未实现，相关用例通过显式 sortBy 控制顺序）；非字符串 operator 等极端结构未记录；项目查询仅用 query 3 验证。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_valid_subset.py`（4 线程并发录制）；录制 `evidence/T04/reference/query_valid_subset_run1/2` 共 52 用例（200 41 + 400 11），两次 53 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/query_valid_subset.rs`（2 个测试覆盖 52 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 160 个测试目标（逐一 `--list`，发现 334 个集成测试 + application 5 + web 3 = 342，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **342 passed / 0 failed / 0 ignored**（178 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 161 个测试目标（逐一 `--list`，发现 336 个集成测试 + application 5 + web 3 = 344，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **344 passed / 0 failed / 0 ignored**（179 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2797,8 +2814,8 @@
 - 日期集合仅覆盖固定/单端 date 区间与 working 过滤；无过滤器默认当前月（依赖运行日期）、相对日期操作符与本地化星期名称未实现/未验证。`GET /api/v3/days/{date}` 已实现默认月作用域校验，但成功路径因随时间漂移未纳入持久录制。
 - 工作时间/非工作时间单条 GET 仅实现读取与 404/鉴权持久用例，夹具为空故成功路径仅作一次性临时数据对照；PATCH/DELETE 与其他写操作未实现。
 - Capabilities 列表与详情已覆盖四类过滤器、可见性、select 四种投影、分页与能力标识符（见 2ee）；仍限静态 89 条 Action 元数据、非默认 select 树、Group/PlaceholderUser 与 program/portfolio 上下文未验证。Capability global 静态上下文已覆盖；AI 文本动作仅空集合；revisions/custom_fields/custom_options/posts 详情仅覆盖 404/鉴权路径，非空元素、custom_fields 层级 items 与 posts 附件未实现/未验证。
-- 查询详情已覆盖全局查询 1/2 与项目查询 3–28（26 条项目查询含项目嵌入、非空 WorkPackageCollection、结果 schema 嵌入、分组与 manualSorting/query_id 参数）；查询详情 GET 查询串覆盖 pagination/filters/sortBy/columns[]/highlightedAttributes[]/showSums/showHierarchies/includeSubprojects/timelineVisible/highlightingMode/timelineZoomLevel/valid_subset 与规范自链接（见 2ei），并覆盖 groupBy 分组/分组合计/层级互斥（见 2ek）及多值/用户/分类分组补全（见 2el）；displayRepresentation/timelineLabels/timestamps 基础参数已覆盖（见 2em）；历史时间戳求值、select 投影、真实成本聚合、非空版本多值组合、跨组多列排序与 star/unstar 等写路径未实现/未验证。
-- 查询默认端点（/queries/default 与 workspaces/projects 别名）已覆盖 columns[]/highlightedAttributes[]/groupBy/timelineVisible/timelineZoomLevel/highlightingMode/valid_subset 与规范自链接（见 2ej）；timelineLabels/displayRepresentation/timestamps 多值/select 投影与非默认 url_root 未验证。
+- 查询详情已覆盖全局查询 1/2 与项目查询 3–28（26 条项目查询含项目嵌入、非空 WorkPackageCollection、结果 schema 嵌入、分组与 manualSorting/query_id 参数）；查询详情 GET 查询串覆盖 pagination/filters/sortBy/columns[]/highlightedAttributes[]/showSums/showHierarchies/includeSubprojects/timelineVisible/highlightingMode/timelineZoomLevel/valid_subset 与规范自链接（见 2ei），并覆盖 groupBy 分组/分组合计/层级互斥（见 2ek）及多值/用户/分类分组补全（见 2el）；displayRepresentation/timelineLabels/timestamps 基础参数已覆盖（见 2em）；valid_subset 列/高亮/过滤/排序/分组清理与结果高亮省略见 2es；历史时间戳求值、select 投影、真实成本聚合、非空版本多值组合、跨组多列排序与 star/unstar 等写路径未实现/未验证。
+- 查询默认端点（/queries/default 与 workspaces/projects 别名）已覆盖 columns[]/highlightedAttributes[]/groupBy/timelineVisible/timelineZoomLevel/highlightingMode/valid_subset 与规范自链接（见 2ej）；valid_subset 清理语义与 Grape 布尔解析见 2es（其余过滤器 valid_values! 部分清理待续）；timelineLabels/displayRepresentation/timestamps 多值/select 投影与非默认 url_root 未验证。
 - AI 文本动作子资源仅覆盖空集合与权限/参数错误；AI 运行、OAuth Client、自定义字段层级 items 详情夹具为空仅覆盖 404/403/400/鉴权路径，非空元素、层级列表参数与成功运行表示未实现/未验证。
 - 共享详情仅覆盖夹具中的单条非继承 WorkPackage 共享（id 5）；继承角色/多角色、其他实体共享、Group/PlaceholderUser 主体与更多可见性分支未实现/未验证。
 - 视图详情仅覆盖夹具 8 条项目视图的 admin 读取；视图写操作、非管理员可见项目视图与更多查询过滤器/嵌入配置未实现/未验证。

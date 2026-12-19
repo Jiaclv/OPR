@@ -1143,6 +1143,8 @@ struct QueryDetailQueryRaw {
     timestamps: Option<String>,
     #[serde(rename = "groupBy", alias = "group_by", alias = "g")]
     group_by: Option<String>,
+    #[serde(rename = "valid_subset")]
+    valid_subset: Option<String>,
 }
 
 impl QueryDetailQueryRaw {
@@ -1168,6 +1170,7 @@ impl QueryDetailQueryRaw {
             display_representation: self.display_representation,
             highlighting_mode: self.highlighting_mode,
             group_by: self.group_by,
+            valid_subset: self.valid_subset,
         }
     }
 }
@@ -14395,6 +14398,7 @@ fn query_detail_hal(
         results_offset,
         results_query_id,
         results_total_sums,
+        omit_results_highlighted,
     } = view;
     let column_ids: Vec<String> = columns.iter().map(|column| column.id.clone()).collect();
     let highlighted_ids: Vec<String> = highlighted_columns
@@ -14406,12 +14410,14 @@ fn query_detail_hal(
     } else {
         &[]
     };
-    let results_highlighted: &[String] =
-        if include_highlighted_in_results && highlighting_mode == "inline" {
-            &highlighted_ids
-        } else {
-            &[]
-        };
+    let results_highlighted: &[String] = if include_highlighted_in_results
+        && highlighting_mode == "inline"
+        && !omit_results_highlighted
+    {
+        &highlighted_ids
+    } else {
+        &[]
+    };
     let results_page_size_str = results_page_size.to_string();
     let results_offset_str = results_offset.to_string();
     let results_query_id_str = results_query_id.map(|id| id.to_string());
@@ -14555,7 +14561,7 @@ fn query_detail_hal(
         .map(|element| work_package_hal(element, api_root, false))
         .collect();
     let count = elements.len();
-    let groups = if result_groups.is_empty() {
+    let groups = if group_by.is_none() {
         None
     } else {
         let group_href = group_by

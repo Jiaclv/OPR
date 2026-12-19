@@ -1,0 +1,484 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/1?valid_subset=true&groupBy=bogus&showHierarchies=true",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "max-age=0, private, must-revalidate",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Query\",\"starred\":false,\"id\":1,\"name\":\"Epic children: User stories and bugs\",\"createdAt\":\"2026-12-16T07:14:28.713Z\",\"updatedAt\":\"2026-12-16T07:14:28.713Z\",\"filters\":[{\"_type\":\"TypeQueryFilter\",\"name\":\"Type\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/type\"},\"filter\":{\"href\":\"/api/v3/queries/filters/type\",\"title\":\"Type\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/types/6\",\"title\":\"User story\"},{\"href\":\"/api/v3/types/7\",\"title\":\"Bug\"}]}},{\"_type\":\"ParentQueryFilter\",\"name\":\"Parent\",\"_links\":{\"schema\":{\"href\":\"/api/v3/queries/filter_instance_schemas/parent\"},\"filter\":{\"href\":\"/api/v3/queries/filters/parent\",\"title\":\"Parent\"},\"operator\":{\"href\":\"/api/v3/queries/operators/%3D\",\"title\":\"is (OR)\"},\"values\":[{\"href\":\"/api/v3/work_packages/{id}\",\"title\":null,\"templated\":true}]}}],\"includeSubprojects\":true,\"sums\":false,\"public\":false,\"hidden\":true,\"timelineVisible\":false,\"showHierarchies\":true,\"timelineZoomLevel\":\"auto\",\"timelineLabels\":{},\"timestamps\":[\"PT0S\"],\"highlightingMode\":\"inline\",\"_embedded\":{\"user\":{\"_type\":\"User\",\"id\":4,\"name\":\"OpenProject Admin\",\"createdAt\":\"2026-12-16T07:14:28.159Z\",\"updatedAt\":\"2026-12-16T07:18:04.035Z\",\"login\":\"admin\",\"admin\":true,\"firstName\":\"OpenProject\",\"lastName\":\"Admin\",\"email\":\"admin@example.net\",\"avatar\":\"http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false\",\"status\":\"active\",\"identityUrl\":null,\"language\":\"en\",\"_links\":{\"self\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"memberships\":{\"href\":\"/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D\",\"title\":\"Memberships\"},\"showUser\":{\"href\":\"/users/4\",\"type\":\"text/html\"},\"updateImmediately\":{\"href\":\"/api/v3/users/4\",\"title\":\"Update admin\",\"method\":\"patch\"},\"lock\":{\"href\":\"/api/v3/users/4/lock\",\"title\":\"Set lock on admin\",\"method\":\"post\"}}},\"sortBy\":[{\"_type\":\"QuerySortBy\",\"id\":\"status-desc\",\"name\":\"Status (Descending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/status-desc\",\"title\":\"Status (Descending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:desc\",\"title\":\"Descending\"}}},{\"_type\":\"QuerySortBy\",\"id\":\"sprint-asc\",\"name\":\"Sprint (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/sprint-asc\",\"title\":\"Sprint (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/sprint\",\"title\":\"Sprint\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}},{\"_type\":\"QuerySortBy\",\"id\":\"position-asc\",\"name\":\"Position (Ascending)\",\"displayable\":true,\"_links\":{\"self\":{\"href\":\"/api/v3/queries/sort_bys/position-asc\",\"title\":\"Position (Ascending)\"},\"column\":{\"href\":\"/api/v3/queries/columns/position\",\"title\":\"Position\"},\"direction\":{\"href\":\"urn:openproject-org:api:v3:queries:directions:asc\",\"title\":\"Ascending\"}}}],\"columns\":[{\"_type\":\"QueryColumn::Property\",\"id\":\"id\",\"name\":\"ID\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"subject\",\"name\":\"Subject\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"status\",\"name\":\"Status\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"assignee\",\"name\":\"Assignee\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"storyPoints\",\"name\":\"Story Points\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/storyPoints\",\"title\":\"Story Points\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"sprint\",\"name\":\"Sprint\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/sprint\",\"title\":\"Sprint\"}}}],\"highlightedAttributes\":[{\"_type\":\"QueryColumn::Property\",\"id\":\"status\",\"name\":\"Status\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"priority\",\"name\":\"Priority\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"}}},{\"_type\":\"QueryColumn::Property\",\"id\":\"dueDate\",\"name\":\"Finish date\",\"_links\":{\"self\":{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}}}],\"results\":{\"_type\":\"WorkPackageCollection\",\"total\":0,\"count\":0,\"pageSize\":20,\"offset\":1,\"_embedded\":{\"elements\":[]},\"_links\":{\"self\":{\"href\":\"/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\"},\"jumpTo\":{\"href\":\"/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=%7Boffset%7D&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\",\"templated\":true},\"changeSize\":{\"href\":\"/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\",\"templated\":true},\"editWorkPackage\":{\"href\":\"/api/v3/work_packages/{work_package_id}/form\",\"method\":\"post\",\"templated\":true},\"createWorkPackage\":{\"href\":\"/api/v3/work_packages/form\",\"method\":\"post\"},\"createWorkPackageImmediate\":{\"href\":\"/api/v3/work_packages\",\"method\":\"post\"},\"representations\":[{\"href\":\"/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=table\",\"identifier\":\"pdf\",\"type\":\"application/pdf\",\"title\":\"PDF Table\"},{\"href\":\"/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true\",\"identifier\":\"pdf-with-descriptions\",\"type\":\"application/pdf\",\"title\":\"PDF Report with images\"},{\"href\":\"/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=report\",\"identifier\":\"pdf-descr\",\"type\":\"application/pdf\",\"title\":\"PDF Report\"},{\"href\":\"/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\",\"identifier\":\"xls\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS\"},{\"href\":\"/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&show_descriptions=true\",\"identifier\":\"xls-with-descriptions\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with descriptions\"},{\"href\":\"/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&show_relations=true\",\"identifier\":\"xls-with-relations\",\"type\":\"application/vnd.ms-excel\",\"title\":\"XLS with relations\"},{\"href\":\"/work_packages.csv?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\",\"identifier\":\"csv\",\"type\":\"text/csv\",\"title\":\"CSV\"},{\"href\":\"/work_packages.atom?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\",\"identifier\":\"atom\",\"type\":\"application/atom+xml\",\"title\":\"Atom\"}]}}},\"_links\":{\"self\":{\"href\":\"/api/v3/queries/1?groupBy=bogus&showHierarchies=true\",\"title\":\"Epic children: User stories and bugs\"},\"project\":{\"href\":null},\"results\":{\"href\":\"/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D\"},\"star\":{\"href\":\"/api/v3/queries/1/star\",\"method\":\"patch\"},\"schema\":{\"href\":\"/api/v3/queries/schema\"},\"update\":{\"href\":\"/api/v3/queries/1/form\",\"method\":\"post\"},\"updateImmediately\":{\"href\":\"/api/v3/queries/1\",\"method\":\"patch\"},\"updateOrderedWorkPackages\":{\"href\":\"/api/v3/queries/1/order\",\"method\":\"put\"},\"delete\":{\"href\":\"/api/v3/queries/1\",\"method\":\"delete\"},\"user\":{\"href\":\"/api/v3/users/4\",\"title\":\"OpenProject Admin\"},\"sortBy\":[{\"href\":\"/api/v3/queries/sort_bys/status-desc\",\"title\":\"Status (Descending)\"},{\"href\":\"/api/v3/queries/sort_bys/sprint-asc\",\"title\":\"Sprint (Ascending)\"},{\"href\":\"/api/v3/queries/sort_bys/position-asc\",\"title\":\"Position (Ascending)\"}],\"groupBy\":{\"href\":null,\"title\":null},\"columns\":[{\"href\":\"/api/v3/queries/columns/id\",\"title\":\"ID\"},{\"href\":\"/api/v3/queries/columns/subject\",\"title\":\"Subject\"},{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/assignee\",\"title\":\"Assignee\"},{\"href\":\"/api/v3/queries/columns/storyPoints\",\"title\":\"Story Points\"},{\"href\":\"/api/v3/queries/columns/sprint\",\"title\":\"Sprint\"}],\"highlightedAttributes\":[{\"href\":\"/api/v3/queries/columns/status\",\"title\":\"Status\"},{\"href\":\"/api/v3/queries/columns/priority\",\"title\":\"Priority\"},{\"href\":\"/api/v3/queries/columns/dueDate\",\"title\":\"Finish date\"}]}}",
+  "body_json": {
+    "_type": "Query",
+    "starred": false,
+    "id": 1,
+    "name": "Epic children: User stories and bugs",
+    "createdAt": "2026-12-16T07:14:28.713Z",
+    "updatedAt": "2026-12-16T07:14:28.713Z",
+    "filters": [
+      {
+        "_type": "TypeQueryFilter",
+        "name": "Type",
+        "_links": {
+          "schema": {
+            "href": "/api/v3/queries/filter_instance_schemas/type"
+          },
+          "filter": {
+            "href": "/api/v3/queries/filters/type",
+            "title": "Type"
+          },
+          "operator": {
+            "href": "/api/v3/queries/operators/%3D",
+            "title": "is (OR)"
+          },
+          "values": [
+            {
+              "href": "/api/v3/types/6",
+              "title": "User story"
+            },
+            {
+              "href": "/api/v3/types/7",
+              "title": "Bug"
+            }
+          ]
+        }
+      },
+      {
+        "_type": "ParentQueryFilter",
+        "name": "Parent",
+        "_links": {
+          "schema": {
+            "href": "/api/v3/queries/filter_instance_schemas/parent"
+          },
+          "filter": {
+            "href": "/api/v3/queries/filters/parent",
+            "title": "Parent"
+          },
+          "operator": {
+            "href": "/api/v3/queries/operators/%3D",
+            "title": "is (OR)"
+          },
+          "values": [
+            {
+              "href": "/api/v3/work_packages/{id}",
+              "title": null,
+              "templated": true
+            }
+          ]
+        }
+      }
+    ],
+    "includeSubprojects": true,
+    "sums": false,
+    "public": false,
+    "hidden": true,
+    "timelineVisible": false,
+    "showHierarchies": true,
+    "timelineZoomLevel": "auto",
+    "timelineLabels": {},
+    "timestamps": [
+      "PT0S"
+    ],
+    "highlightingMode": "inline",
+    "_embedded": {
+      "user": {
+        "_type": "User",
+        "id": 4,
+        "name": "OpenProject Admin",
+        "createdAt": "2026-12-16T07:14:28.159Z",
+        "updatedAt": "2026-12-16T07:18:04.035Z",
+        "login": "admin",
+        "admin": true,
+        "firstName": "OpenProject",
+        "lastName": "Admin",
+        "email": "admin@example.net",
+        "avatar": "http://gravatar.com/avatar/cb4f282fed12016bd18a879c1f27ff97?default=404&secure=false",
+        "status": "active",
+        "identityUrl": null,
+        "language": "en",
+        "_links": {
+          "self": {
+            "href": "/api/v3/users/4",
+            "title": "OpenProject Admin"
+          },
+          "memberships": {
+            "href": "/api/v3/memberships?filters=%5B%7B%22principal%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%224%22%5D%7D%7D%5D",
+            "title": "Memberships"
+          },
+          "showUser": {
+            "href": "/users/4",
+            "type": "text/html"
+          },
+          "updateImmediately": {
+            "href": "/api/v3/users/4",
+            "title": "Update admin",
+            "method": "patch"
+          },
+          "lock": {
+            "href": "/api/v3/users/4/lock",
+            "title": "Set lock on admin",
+            "method": "post"
+          }
+        }
+      },
+      "sortBy": [
+        {
+          "_type": "QuerySortBy",
+          "id": "status-desc",
+          "name": "Status (Descending)",
+          "displayable": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/sort_bys/status-desc",
+              "title": "Status (Descending)"
+            },
+            "column": {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            },
+            "direction": {
+              "href": "urn:openproject-org:api:v3:queries:directions:desc",
+              "title": "Descending"
+            }
+          }
+        },
+        {
+          "_type": "QuerySortBy",
+          "id": "sprint-asc",
+          "name": "Sprint (Ascending)",
+          "displayable": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/sort_bys/sprint-asc",
+              "title": "Sprint (Ascending)"
+            },
+            "column": {
+              "href": "/api/v3/queries/columns/sprint",
+              "title": "Sprint"
+            },
+            "direction": {
+              "href": "urn:openproject-org:api:v3:queries:directions:asc",
+              "title": "Ascending"
+            }
+          }
+        },
+        {
+          "_type": "QuerySortBy",
+          "id": "position-asc",
+          "name": "Position (Ascending)",
+          "displayable": true,
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/sort_bys/position-asc",
+              "title": "Position (Ascending)"
+            },
+            "column": {
+              "href": "/api/v3/queries/columns/position",
+              "title": "Position"
+            },
+            "direction": {
+              "href": "urn:openproject-org:api:v3:queries:directions:asc",
+              "title": "Ascending"
+            }
+          }
+        }
+      ],
+      "columns": [
+        {
+          "_type": "QueryColumn::Property",
+          "id": "id",
+          "name": "ID",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/id",
+              "title": "ID"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "subject",
+          "name": "Subject",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/subject",
+              "title": "Subject"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "status",
+          "name": "Status",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "assignee",
+          "name": "Assignee",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/assignee",
+              "title": "Assignee"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "storyPoints",
+          "name": "Story Points",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/storyPoints",
+              "title": "Story Points"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "sprint",
+          "name": "Sprint",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/sprint",
+              "title": "Sprint"
+            }
+          }
+        }
+      ],
+      "highlightedAttributes": [
+        {
+          "_type": "QueryColumn::Property",
+          "id": "status",
+          "name": "Status",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/status",
+              "title": "Status"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "priority",
+          "name": "Priority",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/priority",
+              "title": "Priority"
+            }
+          }
+        },
+        {
+          "_type": "QueryColumn::Property",
+          "id": "dueDate",
+          "name": "Finish date",
+          "_links": {
+            "self": {
+              "href": "/api/v3/queries/columns/dueDate",
+              "title": "Finish date"
+            }
+          }
+        }
+      ],
+      "results": {
+        "_type": "WorkPackageCollection",
+        "total": 0,
+        "count": 0,
+        "pageSize": 20,
+        "offset": 1,
+        "_embedded": {
+          "elements": []
+        },
+        "_links": {
+          "self": {
+            "href": "/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D"
+          },
+          "jumpTo": {
+            "href": "/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=%7Boffset%7D&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D",
+            "templated": true
+          },
+          "changeSize": {
+            "href": "/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=%7Bsize%7D&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D",
+            "templated": true
+          },
+          "editWorkPackage": {
+            "href": "/api/v3/work_packages/{work_package_id}/form",
+            "method": "post",
+            "templated": true
+          },
+          "createWorkPackage": {
+            "href": "/api/v3/work_packages/form",
+            "method": "post"
+          },
+          "createWorkPackageImmediate": {
+            "href": "/api/v3/work_packages",
+            "method": "post"
+          },
+          "representations": [
+            {
+              "href": "/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=table",
+              "identifier": "pdf",
+              "type": "application/pdf",
+              "title": "PDF Table"
+            },
+            {
+              "href": "/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=report&show_images=true",
+              "identifier": "pdf-with-descriptions",
+              "type": "application/pdf",
+              "title": "PDF Report with images"
+            },
+            {
+              "href": "/work_packages.pdf?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&pdf_export_type=report",
+              "identifier": "pdf-descr",
+              "type": "application/pdf",
+              "title": "PDF Report"
+            },
+            {
+              "href": "/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D",
+              "identifier": "xls",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS"
+            },
+            {
+              "href": "/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&show_descriptions=true",
+              "identifier": "xls-with-descriptions",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS with descriptions"
+            },
+            {
+              "href": "/work_packages.xls?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D&show_relations=true",
+              "identifier": "xls-with-relations",
+              "type": "application/vnd.ms-excel",
+              "title": "XLS with relations"
+            },
+            {
+              "href": "/work_packages.csv?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D",
+              "identifier": "csv",
+              "type": "text/csv",
+              "title": "CSV"
+            },
+            {
+              "href": "/work_packages.atom?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D",
+              "identifier": "atom",
+              "type": "application/atom+xml",
+              "title": "Atom"
+            }
+          ]
+        }
+      }
+    },
+    "_links": {
+      "self": {
+        "href": "/api/v3/queries/1?groupBy=bogus&showHierarchies=true",
+        "title": "Epic children: User stories and bugs"
+      },
+      "project": {
+        "href": null
+      },
+      "results": {
+        "href": "/api/v3/work_packages?columns%5B%5D=id&columns%5B%5D=subject&columns%5B%5D=status&columns%5B%5D=assignee&columns%5B%5D=storyPoints&columns%5B%5D=sprint&filters=%5B%7B%22type%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%226%22%2C%227%22%5D%7D%7D%2C%7B%22parent%22%3A%7B%22operator%22%3A%22%3D%22%2C%22values%22%3A%5B%22%7Bid%7D%22%2C%22templated%22%5D%7D%7D%5D&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fstatus&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2Fpriority&highlightedAttributes%5B%5D=%2Fapi%2Fv3%2Fqueries%2Fcolumns%2FdueDate&includeSubprojects=true&offset=1&pageSize=20&showHierarchies=true&showSums=false&sortBy=%5B%5B%22status%22%2C%22desc%22%5D%2C%5B%22sprint%22%2C%22asc%22%5D%2C%5B%22position%22%2C%22asc%22%5D%5D"
+      },
+      "star": {
+        "href": "/api/v3/queries/1/star",
+        "method": "patch"
+      },
+      "schema": {
+        "href": "/api/v3/queries/schema"
+      },
+      "update": {
+        "href": "/api/v3/queries/1/form",
+        "method": "post"
+      },
+      "updateImmediately": {
+        "href": "/api/v3/queries/1",
+        "method": "patch"
+      },
+      "updateOrderedWorkPackages": {
+        "href": "/api/v3/queries/1/order",
+        "method": "put"
+      },
+      "delete": {
+        "href": "/api/v3/queries/1",
+        "method": "delete"
+      },
+      "user": {
+        "href": "/api/v3/users/4",
+        "title": "OpenProject Admin"
+      },
+      "sortBy": [
+        {
+          "href": "/api/v3/queries/sort_bys/status-desc",
+          "title": "Status (Descending)"
+        },
+        {
+          "href": "/api/v3/queries/sort_bys/sprint-asc",
+          "title": "Sprint (Ascending)"
+        },
+        {
+          "href": "/api/v3/queries/sort_bys/position-asc",
+          "title": "Position (Ascending)"
+        }
+      ],
+      "groupBy": {
+        "href": null,
+        "title": null
+      },
+      "columns": [
+        {
+          "href": "/api/v3/queries/columns/id",
+          "title": "ID"
+        },
+        {
+          "href": "/api/v3/queries/columns/subject",
+          "title": "Subject"
+        },
+        {
+          "href": "/api/v3/queries/columns/status",
+          "title": "Status"
+        },
+        {
+          "href": "/api/v3/queries/columns/assignee",
+          "title": "Assignee"
+        },
+        {
+          "href": "/api/v3/queries/columns/storyPoints",
+          "title": "Story Points"
+        },
+        {
+          "href": "/api/v3/queries/columns/sprint",
+          "title": "Sprint"
+        }
+      ],
+      "highlightedAttributes": [
+        {
+          "href": "/api/v3/queries/columns/status",
+          "title": "Status"
+        },
+        {
+          "href": "/api/v3/queries/columns/priority",
+          "title": "Priority"
+        },
+        {
+          "href": "/api/v3/queries/columns/dueDate",
+          "title": "Finish date"
+        }
+      ]
+    }
+  },
+  "canonical_body_sha256": "ec7c630cc1c28de359bf1ca54366b4f29e08ee1323d6890b167900a51646711f",
+  "case": "qvs_q1_vs_group_bad_showhier"
+}
