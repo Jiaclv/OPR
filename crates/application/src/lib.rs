@@ -745,6 +745,7 @@ pub struct QueryDetailView {
     pub timeline_labels_json: String,
     pub timestamps: Vec<String>,
     pub highlighting_mode: String,
+    pub highlighting_mode_param: Option<String>,
     pub user: UserView,
     pub sort_by: Vec<QuerySortByView>,
     pub group_by: Option<QueryMetadataItemView>,
@@ -763,7 +764,9 @@ pub struct QueryDetailView {
     pub result_schemas: Vec<WorkPackageSchemaView>,
     pub result_groups: Vec<QueryGroupView>,
     pub results_page_size: i64,
+    pub results_offset: i64,
     pub results_query_id: Option<i64>,
+    pub results_total_sums: Option<WorkPackageSumsView>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1032,6 +1035,22 @@ pub struct WorkPackageCollectionParams {
     pub relatable_operator: Option<String>,
     pub relatable_wp_id: Option<i64>,
     pub default_page_size: i64,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct QueryDetailParams {
+    pub filters: Option<String>,
+    pub sort_by: Option<String>,
+    pub offset: Option<String>,
+    pub page_size: Option<String>,
+    pub columns: Option<Vec<String>>,
+    pub highlighted_attributes: Option<Vec<String>>,
+    pub show_sums: Option<String>,
+    pub show_hierarchies: Option<String>,
+    pub include_subprojects: Option<String>,
+    pub timeline_visible: Option<String>,
+    pub timeline_zoom_level: Option<String>,
+    pub highlighting_mode: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -5615,8 +5634,9 @@ impl<R: StatusRepository> StatusService<R> {
         &self,
         viewer: &UserRecord,
         id: i64,
+        params: QueryDetailParams,
     ) -> Result<QueryDetailView, ApiError> {
-        let record = self
+        let mut record = self
             .repo
             .find_query_record(id)
             .await
@@ -5644,7 +5664,19 @@ impl<R: StatusRepository> StatusService<R> {
                 return Err(ApiError::not_found());
             }
         }
-        self.build_query_detail_view(viewer, record, true).await
+        apply_query_detail_params(&mut record, &params)?;
+        let page_size_override = params
+            .page_size
+            .as_deref()
+            .map(|raw| raw.trim().parse::<i64>().unwrap_or(0));
+        let offset = params
+            .offset
+            .as_deref()
+            .and_then(|raw| raw.trim().parse::<i64>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(1);
+        self.build_query_detail_view_inner(viewer, record, true, true, page_size_override, offset)
+            .await
     }
 
     /// GET /api/v3/queries. Mirrors QueriesAPI index + QueryCollectionRepresenter.
@@ -5692,7 +5724,7 @@ impl<R: StatusRepository> StatusService<R> {
         let mut views = Vec::with_capacity(records.len());
         for record in records {
             views.push(
-                self.build_query_detail_view_inner(viewer, record, true, false)
+                self.build_query_detail_view_inner(viewer, record, true, false, None, 1)
                     .await?,
             );
         }
@@ -5708,16 +5740,26 @@ impl<R: StatusRepository> StatusService<R> {
         record: QueryRecord,
         include_highlighted_in_results: bool,
     ) -> Result<QueryDetailView, ApiError> {
-        self.build_query_detail_view_inner(viewer, record, include_highlighted_in_results, true)
-            .await
+        self.build_query_detail_view_inner(
+            viewer,
+            record,
+            include_highlighted_in_results,
+            true,
+            None,
+            1,
+        )
+        .await
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn build_query_detail_view_inner(
         &self,
         viewer: &UserRecord,
         record: QueryRecord,
         include_highlighted_in_results: bool,
         load_results: bool,
+        page_size_override: Option<i64>,
+        results_offset: i64,
     ) -> Result<QueryDetailView, ApiError> {
         let settings = self
             .repo
@@ -6008,13 +6050,15 @@ impl<R: StatusRepository> StatusService<R> {
             Some(4) => "years",
             _ => "auto",
         };
-        let highlighting_mode = record
+        let highlighting_mode_param = record
             .highlighting_mode
             .as_deref()
             .map(str::trim)
             .filter(|value| !value.is_empty())
-            .unwrap_or("inline")
-            .to_string();
+            .map(str::to_string);
+        let highlighting_mode = highlighting_mode_param
+            .clone()
+            .unwrap_or_else(|| "inline".to_string());
         let group_by = record
             .group_by
             .as_deref()
@@ -6029,13 +6073,16 @@ impl<R: StatusRepository> StatusService<R> {
                 })
             });
         let manual_sorting = sort_by.iter().any(|item| item.column_id == "manualSorting");
-        let results_page_size = if manual_sorting { 250 } else { 20 };
+        let results_page_size = page_size_override
+            .unwrap_or(if manual_sorting { 250 } else { 20 })
+            .max(0);
         let results_query_id = manual_sorting.then_some(record.id);
         let mut result_total = 0usize;
         let mut result_elements = Vec::new();
         let mut result_schemas = Vec::new();
         let mut result_groups = Vec::new();
-        if load_results && record.project_id.is_some() {
+        let mut results_total_sums: Option<WorkPackageSumsView> = None;
+        if load_results {
             let mut exec_sorts: Vec<(String, String)> = Vec::new();
             if let Some(item) = sort_by.first() {
                 let column = match item.column_id.as_str() {
@@ -6067,12 +6114,23 @@ impl<R: StatusRepository> StatusService<R> {
                     record.include_subprojects,
                     &exec_filters,
                     &exec_sorts,
-                    Some(results_page_size),
+                    None,
                 )
                 .await
                 .map_err(|_| ApiError::internal())?;
             result_total = ids.len();
-            for work_package_id in ids {
+            let page_ids: Vec<i64> = if results_page_size <= 0 {
+                Vec::new()
+            } else {
+                let start = ((results_offset - 1) as i128 * results_page_size as i128)
+                    .clamp(0, usize::MAX as i128) as usize;
+                ids.iter()
+                    .skip(start)
+                    .take(results_page_size as usize)
+                    .copied()
+                    .collect()
+            };
+            for work_package_id in page_ids {
                 result_elements.push(
                     self.work_package_detail_view(viewer, work_package_id)
                         .await?,
@@ -6114,6 +6172,42 @@ impl<R: StatusRepository> StatusService<R> {
                         .collect();
                 }
             }
+            if record.display_sums {
+                let include_costs = match record.project_id {
+                    Some(project_id) => self
+                        .repo
+                        .project_enabled_modules(project_id)
+                        .await
+                        .map_err(|_| ApiError::internal())?
+                        .iter()
+                        .any(|module| module == "costs"),
+                    None => true,
+                };
+                let (currency_format, currency_unit) = self
+                    .repo
+                    .cost_currency_settings()
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                let zero_costs = format_currency_value(0.0, &currency_format, &currency_unit);
+                let aggregate = self
+                    .repo
+                    .work_package_sums(&ids)
+                    .await
+                    .map_err(|_| ApiError::internal())?;
+                results_total_sums = Some(WorkPackageSumsView {
+                    estimated_hours: aggregate.estimated_hours,
+                    story_points: aggregate.story_points,
+                    percentage_done: weighted_percentage_done(
+                        aggregate.estimated_hours,
+                        aggregate.remaining_hours,
+                    ),
+                    remaining_hours: aggregate.remaining_hours,
+                    include_costs,
+                    overall_costs: zero_costs.clone(),
+                    labor_costs: zero_costs.clone(),
+                    material_costs: zero_costs,
+                });
+            }
         }
         let project = if load_results {
             match record.project_id {
@@ -6143,6 +6237,7 @@ impl<R: StatusRepository> StatusService<R> {
             timeline_labels_json,
             timestamps,
             highlighting_mode,
+            highlighting_mode_param,
             user,
             sort_by,
             group_by,
@@ -6161,7 +6256,9 @@ impl<R: StatusRepository> StatusService<R> {
             result_schemas,
             result_groups,
             results_page_size,
+            results_offset,
             results_query_id,
+            results_total_sums,
         })
     }
 
@@ -14046,6 +14143,260 @@ fn parse_query_filter_yaml(raw: &str) -> Vec<(String, String, Vec<String>)> {
         out.push((previous, operator, values));
     }
     out
+}
+
+fn query_json_gem_parse_error(raw: &str, error: &serde_json::Error) -> String {
+    let trimmed = raw.trim_start();
+    if let Some(first) = trimmed.chars().next() {
+        if first.is_ascii_alphabetic() {
+            let token: String = trimmed
+                .chars()
+                .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                .collect();
+            if !matches!(token.as_str(), "true" | "false" | "null") {
+                let prefix_len = raw.len() - trimmed.len();
+                let prefix = &raw[..prefix_len];
+                let line = prefix.matches('\n').count() + 1;
+                let column = prefix.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+                return format!("unexpected character: '{token}' at line {line} column {column}");
+            }
+        }
+    }
+    error.to_string()
+}
+
+fn query_v3_column_to_ar(name: &str) -> Option<&'static str> {
+    match name {
+        "id" => Some("id"),
+        "type" => Some("type"),
+        "subject" => Some("subject"),
+        "status" | "status_id" => Some("status"),
+        "assignee" | "assignedTo" | "assigned_to" | "assigned_to_id" => Some("assigned_to"),
+        "priority" => Some("priority"),
+        "project" => Some("project"),
+        "responsible" | "responsible_id" => Some("responsible"),
+        "category" => Some("category"),
+        "startDate" | "start_date" => Some("start_date"),
+        "dueDate" | "due_date" => Some("due_date"),
+        "duration" => Some("duration"),
+        "storyPoints" | "story_points" => Some("story_points"),
+        "sprint" => Some("sprint"),
+        "position" => Some("position"),
+        "percentageDone" | "doneRatio" | "done_ratio" => Some("done_ratio"),
+        "manualSorting" | "manualSort" | "manual_sorting" | "manual_sort" => Some("manual_sorting"),
+        _ => None,
+    }
+}
+
+fn query_v3_filter_key_to_ar(key: &str) -> Option<&'static str> {
+    match key {
+        "status" | "status_id" => Some("status_id"),
+        "type" | "type_id" => Some("type_id"),
+        "assignee" | "assigned_to" | "assigned_to_id" => Some("assigned_to_id"),
+        "targetVersion" | "version" | "target_version_id" | "version_id" => {
+            Some("target_version_id")
+        }
+        "parent" | "parent_id" => Some("parent"),
+        "manualSort" | "manual_sort" => Some("manual_sort"),
+        _ => None,
+    }
+}
+
+fn serialize_query_filters_yaml(entries: &[(String, String, Vec<String>)]) -> String {
+    let mut out = String::from("---\n");
+    for (key, operator, values) in entries {
+        out.push_str(&format!("{key}:\n  :operator: \"{operator}\"\n"));
+        if values.is_empty() {
+            out.push_str("  :values: []\n");
+        } else {
+            out.push_str("  :values:\n");
+            for value in values {
+                out.push_str(&format!("  - '{value}'\n"));
+            }
+        }
+    }
+    out
+}
+
+fn serialize_query_sort_yaml(pairs: &[(String, String)]) -> String {
+    let mut out = String::from("---\n");
+    for (column, direction) in pairs {
+        out.push_str(&format!("- - {column}\n  - {direction}\n"));
+    }
+    out
+}
+
+fn serialize_query_list_yaml(values: &[String]) -> String {
+    let mut out = String::from("---\n");
+    for value in values {
+        out.push_str(&format!("- :{value}\n"));
+    }
+    out
+}
+
+fn apply_query_detail_params(
+    record: &mut QueryRecord,
+    params: &QueryDetailParams,
+) -> Result<(), ApiError> {
+    if let Some(raw) = params.filters.as_deref() {
+        let parsed: serde_json::Value = serde_json::from_str(raw)
+            .map_err(|error| ApiError::invalid_query(query_json_gem_parse_error(raw, &error)))?;
+        let entries = parsed
+            .as_array()
+            .ok_or_else(|| ApiError::invalid_query("Filter must be a JSON object, got String"))?;
+        let mut filter_entries: Vec<(String, String, Vec<String>)> = Vec::new();
+        for entry in entries {
+            let object = entry
+                .as_object()
+                .ok_or_else(|| ApiError::invalid_query("Filter must be a JSON object."))?;
+            let Some((key, spec)) = object.iter().next() else {
+                return Err(ApiError::invalid_query("Filter must be a JSON object."));
+            };
+            let spec_object = spec
+                .as_object()
+                .ok_or_else(|| ApiError::invalid_query("Filter must be a JSON object."))?;
+            let operator = spec_object
+                .get("operator")
+                .and_then(|value| value.as_str())
+                .unwrap_or_default()
+                .to_string();
+            let values: Vec<String> = match spec_object.get("values") {
+                Some(serde_json::Value::Array(items)) => items
+                    .iter()
+                    .filter_map(|item| match item {
+                        serde_json::Value::String(value) => Some(value.clone()),
+                        serde_json::Value::Number(value) => Some(value.to_string()),
+                        serde_json::Value::Bool(value) => Some(value.to_string()),
+                        _ => None,
+                    })
+                    .collect(),
+                Some(serde_json::Value::String(value)) => vec![value.clone()],
+                Some(serde_json::Value::Number(value)) => vec![value.to_string()],
+                Some(serde_json::Value::Bool(value)) => vec![value.to_string()],
+                _ => Vec::new(),
+            };
+            let ar_key = query_v3_filter_key_to_ar(key).ok_or_else(|| {
+                ApiError::invalid_query(format!("{} filter does not exist.", humanize_phrase(key)))
+            })?;
+            filter_entries.push((ar_key.to_string(), operator, values));
+        }
+        record.filters = serialize_query_filters_yaml(&filter_entries);
+    }
+    if let Some(raw) = params.sort_by.as_deref() {
+        let parsed: serde_json::Value = serde_json::from_str(raw)
+            .map_err(|error| ApiError::invalid_query(query_json_gem_parse_error(raw, &error)))?;
+        let entries = parsed
+            .as_array()
+            .ok_or_else(|| ApiError::invalid_query("Sort by must be a JSON array."))?;
+        let mut pairs: Vec<(String, String)> = Vec::new();
+        for entry in entries {
+            let (raw_column, raw_direction) = match entry {
+                serde_json::Value::Array(items) => {
+                    let column = items
+                        .first()
+                        .and_then(|value| value.as_str())
+                        .unwrap_or_default()
+                        .to_string();
+                    let direction = items
+                        .get(1)
+                        .and_then(|value| value.as_str())
+                        .unwrap_or("asc")
+                        .to_ascii_lowercase();
+                    (column, direction)
+                }
+                serde_json::Value::String(text) => {
+                    let (column, direction) = match text.split_once(':') {
+                        Some((column, direction)) => (column, direction),
+                        None => (text.as_str(), "asc"),
+                    };
+                    (column.to_string(), direction.to_ascii_lowercase())
+                }
+                _ => continue,
+            };
+            let ar = query_v3_column_to_ar(&raw_column).ok_or_else(|| {
+                ApiError::invalid_query(format!("Can't sort by column: {raw_column}"))
+            })?;
+            pairs.push((ar.to_string(), raw_direction));
+        }
+        record.sort_criteria = serialize_query_sort_yaml(&pairs);
+    }
+    if let Some(columns) = params.columns.as_deref() {
+        let mut ar_columns: Vec<String> = Vec::new();
+        for raw in columns {
+            let value = raw.trim();
+            if value.is_empty() {
+                continue;
+            }
+            let ar = query_v3_column_to_ar(value)
+                .ok_or_else(|| ApiError::invalid_query(format!("Invalid query column: {value}")))?;
+            if !ar_columns.iter().any(|existing| existing == ar) {
+                ar_columns.push(ar.to_string());
+            }
+        }
+        record.column_names = serialize_query_list_yaml(&ar_columns);
+    }
+    if let Some(highlighted) = params.highlighted_attributes.as_deref() {
+        let mut ar_attrs: Vec<String> = Vec::new();
+        let mut invalid: Vec<String> = Vec::new();
+        for raw in highlighted {
+            let attr = raw.rsplit('/').next().unwrap_or(raw).trim();
+            if attr.is_empty() {
+                continue;
+            }
+            match query_v3_column_to_ar(attr) {
+                Some("status") | Some("priority") | Some("due_date") => {
+                    let ar = query_v3_column_to_ar(attr).unwrap_or(attr);
+                    if !ar_attrs.iter().any(|existing| existing == ar) {
+                        ar_attrs.push(ar.to_string());
+                    }
+                }
+                Some(other) => {
+                    invalid.push(ruby_capitalize(other));
+                }
+                None => invalid.push(ruby_capitalize(attr)),
+            }
+        }
+        if !invalid.is_empty() {
+            return Err(ApiError::invalid_query(format!(
+                "Highlighted attributes Attribute(s) not highlightable: {}",
+                invalid.join(", ")
+            )));
+        }
+        record.highlighted_attributes = Some(serialize_query_list_yaml(&ar_attrs));
+    }
+    let apply_bool = |value: &Option<String>, target: &mut bool| {
+        if let Some(raw) = value.as_deref() {
+            if raw == "true" {
+                *target = true;
+            } else if raw == "false" {
+                *target = false;
+            }
+        }
+    };
+    apply_bool(&params.show_sums, &mut record.display_sums);
+    apply_bool(&params.show_hierarchies, &mut record.show_hierarchies);
+    apply_bool(&params.include_subprojects, &mut record.include_subprojects);
+    apply_bool(&params.timeline_visible, &mut record.timeline_visible);
+    if let Some(mode) = params.highlighting_mode.as_deref() {
+        if !mode.trim().is_empty() {
+            record.highlighting_mode = Some(mode.to_string());
+        }
+    }
+    if let Some(zoom) = params.timeline_zoom_level.as_deref() {
+        let trimmed = zoom.trim();
+        if !trimmed.is_empty() {
+            record.timeline_zoom_level = match trimmed {
+                "days" => Some(0),
+                "weeks" => Some(1),
+                "months" => Some(2),
+                "quarters" => Some(3),
+                "years" => Some(4),
+                "auto" => None,
+                _ => Some(record.timeline_zoom_level.unwrap_or(-1)),
+            };
+        }
+    }
+    Ok(())
 }
 
 fn query_filter_caption(id: &str) -> Option<&'static str> {

@@ -805,6 +805,46 @@ fn percent_decode_form(raw: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
+fn query_detail_self_props(raw: Option<&str>) -> String {
+    let mut entries: Vec<(usize, String, String)> = Vec::new();
+    for (index, pair) in raw
+        .unwrap_or("")
+        .split('&')
+        .filter(|part| !part.is_empty())
+        .enumerate()
+    {
+        let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = percent_decode_form(key);
+        if key == "valid_subset" {
+            continue;
+        }
+        entries.push((index, key, percent_decode_form(value)));
+    }
+    entries.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+    entries
+        .into_iter()
+        .map(|(_, key, value)| {
+            format!(
+                "{}={}",
+                encode_query_component(&key),
+                encode_query_component(&value)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("&")
+}
+
+fn query_props_value(props: &str, wanted: &str) -> Option<String> {
+    props.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=')?;
+        if percent_decode_form(key) == wanted {
+            Some(percent_decode_form(value))
+        } else {
+            None
+        }
+    })
+}
+
 enum CollectionColumnParams {
     Parsed {
         columns: Option<Vec<String>>,
@@ -1053,6 +1093,51 @@ struct WorkPackageCollectionQueryRaw {
     query: Option<String>,
     #[serde(rename = "type")]
     relation_type: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct QueryDetailQueryRaw {
+    offset: Option<String>,
+    #[serde(rename = "pageSize")]
+    page_size: Option<String>,
+    filters: Option<String>,
+    #[serde(rename = "sortBy")]
+    sort_by: Option<String>,
+    #[serde(rename = "showSums")]
+    show_sums: Option<String>,
+    #[serde(rename = "showHierarchies")]
+    show_hierarchies: Option<String>,
+    #[serde(rename = "includeSubprojects")]
+    include_subprojects: Option<String>,
+    #[serde(rename = "timelineVisible")]
+    timeline_visible: Option<String>,
+    #[serde(rename = "timelineZoomLevel")]
+    timeline_zoom_level: Option<String>,
+    #[serde(rename = "highlightingMode")]
+    highlighting_mode: Option<String>,
+}
+
+impl QueryDetailQueryRaw {
+    fn into_params(
+        self,
+        columns: Option<Vec<String>>,
+        highlighted_attributes: Option<Vec<String>>,
+    ) -> oprs_application::QueryDetailParams {
+        oprs_application::QueryDetailParams {
+            filters: self.filters,
+            sort_by: self.sort_by,
+            offset: self.offset,
+            page_size: self.page_size,
+            columns,
+            highlighted_attributes,
+            show_sums: self.show_sums,
+            show_hierarchies: self.show_hierarchies,
+            include_subprojects: self.include_subprojects,
+            timeline_visible: self.timeline_visible,
+            timeline_zoom_level: self.timeline_zoom_level,
+            highlighting_mode: self.highlighting_mode,
+        }
+    }
 }
 
 impl WorkPackageCollectionQueryRaw {
@@ -2999,6 +3084,12 @@ struct QueryResultsLinksHal {
     jump_to: TemplatedLink,
     #[serde(rename = "changeSize")]
     change_size: TemplatedLink,
+    #[serde(rename = "previousByOffset", skip_serializing_if = "Option::is_none")]
+    previous_by_offset: Option<HalLink>,
+    #[serde(rename = "nextByOffset", skip_serializing_if = "Option::is_none")]
+    next_by_offset: Option<HalLink>,
+    #[serde(rename = "sumsSchema", skip_serializing_if = "Option::is_none")]
+    sums_schema: Option<HalLink>,
     #[serde(rename = "editWorkPackage")]
     edit_work_package: MethodTemplatedLinkHal,
     #[serde(rename = "createWorkPackage")]
@@ -3073,6 +3164,8 @@ struct QueryResultsHal {
     #[serde(rename = "pageSize")]
     page_size: i64,
     offset: i64,
+    #[serde(rename = "totalSums", skip_serializing_if = "Option::is_none")]
+    total_sums: Option<WorkPackageSumsHal>,
     #[serde(rename = "_embedded")]
     embedded: QueryResultsEmbeddedHal,
     #[serde(rename = "_links")]
@@ -11442,7 +11535,7 @@ async fn queries_list_get(
             let elements: Vec<QueryDetailHal> = view
                 .elements
                 .into_iter()
-                .map(|view| query_detail_hal(view, &api_root, &url_root, false))
+                .map(|view| query_detail_hal(view, &api_root, &url_root, false, ""))
                 .collect();
             let count = elements.len();
             let payload = QueryCollectionHal {
@@ -13467,6 +13560,7 @@ fn build_query_results_params(
     api_root: &str,
     columns: &[String],
     filters_param: &str,
+    highlighting_mode_param: Option<&str>,
     group_by: Option<&str>,
     highlighted: &[String],
     include_subprojects: bool,
@@ -13482,6 +13576,9 @@ fn build_query_results_params(
         parts.push(format!("columns%5B%5D={}", encode_query_component(column)));
     }
     parts.push(format!("filters={}", encode_query_component(filters_param)));
+    if let Some(mode) = highlighting_mode_param {
+        parts.push(format!("highlightingMode={}", encode_query_component(mode)));
+    }
     if let Some(group_by) = group_by {
         parts.push(format!("groupBy={}", encode_query_component(group_by)));
     }
@@ -14101,6 +14198,7 @@ fn query_detail_hal(
     api_root: &str,
     url_root: &str,
     embed_embedded: bool,
+    self_props: &str,
 ) -> QueryDetailHal {
     let QueryDetailView {
         id,
@@ -14119,6 +14217,7 @@ fn query_detail_hal(
         timeline_labels_json,
         timestamps,
         highlighting_mode,
+        highlighting_mode_param,
         user,
         sort_by,
         group_by,
@@ -14137,7 +14236,9 @@ fn query_detail_hal(
         result_schemas,
         result_groups,
         results_page_size,
+        results_offset,
         results_query_id,
+        results_total_sums,
     } = view;
     let column_ids: Vec<String> = columns.iter().map(|column| column.id.clone()).collect();
     let highlighted_ids: Vec<String> = highlighted_columns
@@ -14149,36 +14250,44 @@ fn query_detail_hal(
     } else {
         &[]
     };
-    let results_highlighted: &[String] = if include_highlighted_in_results {
-        &highlighted_ids
-    } else {
-        &[]
-    };
+    let results_highlighted: &[String] =
+        if include_highlighted_in_results && highlighting_mode == "inline" {
+            &highlighted_ids
+        } else {
+            &[]
+        };
     let group_by_param = group_by.as_ref().map(|item| item.id.as_str());
+    let results_page_size_str = results_page_size.to_string();
+    let results_offset_str = results_offset.to_string();
+    let results_query_id_str = results_query_id.map(|id| id.to_string());
+    let link_results_offset =
+        query_props_value(self_props, "offset").unwrap_or_else(|| "1".to_string());
+    let link_results_page_size =
+        query_props_value(self_props, "pageSize").unwrap_or_else(|| "20".to_string());
     let base_params = build_query_results_params(
         api_root,
         results_columns,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param,
         results_highlighted,
         include_subprojects,
-        "1",
-        "20",
+        &link_results_offset,
+        &link_results_page_size,
         None,
         show_hierarchies,
         sums,
         sort_param.as_deref(),
     );
-    let results_page_size_str = results_page_size.to_string();
-    let results_query_id_str = results_query_id.map(|id| id.to_string());
     let results_self_params = build_query_results_params(
         api_root,
         results_columns,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param,
         results_highlighted,
         include_subprojects,
-        "1",
+        &results_offset_str,
         &results_page_size_str,
         results_query_id_str.as_deref(),
         show_hierarchies,
@@ -14189,6 +14298,7 @@ fn query_detail_hal(
         api_root,
         results_columns,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param,
         results_highlighted,
         include_subprojects,
@@ -14203,10 +14313,11 @@ fn query_detail_hal(
         api_root,
         results_columns,
         &filters_param,
+        highlighting_mode_param.as_deref(),
         group_by_param,
         results_highlighted,
         include_subprojects,
-        "1",
+        &results_offset_str,
         "{size}",
         results_query_id_str.as_deref(),
         show_hierarchies,
@@ -14221,6 +14332,51 @@ fn query_detail_hal(
     let results_self_href = format!("{results_base}?{results_self_params}");
     let jump_href = format!("{results_base}?{jump_params}");
     let size_href = format!("{results_base}?{size_params}");
+    let previous_by_offset = (results_offset > 1).then(|| {
+        let prev = (results_offset - 1).to_string();
+        HalLink::new(format!(
+            "{results_base}?{}",
+            build_query_results_params(
+                api_root,
+                results_columns,
+                &filters_param,
+                highlighting_mode_param.as_deref(),
+                group_by_param,
+                results_highlighted,
+                include_subprojects,
+                &prev,
+                &results_page_size_str,
+                results_query_id_str.as_deref(),
+                show_hierarchies,
+                sums,
+                sort_param.as_deref(),
+            )
+        ))
+    });
+    let next_by_offset =
+        ((results_offset as i128 * results_page_size as i128) < result_total as i128).then(|| {
+            let next = (results_offset + 1).to_string();
+            HalLink::new(format!(
+                "{results_base}?{}",
+                build_query_results_params(
+                    api_root,
+                    results_columns,
+                    &filters_param,
+                    highlighting_mode_param.as_deref(),
+                    group_by_param,
+                    results_highlighted,
+                    include_subprojects,
+                    &next,
+                    &results_page_size_str,
+                    results_query_id_str.as_deref(),
+                    show_hierarchies,
+                    sums,
+                    sort_param.as_deref(),
+                )
+            ))
+        });
+    let has_total_sums = results_total_sums.is_some();
+    let total_sums_hal = results_total_sums.map(work_package_sums_hal);
     let repr_base = match project_identifier.as_deref() {
         Some(identifier) => format!("{url_root}/projects/{identifier}/work_packages"),
         None => format!("{url_root}/work_packages"),
@@ -14266,7 +14422,8 @@ fn query_detail_hal(
         count,
         groups,
         page_size: results_page_size,
-        offset: 1,
+        offset: results_offset,
+        total_sums: total_sums_hal,
         embedded: QueryResultsEmbeddedHal {
             elements,
             schemas: schemas_embedded,
@@ -14281,6 +14438,10 @@ fn query_detail_hal(
                 href: size_href,
                 templated: true,
             },
+            previous_by_offset,
+            next_by_offset,
+            sums_schema: has_total_sums
+                .then(|| HalLink::new(format!("{api_root}/work_packages/schemas/sums"))),
             edit_work_package: MethodTemplatedLinkHal {
                 href: format!("{api_root}/work_packages/{{work_package_id}}/form"),
                 method: "post",
@@ -14431,9 +14592,14 @@ fn query_detail_hal(
     let user_name = user.name.clone();
     let user_id = user.id;
     let query_href = format!("{api_root}/queries/{id}");
+    let query_self_href = if self_props.is_empty() {
+        query_href.clone()
+    } else {
+        format!("{query_href}?{self_props}")
+    };
     let links = QueryDetailLinksHal {
         self_link: HalLink {
-            href: query_href.clone(),
+            href: query_self_href,
             title: Some(name.clone()),
             rel_type: None,
             method: None,
@@ -14543,6 +14709,8 @@ fn query_detail_hal(
 async fn query_detail_get(
     State(state): State<AppState>,
     Path(id): Path<String>,
+    Query(query): Query<QueryDetailQueryRaw>,
+    RawQuery(raw_query): RawQuery,
     headers: HeaderMap,
 ) -> Response {
     let user = match require_authenticated_user(&state, &headers).await {
@@ -14553,13 +14721,32 @@ async fn query_detail_get(
     let Ok(parsed_id) = id.parse::<i64>() else {
         return error_response(&state.config, &ApiError::not_found(), &locale, None);
     };
-    match state.service.query_detail_view(&user, parsed_id).await {
+    let (columns, highlighted) = match parse_collection_column_params(raw_query.as_deref()) {
+        CollectionColumnParams::Parsed {
+            columns,
+            highlighted,
+        } => (columns, highlighted),
+        CollectionColumnParams::PlainColumns => {
+            return error_response(&state.config, &ApiError::internal(), &locale, None);
+        }
+        CollectionColumnParams::BadQuery => {
+            return collection_query_bad_request_response();
+        }
+    };
+    let self_props = query_detail_self_props(raw_query.as_deref());
+    let params = query.into_params(columns, highlighted);
+    match state
+        .service
+        .query_detail_view(&user, parsed_id, params)
+        .await
+    {
         Ok(view) => {
             let payload = query_detail_hal(
                 view,
                 &state.config.api_v3_root(),
                 &state.config.url_root,
                 true,
+                &self_props,
             );
             json_response(StatusCode::OK, &payload, SUCCESS_CACHE_CONTROL)
         }
@@ -14998,7 +15185,8 @@ async fn view_detail_get(
             let query_name = view.query.name.clone();
             let project_id = view.project_id;
             let project_name = view.project_name.clone();
-            let query_hal = query_detail_hal(view.query, &api_root, &state.config.url_root, false);
+            let query_hal =
+                query_detail_hal(view.query, &api_root, &state.config.url_root, false, "");
             let project_hal_value = view.project.map(|project| project_hal(project, &api_root));
             let links = ViewLinks {
                 self_link: HalLink::new(format!("{api_root}/views/{view_id}")),

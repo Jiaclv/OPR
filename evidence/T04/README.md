@@ -2570,10 +2570,27 @@
 - 脚本 `tools/reference/record_workspaces_collection.py`（4 线程并发录制）；录制 `evidence/T04/reference/workspaces_collection_run1/2` 共 64 用例（200 45 + 400 5 + 401 8 + 404 6），两次 65 个文件逐字节一致。
 - 兼容测试 `crates/compat-tests/tests/workspaces_collection.rs`（2 个测试覆盖 64 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
 
+## 2ei. 查询详情 GET 查询串参数覆盖（第一百三十九批）
+
+### 已实现
+
+- `GET /api/v3/queries/{id}` 支持查询串覆盖并写回规范自链接（`valid_subset` 消费后从自链接省略，`validSubset` 等未知参数保留排序编码）：`offset`/`pageSize`（非法值归一为 1/0，1-based 页偏移）、`filters`（支持 status/type/assignee/targetVersion/parent/manualSort 及别名，替换查询过滤，JSON 解析错误与未知过滤文案对齐；结果过滤/可见性执行）、`sortBy`（id/status 等列映射与非法列文案）、`columns[]`（别名与非法列 400，非括号 JSON 500）、`highlightedAttributes[]`（非法高亮 400，高亮模式非 inline 时结果链接省略高亮属性）、`showSums`（全结果集合合计与 sumsSchema 链接）、`showHierarchies`、`includeSubprojects`、`timelineVisible`、`highlightingMode`、`timelineZoomLevel`。
+- 查询详情结果集合支持真实总计数、1-based 分页切片、`previousByOffset`/`nextByOffset` 链接（含 pageSize=0 时 next 判定）、分页/过滤/排序/列/高亮/显示标志同步写入顶层 `results` 链接（顶层分页保留原始请求参数、结果集合使用归一值）与结果 `_links`，并保留结果 schemas/representations。
+- 查询详情结果执行移除仅项目查询限制，使全局查询在覆盖过滤后可按可见性执行（原 templated parent 过滤仍返回 0）；查询列表/视图嵌入调用保持默认 20 条、offset 1 行为。
+
+### 限制
+
+- `groupBy` 覆盖（分组结果顺序与分组计数/合计）、`displayRepresentation`、`timestamps`、`timelineLabels` 与 `select` 投影未实现；`filters` 覆盖仅支持详情既有 6 类查询过滤键及 `=`/`o` 等既有执行语义，其他查询过滤器/多列排序组合未验证；全局查询覆盖过滤仅按首个排序键执行，未验证完整多列排序。`valid_subset` 仅消费参数不改变自链接，未实现忽略无效查询子集的语义。
+
+### 录制与验证
+
+- 脚本 `tools/reference/record_query_detail_params.py`（4 线程并发录制）；录制 `evidence/T04/reference/query_detail_params_run1/2` 共 50 用例（200 36 + 400 6 + 401 3 + 404 4 + 500 1），两次 51 个文件逐字节一致。
+- 兼容测试 `crates/compat-tests/tests/query_detail_params.rs`（2 个测试覆盖 50 用例 + 两次录制一致性，逐字节比对响应体、核心响应头并严格核对 `link` 头有无）：通过。
+
 ## 3. 验证
 
 - 兼容测试 `crates/compat-tests/tests/root_me.rs`（2 个测试覆盖 18 用例，关闭测试身份头，真实 Token/会话请求只读夹具库，逐字节比对响应体与核心响应头）：通过。
-- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 150 个测试目标（逐一 `--list`，发现 314 个集成测试 + application 5 + web 3 = 322，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **322 passed / 0 failed / 0 ignored**（168 个 test result 套件行）。
+- `tools/verify_t04.sh` 日志 `evidence/T04/cargo-verification.txt`：fmt/clippy 通过；测试发现遍历 `crates/compat-tests/tests/*.rs` 全部 151 个测试目标（逐一 `--list`，发现 316 个集成测试 + application 5 + web 3 = 324，无漏项、零测试目标或跳过），并从被忽略的 `.data/fixture_database_url` 导出只读夹具库 DS；`cargo test --workspace --locked` 共 **324 passed / 0 failed / 0 ignored**（169 个 test result 套件行）。
 
 ## 4. 未完成（T04 其余）
 
@@ -2625,7 +2642,7 @@
 - 日期集合仅覆盖固定/单端 date 区间与 working 过滤；无过滤器默认当前月（依赖运行日期）、相对日期操作符与本地化星期名称未实现/未验证。`GET /api/v3/days/{date}` 已实现默认月作用域校验，但成功路径因随时间漂移未纳入持久录制。
 - 工作时间/非工作时间单条 GET 仅实现读取与 404/鉴权持久用例，夹具为空故成功路径仅作一次性临时数据对照；PATCH/DELETE 与其他写操作未实现。
 - Capabilities 列表与详情已覆盖四类过滤器、可见性、select 四种投影、分页与能力标识符（见 2ee）；仍限静态 89 条 Action 元数据、非默认 select 树、Group/PlaceholderUser 与 program/portfolio 上下文未验证。Capability global 静态上下文已覆盖；AI 文本动作仅空集合；revisions/custom_fields/custom_options/posts 详情仅覆盖 404/鉴权路径，非空元素、custom_fields 层级 items 与 posts 附件未实现/未验证。
-- 查询详情已覆盖全局查询 1/2 与项目查询 3–28（26 条项目查询含项目嵌入、非空 WorkPackageCollection、结果 schema 嵌入、分组与 manualSorting/query_id 参数）；其余过滤器/多列排序/分组、查询 URL 参数覆盖与 star/unstar 等写路径未实现/未验证。
+- 查询详情已覆盖全局查询 1/2 与项目查询 3–28（26 条项目查询含项目嵌入、非空 WorkPackageCollection、结果 schema 嵌入、分组与 manualSorting/query_id 参数）；查询详情 GET 查询串覆盖 pagination/filters/sortBy/columns[]/highlightedAttributes[]/showSums/showHierarchies/includeSubprojects/timelineVisible/highlightingMode/timelineZoomLevel/valid_subset 与规范自链接（见 2ei）；groupBy 覆盖、displayRepresentation/timestamps/timelineLabels、其余过滤器/多列排序/查询 URL 组合与 star/unstar 等写路径未实现/未验证。
 - AI 文本动作子资源仅覆盖空集合与权限/参数错误；AI 运行、OAuth Client、自定义字段层级 items 详情夹具为空仅覆盖 404/403/400/鉴权路径，非空元素、层级列表参数与成功运行表示未实现/未验证。
 - 共享详情仅覆盖夹具中的单条非继承 WorkPackage 共享（id 5）；继承角色/多角色、其他实体共享、Group/PlaceholderUser 主体与更多可见性分支未实现/未验证。
 - 视图详情仅覆盖夹具 8 条项目视图的 admin 读取；视图写操作、非管理员可见项目视图与更多查询过滤器/嵌入配置未实现/未验证。
