@@ -6237,6 +6237,57 @@ impl StatusRepository for PgStatusRepository {
                 }
                 "sprint" => order_parts.push(format!("wp.sprint_id {dir_sql}")),
                 "position" => order_parts.push(format!("wp.position {dir_sql}")),
+                "type" => order_parts.push(format!(
+                    "(SELECT gt.position FROM types gt WHERE gt.id = wp.type_id) {dir_sql}"
+                )),
+                "priority" => order_parts.push(format!(
+                    "(SELECT ge.position FROM enumerations ge WHERE ge.id = wp.priority_id) {dir_sql}"
+                )),
+                "assigned_to" | "author" | "responsible" => {
+                    let column = match column.as_str() {
+                        "author" => "wp.author_id",
+                        "responsible" => "wp.responsible_id",
+                        _ => "wp.assigned_to_id",
+                    };
+                    order_parts.push(format!(
+                        "(SELECT LOWER(gu.lastname) FROM users gu WHERE gu.id = {column}) {dir_sql}"
+                    ));
+                    order_parts.push(format!(
+                        "(SELECT LOWER(gu.firstname) FROM users gu WHERE gu.id = {column}) {dir_sql}"
+                    ));
+                    order_parts.push(format!(
+                        "(SELECT gu.id FROM users gu WHERE gu.id = {column}) {dir_sql}"
+                    ));
+                }
+                "project" => order_parts.push(format!(
+                    "LOWER((SELECT gp.name FROM projects gp WHERE gp.id = wp.project_id)) {dir_sql}"
+                )),
+                "category" => order_parts.push(format!(
+                    "LOWER((SELECT gc.name FROM categories gc WHERE gc.id = wp.category_id)) {dir_sql}"
+                )),
+                "subject" => order_parts.push(format!("wp.subject {dir_sql}")),
+                "start_date" => order_parts.push(format!("wp.start_date {dir_sql}")),
+                "due_date" => order_parts.push(format!("wp.due_date {dir_sql}")),
+                "created_at" => order_parts.push(format!("wp.created_at {dir_sql}")),
+                "updated_at" => order_parts.push(format!("wp.updated_at {dir_sql}")),
+                "duration" => order_parts.push(format!("wp.duration {dir_sql}")),
+                "story_points" => order_parts.push(format!("wp.story_points {dir_sql}")),
+                "done_ratio" => order_parts.push(format!("wp.done_ratio {dir_sql}")),
+                "estimated_hours" => {
+                    order_parts.push(format!("wp.estimated_hours {dir_sql}"));
+                }
+                "remaining_hours" => {
+                    order_parts.push(format!("wp.remaining_hours {dir_sql}"));
+                }
+                "target_versions" => order_parts.push(format!(
+                    "(SELECT STRING_AGG(LOWER(gv.name), ' ' ORDER BY LOWER(gv.name), gwpv.version_id) FROM work_package_versions gwpv JOIN versions gv ON gv.id = gwpv.version_id WHERE gwpv.work_package_id = wp.id AND gwpv.kind = 'target') {dir_sql}"
+                )),
+                "observed_in_versions" => order_parts.push(format!(
+                    "(SELECT STRING_AGG(LOWER(gv.name), ' ' ORDER BY LOWER(gv.name), gwpv.version_id) FROM work_package_versions gwpv JOIN versions gv ON gv.id = gwpv.version_id WHERE gwpv.work_package_id = wp.id AND gwpv.kind = 'observed_in') {dir_sql}"
+                )),
+                "labels" => order_parts.push(format!(
+                    "(SELECT STRING_AGG(LOWER(gl.name), ' ' ORDER BY LOWER(gl.name), gl.id) FROM labelings glg JOIN labels gl ON gl.id = glg.label_id WHERE glg.labelable_id = wp.id AND glg.labelable_type = 'WorkPackage') {dir_sql}"
+                )),
                 _ => order_parts.push("wp.id DESC".to_string()),
             }
         }

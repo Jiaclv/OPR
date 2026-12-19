@@ -1,0 +1,26 @@
+{
+  "method": "GET",
+  "path": "/api/v3/queries/3?sortBy=%5B%5B%22storyPoints%22%2C%22asc%22%5D%5D&pageSize=10",
+  "role": "anonymous",
+  "extra_headers": {
+    "Authorization": "Bearer opapi-t03-admin-7f3a9c2e1b4d"
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/hal+json; charset=utf-8",
+    "cache-control": "no-cache",
+    "link": "</api/v3/openapi.json>; rel=\"service-desc\"",
+    "vary": "Accept-Encoding, Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "csp_present": "yes"
+  },
+  "raw_body": "{\"_type\":\"Error\",\"errorIdentifier\":\"urn:openproject-org:api:v3:errors:InvalidQuery\",\"message\":\"Can't sort by column: story_points\"}",
+  "body_json": {
+    "_type": "Error",
+    "errorIdentifier": "urn:openproject-org:api:v3:errors:InvalidQuery",
+    "message": "Can't sort by column: story_points"
+  },
+  "canonical_body_sha256": "82ad3a797cf99ff4ff3fe4ecd4ad48b8379a2ce5e161882c4d54f27334067652",
+  "case": "qsc_q3_storypoints_asc"
+}

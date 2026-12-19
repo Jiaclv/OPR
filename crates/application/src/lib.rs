@@ -6311,6 +6311,26 @@ impl<R: StatusRepository> StatusService<R> {
                     "manualSorting" => "manual_sorting",
                     "sprint" => "sprint",
                     "position" => "position",
+                    "type" => "type",
+                    "subject" => "subject",
+                    "priority" => "priority",
+                    "assignee" => "assigned_to",
+                    "author" => "author",
+                    "responsible" => "responsible",
+                    "category" => "category",
+                    "project" => "project",
+                    "startDate" => "start_date",
+                    "dueDate" => "due_date",
+                    "percentageDone" => "done_ratio",
+                    "estimatedTime" => "estimated_hours",
+                    "remainingTime" => "remaining_hours",
+                    "createdAt" => "created_at",
+                    "updatedAt" => "updated_at",
+                    "duration" => "duration",
+                    "storyPoints" => "story_points",
+                    "targetVersions" => "target_versions",
+                    "observedInVersions" => "observed_in_versions",
+                    "labels" => "labels",
                     _ => "id",
                 };
                 exec_sorts.push((column.to_string(), item.direction.clone()));
@@ -14962,6 +14982,10 @@ fn query_column_from_ar(name: &str) -> Option<(&'static str, &'static str)> {
         "target_versions" => Some(("targetVersions", "Target versions")),
         "observed_in_versions" => Some(("observedInVersions", "Observed in versions")),
         "labels" => Some(("labels", "Labels")),
+        "created_at" => Some(("createdAt", "Created on")),
+        "updated_at" => Some(("updatedAt", "Updated on")),
+        "estimated_hours" => Some(("estimatedTime", "Work")),
+        "remaining_hours" => Some(("remainingTime", "Remaining work")),
         _ => None,
     }
 }
@@ -14983,7 +15007,16 @@ fn query_metadata_for_v3_column(column_id: &str) -> QueryMetadataItemView {
         "position" => ("position", "Position"),
         "percentageDone" => ("percentageDone", "% Complete"),
         "manualSorting" => ("manualSorting", "Manual sort order"),
+        "author" => ("author", "Author"),
+        "responsible" => ("responsible", "Accountable"),
+        "category" => ("category", "Category"),
+        "targetVersions" => ("targetVersions", "Target versions"),
+        "observedInVersions" => ("observedInVersions", "Observed in versions"),
         "labels" => ("labels", "Labels"),
+        "createdAt" => ("createdAt", "Created on"),
+        "updatedAt" => ("updatedAt", "Updated on"),
+        "estimatedTime" => ("estimatedTime", "Work"),
+        "remainingTime" => ("remainingTime", "Remaining work"),
         other => (other, other),
     };
     QueryMetadataItemView {
@@ -15146,6 +15179,18 @@ fn query_v3_column_to_ar(name: &str) -> Option<&'static str> {
         "position" => Some("position"),
         "percentageDone" | "doneRatio" | "done_ratio" => Some("done_ratio"),
         "manualSorting" | "manualSort" | "manual_sorting" | "manual_sort" => Some("manual_sorting"),
+        "author" | "author_id" => Some("author"),
+        "targetVersions" | "target_versions" => Some("target_versions"),
+        "observedInVersions" | "observed_in_versions" => Some("observed_in_versions"),
+        "labels" => Some("labels"),
+        "createdAt" | "created_at" => Some("created_at"),
+        "updatedAt" | "updated_at" => Some("updated_at"),
+        "estimatedTime" | "estimated_time" | "estimatedHours" | "estimated_hours" => {
+            Some("estimated_hours")
+        }
+        "remainingTime" | "remaining_time" | "remainingHours" | "remaining_hours" => {
+            Some("remaining_hours")
+        }
         _ => None,
     }
 }
@@ -15306,12 +15351,12 @@ fn apply_query_detail_params(
                     "Can't sort by column: {raw_column}"
                 )));
             };
-            if matches!(ar, "sprint" | "position") && !has_backlogs {
+            if matches!(ar, "sprint" | "position" | "story_points") && !has_backlogs {
                 if valid_subset {
                     continue;
                 }
                 return Err(ApiError::invalid_query(format!(
-                    "Can't sort by column: {raw_column}"
+                    "Can't sort by column: {ar}"
                 )));
             }
             pairs.push((ar.to_string(), raw_direction));
