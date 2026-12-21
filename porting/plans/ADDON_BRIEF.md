@@ -103,6 +103,10 @@
 - 需要模型夹具时照 `crates/core/odoo-orm/src/models_recordset.rs` 的测试：`Registry::init(..)` +
   注册 `ModelClass` + `Environment::detached(..)`。需要数据库的用例写成
   `#[ignore = "needs PostgreSQL"]`（保留代码）或在状态文件里列为未移植。
+- 夹具里的代码要经过 savepoint / flush / commit 这些路径时（它们需要「打开的」游标），用
+  `odoo::sql_db::Cursor::null(dbname)` 造环境：`Environment::new(Cursor::null("test_db"), SUPERUSER_ID,
+  Object::new(), true, registry)`——它没有连接，但每条语句都成功、查询不返回行（`Cursor::detached`
+  是「已关闭」的游标，执行会报 "Cursor already closed"）。这样测的是控制流，不是 SQL。
 - 每写完一部分就跑 `u.cmd <unit> check`；交付前 `u.cmd <unit> test` 全部通过、零错误零警告。
 
 ## 7. 交付
