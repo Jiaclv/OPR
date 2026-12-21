@@ -105,16 +105,20 @@ $Units = [ordered]@{
 }
 
 # ---- addon crates: one unit per entry of a plan in porting/plans/<addon>.json
-# (made by make_addon_units.py). An addon unit is built on the ORM shim (and on
-# the odoo-http shim for controllers), without the crates that are not ready.
+# (made by make_addon_units.py; a plan may name its addon with "addon" when an
+# addon has several plans, e.g. web-models.json / web-controllers.json). An
+# addon unit is built on the ORM shim (and on the odoo-http shim for
+# controllers), without the crates that are not ready.
 if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
     foreach ($planFile in (Get-ChildItem -LiteralPath (Join-Path $Root 'porting/plans') -Filter '*.json')) {
         $plan = Get-Content -Raw -LiteralPath $planFile.FullName | ConvertFrom-Json
         $addonShim = $ormShim
         if ($plan.kind -eq 'controllers') { $addonShim = $ormShim + $httpShim }
+        $addon = $planFile.BaseName
+        if ($plan.PSObject.Properties.Name -contains 'addon') { $addon = $plan.addon }
         # the other addon crates this one depends on are not ready either
         $addonWithout = @($above)
-        $addonManifest = Join-Path $Root "crates/addons/$($planFile.BaseName)/Cargo.toml"
+        $addonManifest = Join-Path $Root "crates/addons/$addon/Cargo.toml"
         if (Test-Path -LiteralPath $addonManifest) {
             foreach ($line in ((Get-Content -LiteralPath $addonManifest -Raw) -split "`r?`n")) {
                 if ($line -match '^\s*(odoo_addon_[A-Za-z0-9_\-]+)\s*=') { $addonWithout += $Matches[1] }
@@ -122,7 +126,7 @@ if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
         }
         foreach ($group in ($plan.units | Group-Object unit)) {
             $Units[$group.Name] = @{
-                Crate = "crates/addons/$($planFile.BaseName)"
+                Crate = "crates/addons/$addon"
                 Modules = @($group.Group | ForEach-Object { $_.file })
                 Includes = $addonShim
                 Without = $addonWithout

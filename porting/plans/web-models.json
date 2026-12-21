@@ -1,0 +1,10 @@
+{
+ "addon": "web",
+ "kind": "models",
+ "units": [
+  {"unit": "web-base-1", "file": "models/base", "python": "web/models/models.py lines 36-1300 (Base)"},
+  {"unit": "web-base-2", "file": "models/base_2", "python": "web/models/models.py lines 1300-2634 (Base, ResCompany, RecordSnapshot)"},
+  {"unit": "web-ir-http", "file": "models/ir_http", "python": "web/models/ir_http.py"},
+  {"unit": "web-extensions", "file": "models/extensions", "python": "web/models: ir_qweb_fields.py, base_document_layout.py, ir_attachment.py, ir_model.py, ir_ui_menu.py, ir_ui_view.py, res_partner.py, res_users.py, res_users_settings.py, res_users_settings_embedded_action.py, properties_base_definition.py, res_config_settings.py"}
+ ]
+}
