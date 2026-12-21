@@ -5,8 +5,10 @@
 Writes <repo root>/porting/PROGRESS.md: one line per unit of
 porting/status/*.md (its status, how many items are listed as not ported and
 for the integrator), then the number of `todo!("TODO(port): ...")` markers per
-crate, counted in the sources. Re-run it whenever status files change.
+crate, counted in the sources, then the units of porting/plans/*.json that
+have no status file yet (the queue). Re-run it whenever status files change.
 """
+import json
 import os
 import re
 import sys
@@ -69,6 +71,24 @@ for status in ("complete", "partial", "scaffolded", "unknown"):
 out += ["## `todo!()` markers in the sources", "", "| crate | markers |", "|---|---|"]
 out += ["| `%s` | %d |" % (crate, count) for crate, count in sorted(todos.items()) if count]
 out += ["", "Total: **%d** markers across %d crates." % (sum(todos.values()), len([c for c in todos if todos[c]]))]
+
+# ---- the units of the plans: started ones have a status file -----------------
+plans_dir = os.path.join(repo, "porting", "plans")
+queue = []
+for name in sorted(os.listdir(plans_dir)) if os.path.isdir(plans_dir) else []:
+    if not name.endswith(".json"):
+        continue
+    with open(os.path.join(plans_dir, name), encoding="utf-8") as f:
+        units = json.load(f).get("units") or []
+    pending = [u["unit"] for u in units if not os.path.exists(os.path.join(status_dir, u["unit"] + ".md"))]
+    queue.append((name[:-5], len(units), len(units) - len(pending), pending))
+if queue:
+    out += ["", "## Planned units (`porting/plans/*.json`)", "",
+            "| plan | units | started (has a status file) | queued |", "|---|---|---|---|"]
+    out += ["| %s | %d | %d | %d |" % (name, total, started, len(pending))
+            for name, total, started, pending in queue]
+    out += ["", "Total: **%d** planned, **%d** started, **%d** queued." % (
+        sum(q[1] for q in queue), sum(q[2] for q in queue), sum(len(q[3]) for q in queue))]
 
 with open(os.path.join(repo, "porting", "PROGRESS.md"), "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(out) + "\n")
