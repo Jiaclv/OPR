@@ -10,6 +10,7 @@
 //! | `odoo.tools.config`       | [`config`]                      |
 //! | `odoo.loglevels`          | [`loglevels`]                   |
 //! | `odoo.logging`, `odoo.netsvc` | [`logging`], [`netsvc`]    |
+//! | `odoo.init`               | [`init`]                        |
 //! | `odoo.release`            | [`release`]                     |
 //! | `odoo.tools.parse_version`| [`parse_version`]               |
 //! | `odoo.sql_db`             | [`sql_db`]                      |
@@ -17,6 +18,7 @@
 
 pub mod config;
 pub mod exceptions;
+pub mod init;
 pub mod loglevels;
 pub mod logging;
 pub mod netsvc;

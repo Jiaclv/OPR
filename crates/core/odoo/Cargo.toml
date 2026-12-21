@@ -24,3 +24,9 @@ uuid = { workspace = true }
 base64 = { workspace = true }
 rust-ini = { workspace = true }
 whoami = { workspace = true }
+# config: option type checkers / file validation
+glob = "0.3"
+# config: crypt_context (pbkdf2_sha512 super-admin password hashing)
+pbkdf2 = { workspace = true }
+sha2 = { workspace = true }
+rand = { workspace = true }
