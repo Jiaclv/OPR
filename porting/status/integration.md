@@ -23,6 +23,15 @@
 - `load_openerp_module` → the registry of addon crates `odoo_addons::all()` (modules-graph)
 - `manifest_get_translations` → `get_po_paths` (modules-translate-io)
 - `odoo.service.db` (the `db` RPC service: `exp_db_exist`, `exp_create_database`, ...) has no file in the port (service-rpc)
+- `cli_command.rs`: replace the seven `run_todo(..)` entries by the `run` of cli-db / cli-dev; commands go through `cli_command::parse_config` (cli-base)
+- `server.rs` `WorkerHandle` / `WorkerClass` stand-ins ← the real `server_workers::{Worker, WorkerHTTP, WorkerCron}`; a hidden `--worker=<http|cron>` entry that rebuilds `PreforkServer` and calls `run()`; cross-process heartbeat IPC (service-server, service-workers)
+### odoo-modules (loading, unit modules-loading)
+- `load_data`'s `convert_file` ← `convert::convert_file` (modules-convert); the local mirrors `LoadMode`/`IdRef`/`ret_value`/`ret_records` go
+- `LoadingState` (the loading bookkeeping Python keeps on `Registry`: `_reinit_modules`, `_force_upgrade_scripts`, `_database_translated_fields`, ...) → fields of `Registry` again once orm-registry makes them interior-mutable; `loading_environment` must share the registry being loaded
+- `ModuleNode` needs public mutators (`node_mut`) and `ModuleGraph::_imported_modules` must be `pub` (modules-graph)
+- hooks (`pre_init_hook`/`post_init_hook`/`uninstall_hook`) ← the addon registry (`odoo_addons::all()`)
+- the test block (`odoo.tests.loader`, `wasSuccessful`) ← tests-core; `report` parameter is a placeholder
+- `Registry::new` must call the loader hook from a blocking context (`block_in_place`, multi-thread runtime)
 ### odoo-orm (models_access, unit orm-access)
 - replace the local `get_public_method` of service-rpc/model.rs by the port of `odoo.models.get_public_method`
 ## Dropped (no Rust equivalent needed)

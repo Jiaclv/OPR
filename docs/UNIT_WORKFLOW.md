@@ -51,3 +51,4 @@ Python 源码在 `E:\Toys\ODOO\ODOO20_RAW\odoo-20.0+e.20261219\odoo`，只读，
 - 自己动手做全部工作：不要创建子代理、不要开新会话、不要用工作流工具。
 - 不要 `git commit`、`git push`、`git stash`、`git checkout`。
 - 不要运行 `cargo clean`，不要构建 `--workspace`。
+- 不要运行 `porting\scripts\make_unit_crates.cmd`（单元工程由集成者生成；重新生成会瞬时删掉别的工人正在编译的文件）。
