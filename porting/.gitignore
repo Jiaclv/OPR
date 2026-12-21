@@ -1,0 +1,5 @@
+# Porting infrastructure: scripts, inventory and status files. Not server code.
+/porting/toolchain/
+/porting/tmp/
+porting/tmp_*
+# The extracted MinGW-w64 and the wrapper built from rustc-wrap.rs.

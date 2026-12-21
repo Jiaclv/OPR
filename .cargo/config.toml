@@ -1,0 +1,16 @@
+# Windows GNU toolchain fix — see docs/ARCHITECTURE.md, "Windows GNU toolchain".
+#
+# rustc-wrap.exe puts porting/toolchain/mingw64/bin (a complete portable MinGW-w64)
+# on PATH for rustc processes only, then runs the real rustc unchanged. rustc needs
+# its dlltool and as to link `raw-dylib` libraries (windows-sys, used by tokio etc.);
+# without them builds fail, and with only LLVM's dlltool the binaries crash at startup.
+# porting/toolchain/setup.cmd downloads MinGW-w64 and builds the wrapper.
+# On a machine that is not Windows-GNU, delete the three lines below.
+[build]
+rustc = "porting/toolchain/bin/rustc-wrap.exe"
+
+# C code compiled by build scripts (ring, for TLS) uses the same MinGW-w64.
+# Paths are relative to the directory that holds .cargo.
+[env]
+CC_x86_64_pc_windows_gnu = { value = "porting/toolchain/mingw64/bin/gcc.exe", relative = true }
+AR_x86_64_pc_windows_gnu = { value = "porting/toolchain/mingw64/bin/ar.exe", relative = true }

@@ -1,0 +1,96 @@
+[workspace]
+resolver = "3"
+# Every directory under crates/core/* and crates/addons/* is a workspace member:
+# creating a crate directory registers it, no edit here. Cargo rejects a glob
+# that matches nothing, so "crates/addons/*" is added by
+# porting/scripts/scaffold.py together with the first addon crate (TODO: add it).
+members = ["crates/core/*"]
+
+[workspace.package]
+version = "20.0.0"
+edition = "2021"
+rust-version = "1.85"
+license = "LGPL-3.0-or-later"
+
+# The dependency list below is a shared menu on purpose: entries nobody uses yet
+# are fine, so crates can pick from it without touching this file.
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+unused_dependencies = "allow"
+
+# Shared dependency versions. Use them from member crates as `name.workspace = true`.
+# An entry that no member uses is ignored by cargo, so add freely.
+[workspace.dependencies]
+# --- async runtime & web ---
+tokio = { version = "1", features = ["full"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+tokio-util = { version = "0.7", features = ["io", "compat"] }
+futures = "0.3"
+axum = { version = "0.8", features = ["form", "query", "macros", "multipart"] }
+tower = { version = "0.5", features = ["util", "timeout", "limit"] }
+tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "trace", "set-header", "cors"] }
+hyper = { version = "1", features = ["full"] }
+http = "1"
+http-body-util = "0.1"
+bytes = "1"
+mime = "0.3"
+mime_guess = "2"
+percent-encoding = "2"
+form_urlencoded = "1"
+urlencoding = "2"
+url = "2"
+# --- database (PostgreSQL) ---
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json", "chrono", "rust_decimal", "migrate"] }
+rust_decimal = { version = "1", features = ["maths"] }
+# --- serialization ---
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+rust-ini = "0.21"
+# --- core types & errors ---
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.10"
+indexmap = { version = "2", features = ["serde"] }
+thiserror = "2"
+# --- general utilities ---
+regex = "1"
+once_cell = "1"
+lazy_static = "1"
+uuid = { version = "1", features = ["v4", "v1"] }
+rand = "0.9"
+base64 = "0.22"
+hex = "0.4"
+sha1 = "0.10"
+sha2 = "0.10"
+md-5 = "0.10"
+hmac = "0.12"
+pbkdf2 = { version = "0.12", features = ["simple"] }
+log = { version = "0.4", features = ["std"] }
+env_logger = "0.11"
+bitflags = "2"
+either = "1"
+strum = { version = "0.27", features = ["derive"] }
+phf = { version = "0.11", features = ["macros"] }
+itertools = "0.14"
+walkdir = "2"
+tempfile = "3"
+fs2 = "0.4"
+lru = "0.14"
+moka = { version = "0.12", features = ["future"] }
+encoding_rs = "0.8"
+unicode-normalization = "0.1"
+unidecode = "0.3"
+whoami = "1"
+# --- text, markup, data files ---
+quick-xml = "0.37"
+roxmltree = "0.20"
+scraper = "0.22"
+ammonia = "4"
+html-escape = "0.2"
+csv = "1"
+# --- media ---
+image = "0.25"
+lopdf = "0.36"
+# --- outbound http & mail ---
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "gzip", "stream", "multipart"] }
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "tokio1", "tokio1-rustls-tls"] }
+mail-parser = "0.11"

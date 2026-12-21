@@ -1,0 +1,8 @@
+/target
+/porting/toolchain/bin/
+/porting/toolchain/mingw64/
+/porting/tmp/
+**/*.rs.bk
+porting/inventory.json
+porting/inventory.md
+/porting/status/*.md
