@@ -18,6 +18,9 @@ odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_base = { path = "../base" }
 odoo_addon_base_setup = { path = "../base_setup" }
 odoo_addon_bus = { path = "../bus" }

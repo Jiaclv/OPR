@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_spreadsheet_dashboard_sale_timesheet = { path = "../spreadsheet_dashboard_sale_timesheet" }
 odoo_addon_sale_timesheet_enterprise = { path = "../sale_timesheet_enterprise" }
 

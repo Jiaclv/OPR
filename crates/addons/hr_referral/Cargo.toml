@@ -18,6 +18,9 @@ odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_hr_recruitment = { path = "../hr_recruitment" }
 odoo_addon_link_tracker = { path = "../link_tracker" }
 odoo_addon_website_hr_recruitment = { path = "../website_hr_recruitment" }

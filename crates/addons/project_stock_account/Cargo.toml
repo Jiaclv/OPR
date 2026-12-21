@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_stock_account = { path = "../stock_account" }
 odoo_addon_project_stock = { path = "../project_stock" }
 

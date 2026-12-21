@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_website_event_exhibitor = { path = "../website_event_exhibitor" }
 odoo_addon_website_event_booth_sale = { path = "../website_event_booth_sale" }
 

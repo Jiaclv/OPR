@@ -18,6 +18,9 @@ odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_website_crm_partner_assign = { path = "../website_crm_partner_assign" }
 odoo_addon_website_partner = { path = "../website_partner" }
 odoo_addon_website_google_map = { path = "../website_google_map" }

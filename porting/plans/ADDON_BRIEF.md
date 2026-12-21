@@ -28,6 +28,10 @@
   1500 行时按主题拆子模块目录（`src/models/<file>/…`），入口文件不变，子文件只能放在该目录里。
 - 聚合器 `src/models.rs` / `src/controllers.rs`（集成者维护）已经写了 `pub mod <file>;` 并调用
   `<file>::defs()`：**不要改聚合器、lib.rs、Cargo.toml**。缺依赖时在汇报里说，由集成者加。
+  crate 的依赖表里已经有（都来自 `[workspace.dependencies]`）：`serde_json`、`chrono`（Python 的
+  `datetime` / `date`）、`regex`（`re`）、`unicode-normalization`（`unicodedata.normalize`）、
+  `odoo-tools`（`base64`/哈希/图片/XML/邮件等封装，见 `odoo_tools::…`）——直接用，不要为此写 `todo!()`。
+  其它第三方库（写明 Python 模块名和用途）在汇报里列出。
 - 单元文件在自己的单元工程里是**根级模块**：不要用 `super::` / `crate::` 引用别的东西
   （ORM/HTTP 类型一律走 `odoo_orm::…` / `odoo_http::…`）。
 - 只创建/修改你的单元文件（及其子目录）和状态文件 `porting/status/<unit>.md`。

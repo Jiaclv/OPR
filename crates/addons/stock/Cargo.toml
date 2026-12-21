@@ -18,6 +18,9 @@ odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_product = { path = "../product" }
 odoo_addon_barcodes_gs1_nomenclature = { path = "../barcodes_gs1_nomenclature" }
 odoo_addon_digest = { path = "../digest" }

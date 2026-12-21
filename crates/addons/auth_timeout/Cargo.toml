@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_auth_totp = { path = "../auth_totp" }
 odoo_addon_auth_totp_mail = { path = "../auth_totp_mail" }
 odoo_addon_auth_passkey = { path = "../auth_passkey" }

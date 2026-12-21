@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_hr_payroll_account = { path = "../hr_payroll_account" }
 odoo_addon_l10n_us_hr_payroll = { path = "../l10n_us_hr_payroll" }
 odoo_addon_l10n_us_payment_nacha = { path = "../l10n_us_payment_nacha" }

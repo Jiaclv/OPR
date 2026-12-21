@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_quality_control_worksheet = { path = "../quality_control_worksheet" }
 odoo_addon_quality_mrp_workorder = { path = "../quality_mrp_workorder" }
 

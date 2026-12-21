@@ -17,6 +17,9 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_website_crm = { path = "../website_crm" }
 odoo_addon_website_livechat = { path = "../website_livechat" }
 odoo_addon_crm_livechat = { path = "../crm_livechat" }

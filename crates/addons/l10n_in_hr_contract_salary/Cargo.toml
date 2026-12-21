@@ -18,6 +18,9 @@ odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
 serde_json = { workspace = true }
+chrono = { workspace = true }
+regex = { workspace = true }
+unicode-normalization = { workspace = true }
 odoo_addon_hr_contract_salary = { path = "../hr_contract_salary" }
 odoo_addon_l10n_in_hr_payroll = { path = "../l10n_in_hr_payroll" }
 
