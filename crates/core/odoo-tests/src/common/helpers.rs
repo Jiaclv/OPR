@@ -743,13 +743,13 @@ mod tests {
         assert!(_normalize_arch_for_assert("<a/>", "json").is_err());
     }
 
+    /// `env.ref` needs `ir.model.data`: on a registry without it the ORM
+    /// reports the missing model.
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
+    #[should_panic(expected = "\"ir.model.data\" not found in registry")]
     async fn test_loaded_demo_data_needs_ir_model_data() {
         let registry = Arc::new(odoo_orm::registry::Registry::init("test_db", Vec::new()));
         let env = Environment::detached(registry);
-        // env.ref_ needs ir.model.data (unit orm-read): the helper reaches
-        // that seam
         let _ = loaded_demo_data(&env).await;
     }
 

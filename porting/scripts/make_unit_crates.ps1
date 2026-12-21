@@ -41,8 +41,11 @@ $ErrorActionPreference = 'Stop'
 $ormBase = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query')
 $ormCore = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon')
 $ormFoundation = $ormBase + $ormCore
-# the odoo-orm modules above, as seen from the crates that depend on odoo-orm
-$ormShim = @($ormFoundation | ForEach-Object { "odoo-orm/$_" })
+# The odoo-orm shim is the whole crate ('*': every module of its lib.rs at the
+# snapshot ref). It used to be the foundation only, while the second wave was
+# being ported; since the whole ORM is committed, registry.rs and the other
+# foundation files use the wave-2 modules, so a smaller shim no longer compiles.
+$ormShim = @('odoo-orm/*')
 $httpCore = @('root', 'requestlib', 'response', 'stream', 'facade')
 # The contract types of routing_map.rs, dispatcher.rs and session.rs (Route,
 # Dispatcher, Session) are read-only includes of http-core: Request stores
@@ -62,8 +65,8 @@ $testsCase = @('case', 'test_cursor', 'test_module_operations', 'reports', 'shel
 $ormFields = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference', 'fields_relational', 'fields_binary', 'fields_properties')
 $ormRecords = @('models', 'models_recordset', 'models_recompute', 'models_misc')
 $ormBase2 = $ormFoundation + $ormFields + $ormRecords
-# every module of odoo-orm (the crate's lib.rs at the snapshot ref): what the
-# addon units are built on once the whole ORM is committed
+# every module of odoo-orm (the crate's lib.rs at the snapshot ref): the same
+# list as $ormShim, named for where it is meant (the addon units)
 $ormFullShim = @('odoo-orm/*')
 # The units of odoo/cli: the command table of cli_command.rs names every
 # command, so each of them is built on all the files of the others.

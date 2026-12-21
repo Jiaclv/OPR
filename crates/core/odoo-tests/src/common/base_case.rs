@@ -461,9 +461,8 @@ impl BaseCase {
                     // When checking for an `AccessError`, the cache is
                     // cleared before executing the code. This avoids cache
                     // pollution issues and ensures that access are
-                    // re-evaluated correctly. (`Transaction::clear` is a
-                    // todo!() of unit orm-core step 2 in the ORM shim.)
-                    self.case.env.transaction().clear().await;
+                    // re-evaluated correctly.
+                    self.case.env.transaction().clear()?;
                 }
                 Some(sp)
             }
@@ -1347,18 +1346,40 @@ mod tests {
         assert!(err.to_string().contains("fully qualified parameter"));
     }
 
+    /// `env.ref` needs `ir.model.data`: on a registry without it the ORM
+    /// reports the missing model (the lookup reaches the registry).
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
+    #[should_panic(expected = "\"ir.model.data\" not found in registry")]
     async fn test_browse_ref_needs_ir_model_data() {
         let case = base_case("test_x");
-        // env.ref_ is a todo!() of unit orm-read: the qualified path reaches
-        // that seam
         let _ = case.browse_ref("base.main_company").await;
+    }
+
+    /// A case on a null cursor: `assertRaises` opens a savepoint, which needs
+    /// an open cursor (`Cursor::null` stands in for the database).
+    fn base_case_without_db(method: &'static str) -> BaseCase {
+        let registry = Arc::new(Registry::init("test_db", Vec::new()));
+        let env = Environment::new(
+            Cursor::null("test_db"),
+            odoo_orm::utils::SUPERUSER_ID,
+            Object::new(),
+            true,
+            registry.clone(),
+        )
+        .expect("environment on a null cursor");
+        let cr = Cursor::null("test_db");
+        BaseCase::new(
+            method,
+            Some(("odoo.addons.test_tests.tests.test_common", "SomeCase")),
+            registry,
+            cr,
+            env,
+        )
     }
 
     #[tokio::test]
     async fn test_assert_raises_wraps_a_savepoint() {
-        let mut case = base_case("test_x");
+        let mut case = base_case_without_db("test_x");
         // the expected exception is returned, like the `cm.exception`
         let err = case
             .assertRaises(ExpectedException::validation_error(), |_case| {
@@ -1387,7 +1408,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_assert_raises_regex() {
-        let mut case = base_case("test_x");
+        let mut case = base_case_without_db("test_x");
         let err = case
             .assertRaisesRegex(ExpectedException::validation_error(), "b[oo]+m", |_case| {
                 Box::pin(async { Err(OdooError::validation("boom")) })

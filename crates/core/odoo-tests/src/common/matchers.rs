@@ -494,24 +494,55 @@ mod tests {
         assert!(!approx.eq_value(1.8).await);
     }
 
+    odoo_orm::method! {
+        /// A `res.currency.compare_amounts(amount1, amount2)` for the test:
+        /// `0` when the amounts differ by less than 0.01, else `1`.
+        async fn compare_amounts(
+            _recs: &Records,
+            args: &[Value],
+            _kwargs: &Object,
+            _cx: &mut MethodCtx,
+        ) -> odoo::OdooResult<odoo::value::Ret> {
+            let a = args[0].as_f64().unwrap_or(0.0);
+            let b = args[1].as_f64().unwrap_or(0.0);
+            Ok(odoo_orm::method::Ret::Value(Value::from(if (a - b).abs() < 0.01 { 0i64 } else { 1i64 })))
+        }
+    }
+
+    /// The currency form goes through the ORM: `res.currency.compare_amounts`
+    /// decides, and a currency model without that method compares unequal (the
+    /// Python exception would fail the assert).
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_approx_currency_reaches_the_orm() {
-        // the currency branch calls `compare_amounts` on the recordset — the
-        // ORM dispatcher is a todo!() of unit orm-records
+    async fn test_approx_currency_goes_through_the_orm() {
+        let mut class = odoo_orm::model_class::ModelClass::new(
+            "res.currency",
+            odoo_orm::model_class::ModelMeta::new("res.currency"),
+        );
+        class.methods.insert(
+            "compare_amounts".into(),
+            std::sync::Arc::new(odoo_orm::model_class::MethodChain::from_methods([
+                odoo_orm::method::Method::new("compare_amounts", compare_amounts),
+            ])),
+        );
+        let mut registry = odoo_orm::registry::Registry::init("test_db", Vec::new());
+        registry.set_model("res.currency", std::sync::Arc::new(class));
+        let env = odoo_orm::environments::Environment::detached(std::sync::Arc::new(registry));
+        let approx = Approx::new(42.0, env.model("res.currency"), false);
+        assert!(approx.eq_value(42.005).await);
+        assert!(!approx.eq_value(50.0).await);
+
+        // without the method the ORM call fails: unequal
         let mut registry = odoo_orm::registry::Registry::init("test_db", Vec::new());
         registry.set_model(
             "res.currency",
-            Arc::new(odoo_orm::model_class::ModelClass::new(
+            std::sync::Arc::new(odoo_orm::model_class::ModelClass::new(
                 "res.currency",
                 odoo_orm::model_class::ModelMeta::new("res.currency"),
             )),
         );
-        let registry = Arc::new(registry);
-        let env = odoo_orm::environments::Environment::detached(registry);
-        let currency = env.model("res.currency");
-        let approx = Approx::new(42.0, currency, false);
-        let _ = approx.eq_value(42.0).await;
+        let env = odoo_orm::environments::Environment::detached(std::sync::Arc::new(registry));
+        let approx = Approx::new(42.0, env.model("res.currency"), false);
+        assert!(!approx.eq_value(42.0).await);
     }
 
     #[test]

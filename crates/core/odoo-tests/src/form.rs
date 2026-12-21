@@ -928,7 +928,7 @@ impl Form {
             .await?;
         let record_values = single_object(ret_value(ret)?)?;
         self.env.flush_all().await?;
-        self.env.transaction().clear().await;
+        self.env.transaction().clear()?;
 
         let values = convert_read_to_form(&record_values, &self.view.fields)?;
         self.values.update_from(&values);
@@ -1436,7 +1436,7 @@ impl Form {
                 .await?,
         )?;
         self.env.flush_all().await?;
-        self.env.transaction().clear().await; // discard cache and pending recomputations
+        self.env.transaction().clear()?; // discard cache and pending recomputations
 
         // if w := result.get('warning'): ...
         if let Some(w) = result.get("warning").filter(|w| w.is_truthy()) {
@@ -1601,7 +1601,7 @@ impl Form {
             let ret = self.record.call("web_save", &args, &Object::new()).await?;
             let record_values = single_object(ret_value(ret)?)?;
             self.env.flush_all().await?;
-            self.env.transaction().clear().await;
+            self.env.transaction().clear()?;
 
             if self.record.is_empty() {
                 let id = Id::from_value(

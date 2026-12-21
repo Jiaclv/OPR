@@ -380,6 +380,28 @@ mod tests {
         )
     }
 
+    /// A case on a null cursor: `warmup` flushes through `env.flush_all`,
+    /// which needs an open cursor (`Cursor::null` stands in for the database).
+    fn base_case_without_db(method: &'static str) -> BaseCase {
+        let registry = Arc::new(Registry::init("test_db", Vec::new()));
+        let env = Environment::new(
+            Cursor::null("test_db"),
+            odoo_orm::utils::SUPERUSER_ID,
+            Object::new(),
+            true,
+            registry.clone(),
+        )
+        .expect("environment on a null cursor");
+        let cr = Cursor::null("test_db");
+        BaseCase::new(
+            method,
+            Some(("odoo.addons.test_tests.tests.test_common", "Decorated")),
+            registry,
+            cr,
+            env,
+        )
+    }
+
     #[test]
     fn test_no_retry_and_retry_enabled() {
         let class: ClassKey = ("odoo.addons.test_tests.tests.test_common", "NoRetryCase");
@@ -452,22 +474,11 @@ mod tests {
         })
     }
 
+    /// `warmup` runs the body twice (cold, then warm): the warm-up run flushes
+    /// through `env.flush_all`.
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_warmup_reaches_the_flush_all_seam() {
-        // `warmup` starts with `self.env.flush_all()` — a todo!() of unit
-        // orm-crud in the ORM shim
-        let mut case = base_case("test_warm");
-        let wrapped = warmup(counting_body);
-        let _ = wrapped(&mut case).await;
-    }
-
-    /// The double run of `warmup` needs `env.flush_all` (the warm-up run
-    /// flushes) — the behaviour test runs once the ORM lands.
-    #[tokio::test]
-    #[ignore = "needs env.flush_all (unit orm-crud)"]
     async fn test_warmup_runs_the_body_twice() {
-        let mut case = base_case("test_warm");
+        let mut case = base_case_without_db("test_warm");
         WARMUP_RUNS.store(0, Ordering::SeqCst);
         let wrapped = warmup(counting_body);
         wrapped(&mut case).await.unwrap();
@@ -480,15 +491,17 @@ mod tests {
         assert!(case.warm);
     }
 
+    fn failing_body(case: &mut BaseCase) -> BoxFuture<'_, OdooResult<()>> {
+        Box::pin(async move { Err(case.fail("boom")) })
+    }
+
+    /// A failing body propagates its error out of `warmup`.
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_warmup_propagates_the_seam_before_the_body() {
-        let mut case = base_case("test_warm_error");
-        fn failing_body(case: &mut BaseCase) -> BoxFuture<'_, OdooResult<()>> {
-            Box::pin(async move { Err(case.fail("boom")) })
-        }
+    async fn test_warmup_propagates_the_body_error() {
+        let mut case = base_case_without_db("test_warm_error");
         let wrapped = warmup(failing_body);
-        let _ = wrapped(&mut case).await;
+        let err = wrapped(&mut case).await.unwrap_err();
+        assert!(err.to_string().contains("boom"), "{err}");
     }
 
     #[test]
