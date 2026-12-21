@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use indexmap::IndexMap;
 use once_cell::sync::Lazy;
@@ -24,6 +24,8 @@ use odoo::config;
 use odoo::prelude::*;
 use odoo::release;
 use odoo::sql_db;
+use odoo_orm::environments::Environment;
+use odoo_orm::utils::SUPERUSER_ID;
 
 // NOTE(integration): this unit's scratch crate exposes the finished odoo-tools
 // modules as crate-root modules with an `odoo_tools` alias, so the paths below
@@ -56,7 +58,6 @@ pub async fn is_initialized(cr: &sql_db::Cursor) -> OdooResult<bool> {
 /// This executes base/data/base_data.sql, creates the ir_module_categories
 /// (taken from each module descriptor file), and creates the ir_module_module
 /// and ir_model_data entries.
-#[allow(unreachable_code)] // the manifest loop below is ported by unit modules-graph
 pub async fn initialize(cr: &sql_db::Cursor) -> OdooResult<()> {
     let base_sql = match misc::file_open("base/data/base_data.sql", "r", &[], &[]) {
         Ok(mut base_sql_file) => {
@@ -82,21 +83,88 @@ pub async fn initialize(cr: &sql_db::Cursor) -> OdooResult<()> {
         cr.execute_raw(&base_sql_test).await?;
     }
 
-    // Python:
-    //     categories_memo = {}
-    //     for info in odoo.modules.Manifest.all_addon_manifests():
-    //         module_name = info.name
-    //         categories = info['category'].split('/')
-    //         category_id = create_categories(cr, categories, categories_memo)
-    //         state = 'uninstalled' if info['installable'] else 'uninstallable'
-    //         cr.execute('INSERT INTO ir_module_module (...) VALUES (...) RETURNING id', (...))
-    //         module_id = cr.fetchone()[0]
-    //         cr.execute('INSERT INTO ir_model_data...', ('module_' + module_name, ...))
-    //         for d in info['depends']:
-    //             cr.execute('INSERT INTO ir_module_module_dependency...', ...)
-    //
-    // The manifest registry lives in odoo/modules/module.py (unit modules-graph).
-    todo!("TODO(port): db.py:79 uses Manifest.all_addon_manifests (unit modules-graph)");
+    let mut categories_memo: HashMap<String, i64> = HashMap::new();
+    for info in crate::module::all_addon_manifests()? {
+        let module_name = info.name().to_string();
+        // info['category']: the normalized default is "Uncategorized"
+        let category = info.manifest.category.as_deref().unwrap_or("Uncategorized");
+        let categories: Vec<&str> = category.split('/').collect();
+        let category_id = create_categories(cr, &categories, Some(&mut categories_memo)).await?;
+
+        let state = if info.manifest.installable { "uninstalled" } else { "uninstallable" };
+
+        // `info['auto_install'] is not False` — the manifest value is `False`
+        // (the default), `True` or a dependency list; the port keeps the
+        // boolean and the list, so `True` / non-empty list mean True here
+        // (an explicit empty list also meant True in Python — see the
+        // status file)
+        let auto_install = info.manifest.auto_install || !info.manifest.auto_install_requires.is_empty();
+        let author = info.raw_value("author").unwrap_or_else(|| Value::from(""));
+        let website = info.raw_value("website").unwrap_or_else(|| Value::from(""));
+        // Json({'en_US': info['name']}) — the manifest's own name key (the
+        // display name; kept on `AddonManifest`, see the module comment)
+        let display_name = info.display_name.clone().unwrap_or_else(|| Value::from(""));
+        let description = Value::from(crate::module::manifest_description(&info)?);
+        let web = info.raw_value("web").unwrap_or_else(|| Value::from(false));
+        let license = Value::from(info.manifest.license.clone().unwrap_or_default());
+        let sequence = info.raw_value("sequence").unwrap_or_else(|| Value::from(100i64));
+        let summary = info.raw_value("summary").unwrap_or_else(|| Value::from(""));
+
+        cr.execute(
+            "INSERT INTO ir_module_module \
+                    (author, website, name, shortdesc, description, \
+                        category_id, auto_install, state, web, license, application, icon, sequence, summary) \
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+            &[
+                author,
+                website,
+                Value::from(module_name.clone()),
+                v!({"en_US": display_name}),
+                v!({"en_US": description}),
+                Value::from(category_id),
+                Value::from(auto_install),
+                Value::from(state),
+                web,
+                license,
+                Value::from(info.manifest.application),
+                Value::from(crate::module::manifest_icon(&info)?),
+                sequence,
+                v!({"en_US": summary}),
+            ],
+        )
+        .await?;
+        // assert row is not None  # for typing
+        let module_id = cr
+            .fetchone()
+            .await?
+            .and_then(|mut row| row.drain(..).next())
+            .and_then(|value| value.as_i64())
+            .ok_or_else(|| OdooError::internal("no id returned for ir_module_module"))?;
+        cr.execute(
+            "INSERT INTO ir_model_data\
+                (name,model,module, res_id, noupdate) VALUES (%s,%s,%s,%s,%s)",
+            &[
+                Value::from(format!("module_{module_name}")),
+                Value::from("ir.module.module"),
+                Value::from("base"),
+                Value::from(module_id),
+                Value::from(true),
+            ],
+        )
+        .await?;
+        // dependencies = info['depends']
+        for d in &info.manifest.depends {
+            // d in (info['auto_install'] or ()) — the dependency list of the
+            // auto_install value (an empty one for the boolean shapes)
+            let auto_install_required = info.manifest.auto_install_requires.iter().any(|dep| dep == d);
+            cr.execute(
+                "INSERT INTO ir_module_module_dependency (module_id, name, auto_install_required)\
+                    VALUES (%s, %s, %s)",
+                &[Value::from(module_id), Value::from(d.clone()), Value::from(auto_install_required)],
+            )
+            .await?;
+        }
+    }
 
     if config::config().skip_auto_install {
         // even if skip_auto_install is enabled we still want to have base
@@ -653,7 +721,11 @@ pub async fn _initialize_db(
     //         env.ref('base.user_admin').write(values)
     //         cr.commit()
     let _ = (db_name, demo, user_login, user_password, country_code, phone);
-    todo!("TODO(port): db.py:415 uses Registry::new / load_module_graph (unit orm-registry / modules-loading)")
+    todo!(
+        "TODO(port): db.py:415 uses Registry.new(db_name, update_module=True); \
+         registry_init::Registry::new_registry derives update_module from the \
+         install/upgrade/reinit lists and has no explicit flag (unit odoo-orm)"
+    )
 }
 
 /// Create a new database (it must not exists) and install the necessary
@@ -681,7 +753,6 @@ pub async fn create(
 /// Create a new database and filestore ``db_name`` (it must not exists)
 /// using ``db_original_name`` as template. If ``neutralize_database``
 /// is True then the new database is neutralized.
-#[allow(unreachable_code)] // the registry part below is ported by unit orm-registry
 pub async fn duplicate(db_original_name: &str, db_name: &str, neutralize_database: bool) -> OdooResult<()> {
     if !DB_NAME_RE.is_match(db_name) {
         return Err(OdooError::internal(format!("Invalid db_name={}", Value::from(db_name).py_repr())));
@@ -707,16 +778,35 @@ pub async fn duplicate(db_original_name: &str, db_name: &str, neutralize_databas
 
     if neutralize_database {
         // Neutralize the database before it becomes visible to the cron workers
-        todo!("TODO(port): db.py:509 uses neutralize.neutralize_database (unit modules-graph)");
+        // Python: with odoo.sql_db.db_connect(db_name).cursor() as cr:
+        //             odoo.modules.neutralize.neutralize_database(cr)
+        let db = sql_db::db_connect(db_name, false, false)?;
+        let cr = db.cursor(None).await?;
+        closing_cr(&cr, |cr| async move { crate::neutralize::neutralize_database(&cr).await }).await?;
     }
 
-    // Python:
-    //     registry = odoo.modules.registry.Registry.new(db_name)
-    //     with registry.cursor() as cr:
-    //         # force generation of a new dbuuid
-    //         env = odoo.api.Environment(cr, odoo.api.SUPERUSER_ID, {})
-    //         env['ir.config_parameter'].init(force=True)
-    todo!("TODO(port): db.py:511 uses Registry::new and ir.config_parameter.init (unit orm-registry)");
+    // registry = odoo.modules.registry.Registry.new(db_name)
+    let registry = odoo_orm::registry::Registry::new_registry(
+        db_name.to_string(),
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        None,
+        15,
+    )
+    .await?;
+    let cr = registry.cursor(false).await?;
+    closing_cr(&cr, |cr| async move {
+        // force generation of a new dbuuid
+        // env = odoo.api.Environment(cr, odoo.api.SUPERUSER_ID, {})
+        // env['ir.config_parameter'].init(force=True)
+        let env = Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), true, Arc::clone(&registry))?;
+        let mut kwargs = Object::new();
+        kwargs.insert("force".into(), Value::from(true));
+        env.model("ir.config_parameter").call("init", &[], &kwargs).await?;
+        Ok(())
+    })
+    .await?;
 
     let from_fs = config::config().filestore(db_original_name);
     let to_fs = config::config().filestore(db_name);
@@ -751,11 +841,9 @@ pub async fn _drop_conn(cr: &sql_db::Cursor, db_name: &str) -> OdooResult<()> {
 }
 
 /// Drop the database ``db_name`` and remove its filestore.
-#[allow(unreachable_code, unused_variables)] // the registry part below is ported by unit orm-registry
 pub async fn drop(db_name: &str) -> OdooResult<()> {
-    // Python: odoo.modules.registry.Registry.delete(db_name) — the registry
-    // cache lives in odoo/modules/registry (unit orm-registry).
-    todo!("TODO(port): db.py:541 uses Registry.delete (unit orm-registry)");
+    // odoo.modules.registry.Registry.delete(db_name)
+    odoo_orm::registry::Registry::delete(db_name);
 
     sql_db::close_db(db_name).await;
 
@@ -1094,34 +1182,64 @@ pub async fn restore(db_name: &str, dump_path: &Path, copy: bool, neutralize_dat
 
         if neutralize_database {
             // Neutralize the database before it becomes visible to the cron workers
-            todo!("TODO(port): db.py:669 uses neutralize.neutralize_database (unit modules-graph)");
+            // Python: with odoo.sql_db.db_connect(db_name).cursor() as cr:
+            //             odoo.modules.neutralize.neutralize_database(cr)
+            let db = sql_db::db_connect(db_name, false, false)?;
+            let neutralize_cr = db.cursor(None).await?;
+            closing_cr(&neutralize_cr, |cr| async move {
+                crate::neutralize::neutralize_database(&cr).await
+            })
+            .await?;
         }
 
-        // Python:
-        //     registry = odoo.modules.registry.Registry.new(db_name)
-        //     with registry.cursor() as cr:
-        //         env = odoo.api.Environment(cr, odoo.api.SUPERUSER_ID, {})
-        //         if copy:
-        //             # if it's a copy of a database, force generation of a new dbuuid
-        //             env['ir.config_parameter'].init(force=True)
-        //         if filestore_path:
-        //             filestore_dest = env['ir.attachment']._filestore()
-        //             shutil.move(filestore_path, filestore_dest)
-        todo!("TODO(port): db.py:671 uses Registry::new, ir.config_parameter.init and ir.attachment._filestore (unit orm-registry)");
+        // registry = odoo.modules.registry.Registry.new(db_name)
+        let registry = odoo_orm::registry::Registry::new_registry(
+            db_name.to_string(),
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            None,
+            15,
+        )
+        .await?;
+        let cr = registry.cursor(false).await?;
+        closing_cr(&cr, |cr| async move {
+            let env = Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), true, Arc::clone(&registry))?;
+            if copy {
+                // if it's a copy of a database, force generation of a new dbuuid
+                let mut kwargs = Object::new();
+                kwargs.insert("force".into(), Value::from(true));
+                env.model("ir.config_parameter").call("init", &[], &kwargs).await?;
+            }
 
-        // `copy` and `filestore_path` are consumed by the block above once the
-        // registry unit is integrated.
-        let _ = (copy, filestore_path);
+            if let Some(filestore_path) = filestore_path {
+                // filestore_dest = env['ir.attachment']._filestore()
+                let filestore_dest = env
+                    .model("ir.attachment")
+                    .call("_filestore", &[], &Object::new())
+                    .await?;
+                let filestore_dest = match filestore_dest {
+                    odoo_orm::method::Ret::Value(value) => value
+                        .as_str()
+                        .map(str::to_string)
+                        .ok_or_else(|| OdooError::internal("_filestore did not return a path"))?,
+                    _ => return Err(OdooError::internal("_filestore did not return a path")),
+                };
+                // shutil.move(filestore_path, filestore_dest)
+                move_dir(&filestore_path, Path::new(&filestore_dest))?;
+            }
+            Ok(())
+        })
+        .await?;
     }
 
     log::info!("RESTORE DB: {db_name}");
     Ok(())
 }
 
-#[allow(unreachable_code, unused_variables)] // the registry part below is ported by unit orm-registry
 pub async fn rename(old_name: &str, new_name: &str) -> OdooResult<()> {
-    // Python: odoo.modules.registry.Registry.delete(old_name) (unit orm-registry)
-    todo!("TODO(port): db.py:689 uses Registry.delete (unit orm-registry)");
+    // odoo.modules.registry.Registry.delete(old_name)
+    odoo_orm::registry::Registry::delete(old_name);
 
     sql_db::close_db(old_name).await;
 

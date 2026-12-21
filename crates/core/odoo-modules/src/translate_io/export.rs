@@ -5,9 +5,10 @@
 //! (translate.py:1618) and `trans_export_records` (translate.py:1627).
 //!
 //! Everything that reads the database goes through the ORM of
-//! `docs/ORM_DESIGN.md` (`recs.get`/`recs.call`/`env.execute_query`). The ORM
-//! methods that other units are still porting are left as
-//! `todo!("TODO(port): ...")` at the call site, with the unit that owns them.
+//! `docs/ORM_DESIGN.md` (`recs.get`/`recs.call`/`env.execute_query`). The
+//! remaining gaps are `todo!()`s at their call site (see the status file):
+//! the `_translate` flag on `ModelMeta`, `FieldDef.export_string_translation`
+//! and the field's `TranslateFunc` (the ORM stores an opaque closure).
 
 use std::collections::HashSet;
 use std::io::Read as _;
@@ -214,7 +215,8 @@ impl TranslationReader {
                     };
                     let _ = target;
                     let export_string_translation: bool = todo!(
-                        "TODO(port): tools/translate.py:1842 uses FieldDef.export_string_translation (unit orm-fields-1/2)"
+                        "TODO(port): tools/translate.py:1842 uses FieldDef.export_string_translation \
+                         (not stored on FieldDef yet, unit odoo-orm; Python default is True)"
                     );
                     if !export_string_translation {
                         continue;
@@ -234,15 +236,16 @@ impl TranslationReader {
                 );
                 let trans_type = translate_callable(field).then_some("model_terms").unwrap_or("model");
                 // token = _exporting_terms_var.set(True)
-                super::EXPORTING_TERMS.store(true, std::sync::atomic::Ordering::Relaxed);
+                crate::translate::set_exporting_terms(true);
                 let translation_dictionary: IndexMap<String, IndexMap<String, String>> = {
                     let _ = (field, &value_en, &value_lang);
                     todo!(
-                        "TODO(port): tools/translate.py:1851 uses StoredTranslations._get_translation_dictionary (unit modules-translate)"
+                        "TODO(port): tools/translate.py:1851 uses StoredTranslations._get_translation_dictionary; \
+                         needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
                     )
                 };
                 // finally: _exporting_terms_var.reset(token)
-                super::EXPORTING_TERMS.store(false, std::sync::atomic::Ordering::Relaxed);
+                crate::translate::set_exporting_terms(false);
                 for (term_en, term_langs) in &translation_dictionary {
                     let term_lang = term_langs.get(&self.lang);
                     self.push_translation(
@@ -274,7 +277,6 @@ impl TranslationReader {
     /// - it is a selection of a field of a model flagged with `_translate=False`
     ///
     /// :param imd_records: a list of `ImdInfo` belonging to the same model
-    #[allow(unreachable_code, unused_variables)] // Records.exists belongs to unit orm-search
     pub(crate) async fn get_translatable_records<'a>(
         &self,
         mut imd_records: impl ExactSizeIterator<Item = &'a ImdInfo>,
@@ -295,12 +297,10 @@ impl TranslationReader {
             return Ok(self.env.model(&model).browse(Vec::<i64>::new()));
         }
 
-        let res_ids: Vec<i64> = imd_records.map(|r| r.res_id).collect();
+        let res_ids: Vec<i64> = imd_records.by_ref().map(|r| r.res_id).collect();
         let res_ids_count = res_ids.len();
         // records = self.env[model].browse(res_ids).exists()
-        let records: Records = todo!(
-            "TODO(port): tools/translate.py:1881 uses Records.exists (unit orm-search)"
-        );
+        let records = self.env.model(&model).browse(res_ids).exists().await?;
         if records.len() < res_ids_count {
             let found: HashSet<i64> = records.int_ids()?.into_iter().collect();
             let missing_records: Vec<String> = imd_records
@@ -467,10 +467,29 @@ impl TranslationRecordReader {
                     )));
                 };
                 if field.is_translated() && field.store != Some(true) {
-                    // field.inherited_field is not on the FieldDef shim yet
-                    let inherited_field_model: String = todo!(
-                        "TODO(port): tools/translate.py:1940 uses FieldDef.inherited_field (unit orm-fields-1/2)"
-                    );
+                    // field.inherited_field.model_name — the inherited field's
+                    // related path is `<parent_fname>.<name>` and the parent
+                    // model is the `_inherits` entry carried by that
+                    // `parent_fname` field (the same chain Python resolves
+                    // through `related_field`)
+                    let parent_fname = field
+                        .related
+                        .as_deref()
+                        .and_then(|related| related.split('.').next())
+                        .unwrap_or_default()
+                        .to_string();
+                    let inherited_field_model = class
+                        .inherits()
+                        .iter()
+                        .find(|(_model, fname)| **fname == parent_fname)
+                        .map(|(model, _fname)| model.clone())
+                        .ok_or_else(|| {
+                            OdooError::internal(format!(
+                                "field {} of {} is inherited but has no parent in _inherits",
+                                field.name,
+                                records.model_name()
+                            ))
+                        })?;
                     inherited_fields
                         .entry(inherited_field_model)
                         .or_default()
@@ -501,7 +520,7 @@ impl TranslationRecordReader {
         }
 
         // records._BaseModel__ensure_xml_id()
-        todo!("TODO(port): tools/translate.py:1949 uses Records._ensure_xml_id (unit orm-records)");
+        records.ensure_xml_id(false).await?;
 
         let model_name = records.model_name();
         let query = r#"SELECT min(concat(module, '.', name)), res_id
@@ -558,7 +577,6 @@ pub struct TranslationModuleReader {
 
 impl TranslationModuleReader {
     /// `TranslationModuleReader(cr, modules=None, lang=None)`.
-    #[allow(unreachable_code, unused_mut, unused_variables)] // search_read belongs to unit orm-search
     pub async fn new(
         cr: Cursor,
         modules: Option<&[String]>,
@@ -571,19 +589,38 @@ impl TranslationModuleReader {
             .unwrap_or_else(|| vec!["all".to_string()]);
 
         // self._path_list = [(path, True) for path in odoo.addons.__path__]
-        let path_list: Vec<(String, bool)> = todo!(
-            "TODO(port): tools/translate.py:1982 uses odoo.addons.__path__ (unit modules-graph)"
-        );
+        let path_list: Vec<(String, bool)> = crate::module::odoo_addons_path()
+            .iter()
+            .map(|path| (path.clone(), true))
+            .collect();
         // self._installed_modules = [m['name'] for m in
         //     self.env['ir.module.module'].search_read([('state', '=', 'installed')],
         //                                              fields=['name'])]
-        let installed_modules: Vec<String> = todo!(
-            "TODO(port): tools/translate.py:1985 uses Records.search_read (unit orm-search)"
-        );
+        let installed = reader
+            .env
+            .model("ir.module.module")
+            .search_read(
+                Some(&v!([v!(["state", "=", "installed"])])),
+                Some(vec!["name".to_string()]),
+                0,
+                None,
+                None,
+                Object::new(),
+            )
+            .await?;
+        let installed_modules: Vec<String> = installed
+            .as_array()
+            .map(|records| {
+                records
+                    .iter()
+                    .filter_map(|record| record.get("name").and_then(Value::as_str).map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
 
         Self::export_translatable_records(&mut reader, &modules, &installed_modules, &path_list)
             .await?;
-        Self::export_translatable_resources(&mut reader, &modules, &installed_modules, &path_list)?;
+        Self::export_translatable_resources(&mut reader, &modules, &installed_modules, &path_list).await?;
         Ok(TranslationModuleReader { reader })
     }
 
@@ -831,8 +868,8 @@ impl TranslationModuleReader {
     /// - the javascript strings marked with _t() inside static/src/js/
     /// - the strings inside Qweb files inside static/src/xml/
     /// - the spreadsheet data files
-    #[allow(unreachable_code, unused_variables)] // _extract_resource_attachment_translations is a base addon model method
-    fn export_translatable_resources(
+    #[allow(unused_variables)] // the `installed_modules` filter of verified_module_filepaths
+    async fn export_translatable_resources(
         reader: &mut TranslationReader,
         modules: &[String],
         installed_modules: &[String],
@@ -949,12 +986,52 @@ impl TranslationModuleReader {
             // for translation in IrModuleModule
             //     ._extract_resource_attachment_translations(module, self._lang):
             //     self._push_translation(*translation)
-            let translations: Vec<(String, String, String, Value, String, Option<Vec<String>>, Option<Value>, Option<String>)> =
-                todo!(
-                    "TODO(port): tools/translate.py:2129 uses ir.module.module \
-                     ._extract_resource_attachment_translations (unit: base addon models)"
-                );
-            for (module, ttype, name, res_id, source, comments, record_id, value) in translations {
+            // — the model method resolves once the base addon registers it
+            // (called by name, like every model-to-model call)
+            let rows = match reader
+                .env
+                .model("ir.module.module")
+                .call(
+                    "_extract_resource_attachment_translations",
+                    &[Value::from(module.clone()), Value::from(reader.lang.clone())],
+                    &Object::new(),
+                )
+                .await?
+            {
+                odoo_orm::method::Ret::Value(value) => value,
+                _ => {
+                    return Err(OdooError::internal(
+                        "_extract_resource_attachment_translations did not return a list",
+                    ))
+                }
+            };
+            let Some(rows) = rows.as_array() else {
+                return Err(OdooError::internal(
+                    "_extract_resource_attachment_translations did not return a list",
+                ));
+            };
+            for row in rows {
+                let Some(parts) = row.as_slice() else {
+                    return Err(OdooError::internal(
+                        "_extract_resource_attachment_translations returned a row that is not a tuple",
+                    ));
+                };
+                let parse = |part: Option<&Value>, what: &str| -> OdooResult<String> {
+                    part.and_then(Value::as_str)
+                        .map(str::to_string)
+                        .ok_or_else(|| OdooError::internal(format!("bad {what} in the translation row")))
+                };
+                let module = parse(parts.first(), "module")?;
+                let ttype = parse(parts.get(1), "ttype")?;
+                let name = parse(parts.get(2), "name")?;
+                let res_id = parts.get(3).cloned().unwrap_or(null);
+                let source = parse(parts.get(4), "source")?;
+                let comments = parts
+                    .get(5)
+                    .and_then(Value::as_array)
+                    .map(|items| items.iter().filter_map(|v| v.as_str().map(str::to_string)).collect());
+                let record_id = parts.get(6).cloned().filter(|v| !v.is_null());
+                let value = parts.get(7).and_then(Value::as_str).map(str::to_string);
                 reader.push_translation(&module, &ttype, &name, res_id, &source, comments, record_id, value);
             }
         }

@@ -3,11 +3,6 @@
 //! module loading of a registry (`load_modules`).
 //!
 //! Deviations from the Python source (also in the unit status file):
-//! - Python reads the loading bookkeeping on `Registry`
-//!   (`_reinit_modules`, `_force_upgrade_scripts`, `_database_translated_fields`,
-//!   `_database_company_dependent_fields`, `_assertion_report`); the `Registry`
-//!   of unit orm-registry does not carry those fields, so they are threaded
-//!   through the loading in the [`LoadingState`] of this module.
 //! - Python builds the loading environment over the very registry it is
 //!   loading (`assert registry is env.registry`). The Rust `Environment` can
 //!   only hold a shared `Arc<Registry>` while the loading mutates the
@@ -16,19 +11,23 @@
 //!   starts and the mutations go to the caller's `&mut Registry`.
 //! - `cr.sql_log_count` does not exist on the Rust cursor; the per-module
 //!   query counts of the log lines use the global `odoo.sql_db.sql_counter`.
-//! - `odoo.tools.convert.convert_file` (unit modules-convert),
-//!   `tools.translate.load_language` (unit modules-translate-io),
-//!   `registry.init_models` / `finalize_constraints` /
-//!   `check_null_constraints` (unit orm-registry), `odoo.tests.loader`
-//!   (unit tests-core), the module hooks of the `odoo_addons` registry and
-//!   the `ModuleGraph` node mutations are `todo!()` at their call sites.
+//! - The test suite machinery (`odoo.tests.loader`, unit tests-core) is
+//!   reachable only through the [`set_test_loader`] hook: `odoo-modules`
+//!   cannot depend on `odoo-tests`. Without a hook installed the loading
+//!   takes the Python "suite without tests" path (`test_time` /
+//!   `test_queries` stay 0, no failures log, "Modules loaded.").
+//! - `registry._assertion_report` does not exist on the Rust `Registry` (it
+//!   would be a server-start field, unit odoo-orm): the report is threaded
+//!   as the `report` argument and stays `None` unless a test loader
+//!   receives one.
 
 use std::any::Any;
 use std::collections::{BTreeSet, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use indexmap::IndexMap;
+use once_cell::sync::Lazy;
 
 use odoo::config;
 use odoo::prelude::*;
@@ -39,13 +38,13 @@ use odoo_orm::addon::{LoadModulesOptions, ModuleLoader};
 use odoo_orm::environments::Environment;
 use odoo_orm::identifiers::Id;
 use odoo_orm::method::Ret;
-use odoo_orm::records::Records;
 use odoo_orm::registry::Registry;
 use odoo_orm::utils::SUPERUSER_ID;
 
+use crate::convert::{ret_records, ret_value, ConvertMode as LoadMode, IdRef};
 use crate::db as modules_db;
 use crate::migration::{exec_script, MigrationManager, Stage};
-use crate::module::{adapt_version, initialize_sys_path, load_openerp_module};
+use crate::module::{adapt_version, addon_registry, initialize_sys_path, load_openerp_module};
 use crate::module_graph::{GraphMode, ModuleGraph, ModuleNode};
 
 /// `_logger = logging.getLogger(__name__)`
@@ -55,26 +54,6 @@ const LOGGER: &str = "odoo.modules.loading";
 pub const _FORCED_MODULES: [&str; 1] = ["base"];
 /// `MAX_REMOVED_MODULES = 50`
 pub const MAX_REMOVED_MODULES: usize = 50;
-
-/// Python imports `ConvertMode` from tools.convert as `LoadMode`
-/// (`Literal['init', 'update']`); mirrored locally until the integrator
-/// points it at `crate::convert::ConvertMode` (unit modules-convert).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LoadMode {
-    /// loading for the first time (`init`)
-    Init,
-    /// updating a module already installed (`update`)
-    Update,
-}
-
-impl LoadMode {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            LoadMode::Init => "init",
-            LoadMode::Update => "update",
-        }
-    }
-}
 
 /// `LoadKind = typing.Literal['data', 'demo']`: which manifest file list
 /// `load_data` loads.
@@ -108,28 +87,6 @@ impl LoadKind {
     }
 }
 
-/// Python imports `IdRef` from tools.convert (`dict[str, int | False]`, the
-/// xml id -> record id cache); the alias mirrors `crate::convert::IdRef`
-/// (unit modules-convert) until the integrator points it at the real one.
-pub type IdRef = IndexMap<String, Value>;
-
-/// The loading bookkeeping the Python source keeps on `Registry`
-/// (`_reinit_modules`, `_force_upgrade_scripts`, `_database_translated_fields`,
-/// `_database_company_dependent_fields`). Threaded through the loading
-/// explicitly until unit orm-registry moves the fields onto `Registry` (see
-/// the module comment and the status file).
-#[derive(Debug, Default)]
-pub struct LoadingState {
-    /// `registry._reinit_modules`
-    pub reinit_modules: BTreeSet<String>,
-    /// `registry._force_upgrade_scripts`
-    pub force_upgrade_scripts: BTreeSet<String>,
-    /// `registry._database_translated_fields`: `model.field` -> `translate`
-    pub database_translated_fields: IndexMap<String, Value>,
-    /// `registry._database_company_dependent_fields`
-    pub database_company_dependent_fields: BTreeSet<String>,
-}
-
 /// Python `cr.sql_log_count`: the number of queries executed on the cursor.
 /// The Rust cursor keeps no per-cursor counter, so the loading logs use the
 /// global `odoo.sql_db.sql_counter` (deviation: the counts of the log lines
@@ -152,27 +109,8 @@ async fn first_column_strings(cr: &Cursor) -> OdooResult<Vec<String>> {
         .collect()
 }
 
-/// `Ret` -> `Value` (the method returned a plain value) — the same helper as
-/// `crate::convert::ret_value` (unit modules-convert), kept local because
-/// convert is not compiled into this unit.
-fn ret_value(result: Ret) -> OdooResult<Value> {
-    match result {
-        Ret::Value(value) => Ok(value),
-        _ => Err(OdooError::internal("the method did not return a value")),
-    }
-}
-
-/// `Ret` -> `Records` (the method returned a recordset) — the same helper as
-/// `crate::convert::ret_records` (unit modules-convert), kept local because
-/// convert is not compiled into this unit.
-fn ret_records(result: Ret) -> OdooResult<Records> {
-    match result {
-        Ret::Records(records) => Ok(records),
-        _ => Err(OdooError::internal("the method did not return a recordset")),
-    }
-}
-
-/// `Ret` -> `Object` (`get_values_from_terp` returns a dict).
+/// `Ret` -> `Object` (`get_values_from_terp` returns a dict); built on the
+/// [`crate::convert::ret_value`] helper of the convert module.
 fn ret_object(result: Ret) -> OdooResult<Object> {
     match ret_value(result)? {
         Value::Object(object) => Ok(object),
@@ -219,18 +157,29 @@ fn loading_environment(registry: &Registry, cr: &Cursor) -> OdooResult<Environme
     Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), true, Arc::new(snapshot))
 }
 
-/// `convert_file(env, package.name, filename, idref, mode, noupdate=...)` —
-/// the data-file importer is ported by unit modules-convert.
+/// `convert_file(env, package.name, filename, idref, mode, noupdate=...)`
+/// (loading.py:57) — the data-file importer of `crate::convert`
+/// (unit modules-convert).
 async fn load_data_file(
     env: &Environment,
     package: &ModuleNode,
     filename: &str,
-    _idref: &mut IdRef,
+    idref: &mut IdRef,
     mode: LoadMode,
     kind: LoadKind,
 ) -> OdooResult<()> {
-    let _ = (env, package, filename, mode, kind);
-    todo!("TODO(port): loading.py:57 uses odoo.tools.convert.convert_file (unit modules-convert)");
+    // noupdate = (kind == 'demo')
+    crate::convert::convert_file(
+        env,
+        &package.name,
+        filename,
+        idref,
+        mode,
+        kind == LoadKind::Demo,
+        None,
+        None,
+    )
+    .await
 }
 
 /// `load_data(env, idref, mode, kind, package)` (loading.py:44).
@@ -364,18 +313,24 @@ pub async fn force_demo(env: &Environment) -> OdooResult<()> {
         .unwrap_or(0);
     if count > 0 {
         env.cr().commit().await?;
-        // Registry.new(env.cr.dbname, update_module=True)
-        todo!("TODO(port): loading.py:111 uses Registry.new (unit orm-registry)");
+        // Registry.new(env.cr.dbname, update_module=True) — the port's
+        // `registry_init::Registry::new_registry` derives `update_module`
+        // from the install/upgrade/reinit lists and has no explicit flag
+        // (Python forces True with empty lists here)
+        todo!(
+            "TODO(port): loading.py:111 uses Registry.new(update_module=True); \
+             new_registry needs an explicit update_module flag (unit odoo-orm)"
+        );
         // env.cr.rollback() follows the rebuild in the Python source
     }
     Ok(())
 }
 
 /// `load_module_graph(env, graph, update_module=False, report=None,
-/// install_demo=True)` (loading.py:115). The `registry` and `state` arguments
-/// stand for what Python reads through `env.registry` (see
-/// [`loading_environment`] and [`LoadingState`]); `report` stands for the
-/// `OdooTestResult` of odoo.tests.result (unit tests-core).
+/// install_demo=True)` (loading.py:115). The `registry` argument is what
+/// Python reads through `env.registry`; `report` stands for the
+/// `OdooTestResult` of odoo.tests.result (handed to the [`test_loader`]
+/// hook).
 ///
 /// Load, upgrade and install not loaded module nodes in the ``graph`` for
 /// ``registry``.
@@ -394,12 +349,13 @@ pub async fn load_module_graph(
     update_module: bool,
     report: &mut Option<&mut dyn Any>,
     install_demo: bool,
-    state: &mut LoadingState,
 ) -> OdooResult<()> {
-    let _ = report; // used by the tests block below (unit tests-core)
     // assert isinstance(env.cr, odoo.sql_db.Cursor) — every Rust environment
     // carries a real cursor; the Python type check has no equivalent.
-    let migrations = MigrationManager::new(env.cr().clone(), graph, &state.force_upgrade_scripts)?;
+    // Python reads `Registry(self.cr.dbname)._force_upgrade_scripts`; during
+    // a load that is the registry being loaded (see the status file).
+    let force_upgrade_scripts = registry.force_upgrade_scripts().clone();
+    let migrations = MigrationManager::new(env.cr().clone(), graph, &force_upgrade_scripts)?;
     let module_count = graph.len();
     log::info!(target: LOGGER, "loading {module_count} modules...");
 
@@ -410,12 +366,17 @@ pub async fn load_module_graph(
 
     let mut models_updated: BTreeSet<String> = BTreeSet::new();
 
-    for (position, package) in graph.iter()?.into_iter().enumerate() {
+    // the load order is computed once (Python: enumerate(graph)); the nodes
+    // are re-fetched by name so the loop can mutate them through
+    // `graph.node_mut` (Python mutates `package.demo` / `package.state` while
+    // iterating, and `demo_installable` of the later nodes reads it)
+    let load_order: Vec<String> =
+        graph.iter()?.into_iter().map(|package| package.name.clone()).collect();
+    for (position, module_name) in load_order.into_iter().enumerate() {
         let index = position + 1;
-        let module_name = &package.name;
-        let module_id = package.id;
+        let module_id = graph_node(graph, &module_name)?.id;
 
-        if registry.init_modules.contains(module_name) {
+        if registry.init_modules.contains(&module_name) {
             continue;
         }
 
@@ -424,11 +385,12 @@ pub async fn load_module_graph(
         let module_extra_query_count = sql_db::sql_counter();
 
         let update_operation = if update_module {
-            if package.state == "to install" {
+            let state = graph_node(graph, &module_name)?.state.clone();
+            if state == "to install" {
                 Some("install")
-            } else if package.state == "to upgrade" {
+            } else if state == "to upgrade" {
                 Some("upgrade")
-            } else if state.reinit_modules.contains(module_name) {
+            } else if registry.reinit_modules().contains(&module_name) {
                 Some("reinit")
             } else {
                 None
@@ -446,57 +408,70 @@ pub async fn load_module_graph(
         );
 
         if let Some(operation) = update_operation {
-            if operation == "upgrade" || state.force_upgrade_scripts.contains(module_name) {
-                if package.name != "base" {
-                    registry.setup_models(env.cr(), Some(&[]))?; // incremental setup
+            if operation == "upgrade" || registry.force_upgrade_scripts().contains(&module_name) {
+                if module_name != "base" {
+                    registry._setup_models(env.cr(), Some(&[])).await?; // incremental setup
                 }
-                migrations.migrate_module(package, Stage::Pre)?;
+                migrations.migrate_module(graph_node(graph, &module_name)?, Stage::Pre)?;
             }
-            if package.name != "base" {
+            if module_name != "base" {
                 env.flush_all().await?;
             }
         }
 
-        load_openerp_module(&package.name)?;
+        load_openerp_module(&module_name)?;
 
         if update_operation == Some("install") {
-            let pre_init = package
+            let pre_init = graph_node(graph, &module_name)?
                 .manifest
                 .as_ref()
                 .and_then(|addon| addon.manifest.raw_value("pre_init_hook"))
                 .filter(|hook| hook.is_truthy());
             if pre_init.is_some() {
-                registry.setup_models(env.cr(), Some(&[]))?; // incremental setup
+                registry._setup_models(env.cr(), Some(&[])).await?; // incremental setup
                 // getattr(py_module, pre_init)(env) — the hook function lives
-                // in the addon crate (AddonDef.hooks), found through the
-                // odoo_addons registry
-                todo!("TODO(port): loading.py:180 runs pre_init_hook from the odoo_addons registry (AddonDef.hooks)");
+                // in AddonDef.hooks, found through the addon registry
+                run_addon_hook(env, &module_name, "pre_init_hook", |hooks| hooks.pre_init).await?;
             }
         }
 
-        let mut model_names = registry.load(&package.name)?;
+        // registry.load(package) (registry.py:435): the module loader passes
+        // the AddonDef.models() of the module (see the module loader hook)
+        let addons = addon_registry()?;
+        let addon = addons
+            .iter()
+            .find(|addon| addon.name == module_name)
+            .ok_or_else(|| OdooError::internal(format!("No module named 'odoo.addons.{module_name}'")))?;
+        let model_defs = (addon.models)();
+        let mut model_names = registry.load_module(&module_name, &model_defs)?;
 
         if update_operation.is_some() {
-            model_names = registry.descendants(&model_names, &["_inherit", "_inherits"])?;
+            model_names =
+                odoo_orm::model_classes::descendants_of(registry, &model_names, &["_inherit", "_inherits"])?;
             models_updated.extend(model_names.iter().cloned());
             for model_name in &model_names {
                 registry.models_to_check.remove(model_name);
             }
-            registry.setup_models(env.cr(), Some(&[]))?; // incremental setup
+            registry._setup_models(env.cr(), Some(&[])).await?; // incremental setup
             // registry.init_models(env.cr, model_names, {'module': package.name},
             //                      update_operation == 'install')
-            todo!("TODO(port): loading.py:189 uses registry.init_models (unit orm-registry)");
-        } else if update_module && package.state != "to remove" {
+            let mut context = Object::new();
+            context.insert("module".into(), Value::from(module_name.clone()));
+            registry
+                .init_models(env.cr(), &model_names, &context, update_operation == Some("install"))
+                .await?;
+        } else if update_module && graph_node(graph, &module_name)?.state != "to remove" {
             // The current module has simply been loaded. The models extended by this module
             // and for which we updated the schema, must have their schema checked again.
             // This is because the extension may have changed the model,
             // e.g. adding required=True to an existing field, but the schema has not been
             // updated by this module because it's not marked as 'to upgrade/to install'.
-            let descendants = registry.descendants(&model_names, &["_inherit", "_inherits"])?;
+            let descendants =
+                odoo_orm::model_classes::descendants_of(registry, &model_names, &["_inherit", "_inherits"])?;
             let to_check: BTreeSet<String> =
                 descendants.into_iter().filter(|model_name| models_updated.contains(model_name)).collect();
             registry.models_to_check.extend(to_check);
-        } else if update_module && package.state == "to remove" {
+        } else if update_module && graph_node(graph, &module_name)?.state == "to remove" {
             // For all model extented (with _inherit) in the package to uninstall, we need to
             // update ir.model / ir.model.fields along side not-null SQL constrains.
             registry.models_to_check.extend(model_names.iter().cloned());
@@ -504,7 +479,7 @@ pub async fn load_module_graph(
 
         // Can't put this line out of the loop: ir.module.module will be
         // registered by init_models() above.
-        let module = if update_operation.is_some() {
+        let mut module = if update_operation.is_some() {
             Some(env.model("ir.module.module").browse(vec![Id::Db(module_id)]))
         } else {
             None
@@ -515,16 +490,23 @@ pub async fn load_module_graph(
             let mut idref: IdRef = IdRef::new();
 
             if update_operation == Some("install") {
-                load_data(env, &mut idref, LoadMode::Init, LoadKind::Data, package).await?;
-                if install_demo && package.demo_installable(graph) {
+                load_data(env, &mut idref, LoadMode::Init, LoadKind::Data, graph_node(graph, &module_name)?)
+                    .await?;
+                if install_demo && graph_node(graph, &module_name)?.demo_installable(graph) {
                     // package.demo = load_demo(env, package, idref, 'init')
-                    // — the graph owns its nodes and the port cannot mutate
-                    // one from outside yet (unit modules-graph)
-                    todo!("TODO(port): loading.py:214 mutates ModuleNode.demo (needs a node mutation accessor on ModuleGraph, unit modules-graph)");
+                    let loaded = load_demo(
+                        env,
+                        graph_node(graph, &module_name)?,
+                        &mut idref,
+                        LoadMode::Init,
+                    )
+                    .await?;
+                    graph_node_mut(graph, &module_name)?.demo = loaded;
                 }
             } else {
                 // 'upgrade' or 'reinit'
                 // upgrading the module information
+                let package = graph_node(graph, &module_name)?;
                 let values = ret_object(
                     module.call("get_values_from_terp", &[manifest_value(package)?], &Object::new()).await?,
                 )?;
@@ -533,18 +515,20 @@ pub async fn load_module_graph(
                 load_data(env, &mut idref, mode, LoadKind::Data, package).await?;
                 if package.demo {
                     // package.demo = load_demo(env, package, idref, mode)
-                    todo!("TODO(port): loading.py:221 mutates ModuleNode.demo (needs a node mutation accessor on ModuleGraph, unit modules-graph)");
+                    let loaded = load_demo(env, package, &mut idref, mode).await?;
+                    graph_node_mut(graph, &module_name)?.demo = loaded;
                 }
             }
+            let demo = graph_node(graph, &module_name)?.demo;
             env.cr()
                 .execute(
                     "UPDATE ir_module_module SET demo = %s WHERE id = %s",
-                    &[Value::from(package.demo), Value::from(module_id)],
+                    &[Value::from(demo), Value::from(module_id)],
                 )
                 .await?;
             module.call("invalidate_model", &[v!([v!("demo")])], &Object::new()).await?;
 
-            migrations.migrate_module(package, Stage::Post)?;
+            migrations.migrate_module(graph_node(graph, &module_name)?, Stage::Post)?;
 
             // Group reflection can be done only after loading the data
             env.model("ir.model.fields")
@@ -558,21 +542,20 @@ pub async fn load_module_graph(
             module.call("_update_translations", &[], &kwargs).await?;
         }
 
-        registry.init_modules.insert(package.name.clone());
+        registry.init_modules.insert(module_name.clone());
 
         if let Some(operation) = update_operation {
             let module = module.as_ref().expect("an update operation implies the ir.module.module record");
             if operation == "install" {
-                let post_init = package
+                let post_init = graph_node(graph, &module_name)?
                     .manifest
                     .as_ref()
                     .and_then(|addon| addon.manifest.raw_value("post_init_hook"))
                     .filter(|hook| hook.is_truthy());
                 if post_init.is_some() {
                     // getattr(py_module, post_init)(env) — the hook function
-                    // lives in the addon crate (AddonDef.hooks), found
-                    // through the odoo_addons registry
-                    todo!("TODO(port): loading.py:241 runs post_init_hook from the odoo_addons registry (AddonDef.hooks)");
+                    // lives in AddonDef.hooks, found through the addon registry
+                    run_addon_hook(env, &module_name, "post_init_hook", |hooks| hooks.post_init).await?;
                 }
             } else if operation == "upgrade" {
                 // validate the views that have not been checked yet
@@ -581,42 +564,59 @@ pub async fn load_module_graph(
                     .await?;
             }
 
-            registry.updated_modules.push(package.name.clone());
+            registry.updated_modules.push(module_name.clone());
 
-            let addon = package
+            let addon = graph_node(graph, &module_name)?
                 .manifest
                 .as_ref()
-                .ok_or_else(|| OdooError::internal(format!("module {}: no manifest", package.name)))?;
+                .ok_or_else(|| OdooError::internal(format!("module {module_name}: no manifest")))?;
             let ver = adapt_version(&addon.manifest.version)?;
             // Set new modules and dependencies
             module.call("write", &[v!({"state": "installed", "latest_version": ver})], &Object::new()).await?;
 
-            // package.state = 'installed' (loading.py:252) — the graph owns
-            // its nodes and the port cannot mutate one from outside yet
-            // (unit modules-graph); the placeholder below runs after the
-            // flush and the commit so that everything the Python source does
-            // before it still happens.
+            // package.state = 'installed' (loading.py:252)
+            graph_node_mut(graph, &module_name)?.state = "installed".to_string();
             env.flush_all().await?;
             env.cr().commit().await?;
-            todo!("TODO(port): loading.py:252 mutates ModuleNode.state (needs a node mutation accessor on ModuleGraph, unit modules-graph)");
         }
 
         let mut test_time = 0.0f64;
         let mut test_queries: u64 = 0;
+        let mut test_results: Option<TestRunSummary> = None;
 
         let update_from_config = {
             let cfg = config::config();
             !cfg.update.is_empty() || !cfg.init.is_empty() || !cfg.reinit.is_empty()
         };
         if config::config().test_enable && (update_operation.is_some() || !update_from_config) {
-            // from odoo.tests import loader — the test suite machinery of
-            // odoo.tests (unit tests-core); `test_time` and `test_queries`
-            // stay at zero and `test_results` stays empty until that unit
-            // lands (the failures log line of the Python source belongs to
-            // the same todo).
-            let _ = &mut test_time;
-            let _ = &mut test_queries;
-            todo!("TODO(port): loading.py:262 uses odoo.tests.loader (unit tests-core)");
+            // from odoo.tests import loader (unit tests-core) — the suite
+            // machinery is reachable only through the test loader hook (see
+            // [`set_test_loader`]); without a hook the suite stays empty and
+            // the block is skipped (the Python "suite without tests" path)
+            if let Some(loader) = test_loader() {
+                let tests_t0 = Instant::now();
+                let tests_q0 = sql_db::sql_counter();
+                let suite_results = loader.run_module_suite(
+                    &module_name,
+                    report.as_mut().map(|report| &mut **report),
+                )?;
+                if suite_results.is_some() && report.is_none() {
+                    // assert report is not None, "Missing report during tests"
+                    return Err(OdooError::internal("Missing report during tests"));
+                }
+                if let Some(results) = suite_results {
+                    test_time = tests_t0.elapsed().as_secs_f64();
+                    test_queries = sql_db::sql_counter().saturating_sub(tests_q0);
+                    test_results = Some(results);
+                    // tests may have reset the environment: re-browse the
+                    // module record (nothing later in the iteration reads it,
+                    // so the rebinding is kept for the Python correspondence)
+                    #[allow(unused_assignments)]
+                    {
+                        module = Some(env.model("ir.module.module").browse(vec![Id::Db(module_id)]));
+                    }
+                }
+            }
         }
 
         let extra_queries =
@@ -634,8 +634,19 @@ pub async fn load_module_graph(
         let queries = query_count().saturating_sub(module_cursor_query_count);
         let message = format!("Module {module_name} loaded in {elapsed:.2}{test_suffix}, {queries} queries{extras_suffix}");
         log::log!(target: LOGGER, module_log_level, "{message}");
-        // `if test_results and not test_results.wasSuccessful():` — the test
-        // results belong to the tests todo above (unit tests-core).
+        // if test_results and not test_results.wasSuccessful():
+        if let Some(results) = &test_results {
+            if !results.was_successful {
+                log::error!(
+                    target: LOGGER,
+                    "Module {}: {} failures, {} errors of {} tests",
+                    module_name,
+                    results.failures_count,
+                    results.errors_count,
+                    results.tests_run
+                );
+            }
+        }
     }
 
     // `_logger.runbot("%s modules loaded in %.2fs, %s queries (+%s extra)",
@@ -653,11 +664,51 @@ pub async fn load_module_graph(
     Ok(())
 }
 
-/// `registry.finalize_constraints(cr)` (loading.py:495, STEP 3.6) — unit
-/// orm-registry.
-fn finalize_constraints(cr: &Cursor) -> OdooResult<()> {
-    let _ = cr;
-    todo!("TODO(port): loading.py:495 uses registry.finalize_constraints (unit orm-registry)")
+/// `graph[name]` (Python raises `KeyError` on a missing node).
+fn graph_node<'a>(graph: &'a ModuleGraph, name: &str) -> OdooResult<&'a ModuleNode> {
+    graph
+        .get(name)
+        .ok_or_else(|| OdooError::internal(format!("KeyError: {}", Value::from(name).py_repr())))
+}
+
+/// A mutable `graph[name]` (the loading mutates `package.demo` /
+/// `package.state`, which Python reaches through the node objects it holds).
+fn graph_node_mut<'a>(graph: &'a mut ModuleGraph, name: &str) -> OdooResult<&'a mut ModuleNode> {
+    graph
+        .node_mut(name)
+        .ok_or_else(|| OdooError::internal(format!("KeyError: {}", Value::from(name).py_repr())))
+}
+
+/// `getattr(py_module, hook_name)(env)` (loading.py:180, 241, 548): the hook
+/// functions live in `AddonDef.hooks`, found through the addon registry
+/// ([`crate::module::addon_registry`]; odoo-modules cannot depend on the
+/// addons registry crate, the server installs it with
+/// `module::set_addon_registry`).
+async fn run_addon_hook(
+    env: &Environment,
+    module_name: &str,
+    hook_name: &str,
+    which: fn(&odoo_orm::addon::AddonHooks) -> Option<odoo_orm::addon::AddonHook>,
+) -> OdooResult<()> {
+    let addons = addon_registry()?;
+    let addon_hooks = addons
+        .iter()
+        .find(|addon| addon.name == module_name)
+        .ok_or_else(|| OdooError::internal(format!("No module named 'odoo.addons.{module_name}'")))?
+        .hooks;
+    let hook = which(&addon_hooks).ok_or_else(|| {
+        OdooError::internal(format!(
+            "module 'odoo.addons.{module_name}' has no attribute '{hook_name}'"
+        ))
+    })?;
+    // the hook receives an empty recordset carrying the loading environment
+    // (its registry and cursor); the loading environment is the snapshot
+    // registry (see loading_environment), so a hook on a model that is not
+    // registered yet fails here until the environments share the live
+    // registry
+    let recs = env.try_model(module_name)?;
+    let _ = hook(&recs).await?;
+    Ok(())
 }
 
 /// The module names requested on the command line (`set(module_names)` with
@@ -736,7 +787,6 @@ pub async fn load_modules(
     // connection settings are automatically reset when the connection is
     // borrowed from the pool
     cr.execute("SET SESSION lock_timeout = '15s'", &[]).await?;
-    let mut state = LoadingState::default();
     if !modules_db::is_initialized(cr).await? {
         if !update_module {
             return Err(OdooError::internal(format!(
@@ -747,7 +797,7 @@ pub async fn load_modules(
         log::info!(target: LOGGER, "Initializing database {}", cr.dbname());
         modules_db::initialize(cr).await?;
     } else if reinit_modules.iter().any(|name| name == "base") {
-        state.reinit_modules.insert("base".to_string());
+        registry.reinit_modules().insert("base".to_string());
     }
 
     if upgrade_modules.iter().any(|name| name == "base") {
@@ -784,24 +834,28 @@ pub async fn load_modules(
                 .and_then(|value| value.as_str().map(str::to_string))
                 .ok_or_else(|| OdooError::internal("expected a string field name"))?;
             let translate = row.next().unwrap_or(Value::Null);
-            state.database_translated_fields.insert(full_name, translate);
+            // the registry field carries the string form of the column value
+            // (`Mutex<IndexMap<String, String>>`, unit orm-registry); the
+            // loading only ever reads the keys back
+            registry.database_translated_fields().insert(full_name, translate.to_string());
         }
 
         // determine the fields which are currently company dependent in the database
         if column_exists(cr, "ir_model_fields", "company_dependent").await? {
             cr.execute("SELECT model || '.' || name FROM ir_model_fields WHERE company_dependent IS TRUE", &[])
                 .await?;
-            state.database_company_dependent_fields = first_column_strings(cr).await?.into_iter().collect();
+            *registry.database_company_dependent_fields() = first_column_strings(cr).await?.into_iter().collect();
         }
     }
 
     // report = registry._assertion_report — the assertion report of the test
-    // run (odoo.tests.result, unit tests-core); the loading passes None
-    // until that unit lands (the tests block of load_module_graph is a todo).
+    // run (odoo.tests.result). The Rust `Registry` does not carry the field
+    // (unit odoo-orm), so the report is `None` unless the server threads one;
+    // the test loader hook ([`test_loader`]) receives it.
     let mut report: Option<&mut dyn Any> = None;
     let env = loading_environment(registry, cr)?;
     // Python: assert registry is env.registry — see loading_environment.
-    load_module_graph(registry, &env, &mut graph, update_module, &mut report, new_db_demo, &mut state).await?;
+    load_module_graph(registry, &env, &mut graph, update_module, &mut report, new_db_demo).await?;
 
     // Python: `load_lang = tools.config._cli_options.pop('load_language',
     // None)` — the option is consumed once; the port reads it and clears it.
@@ -811,14 +865,13 @@ pub async fn load_modules(
     }
     if load_lang.is_some() || update_module {
         // some base models are used below, so make sure they are set up
-        registry.setup_models(cr, Some(&[]))?; // incremental setup
+        registry._setup_models(cr, Some(&[])).await?; // incremental setup
     }
 
     if let Some(load_lang) = &load_lang {
         for lang in load_lang.split(',') {
-            // tools.translate.load_language(cr, lang)
-            let _ = lang;
-            todo!("TODO(port): loading.py:397 uses tools.translate.load_language (unit modules-translate-io)");
+            // tools.translate.load_language(cr, lang) (translate.py:2415)
+            crate::translate_io::load_language(cr, lang).await?;
         }
     }
 
@@ -869,10 +922,15 @@ pub async fn load_modules(
             let reinit_records = downstream.concat_one(&modules)?;
             let names = ret_value(reinit_records.call("mapped", &[v!("name")], &Object::new()).await?)?;
             // registry._reinit_modules.update(m for m in reinit_modules.mapped('name')
-            //     if m not in graph._imported_modules) — the imported-module
-            // names are private on ModuleGraph (unit modules-graph)
-            let _ = names;
-            todo!("TODO(port): loading.py:420 uses ModuleGraph._imported_modules (unit modules-graph: make it public)");
+            //     if m not in graph._imported_modules)
+            let imported = graph.imported_modules().await?;
+            if let Some(names) = names.as_array() {
+                for name in names.iter().filter_map(|value| value.as_str().map(str::to_string)) {
+                    if !imported.contains(&name) {
+                        registry.reinit_modules().insert(name);
+                    }
+                }
+            }
         }
 
         env.flush_all().await?;
@@ -886,15 +944,12 @@ pub async fn load_modules(
 
     graph.extend(&_FORCED_MODULES.iter().map(|name| name.to_string()).collect::<Vec<_>>()).await?;
     for module_name in _FORCED_MODULES {
-        let module = graph
-            .get(module_name)
-            .ok_or_else(|| OdooError::internal(format!("KeyError: {}", Value::from(module_name).py_repr())))?;
+        let module = graph_node(&graph, module_name)?;
         // `KeyError` means some direct or indirect dependencies
         // are missing for the forced modules.
         if module.state != "installed" && module.state != "to install" && module.state != "to upgrade" {
-            // module.state = 'to install' — the graph owns its nodes and the
-            // port cannot mutate one from outside yet (unit modules-graph)
-            todo!("TODO(port): loading.py:435 mutates ModuleNode.state (needs a node mutation accessor on ModuleGraph, unit modules-graph)");
+            // module.state = 'to install'
+            graph_node_mut(&mut graph, module_name)?.state = "to install".to_string();
         }
     }
 
@@ -922,7 +977,7 @@ pub async fn load_modules(
         graph.extend(&module_list).await?;
         log::debug!(target: LOGGER, "Updating graph with {} more modules", module_list.len());
         let updated_modules_count = registry.updated_modules.len();
-        load_module_graph(registry, &env, &mut graph, update_module, &mut report, true, &mut state).await?;
+        load_module_graph(registry, &env, &mut graph, update_module, &mut report, true).await?;
         if registry.updated_modules.len() == updated_modules_count {
             break;
         }
@@ -930,8 +985,9 @@ pub async fn load_modules(
 
     if update_module {
         // set up the registry without the patch for translated fields
-        let database_translated_fields = std::mem::take(&mut state.database_translated_fields);
-        registry.setup_models(cr, Some(&[]))?; // incremental setup
+        let database_translated_fields: IndexMap<String, String> =
+            std::mem::take(&mut *registry.database_translated_fields());
+        registry._setup_models(cr, Some(&[])).await?; // incremental setup
         // determine which translated fields should no longer be translated,
         // and make their model fix the database schema
         let mut models_to_untranslate: BTreeSet<String> = BTreeSet::new();
@@ -955,12 +1011,15 @@ pub async fn load_modules(
             }
         }
         // registry.init_models(cr, list(models_to_untranslate), {'models_to_check': True})
-        let _ = models_to_untranslate;
-        todo!("TODO(port): loading.py:470 uses registry.init_models (unit orm-registry)");
+        let mut context = Object::new();
+        context.insert("models_to_check".into(), Value::from(true));
+        registry
+            .init_models(cr, &models_to_untranslate.into_iter().collect::<Vec<_>>(), &context, true)
+            .await?;
     }
 
     registry.loaded = true;
-    registry.setup_models(cr, None)?;
+    registry._setup_models(cr, None).await?;
 
     // check that all installed modules have been loaded by the registry
     let module_model = env.model("ir.module.module");
@@ -987,7 +1046,8 @@ pub async fn load_modules(
 
     // STEP 3.5: execute migration end-scripts
     if update_module {
-        let migrations = MigrationManager::new(cr.clone(), &graph, &state.force_upgrade_scripts)?;
+        let force_upgrade_scripts = registry.force_upgrade_scripts().clone();
+        let migrations = MigrationManager::new(cr.clone(), &graph, &force_upgrade_scripts)?;
         for package in graph.iter()? {
             migrations.migrate_module(package, Stage::End)?;
         }
@@ -1006,7 +1066,7 @@ pub async fn load_modules(
     }
 
     // STEP 3.6: apply remaining constraints in case of an upgrade
-    finalize_constraints(cr)?;
+    registry.finalize_constraints(cr).await?;
 
     // STEP 4: Finish and cleanup installations
     if update_module {
@@ -1106,20 +1166,18 @@ pub async fn load_modules(
             registry.uninstalling_modules = removing_modules.iter().cloned().collect();
             if imported_modules.is_empty() {
                 for name in &removing_modules {
-                    let graph_node = graph
-                        .get(name)
-                        .ok_or_else(|| OdooError::internal(format!("KeyError: {}", Value::from(name).py_repr())))?;
-                    let uninstall_hook = graph_node
+                    let node = graph_node(&graph, name)?;
+                    let uninstall_hook = node
                         .manifest
                         .as_ref()
                         .and_then(|addon| addon.manifest.raw_value("uninstall_hook"))
                         .filter(|hook| hook.is_truthy());
                     if uninstall_hook.is_some() {
                         // getattr(py_module, uninstall_hook)(env) — the hook
-                        // function lives in the addon crate (AddonDef.hooks),
-                        // found through the odoo_addons registry
+                        // function lives in AddonDef.hooks, found through the
+                        // addon registry
+                        run_addon_hook(&env, name, "uninstall_hook", |hooks| hooks.uninstall).await?;
                         env.flush_all().await?;
-                        todo!("TODO(port): loading.py:548 runs uninstall_hook from the odoo_addons registry (AddonDef.hooks)");
                     }
                 }
             }
@@ -1161,7 +1219,11 @@ pub async fn load_modules(
         registry.models_to_check = kept;
         // registry.init_models(cr, registry._models_to_check,
         //                      {'models_to_check': True, 'update_custom_fields': True})
-        todo!("TODO(port): loading.py:572 uses registry.init_models (unit orm-registry)");
+        let models_to_check: Vec<String> = registry.models_to_check.iter().cloned().collect();
+        let mut context = Object::new();
+        context.insert("models_to_check".into(), Value::from(true));
+        context.insert("update_custom_fields".into(), Value::from(true));
+        registry.init_models(cr, &models_to_check, &context, true).await?;
     }
 
     // STEP 6: verify custom views on every model
@@ -1177,11 +1239,20 @@ pub async fn load_modules(
         }
     }
 
-    // if not registry._assertion_report or registry._assertion_report.wasSuccessful()
-    if report.is_none() {
-        log::info!(target: LOGGER, "Modules loaded.");
-    } else {
-        todo!("TODO(port): loading.py:586 reads OdooTestResult.wasSuccessful (unit tests-core)");
+    // if not registry._assertion_report or registry._assertion_report.wasSuccessful():
+    //     _logger.info('Modules loaded.')
+    // else:
+    //     _logger.error('At least one test failed when loading the modules.')
+    // — the report lives on the test loader hook (the Rust Registry has no
+    // _assertion_report field); no hook installed means no report: Python's
+    // first branch
+    match test_loader().map(|loader| loader.report_was_successful()) {
+        None | Some(None) | Some(Some(true)) => {
+            log::info!(target: LOGGER, "Modules loaded.");
+        }
+        Some(Some(false)) => {
+            log::error!(target: LOGGER, "At least one test failed when loading the modules.");
+        }
     }
 
     // STEP 9: call _register_hook on every model
@@ -1196,8 +1267,8 @@ pub async fn load_modules(
     env.flush_all().await?;
 
     // STEP 10: check that we can trust nullable columns
-    // registry.check_null_constraints(cr)
-    todo!("TODO(port): loading.py:598 uses registry.check_null_constraints (unit orm-registry)");
+    registry.check_null_constraints(cr).await?;
+    Ok(())
 }
 
 /// `reset_modules_state(cr)` (loading.py:601).
@@ -1220,6 +1291,75 @@ pub async fn reset_modules_state(cr: &Cursor) -> OdooResult<()> {
     cr.execute("UPDATE ir_module_module SET state='uninstalled' WHERE state='to install'", &[]).await?;
     log::warn!(target: LOGGER, "Transient module states were reset");
     Ok(())
+}
+
+/// The outcome of a module test run (the fields of `OdooTestResult` the
+/// loading reads, loading.py:262-297).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct TestRunSummary {
+    /// `test_results.failures_count`
+    pub failures_count: u64,
+    /// `test_results.errors_count`
+    pub errors_count: u64,
+    /// `test_results.testsRun`
+    pub tests_run: u64,
+    /// `test_results.wasSuccessful()`
+    pub was_successful: bool,
+}
+
+/// The test suite machinery of `odoo.tests` (unit tests-core), installed as a
+/// hook so odoo-modules does not depend on odoo-tests (which depends on every
+/// addon crate). The server installs it at startup when `--test-enable` is
+/// on, together with the module loader hook.
+pub trait TestLoader: Send + Sync {
+    /// `suite = loader.make_suite([module_name], 'at_install')` followed by
+    /// `test_results = loader.run_suite(suite, global_report=report)` — the
+    /// report merge (`report.update(test_results)`) is the hook's job.
+    /// `Ok(None)` when the suite has no test (`if suite.countTestCases():`),
+    /// in which case the loading keeps `test_time`/`test_queries` at zero and
+    /// skips the module re-browse.
+    fn run_module_suite(
+        &self,
+        module_name: &str,
+        report: Option<&mut dyn Any>,
+    ) -> OdooResult<Option<TestRunSummary>>;
+
+    /// `registry._assertion_report.wasSuccessful()`; `None` when no report is
+    /// installed (Python `if not registry._assertion_report`). The Rust
+    /// `Registry` does not carry `_assertion_report` (unit odoo-orm), so the
+    /// report lives with the hook.
+    fn report_was_successful(&self) -> Option<bool>;
+}
+
+/// The installed test loader ([`set_test_loader`]). A plain lock instead of a
+/// `OnceLock` so the tests can install one and restore the previous state
+/// (the module loader hook, set only once per server, uses a `OnceLock`).
+static TEST_LOADER: Lazy<Mutex<Option<Arc<dyn TestLoader>>>> = Lazy::new(|| Mutex::new(None));
+
+/// `set_test_loader(loader)`: install the test suite hook, once at server
+/// start. Re-installing replaces the previous hook (the tests restore the
+/// state they found).
+pub fn set_test_loader(loader: Arc<dyn TestLoader>) {
+    *TEST_LOADER.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(loader);
+}
+
+/// Remove the installed test loader (the tests restore the state they
+/// found); returns the removed one.
+pub fn take_test_loader() -> Option<Arc<dyn TestLoader>> {
+    TEST_LOADER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+}
+
+/// `test_loader()`: the installed test suite hook; `None` when the server did
+/// not install one — the loading then skips the test blocks, like Python with
+/// a suite without tests.
+pub fn test_loader() -> Option<Arc<dyn TestLoader>> {
+    TEST_LOADER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
 }
 
 /// The module loader installed once at server start
@@ -1373,5 +1513,62 @@ mod tests {
         assert!(ret_value(Ret::None).is_err());
         assert!(ret_object(Ret::Value(v!({"a": 1}))).is_ok());
         assert!(ret_object(Ret::Value(v!(3))).is_err());
+    }
+
+    /// The test loader hook (see [`set_test_loader`]): install, read, remove;
+    /// the test restores the state it found.
+    #[test]
+    fn test_loader_hook_round_trip() {
+        struct NoTests;
+        impl TestLoader for NoTests {
+            fn run_module_suite(
+                &self,
+                _module_name: &str,
+                _report: Option<&mut dyn Any>,
+            ) -> OdooResult<Option<TestRunSummary>> {
+                // an empty suite (Python `if suite.countTestCases():`)
+                Ok(None)
+            }
+
+            fn report_was_successful(&self) -> Option<bool> {
+                // registry._assertion_report.wasSuccessful()
+                Some(true)
+            }
+        }
+
+        let previous = take_test_loader();
+        assert!(test_loader().is_none());
+        set_test_loader(Arc::new(NoTests));
+        let loader = test_loader().expect("hook installed");
+        // the summary of an empty suite is None: the loading keeps the
+        // test_time / test_queries at zero
+        assert!(loader.run_module_suite("zz_no_tests", None).unwrap().is_none());
+        assert_eq!(loader.report_was_successful(), Some(true));
+        // remove and restore
+        assert!(take_test_loader().is_some());
+        assert!(test_loader().is_none());
+        if let Some(previous) = previous {
+            set_test_loader(previous);
+        }
+    }
+
+    /// The graph node mutator used by the loading (`package.demo` /
+    /// `package.state`, loading.py:214, 221, 252, 435).
+    #[test]
+    fn graph_node_mut_mutates_one_node() {
+        let mut g = ModuleGraph::new(odoo::sql_db::Cursor::detached("loading_node_mut"), GraphMode::Load);
+        g.insert_node_for_tests(ModuleNode::new("base").unwrap());
+        g.insert_node_for_tests(ModuleNode::new("zz_mut_fs_test").unwrap());
+        // package.state = 'installed' / package.demo = True
+        g.node_mut("zz_mut_fs_test").unwrap().state = "installed".to_string();
+        g.node_mut("zz_mut_fs_test").unwrap().demo = true;
+        assert_eq!(g.get("base").unwrap().state, "uninstalled");
+        assert_eq!(g.get("zz_mut_fs_test").unwrap().state, "installed");
+        assert!(g.get("zz_mut_fs_test").unwrap().demo);
+        // a missing node: Python KeyError
+        let error = graph_node_mut(&mut g, "zz_missing_fs_test").unwrap_err();
+        assert!(error.to_string().contains("KeyError"), "{error}");
+        let error = graph_node(&g, "zz_missing_fs_test").unwrap_err();
+        assert!(error.to_string().contains("KeyError"), "{error}");
     }
 }

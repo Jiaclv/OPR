@@ -261,7 +261,6 @@ impl CodeTranslations {
 
     /// `_get_code_translations(module_name, lang, filter_func)`
     /// (translate.py:2627).
-    #[allow(unreachable_code, unused_variables)] // get_iso_codes belongs to unit modules-translate
     pub fn get_code_translations(
         module_name: &str,
         lang: &str,
@@ -286,16 +285,14 @@ impl CodeTranslations {
                 }
                 // except IOError
                 Err(err) => {
-                    let iso_lang: String = todo!(
-                        "TODO(port): tools/translate.py:2636 uses get_iso_codes (unit modules-translate)"
-                    );
+                    // iso_lang = get_iso_codes(lang)
+                    let iso_lang = crate::translate::get_iso_codes(lang);
                     let filename = format!(
                         "[lang: {}][format: {}]",
                         if iso_lang.is_empty() { "new" } else { &iso_lang },
                         "po"
                     );
                     log::error!("couldn't read translation file {filename}: {err}");
-                    let _ = &err;
                 }
             }
         }
@@ -583,21 +580,25 @@ async fn translation_upgrade_queries_for(
                 .cloned()
                 .ok_or_else(|| OdooError::internal("bad jsonb value in the upgrade query"))?;
             let src_value = new_translations.shift_remove("en_US");
-            // src_terms = ParsedTranslation(field, src_value).terms â€” the
-            // term parsing of tools/translate.py is unit modules-translate
+            // src_terms = ParsedTranslation(field, src_value).terms — the
+            // ported `ParsedTranslation` needs the field's `TranslateFunc`;
+            // the ORM stores an opaque closure (unit odoo-orm)
             let _src_terms: Vec<String> = todo!(
-                "TODO(port): tools/translate.py:2754 uses ParsedTranslation (unit modules-translate)"
+                "TODO(port): tools/translate.py:2754 uses ParsedTranslation; \
+                 needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
             );
             for (lang, dst_value) in &new_translations {
                 let _ = (lang, dst_value, &translations, noupdate);
                 // terms_mapping.setdefault / [src_term] = dst_term
                 let _terms_mapping: &mut IndexMap<String, String> = todo!(
-                    "TODO(port): tools/translate.py:2760 uses ParsedTranslation (unit modules-translate)"
+                    "TODO(port): tools/translate.py:2760 uses ParsedTranslation; \
+                     needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
                 );
             }
             // new_values = {lang: field.translate(terms_mapping.get, src_value)}
             let new_values: IndexMap<String, Value> = todo!(
-                "TODO(port): tools/translate.py:2764 uses FieldDef.translate callable (unit orm-fields-1/2)"
+                "TODO(port): tools/translate.py:2764 uses field.translate(callback, value); \
+                 needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
             );
             let _ = (&translations, &extra, &languages, src_value);
             let query = format!(

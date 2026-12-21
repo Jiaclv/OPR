@@ -141,7 +141,6 @@ impl TranslationImporter {
     ///                xmlids will be loaded
     /// :param module: if given, the file will be interpreted as a data file
     ///                containing translations
-    #[allow(unreachable_code, unused_variables)] // res.lang._lang_get is a base addon model method
     pub async fn load(
         &mut self,
         fileobj: TranslationSource<'_>,
@@ -153,23 +152,30 @@ impl TranslationImporter {
         if self.verbose {
             log::info!("loading translation file for language {lang}");
         }
-        // fileobj.seek(0): the port holds the content already
-        let found: bool = todo!(
-            "TODO(port): tools/translate.py:2182 uses res.lang._lang_get (unit: base addon models)"
-        );
+        // if not self.env['res.lang']._lang_get(lang): — the model method
+        // resolves once the base addon registers it (called by name, like
+        // every model-to-model call)
+        let found = match self
+            .env
+            .model("res.lang")
+            .call("_lang_get", &[Value::from(lang)], &Object::new())
+            .await?
+        {
+            odoo_orm::method::Ret::Value(value) => value.is_truthy(),
+            odoo_orm::method::Ret::Records(recs) => !recs.is_empty(),
+            odoo_orm::method::Ret::None => false,
+        };
         if !found {
             log::error!("Couldn't read translation for lang '{lang}', language not found");
             return Ok(());
         }
-        // try: ... except IOError: â€” the readers raise OdooError on
+        // try: ... except IOError: — the readers raise OdooError on
         // malformed content; the Python handler logs and gives up
         match translation_file_reader(fileobj, fileformat, module) {
             Ok(reader) => self.load_rows(reader, lang, xmlids),
             Err(err) => {
                 // iso_lang = get_iso_codes(lang)
-                let iso_lang: String = todo!(
-                    "TODO(port): tools/translate.py:2190 uses get_iso_codes (unit modules-translate)"
-                );
+                let iso_lang = crate::translate::get_iso_codes(lang);
                 let filename = format!("[lang: {}][format: {}]", if iso_lang.is_empty() { "new" } else { &iso_lang }, fileformat);
                 log::error!("couldn't read translation file {filename}: {err}");
                 Ok(())
@@ -378,9 +384,13 @@ impl TranslationImporter {
                         //     env, field, env.lang or 'en_US', term_updates,
                         //     overwrite=do_overwrite,
                         // ))
+                        // — the ported `translated` needs the field's
+                        // `TranslateFunc`; the ORM stores an opaque closure
+                        // (unit odoo-orm)
                         let _ = do_overwrite;
                         let updated_values: IndexMap<String, String> = todo!(
-                            "TODO(port): tools/translate.py:2276 uses StoredTranslations.translated (unit modules-translate)"
+                            "TODO(port): tools/translate.py:2276 uses StoredTranslations.translated; \
+                             needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
                         );
                         let mut changed_values: IndexMap<String, Value> = IndexMap::new();
                         for lang in term_updates.keys() {

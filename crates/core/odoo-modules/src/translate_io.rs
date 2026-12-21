@@ -5,9 +5,9 @@
 //! language/locale helpers.
 //!
 //! The first half of the Python file (lines 1-1248: `xml_translate`,
-//! `StoredTranslations`, `get_translation`, ...) is unit `modules-translate`
-//! (`crate::translate`) and is **not** available here: call sites carry
-//! `todo!("TODO(port): ... (unit modules-translate)")`.
+//! `StoredTranslations`, `get_translation`, ...) is the `crate::translate`
+//! module (unit modules-translate); the constants shared by both halves are
+//! defined there and re-exported below.
 //!
 //! Submodules (the Python file is long, cut by topic):
 //! - [`csv`]: `CSVFileReader`, `CSVDataFileReader`, `CSVFileWriter`
@@ -45,103 +45,25 @@ use odoo_orm::registry::Registry;
 use odoo_orm::utils::SUPERUSER_ID;
 use odoo_tools::misc;
 
+use crate::convert::ret_records;
+
 pub use csv::{CSVDataFileReader, CSVFileReader, CSVFileWriter};
 pub use po::{PoFile, PoFileReader, PoFileWriter, TarFileWriter};
 pub use xml::{XMLDataFileReader};
 
 // ---------------------------------------------------------------------------
-// constants (the ones this half needs; the first half of the Python file has
-// its own copies — the integrator should keep one definition, see the status
-// file)
+// constants — the first half of the Python file owns them: the single
+// definitions live in `crate::translate` / `crate::translate::terms` and are
+// re-exported here for the translation-file half
 // ---------------------------------------------------------------------------
 
-/// `PYTHON_TRANSLATION_COMMENT` (translate.py:66).
-pub const PYTHON_TRANSLATION_COMMENT: &str = "odoo-python";
-
-/// `JAVASCRIPT_TRANSLATION_COMMENT` (translate.py:69): translation used for
-/// javascript code in web client.
-pub const JAVASCRIPT_TRANSLATION_COMMENT: &str = "odoo-javascript";
-
-/// `SKIPPED_ELEMENTS` (translate.py:71).
-pub const SKIPPED_ELEMENTS: [&str; 3] = ["script", "style", "title"];
-
-/// `TRANSLATED_ATTRS` (translate.py:86): attributes from QWeb views that must
-/// be translated. The Python set also contains every `t-attf-{attr}` variant
-/// (`TRANSLATED_ATTRS.update(...)`); [`is_translatable_attrib`] matches them
-/// by stripping the prefix instead of duplicating the list.
-pub const TRANSLATED_ATTRS: [&str; 20] = [
-    "string",
-    "add-label",
-    "help",
-    "sum",
-    "avg",
-    "confirm",
-    "placeholder",
-    "alt",
-    "title",
-    "aria-label",
-    "aria-keyshortcuts",
-    "aria-placeholder",
-    "aria-roledescription",
-    "aria-valuetext",
-    "value_label",
-    "data-tooltip",
-    "label",
-    "confirm-label",
-    "cancel-label",
-    "confirm-title",
-];
-
-/// `NON_EXPORTED_TRANSLATED_ATTRS` (translate.py:96): translatable attributes
-/// whose values are not text for translators, so they are not exported (e.g.
-/// image sources, to show another image per language).
-pub const NON_EXPORTED_TRANSLATED_ATTRS: [&str; 2] = ["src.translate", "srcset.translate"];
-
-/// `OWL_TRANSLATED_ATTRS` (translate.py:162): this should match the list
-/// provided to OWL (see translatableAttributes).
-pub const OWL_TRANSLATED_ATTRS: [&str; 9] = [
-    "alt",
-    "aria-label",
-    "aria-placeholder",
-    "aria-roledescription",
-    "aria-valuetext",
-    "data-tooltip",
-    "label",
-    "placeholder",
-    "title",
-];
-
-/// `_exporting_terms_var` (translate.py:99), set by
-/// `TranslationReader._export_imdinfo` while it extracts terms, so that
-/// `is_translatable_attrib` skips `NON_EXPORTED_TRANSLATED_ATTRS`.
-///
-/// Python uses a task-local `ContextVar`; the port uses a process-wide flag
-/// (deviation, see the status file — the flag is only set around the export
-/// loops, never concurrently with a store).
-pub static EXPORTING_TERMS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-
-/// `is_translatable_attrib(key, node)` (translate.py:136), reduced to the
-/// attribute key (the `node` argument only reads `node.attrib`, which the
-/// callers of this half pass along anyway).
-///
-/// NOTE: the full Python function also tests `'t-call' not in node.attrib`;
-/// here the check is done by the caller, which has the node at hand.
-pub fn is_translatable_attrib(key: &str, has_t_call: bool) -> bool {
-    if key.is_empty() {
-        return false;
-    }
-    // TRANSLATED_ATTRS also contains every `t-attf-{attr}` variant
-    let plain_key = key.strip_prefix("t-attf-").unwrap_or(key);
-    if !has_t_call && TRANSLATED_ATTRS.contains(&plain_key) {
-        return true;
-    }
-    // Exporting and storing translations share this check, so the export can
-    // only leave these attributes out here.
-    if NON_EXPORTED_TRANSLATED_ATTRS.contains(&key) && EXPORTING_TERMS.load(std::sync::atomic::Ordering::Relaxed) {
-        return false;
-    }
-    key.ends_with(".translate")
-}
+pub use crate::translate::terms::{
+    is_translatable_attrib, NON_EXPORTED_TRANSLATED_ATTRS, OWL_TRANSLATED_ATTRS, SKIPPED_ELEMENTS,
+    TRANSLATED_ATTRS,
+};
+pub use crate::translate::{
+    is_exporting_terms, set_exporting_terms, JAVASCRIPT_TRANSLATION_COMMENT, PYTHON_TRANSLATION_COMMENT,
+};
 
 // ---------------------------------------------------------------------------
 // quote / unquote / parse_xmlid
@@ -273,24 +195,30 @@ pub fn resetlocale() -> OdooResult<String> {
 /// * `cr`: the cursor
 /// * `lang`: language ISO code with optional underscore (`_`) and l10n flavor
 ///   (ex: 'fr', 'fr_BE', but not 'fr-BE')
-#[allow(unreachable_code, unused_variables)] // the model calls below belong to other units
 pub async fn load_language(cr: &Cursor, lang: &str) -> OdooResult<()> {
     let registry = Registry::get_or_new(cr.dbname())?;
     let env = Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), true, registry)?;
     // lang_ids = env['res.lang'].with_context(active_test=False).search([('code', '=', lang)]).ids
-    let lang_ids: Vec<i64> = todo!("TODO(port): tools/translate.py:2426 uses res.lang search (unit orm-search)");
+    let mut active_test = Object::new();
+    active_test.insert("active_test".into(), Value::from(false));
+    let lang_records = ret_records(
+        env.model("res.lang")
+            .with_context(active_test)
+            .call("search", &[v!([v!(["code", "=", lang])])], &Object::new())
+            .await?,
+    )?;
+    let lang_ids = lang_records.int_ids()?;
     // installer = env['base.language.install'].create({'lang_ids': [(6, 0, lang_ids)]})
-    let installer_vals = vals! {
+    let installer_vals = v!({
         "lang_ids": Value::Array(vec![Value::Tuple(vec![
             Value::Int(6),
             Value::Int(0),
             Value::Array(lang_ids.into_iter().map(Value::Int).collect()),
         ])]),
-    };
-    let _ = &installer_vals;
-    let installer: odoo_orm::records::Records = todo!(
-        "TODO(port): tools/translate.py:2427 uses Records.create (unit orm-crud)"
-    );
+    });
+    let installer = ret_records(
+        env.model("base.language.install").call("create", &[installer_vals], &Object::new()).await?,
+    )?;
     installer.call("lang_install", &[], &Object::new()).await?;
     Ok(())
 }
@@ -346,10 +274,26 @@ pub(crate) fn is_file_not_found(err: &OdooError) -> bool {
 /// `get_datafile_translation_path` (translate.py:2456): the `.xml`/`.csv`
 /// data files of the module manifest.
 pub fn get_datafile_translation_path(module_name: &str) -> OdooResult<Vec<String>> {
-    let _ = module_name;
-    todo!(
-        "TODO(port): tools/translate.py:2459 uses Manifest.for_addon (unit modules-graph)"
-    )
+    // from odoo.modules import Manifest
+    // manifest = Manifest.for_addon(module_name, display_warning=False) or {}
+    let manifest = crate::module::manifest_for_addon(module_name, false)?;
+    let mut paths = Vec::new();
+    for data_type in ["data", "demo"] {
+        let files: &[String] = match &manifest {
+            Some(addon) => match data_type {
+                "data" => &addon.manifest.data[..],
+                _ => &addon.manifest.demo[..],
+            },
+            None => &[],
+        };
+        for path in files {
+            if path.ends_with(".xml") || path.ends_with(".csv") {
+                let found = misc::file_path(&format!("{module_name}/{path}"), &[], &[], true)?;
+                paths.push(found.to_string_lossy().into_owned());
+            }
+        }
+    }
+    Ok(paths)
 }
 
 // ---------------------------------------------------------------------------
@@ -686,17 +630,61 @@ mod tests {
         assert!(err.to_string().contains("Unrecognized extension"));
     }
 
+    /// `is_translatable_attrib` is re-exported from `crate::translate::terms`
+    /// (the single definition, translate.py:136); the tree-walking behaviour
+    /// itself is covered by the tests of `crate::translate::terms`. This
+    /// check pins the re-export shape: the node argument carries the
+    /// `t-call` check and the exporting flag is the shared one.
     #[test]
     fn test_is_translatable_attrib() {
-        assert!(is_translatable_attrib("string", false));
-        assert!(!is_translatable_attrib("string", true)); // t-call node
-        assert!(is_translatable_attrib("src.translate", false));
-        // excluded while exporting terms
-        EXPORTING_TERMS.store(true, std::sync::atomic::Ordering::Relaxed);
-        assert!(!is_translatable_attrib("src.translate", false));
-        assert!(is_translatable_attrib("t-name.translate", false));
-        EXPORTING_TERMS.store(false, std::sync::atomic::Ordering::Relaxed);
-        assert!(!is_translatable_attrib("", false));
-        assert!(!is_translatable_attrib("name", false));
+        let tree =
+            odoo_tools::xml_utils::tree::XmlTree::parse_str(r#"<attribute string="X" src.translate="y"/>"#)
+                .unwrap();
+        let node = tree.root_element().unwrap();
+        assert!(is_translatable_attrib("string", &node));
+        assert!(is_translatable_attrib("src.translate", &node));
+        // excluded while exporting terms (the flag shared with the export)
+        set_exporting_terms(true);
+        assert!(!is_translatable_attrib("src.translate", &node));
+        set_exporting_terms(false);
+        // a t-call node: TRANSLATED_ATTRS is skipped
+        let tree = odoo_tools::xml_utils::tree::XmlTree::parse_str(r#"<t t-call="other" string="X"/>"#)
+            .unwrap();
+        let tcall = tree.root_element().unwrap();
+        assert!(!is_translatable_attrib("string", &tcall));
+    }
+
+    /// `get_datafile_translation_path` (translate.py:2456) against a temporary
+    /// module manifest: only the `.xml`/`.csv` files of `data`/`demo` are
+    /// yielded, resolved through the addons paths.
+    #[test]
+    fn test_get_datafile_translation_path() {
+        use crate::module::tests::{AddonsPathGuard, FS_TESTS_LOCK};
+        let _lock = FS_TESTS_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let addons_dir = tempfile::tempdir().unwrap();
+        let _guard = AddonsPathGuard::push(addons_dir.path());
+        let module_dir = addons_dir.path().join("zz_datafile_fs_test");
+        std::fs::create_dir_all(&module_dir).unwrap();
+        std::fs::write(module_dir.join("__manifest__.py"), r"{'name': 'D', 'license': 'LGPL-3', 'data': ['a.xml', 'b.csv', 'c.txt'], 'demo': ['d.xml']}").unwrap();
+        std::fs::write(module_dir.join("a.xml"), b"<odoo/>").unwrap();
+        std::fs::write(module_dir.join("b.csv"), b"id,name\n").unwrap();
+        std::fs::write(module_dir.join("d.xml"), b"<odoo/>").unwrap();
+
+        let paths = get_datafile_translation_path("zz_datafile_fs_test").unwrap();
+        // c.txt is not a data file; the paths are absolute
+        let names: Vec<String> = paths
+            .iter()
+            .map(|path| {
+                std::path::Path::new(path)
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        assert_eq!(names, vec!["a.xml".to_string(), "b.csv".to_string(), "d.xml".to_string()]);
+        for path in &paths {
+            assert!(std::path::Path::new(path).is_absolute(), "{path}");
+        }
     }
 }

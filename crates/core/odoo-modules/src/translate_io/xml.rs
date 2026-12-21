@@ -180,11 +180,9 @@ pub fn _extract_translatable_qweb_terms(
             continue;
         }
         let tag = el.tag().unwrap_or_default();
-        let has_t_call = el.get("t-call").is_some();
         if !SKIPPED_ELEMENTS.contains(&tag.to_lowercase().as_str())
             && el.get("t-js").is_none()
-            && !(tag == "attribute"
-                && !is_translatable_attrib(el.get("name").unwrap_or(""), has_t_call))
+            && !(tag == "attribute" && !is_translatable_attrib(el.get("name").unwrap_or(""), &el))
             && el.get("t-translation").unwrap_or("").trim() != "off"
         {
             callback(el.text().as_deref(), None);

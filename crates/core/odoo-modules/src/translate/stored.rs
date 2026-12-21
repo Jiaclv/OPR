@@ -10,10 +10,10 @@
 //! The Python methods receive the ORM `field` and read `field.translate` off
 //! it (truthy/callable) and `env['res.lang']._get_active_by('code')`. The
 //! Rust `FieldDef` cannot hold the cross-crate translate callable, so it is
-//! an explicit `translate` argument; the `res.lang` lookup is not available
-//! in this unit and is `todo!()` at the single call site of the public
-//! methods (the `*_impl` variants take the resolved language set, which is
-//! what the tests drive).
+//! an explicit `translate` argument; the `res.lang` lookup goes through the
+//! ORM (`env.model("res.lang")`), so the public methods are `async` — the
+//! `*_impl` variants take the resolved language set instead, which is what
+//! the tests drive.
 
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashSet};
@@ -22,6 +22,7 @@ use indexmap::IndexMap;
 use odoo::prelude::*;
 use odoo_orm::environments::Environment;
 use odoo_orm::fields::{FieldArgs, FieldDef, FieldType, TranslateSpec};
+use odoo_orm::method::Ret;
 use odoo_orm::records::Records;
 
 use super::difflib::get_close_matches;
@@ -331,25 +332,25 @@ impl StoredTranslations {
 
     /// `normalize(env, field)`: check and auto fix issues for stored
     /// translations and return a new StoredTranslations instance or None.
-    pub fn normalize(
+    pub async fn normalize(
         &self,
         env: &Environment,
         field: &FieldDef,
         translate: Option<&TranslateFunc>,
     ) -> OdooResult<Option<StoredTranslations>> {
-        let valid_langs = _valid_langs(&_get_active_by_code(env)?, translate.is_some());
+        let valid_langs = _valid_langs(&_get_active_by_code(env).await?, translate.is_some());
         self._validate_impl(&valid_langs, field, translate, true, true)
     }
 
     /// `validate(env, field)`: validate stored translations against soft
     /// constraints for the translated field.
-    pub fn validate(
+    pub async fn validate(
         &self,
         env: &Environment,
         field: &FieldDef,
         translate: Option<&TranslateFunc>,
     ) -> OdooResult<()> {
-        let valid_langs = _valid_langs(&_get_active_by_code(env)?, translate.is_some());
+        let valid_langs = _valid_langs(&_get_active_by_code(env).await?, translate.is_some());
         self._validate_impl(&valid_langs, field, translate, true, false)
             .map(|_| ())
     }
@@ -530,7 +531,7 @@ impl StoredTranslations {
     ///
     /// Returns a new validated ``StoredTranslations`` result, or ``None``
     /// when no valid translation can be kept.
-    pub fn written(
+    pub async fn written(
         &self,
         env: &Environment,
         field: &FieldDef,
@@ -539,7 +540,7 @@ impl StoredTranslations {
         adapt_close_terms: bool,
         delay_translations: bool,
     ) -> OdooResult<Option<StoredTranslations>> {
-        let valid_langs = _valid_langs(&_get_active_by_code(env)?, true);
+        let valid_langs = _valid_langs(&_get_active_by_code(env).await?, true);
         self._written_impl(
             &valid_langs,
             field,
@@ -776,7 +777,7 @@ impl StoredTranslations {
     /// Returns a new validated ``StoredTranslations`` result, or ``None``
     /// when no valid translation can be kept.
     #[allow(clippy::too_many_arguments)]
-    pub fn translated(
+    pub async fn translated(
         &self,
         env: &Environment,
         field: &FieldDef,
@@ -787,7 +788,7 @@ impl StoredTranslations {
         overwrite: bool,
         delay_translations: bool,
     ) -> OdooResult<Option<StoredTranslations>> {
-        let valid_langs = _valid_langs(&_get_active_by_code(env)?, true);
+        let valid_langs = _valid_langs(&_get_active_by_code(env).await?, true);
         self._translated_impl(
             &valid_langs,
             field,
@@ -901,17 +902,17 @@ impl StoredTranslations {
                 merged.extend(old_src2term);
                 merged
             };
-            let translation = (translate.func)(
+            let mut translation = (translate.func)(
                 &|term: &str| -> Option<String> { new_src2term.get(term).cloned() },
                 &old_source_lang_value,
             )?;
             if matches!(field.ty, FieldType::Html) {
                 // a hack to sanitize html
-                // Python: field._validated_cache_value(translation, env)
-                let _ = translation;
-                todo!(
-                    "TODO(port): translate.py:862 uses field._validated_cache_value (unit orm-fields-1)"
-                )
+                // Python: field._validated_cache_value(translation, env) — the
+                // callable-translate branch of
+                // `BaseString._validated_cache_value` (fields_textual.py:142):
+                // value = self.translate(lambda t: None, value)
+                translation = (translate.func)(&|_term: &str| None, &translation)?;
             }
             if delay_translations {
                 valid_self.set(format!("_{lang}"), translation.clone());
@@ -938,7 +939,7 @@ impl StoredTranslations {
     ///
     /// Returns the terms mapping for each target language
     /// {lang: {src_term: translated_term}}.
-    pub fn extract_term_translations(
+    pub async fn extract_term_translations(
         &self,
         env: &Environment,
         field: &FieldDef,
@@ -947,7 +948,7 @@ impl StoredTranslations {
         target_langs: Option<&BTreeSet<String>>,
         include_identical: bool,
     ) -> OdooResult<IndexMap<String, IndexMap<String, String>>> {
-        let active_langs = _get_active_by_code(env)?;
+        let active_langs = _get_active_by_code(env).await?;
         let valid_langs = _valid_langs(&active_langs, true);
         self._extract_term_translations_impl(
             &valid_langs,
@@ -1052,14 +1053,20 @@ impl StoredTranslations {
 }
 
 /// Python: `env['res.lang']._get_active_by('code')` — the active language
-/// codes. The ORM is not available in this unit yet; every public method of
-/// [`StoredTranslations`] stops here (the pure logic is ported in the
-/// `*_impl` variants, which the tests drive).
-fn _get_active_by_code(env: &Environment) -> OdooResult<BTreeSet<String>> {
-    let _ = env;
-    todo!(
-        "TODO(port): translate.py:600 uses env['res.lang']._get_active_by('code') (unit orm-read)"
-    )
+/// codes (the keys of the `{code: lang record}` mapping the model method
+/// returns).
+async fn _get_active_by_code(env: &Environment) -> OdooResult<BTreeSet<String>> {
+    let result = env
+        .model("res.lang")
+        .call("_get_active_by", &[v!("code")], &Object::new())
+        .await?;
+    match result {
+        Ret::Value(value) => Ok(value
+            .as_object()
+            .map(|object| object.keys().cloned().collect())
+            .ok_or_else(|| OdooError::internal("_get_active_by did not return a dict"))?),
+        _ => Err(OdooError::internal("_get_active_by did not return a dict")),
+    }
 }
 
 /// `valid_langs = active_langs.keys() | {'en_US'}`, plus the `'_'`-prefixed
@@ -1092,7 +1099,7 @@ fn _valid_langs(active_langs: &BTreeSet<String>, technical: bool) -> BTreeSet<St
 /// Returns the adapted value in the same format as ``val``. The
 /// `StoredTranslations` dict branch lives in [`adapt_stored_translations`]
 /// (the Rust port keeps the two shapes as separate types).
-pub fn adapt_translated_field_value(
+pub async fn adapt_translated_field_value(
     env: &Environment,
     field: &FieldDef,
     val: &Value,
@@ -1101,9 +1108,9 @@ pub fn adapt_translated_field_value(
     if val.is_null() || matches!(val, Value::Bool(false)) {
         return Ok(val.clone());
     }
-    let Some(_dict) = val.as_object() else {
+    let Some(dict) = val.as_object() else {
         // plain string: adapt with the environment language
-        let lang = env.lang().unwrap_or_else(|| "en_US".to_string());
+        let lang = env.lang().await?.unwrap_or_else(|| "en_US".to_string());
         let value = val.as_str().ok_or_else(|| {
             OdooError::internal(
                 "adapt_translated_field_value: value is neither a dict nor a string",
@@ -1111,40 +1118,73 @@ pub fn adapt_translated_field_value(
         })?;
         return Ok(Value::from(adapter(&lang, value)?));
     };
-    // dict of {lang: value}: keep 'en_US' and the active languages
-    // Python: env['res.lang']._lang_get(k)
-    let _ = field;
-    todo!("TODO(port): translate.py:955 uses env['res.lang']._lang_get (unit orm-read)")
+    // assert field.translate
+    debug_assert!(
+        field.is_translated(),
+        "adapt_translated_field_value requires a translated field"
+    );
+    // adapted = {k: adapter(k, v) for k, v in val.items()
+    //            if k == 'en_US' or env['res.lang']._lang_get(k)}
+    let mut adapted = Object::new();
+    for (k, v) in dict {
+        let value = v.as_str().ok_or_else(|| {
+            OdooError::internal("adapt_translated_field_value: value is not a string")
+        })?;
+        if k == "en_US" || lang_get_is_truthy(env, k).await? {
+            adapted.insert(k.clone(), Value::from(adapter(k, value)?));
+        }
+    }
+    Ok(Value::Object(adapted))
+}
+
+/// Python: `env['res.lang']._lang_get(code)` — a recordset, truthy when
+/// non-empty (the same match as `Environment::lang`).
+async fn lang_get_is_truthy(env: &Environment, code: &str) -> OdooResult<bool> {
+    Ok(match env
+        .model("res.lang")
+        .call("_lang_get", &[Value::from(code)], &Object::new())
+        .await?
+    {
+        Ret::Value(value) => value.is_truthy(),
+        Ret::Records(recs) => !recs.is_empty(),
+        Ret::None => false,
+    })
 }
 
 /// The `isinstance(val, StoredTranslations)` branch of Python's
 /// `adapt_translated_field_value` (translate.py:956-962): filter the
 /// languages, then keep the values the field accepts in cache.
-pub fn adapt_stored_translations(
+pub async fn adapt_stored_translations(
     env: &Environment,
     field: &FieldDef,
     val: &StoredTranslations,
     adapter: &dyn Fn(&str, &str) -> OdooResult<String>,
 ) -> OdooResult<StoredTranslations> {
+    // adapted = {k: adapter(k, v) for k, v in val.items()
+    //            if k == 'en_US' or env['res.lang']._lang_get(k)}
     let mut adapted: IndexMap<String, Value> = IndexMap::new();
     for (k, v) in val.as_dict() {
-        if k == "en_US" {
-            let value = v.as_str().ok_or_else(|| {
-                OdooError::internal("adapt_stored_translations: value is not a string")
-            })?;
+        let value = v.as_str().ok_or_else(|| {
+            OdooError::internal("adapt_stored_translations: value is not a string")
+        })?;
+        if k == "en_US" || lang_get_is_truthy(env, k).await? {
             adapted.insert(k.clone(), Value::from(adapter(k, value)?));
-        } else {
-            // Python: env['res.lang']._lang_get(k)
-            let _ = env;
-            todo!("TODO(port): translate.py:955 uses env['res.lang']._lang_get (unit orm-read)")
         }
     }
-    // Python: StoredTranslations({
+    // model = env[field.model_name]
+    // StoredTranslations({
     //     k: cache_v for k, v in adapted.items()
     //     if (cache_v := field.convert_to_cache(v, model)) is not None
     // })
-    let _ = field;
-    todo!("TODO(port): translate.py:961 uses field.convert_to_cache (unit orm-fields-1)")
+    let model = env.model(&field.model_name);
+    let mut result = Object::new();
+    for (k, v) in adapted {
+        let cache_v = field.convert_to_cache(&v, &model, true).await?;
+        if !cache_v.is_null() {
+            result.insert(k, cache_v);
+        }
+    }
+    Ok(StoredTranslations::new(result))
 }
 
 /// `mark_as_copy(field_name)`: factory for a
@@ -1190,8 +1230,21 @@ pub async fn mark_as_copy(
     };
     if field.is_translated() {
         // Python: translations = record._get_stored_translations(field_name)
-        let _ = env;
-        todo!("TODO(port): translate.py:979 uses record._get_stored_translations (unit orm-read)")
+        // if not translations: return False
+        let Some(translations) = rec._get_stored_translations(field_name).await? else {
+            return Ok(Value::Bool(false));
+        };
+        // adapt_translated_field_value(env, field, translations, lambda lang, v:
+        //     record.with_context(lang=lang).env._('%s (copy)', v))
+        // — `translations` is a StoredTranslations: the `isinstance` branch
+        let stored = StoredTranslations::new(translations);
+        return Ok(Value::Object(
+            adapt_stored_translations(env, field, &stored, &|adapted_lang, value| {
+                get_translation(module, adapted_lang, "%s (copy)", &Value::from(value))
+            })
+            .await?
+            .into_dict(),
+        ));
     }
     let value = rec.get(field_name).await?;
     if matches!(value, Value::Bool(false)) {

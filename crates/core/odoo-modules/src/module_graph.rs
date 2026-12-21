@@ -438,9 +438,24 @@ impl ModuleGraph {
         self.modules.get(name)
     }
 
+    /// A mutable view of one node (`&mut self._modules[name]`): the loading
+    /// mutates `package.demo` / `package.state` (loading.py:214, 221, 252,
+    /// 435); Python reaches through the node objects it holds, the port goes
+    /// through the graph that owns them.
+    pub fn node_mut(&mut self, name: &str) -> Option<&mut ModuleNode> {
+        self.modules.get_mut(name)
+    }
+
     /// `__len__`
     pub fn len(&self) -> usize {
         self.modules.len()
+    }
+
+    /// Insert a node directly (`extend` needs a live database to compute
+    /// `_imported_modules`; the unit tests fill the graph node by node).
+    #[cfg(test)]
+    pub(crate) fn insert_node_for_tests(&mut self, node: ModuleNode) {
+        self.modules.insert(node.name.clone(), node);
     }
 
     /// `__bool__`
@@ -492,8 +507,10 @@ impl ModuleGraph {
 
     /// `_imported_modules` (cached_property, module_graph.py:249): the names
     /// of the modules imported through the database (the Studio
-    /// customization is always considered imported).
-    async fn imported_modules(&self) -> OdooResult<OrderedSet<String>> {
+    /// customization is always considered imported). Public because the
+    /// loading reads it (`if m not in graph._imported_modules`,
+    /// loading.py:420).
+    pub async fn imported_modules(&self) -> OdooResult<OrderedSet<String>> {
         if let Some(cached) = self.imported_modules_cache.borrow().clone() {
             return Ok(cached);
         }
@@ -665,7 +682,7 @@ mod tests {
         let mut manifest = ManifestData::default();
         manifest.name = name.to_string();
         manifest.depends = manifest_depends.iter().map(|dep| dep.to_string()).collect();
-        let addon = AddonManifest { path: format!("/addons/{name}"), manifest };
+        let addon = AddonManifest { path: format!("/addons/{name}"), manifest, display_name: None };
         let mut node = ModuleNode {
             name: name.to_string(),
             manifest: Some(addon),

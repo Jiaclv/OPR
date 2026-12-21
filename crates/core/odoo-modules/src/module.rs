@@ -20,11 +20,11 @@
 //! lookup of `check_python_external_dependency`) is listed in the unit status
 //! file.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::io::Read as _;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
 use indexmap::IndexMap;
 use once_cell::sync::Lazy;
@@ -35,7 +35,7 @@ use odoo::release;
 use odoo_tools::cloc::{py_literal_eval, PyLiteral};
 use odoo_tools::misc;
 
-use odoo_orm::addon::Manifest;
+use odoo_orm::addon::{AddonDef, Manifest};
 
 // The Python source re-exports these from odoo.modules.module; they live in
 // the ORM crate (do not redefine them here).
@@ -156,6 +156,11 @@ pub struct AddonManifest {
     /// Python: `self.__manifest_cached` — the parsed and validated manifest
     /// data from the file.
     pub manifest: Manifest,
+    /// The manifest's own `name` key — the module display name (Python
+    /// `info['name']`): the normalized [`Manifest`] carries the *technical*
+    /// name in its `name` field and drops the key from `extra`, so the port
+    /// keeps it here (`db.initialize` writes it as the `shortdesc`).
+    pub display_name: Option<Value>,
 }
 
 impl AddonManifest {
@@ -180,7 +185,11 @@ impl AddonManifest {
             return Err(OdooError::internal(format!("Invalid module name: {name}")));
         }
         let manifest = load_manifest(&name, manifest_content)?;
-        Ok(AddonManifest { path: path.to_string(), manifest })
+        Ok(AddonManifest {
+            path: path.to_string(),
+            manifest,
+            display_name: manifest_content.get("name").cloned(),
+        })
     }
 
     /// Python `self.name`: the technical name of the addon.
@@ -428,14 +437,78 @@ pub fn manifest_static_path(addon: &AddonManifest) -> Option<String> {
 /// to translated strings (e.g. `description` -> `fr_FR` -> `Description en
 /// français`). Parsing is cached per PO path to reuse work across related
 /// locales, e.g. `fr_BE` and `fr_FR` can share `fr.po`.
+///
+/// Python caches per `Manifest` instance (`self.__manifest_translations`);
+/// the port caches per process ([`MANIFEST_TRANSLATIONS`]) because the
+/// `AddonManifest` values are rebuilt on every lookup (see the status file).
 pub fn manifest_get_translations(
     addon: &AddonManifest,
     langs: &[String],
 ) -> OdooResult<IndexMap<String, IndexMap<String, String>>> {
-    let _ = (addon, langs);
-    // Python reads the module's PO files through
-    // translate.get_po_paths / get_translations_for_references.
-    todo!("TODO(port): module.py:266 uses translate.get_po_paths / get_translations_for_references (unit modules-translate)")
+    let name = addon.name();
+    let reference_to_field: IndexMap<String, &str> = IndexMap::from([
+        (format!("model:ir.module.module,description:base.module_{name}"), "description"),
+        (format!("model:ir.module.module,shortdesc:base.module_{name}"), "shortdesc"),
+        (format!("model:ir.module.module,summary:base.module_{name}"), "summary"),
+    ]);
+    let mut translations_by_field: IndexMap<String, IndexMap<String, String>> = IndexMap::new();
+
+    // for lang in dict.fromkeys(langs): deduplicate, keep the order
+    let mut seen: HashSet<&String> = HashSet::new();
+    for lang in langs {
+        if !seen.insert(lang) {
+            continue;
+        }
+        for po_path in crate::translate_io::get_po_paths(name, lang) {
+            let po_translations = {
+                let mut cache = manifest_translations_cache();
+                match cache.get(&po_path) {
+                    Some(cached) => cached.clone(),
+                    None => {
+                        let references: Vec<String> = reference_to_field.keys().cloned().collect();
+                        let refs = crate::translate_io::code::get_translations_for_references(
+                            &po_path,
+                            &references,
+                        )?;
+                        let mut po_translations: IndexMap<String, String> = IndexMap::new();
+                        for (reference, ref_translations) in refs {
+                            let field_name = reference_to_field.get(&reference).ok_or_else(|| {
+                                OdooError::internal(format!(
+                                    "KeyError: {reference:?} in the manifest references"
+                                ))
+                            })?;
+                            // po_translations[field_name] = list(ref_translations.values())[-1]
+                            let msgstr = ref_translations.values().next_back().cloned().ok_or_else(
+                                || OdooError::internal("an empty translation entry"),
+                            )?;
+                            po_translations.insert(field_name.to_string(), msgstr);
+                        }
+                        cache.insert(po_path.clone(), po_translations.clone());
+                        po_translations
+                    }
+                }
+            };
+            if po_translations.is_empty() {
+                continue;
+            }
+            for (field_name, msgstr) in po_translations {
+                translations_by_field.entry(field_name).or_default().insert(lang.clone(), msgstr);
+            }
+        }
+    }
+
+    Ok(translations_by_field)
+}
+
+/// The per-PO-path cache of `Manifest.__manifest_translations` (see
+/// [`manifest_get_translations`]).
+fn manifest_translations_cache()
+-> MutexGuard<'static, IndexMap<String, IndexMap<String, String>>> {
+    static MANIFEST_TRANSLATIONS: Lazy<Mutex<IndexMap<String, IndexMap<String, String>>>> =
+        Lazy::new(|| Mutex::new(IndexMap::new()));
+    MANIFEST_TRANSLATIONS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// `Manifest.check_manifest_dependencies()` (module.py:297): check that the
@@ -604,16 +677,102 @@ pub fn get_manifest(module: &str, mod_path: Option<&str>) -> OdooResult<Option<A
     Ok(manifest)
 }
 
+/// The linked addon crates, discovered by name. Python imports
+/// `odoo.addons.<module>` through the import system; the Rust server links
+/// the addon crates and hands out their `AddonDef`s through this hook, set
+/// once at server start. `odoo-modules` cannot depend on the addons registry
+/// crate (it depends on every addon crate, which in turn depends on the
+/// modules machinery), so the server installs it with
+/// [`set_addon_registry`] — the same cut as the module loader hook of the
+/// ORM (`odoo_orm::addon::set_module_loader`).
+pub type AddonRegistry = fn() -> Vec<AddonDef>;
+
+/// The installed addon registry hook ([`set_addon_registry`]). A plain lock
+/// instead of a `OnceLock` so the tests can install a hook and restore the
+/// previous state afterwards (see the module loader hook for the `OnceLock`
+/// variant used at server start).
+static ADDON_REGISTRY: Lazy<Mutex<Option<AddonRegistry>>> = Lazy::new(|| Mutex::new(None));
+
+/// `set_addon_registry(f)`: install the addon registry hook, once at server
+/// start. Re-installing replaces the previous hook (the tests restore the
+/// state they found).
+pub fn set_addon_registry(f: AddonRegistry) {
+    *ADDON_REGISTRY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(f);
+}
+
+/// Remove the installed addon registry (the tests restore the state they
+/// found); returns the removed one.
+pub fn take_addon_registry() -> Option<AddonRegistry> {
+    ADDON_REGISTRY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .take()
+}
+
+/// `addon_registry()`: the addons of the installed registry hook; an error
+/// when the server did not install one.
+pub fn addon_registry() -> OdooResult<Vec<AddonDef>> {
+    let hook = ADDON_REGISTRY
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .as_ref()
+        .copied();
+    let hook =
+        hook.ok_or_else(|| OdooError::internal("no addon registry installed (set_addon_registry)"))?;
+    Ok(hook())
+}
+
+/// The modules [`load_openerp_module`] already loaded (Python: the
+/// `odoo.addons.<name>` entries of `sys.modules`).
+static LOADED_OPENERP_MODULES: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+
+fn loaded_openerp_modules() -> MutexGuard<'static, HashSet<String>> {
+    LOADED_OPENERP_MODULES
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// `load_openerp_module(module_name)` (module.py:527): load an OpenERP
 /// module, if not already loaded.
 ///
 /// This loads the module and registers all of its models. In Python this
 /// imports `odoo.addons.<module_name>` and runs its manifest's `post_load`
 /// hook; in the Rust port an addon is a linked crate exporting
-/// `addon() -> AddonDef`, and finding it by name needs the addon registry.
+/// `addon() -> AddonDef`, found through [`addon_registry`].
 pub fn load_openerp_module(module_name: &str) -> OdooResult<()> {
-    let _ = module_name;
-    todo!("TODO(port): module.py:527 imports odoo.addons.<module> and runs its post_load hook (crate odoo-addons)")
+    let qualname = format!("odoo.addons.{module_name}");
+    if loaded_openerp_modules().contains(&qualname) {
+        return Ok(());
+    }
+
+    // __import__(qualname): find the linked addon; a missing one fails like
+    // the Python ImportError (critical log, then raise)
+    let addons = addon_registry()?;
+    let Some(addon) = addons.iter().find(|addon| addon.name == module_name) else {
+        log::error!("Couldn't load module {module_name}");
+        return Err(OdooError::internal(format!("No module named {qualname:?}")));
+    };
+    // the import succeeded: register the module (Python sys.modules)
+    loaded_openerp_modules().insert(qualname);
+
+    // Call the module's post-load hook. This can be done before any model or
+    // data has been initialized. This is ok as the post-load hook is for
+    // server-wide (instead of registry-specific) functionalities.
+    // manifest = Manifest.for_addon(module_name)
+    // if post_load := manifest.get('post_load'):
+    //     getattr(sys.modules[qualname], post_load)()
+    if let Some(post_load) = addon.manifest.raw_value("post_load").filter(|hook| hook.is_truthy()) {
+        let post_load = post_load.as_str().unwrap_or_default().to_string();
+        // `AddonHooks` carries pre_init/post_init/uninstall but no post_load
+        // field yet (unit odoo-orm)
+        todo!(
+            "TODO(port): module.py:548 runs the post_load function {post_load:?} of \
+             addon {module_name} (needs a post_load field on odoo_orm::addon::AddonHooks)"
+        );
+    }
+    Ok(())
 }
 
 /// `get_modules()` (module.py:573): get the list of module names that can be
@@ -836,6 +995,9 @@ pub(crate) mod tests {
         assert_eq!(manifest.name(), "zz_sale_fs_test");
         assert_eq!(manifest.manifest.depends, vec!["base".to_string()]);
         assert_eq!(manifest.manifest.license.as_deref(), Some("OEEL-1"));
+        // the display name of the manifest (the `name` key, Python info['name'])
+        assert_eq!(manifest.display_name, Some(v!("Sale")));
+
         // the derived keys
         assert_eq!(manifest_addons_path(&manifest), addons_dir.path().to_string_lossy());
         assert_eq!(manifest_description(&manifest).unwrap(), "# The Sale module");
@@ -1012,5 +1174,96 @@ pub(crate) mod tests {
         let second = manifest_for_addon("zz_cached_fs_test", false).unwrap().unwrap();
         assert_eq!(first.path, second.path);
         assert_eq!(first.manifest, second.manifest);
+    }
+
+    /// `Manifest.get_translations` (module.py:236) against a temporary module
+    /// shipping an `i18n/fr.po` with the three manifest references.
+    #[test]
+    fn manifest_get_translations_reads_po_references() {
+        let _lock = FS_TESTS_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let addons_dir = tempfile::tempdir().unwrap();
+        let _guard = AddonsPathGuard::push(addons_dir.path());
+        let module_dir = make_module(
+            addons_dir.path(),
+            "zz_trans_fs_test",
+            r"{'name': 'Trans', 'license': 'LGPL-3'}",
+        );
+        std::fs::create_dir_all(module_dir.join("i18n")).unwrap();
+        std::fs::write(
+            module_dir.join("i18n").join("fr.po"),
+            r#"msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#. module: zz_trans_fs_test
+#: model:ir.module.module,description:base.module_zz_trans_fs_test
+msgid "The module"
+msgstr "Le module"
+
+#. module: zz_trans_fs_test
+#: model:ir.module.module,summary:base.module_zz_trans_fs_test
+msgid "Sell stuff"
+msgstr "Vendre"
+"#,
+        )
+        .unwrap();
+
+        let addon = get_manifest("zz_trans_fs_test", None).unwrap().unwrap();
+        let translations =
+            manifest_get_translations(&addon, &["fr_FR".to_string(), "fr_FR".to_string()]).unwrap();
+        // the duplicated lang is consumed once (dict.fromkeys); missing fields
+        // (shortdesc) are absent
+        assert_eq!(
+            translations,
+            IndexMap::from([
+                (
+                    "description".to_string(),
+                    IndexMap::from([("fr_FR".to_string(), "Le module".to_string())])
+                ),
+                (
+                    "summary".to_string(),
+                    IndexMap::from([("fr_FR".to_string(), "Vendre".to_string())])
+                ),
+            ])
+        );
+
+        // a second call serves the per-PO-path cache and gives the same result
+        let translations = manifest_get_translations(&addon, &["fr_FR".to_string()]).unwrap();
+        assert_eq!(
+            translations.get("description").and_then(|langs| langs.get("fr_FR").map(String::as_str)),
+            Some("Le module")
+        );
+    }
+
+    /// `load_openerp_module` (module.py:527) resolves the addon through the
+    /// registry hook; the hook is restored afterwards (see the module loader
+    /// hook for the OnceLock pattern of the real server).
+    #[test]
+    fn load_openerp_module_uses_the_addon_registry() {
+        let previous = take_addon_registry();
+        // no registry installed: the import fails like the Python ImportError
+        assert!(load_openerp_module("zz_hook_fs_test").is_err());
+        // a missing addon fails too (critical log + raise)
+        fn registry() -> Vec<AddonDef> {
+            vec![AddonDef {
+                name: "zz_hook_fs_test",
+                manifest: Manifest::from_manifest_dict("zz_hook_fs_test", &Object::new()).unwrap(),
+                models: Vec::new,
+                hooks: odoo_orm::addon::AddonHooks::default(),
+            }]
+        }
+        set_addon_registry(registry);
+        // no post_load in the manifest: the load succeeds and the module
+        // counts as loaded (Python sys.modules)
+        assert!(load_openerp_module("zz_hook_fs_test").is_ok());
+        // already loaded: early return, even without the registry installed
+        assert!(take_addon_registry().is_some());
+        assert!(load_openerp_module("zz_hook_fs_test").is_ok());
+        // an unknown addon still fails
+        assert!(load_openerp_module("zz_unknown_fs_test").is_err());
+        // restore the state found at the start
+        if let Some(previous) = previous {
+            set_addon_registry(previous);
+        }
     }
 }

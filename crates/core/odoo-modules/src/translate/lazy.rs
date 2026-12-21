@@ -15,6 +15,7 @@ use std::ops::Add;
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 use odoo_orm::environments::Environment;
+use odoo_orm::method::Ret;
 
 /// `get_translated_module(arg)`: get the addons name.
 ///
@@ -54,9 +55,11 @@ pub fn get_translation(module: &str, lang: &str, source: &str, args: &Value) -> 
             return Err(OdooError::internal("missing module name for translation"));
         }
         // Python: code_translations.get_python_translations(module, lang).get(source, source)
-        todo!(
-            "TODO(port): translate.py:1001 uses code_translations.get_python_translations (unit modules-translate-io)"
-        )
+        crate::translate_io::code::code_translations()
+            .get_python_translations(module, lang)?
+            .get(source)
+            .cloned()
+            .unwrap_or_else(|| source.to_string())
     };
     // skip formatting if we have no args
     let has_args = match args {
@@ -374,10 +377,12 @@ pub fn _get_uid(
 /// The port has no frame: the locals the Python reads are explicit arguments
 /// (`local_context`, `local_kwargs`, `local_env`, `cr`, `uid`). The request
 /// branch has no equivalent in this crate (HTTP callers pass the language
-/// explicitly), and the last resort — building an `api.Environment` from
-/// `cr`/`uid` and calling `res.users.context_get()` — needs the ORM, so it is
-/// a `todo!()` (unit orm-read).
-pub fn _get_lang(
+/// explicitly). `env.lang` is an async ORM read in the port; Python
+/// propagates the `UserError` of an invalid language, but that case can only
+/// be reached when the context branches above did not return (no language in
+/// the context at all), so treating the error as "no language" keeps the
+/// observable behaviour.
+pub async fn _get_lang(
     local_context: Option<&Object>,
     local_kwargs: Option<&Object>,
     local_env: Option<&Environment>,
@@ -405,8 +410,10 @@ pub fn _get_lang(
     // get from self.env
     let mut log_debug = false;
     if let Some(env) = local_env {
-        if let Some(lang) = env.lang().filter(|lang| !lang.is_empty()) {
-            return lang;
+        if let Ok(Some(lang)) = env.lang().await {
+            if !lang.is_empty() {
+                return lang;
+            }
         }
         // we found the env, in case we fail, just log in debug
         log_debug = true;
@@ -416,12 +423,11 @@ pub fn _get_lang(
     // Pitfall: some operations are performed in sudo mode, and we
     //          don't know the original uid, so the language may
     //          be wrong when the admin language differs.
-    if cr.is_some() && uid.is_some() {
+    if let (Some(cr), Some(uid)) = (cr, uid.filter(|uid| *uid != 0)) {
         // Python: api.Environment(cr, uid, {}) + env['res.users'].context_get()
-        todo!(
-            "TODO(port): translate.py:1126 uses api.Environment(cr, uid, {{}}) and \
-             env['res.users'].context_get() (unit orm-read)"
-        )
+        if let Some(lang) = guess_user_lang(cr, uid).await {
+            return lang;
+        }
     }
     // fallback
     if !default_lang.is_empty() {
@@ -435,6 +441,22 @@ pub fn _get_lang(
         log::warn!("no translation language detected, skipping translation");
     }
     String::new()
+}
+
+/// The last resort of [`_get_lang`] (translate.py:1126): build the
+/// environment of `uid` over the cursor's transaction and read the language
+/// of its user preferences (`res.users.context_get().get('lang')`). `None`
+/// when the cursor carries no transaction (Python would fail building the
+/// environment) or the model call does not resolve.
+async fn guess_user_lang(cr: &Cursor, uid: i64) -> Option<String> {
+    let transaction = odoo_orm::environments::Transaction::current(cr)?;
+    let env = Environment::new(cr.clone(), uid, Object::new(), false, transaction.registry()).ok()?;
+    let context = match env.model("res.users").call("context_get", &[], &Object::new()).await.ok()? {
+        Ret::Value(value) => value,
+        _ => return None,
+    };
+    let lang = context.get("lang")?.as_str()?.to_string();
+    (!lang.is_empty()).then_some(lang)
 }
 
 /// Python `_get_translation_source(stack_level, module='', lang='',
@@ -783,23 +805,26 @@ mod tests {
         let mut context = Object::new();
         context.insert("lang".to_string(), Value::from("fr_FR"));
         assert_eq!(
-            _get_lang(Some(&context), None, None, None, None, ""),
+            futures::executor::block_on(_get_lang(Some(&context), None, None, None, None, "")),
             "fr_FR"
         );
         let kwargs = vals! {"context": context.clone()};
         assert_eq!(
-            _get_lang(None, Some(&kwargs), None, None, None, ""),
+            futures::executor::block_on(_get_lang(None, Some(&kwargs), None, None, None, "")),
             "fr_FR"
         );
         // falsy lang values fall through
         let mut context = Object::new();
         context.insert("lang".to_string(), Value::Null);
         assert_eq!(
-            _get_lang(Some(&context), None, None, None, None, "en_US"),
+            futures::executor::block_on(_get_lang(Some(&context), None, None, None, None, "en_US")),
             "en_US"
         );
         // give up
-        assert_eq!(_get_lang(None, None, None, None, None, ""), "");
+        assert_eq!(
+            futures::executor::block_on(_get_lang(None, None, None, None, None, "")),
+            ""
+        );
     }
 
     #[test]
