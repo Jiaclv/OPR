@@ -70,6 +70,27 @@ $ormFullShim = @('odoo-orm/*')
 $cliBase = @('cli_command', 'cli_help', 'cli_server', 'cli_start', 'cli_cloc', 'cli_deploy', 'cli_duplicate', 'cli_neutralize')
 $cliDb = @('cli_db', 'cli_module', 'cli_shell', 'cli_scaffold')
 $cliDev = @('cli_i18n', 'cli_obfuscate', 'cli_upgrade_code')
+
+function Lib-Modules([string]$libPath) {
+    # the `pub mod x;` names of a lib.rs, in order (an inline module such as the
+    # prelude has no semicolon and is not a file)
+    $names = @()
+    foreach ($line in (Get-Content -LiteralPath $libPath)) {
+        if ($line -match '^pub mod ([A-Za-z0-9_\-]+);') { $names += $Matches[1] }
+    }
+    return $names
+}
+
+function Crate-Modules([string]$crateRel) {
+    # the `pub mod x;` names of a crate's lib.rs in the working tree
+    return Lib-Modules (Join-Path $Root "$crateRel/src/lib.rs")
+}
+# ---- crate-level integration: every file of a crate in one unit, on the shims,
+# for the integration pass once the units of the crate are in (their cross-unit
+# todo!()s get resolved there)
+$modulesAll = Crate-Modules 'crates/core/odoo-modules'
+$serviceAll = Crate-Modules 'crates/core/odoo-service'
+$testsAll = Crate-Modules 'crates/core/odoo-tests'
 $Units = [ordered]@{
     'tools-a' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('misc', 'func', 'facade') }
     'tools-b' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('constants', 'urls', 'lru', 'binary', 'json', 'i18n', 'appdirs', 'osutil', 'which', 'mimetypes', 'parse_version') }
@@ -123,6 +144,9 @@ $Units = [ordered]@{
     'tests-form' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('form'); Includes = $ormShim; Without = $above }
     'tests-common' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common'); Includes = $testsCore + $testsCase + $ormShim; Without = $above }
     'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim + $ormShim; Without = $above }
+    'modules-integration' = @{ Crate = 'crates/core/odoo-modules'; Modules = $modulesAll; Includes = $ormShim; Without = $above }
+    'service-integration' = @{ Crate = 'crates/core/odoo-service'; Modules = $serviceAll; Includes = @('odoo-http/*', 'odoo-modules/*') + $ormShim; Without = $above }
+    'tests-integration' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsAll; Includes = @('odoo-http/*') + $ormShim; Without = $above }
 }
 
 # ---- addon crates: one unit per entry of a plan in porting/plans/<addon>.json
@@ -213,16 +237,6 @@ function Dependency-Lines([string]$crateRel, [int]$depth, [string]$unit, $skip, 
     return $lines
 }
 
-function Lib-Modules([string]$libPath) {
-    # the `pub mod x;` names of a lib.rs, in order (an inline module such as the
-    # prelude has no semicolon and is not a file)
-    $names = @()
-    foreach ($line in (Get-Content -LiteralPath $libPath)) {
-        if ($line -match '^pub mod ([A-Za-z0-9_\-]+);') { $names += $Matches[1] }
-    }
-    return $names
-}
-
 function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
     # the #[path] attribute + declaration of one module file of a crate —
     # 'name' (src/name.rs or src/name/mod.rs) or, for an addon crate,
@@ -270,6 +284,7 @@ foreach ($unit in $UnitNames) {
     }
 
     # ---- the shim packages ----------------------------------------------------
+    $shimCounts = @{}
     foreach ($other in $shims.Keys) {
         $shimDir = Join-Path $unitDir "deps/$other"
         $shimSrc = Join-Path $shimDir 'src'
@@ -325,7 +340,7 @@ foreach ($unit in $UnitNames) {
             # '*' is every module the crate's lib.rs declares (seen in the snapshot)
             $modList = @($mod)
             if ($mod -eq '*') { $modList = Lib-Modules (Join-Path $snapDir "$shimRel/src/lib.rs") }
-            $shims[$other] = @($shims[$other] | Where-Object { $_ -ne $mod }) + @($modList)
+            $shimCounts[$other] += $modList.Count
             foreach ($one in $modList) {
                 # the module's file in the snapshot: src/<mod>.rs, or src/<mod>/mod.rs
                 $modFile = "$shimRel/src/$one.rs"
@@ -398,6 +413,6 @@ foreach ($unit in $UnitNames) {
     }
     Set-Content -LiteralPath (Join-Path $srcDir 'lib.rs') -Value ($lib -join "`n") -Encoding ASCII
     $shimNote = ''
-    if ($shims.Count -gt 0) { $shimNote = ' + shims: ' + (($shims.Keys | ForEach-Object { "$_ ($(@($shims[$_]).Count))" }) -join ', ') }
+    if ($shims.Count -gt 0) { $shimNote = ' + shims: ' + (($shims.Keys | ForEach-Object { "$_ ($($shimCounts[$_]))" }) -join ', ') }
     Write-Host "unit $unit -> $($unitDir.Substring($Root.Length + 1)) ($(@($info.Modules).Count) modules)$shimNote"
 }
