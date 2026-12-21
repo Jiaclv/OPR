@@ -33,7 +33,11 @@ $Units = [ordered]@{
     'tools-f' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('image', 'xml_utils', 'template_inheritance', 'view_validation', 'rendering_tools') }
     'tools-g' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('profiler', 'speedscope', 'cloc', 'business_data', 'api_key', 'duplicate', 'js_transpiler', 'sourcemap_generator', 'useragents', 'send_file') }
     'tools-h' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('pdf') }
-    'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query') }
+    # 'orm-domain' is done in two steps: identifiers/types/utils/commands need only the
+    # base crate, so odoo-tools is dropped here while it is still being ported;
+    # domains/query need odoo-tools: remove 'Without' and regenerate once the
+    # odoo-tools crate compiles as a whole.
+    'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query'); Without = @('odoo-tools') }
     'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase }
     'orm-fields-1' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference'); Includes = $ormFoundation }
     'orm-fields-2' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_relational', 'fields_binary', 'fields_properties'); Includes = $ormFoundation }
@@ -126,7 +130,9 @@ foreach ($unit in $UnitNames) {
     New-Item -ItemType Directory -Force -Path $srcDir | Out-Null
 
     $depLines = @()
+    $skip = @($info.Without | Where-Object { $_ })
     foreach ($dep in (Read-CrateDependencies (Join-Path $crateDir 'Cargo.toml'))) {
+        if ($skip -contains $dep.Name) { continue }
         if (-not $dep.Spec) { throw "dependency $($dep.Name) of $unit is not in [workspace.dependencies]" }
         $depLines += "$($dep.Name) = $($dep.Spec)"
     }
