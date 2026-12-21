@@ -22,7 +22,7 @@ use std::time::Instant;
 use chrono::{NaiveDate, NaiveDateTime, TimeDelta as ChronoDelta};
 use either::Either;
 use futures::StreamExt;
-use sqlx::postgres::{PgConnectOptions, PgDatabaseError, PgPoolOptions, PgSslMode, PgValueRef};
+use sqlx::postgres::{PgConnectOptions, PgConnection, PgDatabaseError, PgPoolOptions, PgSslMode, PgValueRef};
 use sqlx::pool::PoolConnection;
 use sqlx::{Column as _, Pool, Postgres, Row as _};
 use tokio::sync::Mutex;
@@ -701,54 +701,69 @@ struct QueryOutput {
 
 /// Run rendered SQL through the simple query protocol (several statements may
 /// be separated by `;`, as with psycopg2).
-async fn simple_query(conn: &mut PoolConnection<Postgres>, sql: &str) -> OdooResult<QueryOutput> {
-    let mut out = QueryOutput::default();
-    let mut rows_seen = 0usize;
-    let mut stream = sqlx::raw_sql(sql).fetch_many(&mut **conn);
-    while let Some(item) = stream.next().await {
-        match item.map_err(|e| OdooError::Sql(SqlError::from(&e)))? {
-            // a statement that returned no rows replaces the previous result
-            Either::Left(done) => {
-                out.rowcount = done.rows_affected() as i64;
-                if rows_seen == 0 {
-                    out.rows.clear();
-                    out.columns.clear();
+///
+/// This is a plain `fn` returning a boxed future with one early-bound lifetime,
+/// not an `async fn`: an `async fn` taking `&mut PoolConnection` makes the
+/// lifetimes of its future higher-ranked, and callers that must be `Send` (ORM
+/// methods are boxed `Send` futures) then fail with "implementation of
+/// `Executor` is not general enough".
+fn simple_query<'a>(conn: &'a mut PoolConnection<Postgres>, sql: &'a str) -> BoxFuture<'a, OdooResult<QueryOutput>> {
+    Box::pin(async move {
+        // `Executor` is implemented for `&mut PgConnection`, not for the pooled wrapper
+        let conn: &mut PgConnection = &mut *conn;
+        let mut out = QueryOutput::default();
+        let mut rows_seen = 0usize;
+        let mut stream = sqlx::raw_sql(sql).fetch_many(conn);
+        while let Some(item) = stream.next().await {
+            match item.map_err(|e| OdooError::Sql(SqlError::from(&e)))? {
+                // a statement that returned no rows replaces the previous result
+                Either::Left(done) => {
+                    out.rowcount = done.rows_affected() as i64;
+                    if rows_seen == 0 {
+                        out.rows.clear();
+                        out.columns.clear();
+                    }
+                    rows_seen = 0;
                 }
-                rows_seen = 0;
-            }
-            Either::Right(row) => {
-                if rows_seen == 0 {
-                    out.columns = row
-                        .columns()
-                        .iter()
-                        .map(|c| (c.name().to_string(), c.type_info().oid().map(|oid| oid.0)))
-                        .collect();
-                    out.rows.clear();
+                Either::Right(row) => {
+                    if rows_seen == 0 {
+                        out.columns = row
+                            .columns()
+                            .iter()
+                            .map(|c| (c.name().to_string(), c.type_info().oid().map(|oid| oid.0)))
+                            .collect();
+                        out.rows.clear();
+                    }
+                    rows_seen += 1;
+                    let mut values = Vec::with_capacity(row.columns().len());
+                    for (i, col) in row.columns().iter().enumerate() {
+                        let raw: PgValueRef = row.try_get_raw(i).map_err(|e| OdooError::Sql(SqlError::from(&e)))?;
+                        // as_bytes is an error for NULL
+                        let text = match raw.as_bytes() {
+                            Ok(bytes) => Some(String::from_utf8_lossy(bytes).into_owned()),
+                            Err(_) => None,
+                        };
+                        values.push(match text {
+                            Some(text) => decode_pg_value(col.type_info().oid().map(|oid| oid.0), Some(text.as_ref())),
+                            None => Value::Null,
+                        });
+                    }
+                    out.rows.push(values);
                 }
-                rows_seen += 1;
-                let mut values = Vec::with_capacity(row.columns().len());
-                for (i, col) in row.columns().iter().enumerate() {
-                    let raw: PgValueRef = row.try_get_raw(i).map_err(|e| OdooError::Sql(SqlError::from(&e)))?;
-                    // as_bytes is an error for NULL
-                    let text = match raw.as_bytes() {
-                        Ok(bytes) => Some(String::from_utf8_lossy(bytes).into_owned()),
-                        Err(_) => None,
-                    };
-                    values.push(match text {
-                        Some(text) => decode_pg_value(col.type_info().oid().map(|oid| oid.0), Some(text.as_ref())),
-                        None => Value::Null,
-                    });
-                }
-                out.rows.push(values);
             }
         }
-    }
-    Ok(out)
+        Ok(out)
+    })
 }
 
 /// Run rendered SQL and discard any result (`BEGIN`, `COMMIT`, `SAVEPOINT`...).
-async fn simple_execute(conn: &mut PoolConnection<Postgres>, sql: &str) -> OdooResult<()> {
-    sqlx::raw_sql(sql).execute(&mut **conn).await.map(|_| ()).map_err(|e| OdooError::Sql(SqlError::from(&e)))
+/// It goes through [`simple_query`]: the `execute` method of sqlx is an
+/// `async fn` generic over the executor's lifetime, which brings back the
+/// "not general enough" error inside a boxed `Send` future.
+fn simple_execute<'a>(conn: &'a mut PoolConnection<Postgres>, sql: &'a str) -> BoxFuture<'a, OdooResult<()>> {
+    Box::pin(async move {
+        simple_query(conn, sql).await.map(|_| ())
+    })
 }
 
 /// What psycopg2 exposes as `e.pgerror`, `e.pgcode` and `e.diag.*`.
