@@ -62,6 +62,9 @@ $testsCase = @('case', 'test_cursor', 'test_module_operations', 'reports', 'shel
 $ormFields = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference', 'fields_relational', 'fields_binary', 'fields_properties')
 $ormRecords = @('models', 'models_recordset', 'models_recompute', 'models_misc')
 $ormBase2 = $ormFoundation + $ormFields + $ormRecords
+# every module of odoo-orm (the crate's lib.rs at the snapshot ref): what the
+# addon units are built on once the whole ORM is committed
+$ormFullShim = @('odoo-orm/*')
 # The units of odoo/cli: the command table of cli_command.rs names every
 # command, so each of them is built on all the files of the others.
 $cliBase = @('cli_command', 'cli_help', 'cli_server', 'cli_start', 'cli_cloc', 'cli_deploy', 'cli_duplicate', 'cli_neutralize')
@@ -130,8 +133,8 @@ $Units = [ordered]@{
 if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
     foreach ($planFile in (Get-ChildItem -LiteralPath (Join-Path $Root 'porting/plans') -Filter '*.json')) {
         $plan = Get-Content -Raw -LiteralPath $planFile.FullName | ConvertFrom-Json
-        $addonShim = $ormShim
-        if ($plan.kind -eq 'controllers') { $addonShim = $ormShim + $httpShim }
+        $addonShim = $ormFullShim
+        if ($plan.kind -eq 'controllers') { $addonShim = $ormFullShim + $httpShim }
         $addon = $planFile.BaseName
         if ($plan.PSObject.Properties.Name -contains 'addon') { $addon = $plan.addon }
         # the other addon crates this one depends on are not ready either
@@ -208,6 +211,16 @@ function Dependency-Lines([string]$crateRel, [int]$depth, [string]$unit, $skip, 
         $lines += "$($dep.Name) = $($dep.Spec)"
     }
     return $lines
+}
+
+function Lib-Modules([string]$libPath) {
+    # the `pub mod x;` names of a lib.rs, in order (an inline module such as the
+    # prelude has no semicolon and is not a file)
+    $names = @()
+    foreach ($line in (Get-Content -LiteralPath $libPath)) {
+        if ($line -match '^pub mod ([A-Za-z0-9_\-]+);') { $names += $Matches[1] }
+    }
+    return $names
 }
 
 function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
@@ -309,11 +322,17 @@ foreach ($unit in $UnitNames) {
             ''
         )
         foreach ($mod in $shims[$other]) {
-            # the module's file in the snapshot: src/<mod>.rs, or src/<mod>/mod.rs
-            $modFile = "$shimRel/src/$mod.rs"
-            if (-not (Test-Path -LiteralPath (Join-Path $snapDir $modFile))) { $modFile = "$shimRel/src/$mod/mod.rs" }
-            $shimLib += "#[path = `"../snapshot/$modFile`"]"
-            $shimLib += 'pub mod ' + $mod.Replace('-', '_') + ';'
+            # '*' is every module the crate's lib.rs declares (seen in the snapshot)
+            $modList = @($mod)
+            if ($mod -eq '*') { $modList = Lib-Modules (Join-Path $snapDir "$shimRel/src/lib.rs") }
+            $shims[$other] = @($shims[$other] | Where-Object { $_ -ne $mod }) + @($modList)
+            foreach ($one in $modList) {
+                # the module's file in the snapshot: src/<mod>.rs, or src/<mod>/mod.rs
+                $modFile = "$shimRel/src/$one.rs"
+                if (-not (Test-Path -LiteralPath (Join-Path $snapDir $modFile))) { $modFile = "$shimRel/src/$one/mod.rs" }
+                $shimLib += "#[path = `"../snapshot/$modFile`"]"
+                $shimLib += 'pub mod ' + $one.Replace('-', '_') + ';'
+            }
         }
         # the crate's prelude, as its lib.rs defines it (the unit's code imports it)
         $inPrelude = $false
