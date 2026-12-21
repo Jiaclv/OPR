@@ -661,6 +661,9 @@ struct CursorInner {
     in_transaction: bool,
     closed: bool,
     closing: bool,
+    /// A null cursor ([`Cursor::null`]): no connection, and every statement
+    /// succeeds without doing anything.
+    null: bool,
     rows: Vec<Vec<Value>>,
     row_index: usize,
     columns: Vec<(String, Option<u32>)>,
@@ -824,6 +827,9 @@ pub struct Savepoint {
 impl Savepoint {
     async fn execute(&self, sql: &str) -> OdooResult<()> {
         let mut inner = self.cursor.inner.lock().await;
+        if inner.null {
+            return Ok(());
+        }
         let client = inner.client.take();
         let mut guard = ClientGuard { inner: &mut inner, client };
         let (_, conn) = guard.parts()?;
@@ -876,19 +882,51 @@ impl Cursor {
     /// records, onchange, the unit tests of the port) run where no database is
     /// available.
     pub fn detached(dbname: impl AsRef<str>) -> Cursor {
-        Cursor {
-            inner: Arc::new(Mutex::new(CursorInner {
+        Cursor::with_inner(
+            CursorInner {
                 client: None,
                 in_transaction: false,
                 closed: true,
                 closing: true,
+                null: false,
                 rows: Vec::new(),
                 row_index: 0,
                 columns: Vec::new(),
                 rowcount: 0,
                 now: None,
                 last_query: None,
-            })),
+            },
+            dbname,
+        )
+    }
+
+    /// A cursor that has no connection but is open: every statement succeeds
+    /// without doing anything, and every query selects no row (commit and
+    /// rollback are no-ops too). It lets the test harness run code that opens
+    /// savepoints or goes through `flush`/`commit` where no database is
+    /// available; what it tests is the control flow, never the SQL.
+    pub fn null(dbname: impl AsRef<str>) -> Cursor {
+        Cursor::with_inner(
+            CursorInner {
+                client: None,
+                in_transaction: false,
+                closed: false,
+                closing: false,
+                null: true,
+                rows: Vec::new(),
+                row_index: 0,
+                columns: Vec::new(),
+                rowcount: 0,
+                now: None,
+                last_query: None,
+            },
+            dbname,
+        )
+    }
+
+    fn with_inner(inner: CursorInner, dbname: impl AsRef<str>) -> Cursor {
+        Cursor {
+            inner: Arc::new(Mutex::new(inner)),
             dbname: Arc::from(dbname.as_ref()),
             readonly: true,
             transaction: Arc::new(RwLock::new(None)),
@@ -949,6 +987,15 @@ impl Cursor {
         }
         let start = Instant::now();
         inner.last_query = Some(sql.to_string());
+        if inner.null {
+            // the statement "succeeds" and selects nothing
+            inner.in_transaction = true;
+            inner.rows = Vec::new();
+            inner.row_index = 0;
+            inner.columns = Vec::new();
+            inner.rowcount = 0;
+            return Ok(());
+        }
         let client = inner.client.take();
         let mut guard = ClientGuard { inner: &mut inner, client };
         let (state, conn) = guard.parts()?;
@@ -1125,13 +1172,19 @@ impl Cursor {
             if inner.closed {
                 return Err(cursor_closed());
             }
+            let null = inner.null;
             let client = inner.client.take();
             let mut guard = ClientGuard { inner: &mut inner, client };
-            let (state, conn) = guard.parts()?;
-            if state.in_transaction {
-                simple_execute(conn, "COMMIT").await?;
-                state.in_transaction = false;
-                state.now = None;
+            if null {
+                guard.inner.in_transaction = false;
+                guard.inner.now = None;
+            } else {
+                let (state, conn) = guard.parts()?;
+                if state.in_transaction {
+                    simple_execute(conn, "COMMIT").await?;
+                    state.in_transaction = false;
+                    state.now = None;
+                }
             }
         }
         self.prerollback.clear();
@@ -1162,13 +1215,19 @@ impl Cursor {
                     return Ok(());
                 }
                 if inner.in_transaction {
+                    let null = inner.null;
                     let client = inner.client.take();
                     let mut guard = ClientGuard { inner: &mut inner, client };
-                    let (state, conn) = guard.parts()?;
-                    if state.in_transaction {
-                        simple_execute(conn, "ROLLBACK").await?;
-                        state.in_transaction = false;
-                        state.now = None;
+                    if null {
+                        guard.inner.in_transaction = false;
+                        guard.inner.now = None;
+                    } else {
+                        let (state, conn) = guard.parts()?;
+                        if state.in_transaction {
+                            simple_execute(conn, "ROLLBACK").await?;
+                            state.in_transaction = false;
+                            state.now = None;
+                        }
                     }
                 }
             }
@@ -1374,6 +1433,7 @@ impl Connection {
                 in_transaction: false,
                 closed: false,
                 closing: false,
+                null: false,
                 rows: Vec::new(),
                 row_index: 0,
                 columns: Vec::new(),
@@ -1473,6 +1533,32 @@ mod tests {
         assert_eq!(render_literal(&Value::from(Vec::<i64>::new())), "'{}'");
         assert_eq!(render_literal(&Value::from((1i64, "a"))), "(1, 'a')");
         assert_eq!(render_literal(&Value::Tuple(vec![])), "(NULL)");
+    }
+
+    /// `Cursor::null` is open but connection-less: statements succeed and
+    /// select nothing, savepoints and commit/rollback are no-ops; the detached
+    /// cursor keeps failing with "Cursor already closed".
+    #[tokio::test]
+    async fn null_cursor_runs_without_a_database() {
+        let cr = Cursor::null("test_db");
+        assert!(!cr.is_closed());
+        cr.execute("SELECT id FROM res_partner", &[]).await.unwrap();
+        assert_eq!(cr.fetchone().await.unwrap(), None);
+        assert_eq!(cr.last_query().await.as_deref(), Some("SELECT id FROM res_partner"));
+        let mut sp = cr.savepoint(false).await.unwrap();
+        sp.release().await.unwrap();
+        let mut sp = cr.savepoint(true).await.unwrap();
+        sp.rollback().await.unwrap();
+        sp.close(false).await.unwrap();
+        cr.commit().await.unwrap();
+        cr.rollback().await.unwrap();
+        cr.close().await.unwrap();
+        assert!(cr.is_closed());
+        assert!(cr.execute("SELECT 1", &[]).await.is_err());
+
+        let detached = Cursor::detached("test_db");
+        let err = detached.execute("SELECT 1", &[]).await.unwrap_err();
+        assert!(err.to_string().contains("Cursor already closed"), "{err}");
     }
 
     #[test]
