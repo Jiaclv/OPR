@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use odoo_orm::addon::ModelDef;
 
+
 pub mod ir_model;
 pub mod ir_model_fields;
 pub mod ir_model_data;
@@ -35,6 +36,7 @@ pub mod res_groups;
 pub mod res_company;
 pub mod res_currency;
 pub mod res_config;
+#[path = "wizard/partner_merge.rs"]
 pub mod partner_merge;
 
 /// Every model class of the addon (`ModelDef` implementations, one per

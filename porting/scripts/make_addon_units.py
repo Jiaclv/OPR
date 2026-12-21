@@ -23,18 +23,55 @@ plan = json.load(open(plan_path, encoding="utf-8"))
 kind = plan["kind"]
 is_models = kind == "models"
 
+def skeleton(python, unit):
+    """The first content of a unit file: the header and an empty `defs()`, so
+    that the real crate compiles (and `c.cmd check -p <crate>` says something)
+    from the first unit on."""
+    if is_models:
+        ret = "Vec<std::sync::Arc<dyn odoo_orm::addon::ModelDef>>"
+    else:
+        ret = "Vec<odoo_http::routing_map::Route>"
+    return "\n".join([
+        "//! Port of `odoo/addons/%s` (unit %s)." % (python, unit),
+        "//!",
+        "//! STATUS: not started.",
+        "",
+        "/// The %s of this file, in the order of the Python file (empty until",
+        "/// the unit is ported)." % ("model classes" if is_models else "routes"),
+        "pub fn defs() -> %s {" % ret,
+        "    Vec::new()",
+        "}",
+        "",
+    ])
+
+
 for u in plan["units"]:
     path = os.path.join(crate_dir, "src", u["file"] + ".rs")
     if os.path.exists(path):
         continue
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("//! Port of `odoo/addons/%s` (unit %s).\n" % (u["python"], u["unit"]))
-        f.write("//!\n")
-        f.write("//! STATUS: not started.\n")
+        f.write(skeleton(u["python"], u["unit"]))
     print("skeleton", u["file"])
 
 names = [u["file"].split("/")[-1] for u in plan["units"]]
+
+
+def mod_lines(u_file):
+    """The module declaration(s) of one unit file for the aggregator.
+
+    The aggregator is a non-mod-rs file (`src/models.rs`): its nested modules
+    live in `src/models/`, so a unit file in another directory (`src/wizard/…`,
+    `src/report/…`) needs a `#[path]`, relative to `src/` like any path
+    attribute written in `src/models.rs`.
+    """
+    parts = u_file.split("/")
+    if len(parts) == 2 and parts[0] in ("models", "controllers"):
+        return ["pub mod %s;" % parts[-1]]
+    return ['#[path = "%s.rs"]' % u_file, "pub mod %s;" % parts[-1]]
+
+
+decls = [line for u in plan["units"] for line in mod_lines(u["file"])]
 if is_models:
     lines = [
         "//! The model classes of the addon: one module per porting unit under",
@@ -44,7 +81,8 @@ if is_models:
         "",
         "use odoo_orm::addon::ModelDef;",
         "",
-    ] + ["pub mod %s;" % n for n in names] + [
+        "",
+    ] + decls + [
         "",
         "/// Every model class of the addon (`ModelDef` implementations, one per",
         "/// Python class; `_inherit` extensions included).",
@@ -61,7 +99,8 @@ else:
         "",
         "use odoo_http::routing_map::Route;",
         "",
-    ] + ["pub mod %s;" % n for n in names] + [
+        "",
+    ] + decls + [
         "",
         "/// Every route of the addon (docs/HTTP_DESIGN.md §3).",
         "pub fn defs() -> Vec<Route> {",

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use odoo_orm::addon::ModelDef;
 
+
 pub mod base;
 pub mod base_2;
 pub mod ir_http;
