@@ -2,12 +2,12 @@
 //!
 //! View validation code (using assertions, not the RNG schema).
 //!
-//! Gaps (see `porting/status/tools-f.md`):
-//! - the expression analyses based on Python's `ast` module
-//!   (`get_domain_value_names` string branch, `get_expression_field_names`,
-//!   `_get_expression_contextual_values`, `get_dict_asts`) need a Python
-//!   expression parser — planned with unit tools-c (`safe_eval`) — they
-//!   `todo!()` / are not ported;
+//! The expression analyses (`get_domain_value_names` string branch,
+//! `get_expression_field_names`, `_get_expression_contextual_values`) are
+//! driven by the Python-subset parser of `crate::safe_eval` (unit tools-c)
+//! standing in for Python's `ast` module.
+//!
+//! Gap (see `porting/status/tools-f.md`):
 //! - `relaxng` / `schema_valid` need a RelaxNG engine (lxml's
 //!   `etree.RelaxNG`), no Rust dependency available: `todo!()`.
 
@@ -19,6 +19,8 @@ use odoo::prelude::*;
 use once_cell::sync::Lazy;
 use regex::Regex;
 
+use crate::safe_eval::ast::{EvalMode, Expr};
+use crate::safe_eval::parser;
 use crate::xml_utils::tree::XmlNode;
 
 /// `_validators = collections.defaultdict(list)`: the registered view
@@ -87,6 +89,360 @@ fn wrong_domain_formatting() -> OdooError {
     OdooError::internal("Wrong domain formatting.")
 }
 
+/// The `ast` walk of the domain/expression analyses raises plain
+/// `ValueError`s (caught by `get_domain_value_names` and re-raised as
+/// "Wrong domain formatting.", propagated as-is by
+/// `get_expression_field_names`) and one `AttributeError` shape (a node
+/// without `.elts`), which is never caught.
+enum AstAnalysisError {
+    /// Python `ValueError(message)`.
+    ValueError(String),
+    /// Python `AttributeError(message)` (`'Call' object has no attribute
+    /// 'elts'` and friends).
+    AttributeError(String),
+}
+
+/// `get_domain_value_names`'s `except ValueError: raise ValueError("Wrong
+/// domain formatting.")`: every analysis `ValueError` is replaced by that
+/// message; the `AttributeError` shapes propagate as-is.
+fn analysis_error_to_odoo(error: AstAnalysisError) -> OdooError {
+    match error {
+        AstAnalysisError::ValueError(_) => wrong_domain_formatting(),
+        AstAnalysisError::AttributeError(message) => OdooError::internal(message),
+    }
+}
+
+/// The `ast.<Name>` of a node, as it appears in Python's error messages
+/// (`repr` of an ast node, minus the memory address Python embeds).
+fn ast_type_name(expr: &Expr) -> &'static str {
+    match expr {
+        Expr::Constant(_) => "Constant",
+        Expr::Name(_) => "Name",
+        Expr::Tuple(_) => "Tuple",
+        Expr::List(_) => "List",
+        Expr::Dict { .. } => "Dict",
+        Expr::Set(_) => "Set",
+        Expr::BinOp { .. } => "BinOp",
+        Expr::UnaryOp { .. } => "UnaryOp",
+        Expr::BoolOp { .. } => "BoolOp",
+        Expr::Compare { .. } => "Compare",
+        Expr::IfExp { .. } => "IfExp",
+        Expr::Lambda { .. } => "Lambda",
+        Expr::Call { .. } => "Call",
+        Expr::Starred(_) => "Starred",
+        Expr::Attribute { .. } => "Attribute",
+        Expr::Subscript { .. } => "Subscript",
+        Expr::Slice { .. } => "Slice",
+        Expr::ListComp { .. } => "ListComp",
+        Expr::SetComp { .. } => "SetComp",
+        Expr::DictComp { .. } => "DictComp",
+        Expr::JoinedStr { .. } => "JoinedStr",
+        Expr::NamedExpr { .. } => "NamedExpr",
+        Expr::Yield(_) => "Yield",
+        Expr::Await(_) => "Await",
+    }
+}
+
+/// Return all field names used by this domain.
+///
+/// eg:
+/// ```text
+/// [
+///         ('id', 'in', [1, 2, 3]),
+///         ('field_a', 'in', parent.truc),
+///         ('field_b', 'in', context.get('b')),
+///         (1, '=', 1),
+///         bool(context.get('c')),
+/// ]
+/// ```
+/// returns `{'id', 'field_a', 'field_b'}, {'parent', 'parent.truc', 'context'}`
+///
+/// * `domain`: the domain as a list (or a string expression)
+///
+/// Returns `(field_names, value_names)`.
+///
+/// Only the list leaves contribute `field_names` here; the docstring's
+/// `value_names` are what the *string* branch collects (the Python docstring
+/// over-promises for the list form, where `contextual_values` stays empty).
+pub fn get_domain_value_names(domain: &Value) -> OdooResult<(HashSet<String>, HashSet<String>)> {
+    let mut contextual_values: HashSet<String> = HashSet::new();
+    let mut field_names: HashSet<String> = HashSet::new();
+
+    // Python parses inside the try block, but a SyntaxError is not a
+    // ValueError and propagates as-is — parse before the analysis.
+    let str_domain_ast: Option<Expr> = match domain {
+        Value::Str(domain_str) => {
+            // item_ast = ast.parse(f"({expr})", mode='eval').body
+            let wrapped = format!("({})", domain_str.trim());
+            let code = parser::parse(&wrapped, "<unknown>", EvalMode::Eval)?;
+            Some(code.expression.expect("eval mode yields an expression"))
+        }
+        _ => None,
+    };
+
+    let analysis: OdooResult<()> = match domain {
+        Value::Array(domain_list) => {
+            for leaf in domain_list {
+                if is_domain_operator_or_bool(leaf) {
+                    // "&", "|", "!", True, False
+                    continue;
+                }
+                // left, _operator, _right = leaf (ValueError otherwise)
+                let Some(leaf_items) = leaf.as_slice() else {
+                    return Err(wrong_domain_formatting());
+                };
+                if leaf_items.len() != 3 {
+                    return Err(wrong_domain_formatting());
+                }
+                let left = &leaf_items[0];
+                if let Some(name) = left.as_str() {
+                    field_names.insert(name.to_string());
+                } else if !is_zero_or_one(left) {
+                    // deprecate: True leaf and False leaf
+                    return Err(wrong_domain_formatting());
+                }
+            }
+            Ok(())
+        }
+        Value::Str(_) => {
+            let item_ast = str_domain_ast.as_ref().expect("parsed above for str domains");
+            if matches!(item_ast, Expr::Name(_)) {
+                // domain="other_field_domain"
+                contextual_values
+                    .extend(get_expression_contextual_values(item_ast).map_err(analysis_error_to_odoo)?);
+            } else {
+                extract_from_domain(item_ast, &mut field_names, &mut contextual_values)
+                    .map_err(analysis_error_to_odoo)?;
+            }
+            Ok(())
+        }
+        // neither list nor str: Python returns empty sets
+        _ => Ok(()),
+    };
+    analysis?;
+
+    Ok(filter_value_names(field_names, contextual_values))
+}
+
+/// The string-branch walker (`extract_from_domain`): a domain expression that
+/// evaluates to a list of leaves, possibly assembled with `[] + []`,
+/// `x and [...]` or `[] if cond else []`.
+fn extract_from_domain(
+    ast_domain: &Expr,
+    field_names: &mut HashSet<String>,
+    contextual_values: &mut HashSet<String>,
+) -> Result<(), AstAnalysisError> {
+    match ast_domain {
+        // [] if condition else []
+        Expr::IfExp { body, orelse, .. } => {
+            extract_from_domain(body, field_names, contextual_values)?;
+            extract_from_domain(orelse, field_names, contextual_values)?;
+            Ok(())
+        }
+        // condition and []
+        // this formatting doesn't check the returned domain syntax
+        Expr::BoolOp { values, .. } => {
+            for value in values {
+                if matches!(
+                    value,
+                    Expr::List(_) | Expr::IfExp { .. } | Expr::BoolOp { .. } | Expr::BinOp { .. }
+                ) {
+                    extract_from_domain(value, field_names, contextual_values)?;
+                } else {
+                    contextual_values.extend(get_expression_contextual_values(value)?);
+                }
+            }
+            Ok(())
+        }
+        // [] + []
+        // this formatting doesn't check the returned domain syntax
+        Expr::BinOp { left, right, .. } => {
+            for operand in [left.as_ref(), right.as_ref()] {
+                if matches!(
+                    operand,
+                    Expr::List(_) | Expr::IfExp { .. } | Expr::BoolOp { .. } | Expr::BinOp { .. }
+                ) {
+                    extract_from_domain(operand, field_names, contextual_values)?;
+                } else {
+                    contextual_values.extend(get_expression_contextual_values(operand)?);
+                }
+            }
+            Ok(())
+        }
+        Expr::List(elts) | Expr::Tuple(elts) => {
+            for ast_item in elts {
+                match ast_item {
+                    Expr::Constant(value) => {
+                        // "&", "|", "!", True, False
+                        if !is_domain_operator_or_bool(value) {
+                            return Err(AstAnalysisError::ValueError(String::new()));
+                        }
+                    }
+                    Expr::List(items) | Expr::Tuple(items) => {
+                        // left, _operator, right = ast_item.elts
+                        let [left, _operator, right] = &items[..] else {
+                            return Err(AstAnalysisError::ValueError(String::new()));
+                        };
+                        contextual_values.extend(get_expression_contextual_values(right)?);
+                        match left {
+                            Expr::Constant(left_value) if left_value.as_str().is_some() => {
+                                field_names
+                                    .insert(left_value.as_str().unwrap().to_string());
+                            }
+                            // deprecate: True leaf (1, '=', 1) and False leaf (0, '=', 1)
+                            Expr::Constant(left_value) if is_zero_or_one(left_value) => {}
+                            // deprecate: True/False leaf (py expression, '=', 1)
+                            _ if matches!(right, Expr::Constant(value) if value.py_eq(&Value::Int(1))) => {
+                                contextual_values.extend(get_expression_contextual_values(left)?);
+                            }
+                            _ => return Err(AstAnalysisError::ValueError(String::new())),
+                        }
+                    }
+                    _ => return Err(AstAnalysisError::ValueError(String::new())),
+                }
+            }
+            Ok(())
+        }
+        // `for ast_item in ast_domain.elts` on a node without `.elts`
+        other => Err(AstAnalysisError::AttributeError(format!(
+            "'{}' object has no attribute 'elts'",
+            ast_type_name(other)
+        ))),
+    }
+}
+
+/// `_get_expression_contextual_values(item_ast)`: return all contextual values
+/// referenced by this ast.
+///
+/// eg: ast from '''(
+///         id in [1, 2, 3]
+///         and field_a in parent.truc
+///         and field_b in context.get('b')
+///         or (
+///             True
+///             and bool(context.get('c'))
+///         )
+///     )
+///     returns {'parent', 'parent.truc', 'context', 'bool'}'''
+fn get_expression_contextual_values(
+    item_ast: &Expr,
+) -> Result<HashSet<String>, AstAnalysisError> {
+    let mut values = HashSet::new();
+    match item_ast {
+        Expr::Constant(_) => {}
+        Expr::List(elts) | Expr::Tuple(elts) => {
+            for item in elts {
+                values.extend(get_expression_contextual_values(item)?);
+            }
+        }
+        Expr::Name(id) => {
+            values.insert(id.clone());
+        }
+        Expr::Attribute { value, attr } => {
+            let inner = get_expression_contextual_values(value)?;
+            if inner.len() == 1 {
+                // sorted(list(values)).pop() of a singleton is its element
+                let path = inner.into_iter().next().unwrap();
+                values.insert(format!("{path}.{attr}"));
+            } else {
+                values.extend(inner);
+            }
+        }
+        Expr::Subscript { value, slice } => {
+            values.extend(get_expression_contextual_values(value)?);
+            values.extend(get_expression_contextual_values(slice)?);
+        }
+        Expr::Compare { left, comparators, .. } => {
+            values.extend(get_expression_contextual_values(left)?);
+            for sub_ast in comparators {
+                values.extend(get_expression_contextual_values(sub_ast)?);
+            }
+        }
+        Expr::BinOp { left, right, .. } => {
+            values.extend(get_expression_contextual_values(left)?);
+            values.extend(get_expression_contextual_values(right)?);
+        }
+        Expr::BoolOp { values: operands, .. } => {
+            for ast_value in operands {
+                values.extend(get_expression_contextual_values(ast_value)?);
+            }
+        }
+        Expr::UnaryOp { operand, .. } => {
+            values.extend(get_expression_contextual_values(operand)?);
+        }
+        Expr::Call { func, args, .. } => {
+            // Python walks func and *args only (keyword arguments are ignored)
+            values.extend(get_expression_contextual_values(func)?);
+            for ast_arg in args {
+                values.extend(get_expression_contextual_values(ast_arg)?);
+            }
+        }
+        Expr::IfExp { test, body, orelse } => {
+            values.extend(get_expression_contextual_values(test)?);
+            values.extend(get_expression_contextual_values(body)?);
+            values.extend(get_expression_contextual_values(orelse)?);
+        }
+        Expr::Dict { keys, values: dict_values } => {
+            // Python recurses on each key; a `**mapping` key is None and hits
+            // the fall-through raise (message `Undefined item None.`)
+            if keys.iter().any(Option::is_none) {
+                return Err(AstAnalysisError::ValueError(
+                    "Undefined item None.".to_string(),
+                ));
+            }
+            for key in keys.iter().flatten() {
+                values.extend(get_expression_contextual_values(key)?);
+            }
+            for item in dict_values {
+                values.extend(get_expression_contextual_values(item)?);
+            }
+        }
+        other => {
+            return Err(AstAnalysisError::ValueError(format!(
+                "Undefined item <ast.{} object>.",
+                ast_type_name(other)
+            )));
+        }
+    }
+    Ok(values)
+}
+
+/// Return all field names used by this expression.
+///
+/// eg: expression =
+/// ```text
+/// (
+///         id in [1, 2, 3]
+///         and field_a in parent.truc.id
+///         and field_b in context.get('b')
+///         or (True and bool(context.get('c')))
+/// )
+/// ```
+/// returns `{'id', 'field_a', 'field_b', 'parent.truc.id'}` (the docstring's
+/// `{'parent', 'parent.truc', 'context', 'context.get'}` describes the
+/// unfiltered contextual values; `context`/`bool`/... are ignored and
+/// `parent`-rooted names keep their full path).
+pub fn get_expression_field_names(expression: &str) -> OdooResult<HashSet<String>> {
+    if expression.is_empty() {
+        return Ok(HashSet::new());
+    }
+    // item_ast = ast.parse(expression.strip(), mode='eval').body
+    let code = parser::parse(expression.trim(), "<unknown>", EvalMode::Eval)?;
+    let item_ast = code.expression.expect("eval mode yields an expression");
+    let contextual_values = match get_expression_contextual_values(&item_ast) {
+        Ok(values) => values,
+        Err(AstAnalysisError::ValueError(message)) => {
+            return Err(OdooError::internal(message));
+        }
+        Err(AstAnalysisError::AttributeError(message)) => {
+            return Err(OdooError::internal(message));
+        }
+    };
+
+    let (_, value_names) = filter_value_names(HashSet::new(), contextual_values);
+    Ok(value_names)
+}
+
 /// The common tail of the analyses: keep `parent`-rooted names whole, drop
 /// names rooted in [`IGNORED_IN_EXPRESSION`], reduce the other names to their
 /// root.
@@ -109,96 +465,6 @@ fn filter_value_names(
         }
     }
     (field_names, value_names)
-}
-
-/// Return all field names used by this domain.
-///
-/// eg:
-/// ```text
-/// [
-///         ('id', 'in', [1, 2, 3]),
-///         ('field_a', 'in', parent.truc),
-///         ('field_b', 'in', context.get('b')),
-///         (1, '=', 1),
-///         bool(context.get('c')),
-/// ]
-/// ```
-/// returns `{'id', 'field_a', 'field_b'}, {'parent', 'parent.truc', 'context'}`
-///
-/// * `domain`: the domain as a list (or a string expression)
-///
-/// Returns `(field_names, value_names)`.
-///
-/// Only the `list` form is analyzed here: the `str` form requires parsing a
-/// Python expression (`ast.parse`) and `todo!()`s.
-pub fn get_domain_value_names(domain: &Value) -> OdooResult<(HashSet<String>, HashSet<String>)> {
-    // Python accumulates contextual_values in the (not ported) string branch
-    let contextual_values: HashSet<String> = HashSet::new();
-    let field_names: HashSet<String> = {
-        let mut field_names = HashSet::new();
-        match domain {
-            Value::Array(domain_list) => {
-                for leaf in domain_list {
-                    if is_domain_operator_or_bool(leaf) {
-                        // "&", "|", "!", True, False
-                        continue;
-                    }
-                    // left, _operator, _right = leaf (ValueError otherwise)
-                    let Some(leaf_items) = leaf.as_slice() else {
-                        return Err(wrong_domain_formatting());
-                    };
-                    if leaf_items.len() != 3 {
-                        return Err(wrong_domain_formatting());
-                    }
-                    let left = &leaf_items[0];
-                    if let Some(name) = left.as_str() {
-                        field_names.insert(name.to_string());
-                    } else if !is_zero_or_one(left) {
-                        // deprecate: True leaf and False leaf
-                        return Err(wrong_domain_formatting());
-                    }
-                }
-            }
-            Value::Str(_domain_str) => {
-                // Python: def extract_from_domain(ast_domain): ... walks the
-                // parsed expression
-                todo!(
-                    "TODO(port): view_validation.py:132 ast.parse needs a Python expression \
-                     parser (planned with unit tools-c safe_eval)"
-                )
-            }
-            // neither list nor str: Python returns empty sets
-            _ => {}
-        }
-        field_names
-    };
-
-    Ok(filter_value_names(field_names, contextual_values))
-}
-
-/// Return all field names used by this expression.
-///
-/// eg: expression =
-/// ```text
-/// (
-///         id in [1, 2, 3]
-///         and field_a in parent.truc.id
-///         and field_b in context.get('b')
-///         or (True and bool(context.get('c')))
-/// )
-/// ```
-/// returns `{'parent', 'parent.truc', 'parent.truc.id', 'context', 'context.get'}`
-///
-/// Not analyzable without a Python expression parser: `todo!()` for any
-/// non-empty expression.
-pub fn get_expression_field_names(expression: &str) -> OdooResult<HashSet<String>> {
-    if expression.is_empty() {
-        return Ok(HashSet::new());
-    }
-    todo!(
-        "TODO(port): view_validation.py:248 ast.parse needs a Python expression parser \
-         (planned with unit tools-c safe_eval)"
-    )
 }
 
 /// `_check(condition, explanation)`: raise when the condition does not hold
@@ -321,16 +587,186 @@ mod tests {
     }
 
     #[test]
-    fn test_get_domain_value_names_other_types() {
-        // None domain: empty sets, no error
-        let (field_names, value_names) = get_domain_value_names(&null).unwrap();
-        assert!(field_names.is_empty());
-        assert!(value_names.is_empty());
+    fn test_get_domain_value_names_str() {
+        // the string branch, expectations generated with the Python source
+        let domain = Value::from(
+            "[('id', 'in', [1, 2, 3]), ('field_a', '=', 'x'), ('field_b', '=', parent.name), '&']",
+        );
+        let (field_names, value_names) = get_domain_value_names(&domain).unwrap();
+        assert_eq!(
+            field_names,
+            HashSet::from(["id".to_string(), "field_a".to_string(), "field_b".to_string()])
+        );
+        assert_eq!(value_names, HashSet::from(["parent.name".to_string()]));
+
+        // domain="other_field_domain": a plain name is a contextual value
+        let (fields, values) = get_domain_value_names(&Value::from("other_field_domain")).unwrap();
+        assert!(fields.is_empty());
+        assert_eq!(values, HashSet::from(["other_field_domain".to_string()]));
+
+        // [] + []
+        let (fields, values) = get_domain_value_names(&Value::from(
+            "[('field_x', '=', 1)] + [('field_y', '=', 2)]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["field_x".to_string(), "field_y".to_string()]));
+        assert!(values.is_empty());
+
+        // x and []
+        let (fields, values) = get_domain_value_names(&Value::from(
+            "[('x', '=', 1)] and [('y', '=', context.get('z'))]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["x".to_string(), "y".to_string()]));
+        assert!(values.is_empty());
+        let (fields, values) = get_domain_value_names(&Value::from(
+            "x and [('a', '=', 1)] + [('b', '=', 2)]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["a".to_string(), "b".to_string()]));
+        assert_eq!(values, HashSet::from(["x".to_string()]));
+
+        // [] if cond else []
+        let (fields, values) =
+            get_domain_value_names(&Value::from("[('a', '=', 1)] if x else []")).unwrap();
+        assert_eq!(fields, HashSet::from(["a".to_string()]));
+        assert!(values.is_empty());
+
+        // deprecate leaf (py expression, '=', 1)
+        let (fields, values) = get_domain_value_names(&Value::from(
+            "[('a', '=', 1), (parent.id, '=', 1)]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["a".to_string()]));
+        assert_eq!(values, HashSet::from(["parent.id".to_string()]));
+        // ignored contextual values (context, bool, ...)
+        let (fields, values) = get_domain_value_names(&Value::from(
+            "[('field_a', 'in', [context.get('k')]), ('b', '=', 1)]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["field_a".to_string(), "b".to_string()]));
+        assert!(values.is_empty());
+        // "&", "|", "!", True, False are accepted constants
+        let (fields, _values) = get_domain_value_names(&Value::from(
+            "[('a', '=', 1), '|', ('b', '=', 2), True, 1]",
+        ))
+        .unwrap();
+        assert_eq!(fields, HashSet::from(["a".to_string(), "b".to_string()]));
+    }
+
+    #[test]
+    fn test_get_domain_value_names_str_wrong_formats() {
+        // bare constant leaves raise "Wrong domain formatting."
+        for domain in ["['plain_str']", "[('a', '=', 1), 2]", "[('a', '=', 1), 'bogus']"] {
+            let err = get_domain_value_names(&Value::from(domain)).unwrap_err();
+            assert_eq!(format!("{err}"), "Wrong domain formatting.", "for {domain}");
+        }
+        // an empty or blank domain string parses as an empty list
+        let (fields, values) = get_domain_value_names(&Value::from("")).unwrap();
+        assert!(fields.is_empty() && values.is_empty());
+        let (fields, _values) =
+            get_domain_value_names(&Value::from("  [('spaced', '=', 1)]  ")).unwrap();
+        assert_eq!(fields, HashSet::from(["spaced".to_string()]));
+        // a top-level non-list node has no `.elts` in Python (AttributeError)
+        let err = get_domain_value_names(&Value::from("context.get('domain')")).unwrap_err();
+        assert!(
+            err.to_string().contains("'Call' object has no attribute 'elts'"),
+            "got {err}"
+        );
+        // a syntax error is not a ValueError and propagates as-is
+        let err = get_domain_value_names(&Value::from("[('a', '=' 1)]")).unwrap_err();
+        assert!(
+            !err.to_string().contains("Wrong domain formatting"),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn test_get_expression_field_names() {
+        // the docstring example (expectations from the Python source)
+        let expression = r#"(
+        id in [1, 2, 3]
+        and field_a in parent.truc.id
+        and field_b in context.get('b')
+        or (True and bool(context.get('c')))
+    )"#;
+        assert_eq!(
+            get_expression_field_names(expression).unwrap(),
+            HashSet::from([
+                "id".to_string(),
+                "field_a".to_string(),
+                "field_b".to_string(),
+                "parent.truc.id".to_string(),
+            ])
+        );
+        assert!(get_expression_field_names("").unwrap().is_empty());
+        // attribute chains rooted at `parent` keep their path
+        assert_eq!(
+            get_expression_field_names("parent.truc.id").unwrap(),
+            HashSet::from(["parent.truc.id".to_string()])
+        );
+        // ignored roots vanish
+        for expression in [
+            "context.get('b')",
+            "bool(context.get('c'))",
+            "not uid",
+            "context['k']",
+            "context.get('b').strip",
+        ] {
+            assert!(
+                get_expression_field_names(expression).unwrap().is_empty(),
+                "for {expression}"
+            );
+        }
+        // calls walk func and args, not the keywords
+        assert_eq!(
+            get_expression_field_names("f(a=field_x)").unwrap(),
+            HashSet::from(["f".to_string()])
+        );
+        assert_eq!(
+            get_expression_field_names("bool(context.get('c')) == field_a").unwrap(),
+            HashSet::from(["field_a".to_string()])
+        );
+        // operators, compare chains, subscripts, dicts, ternaries
+        assert_eq!(
+            get_expression_field_names("field_a + 1").unwrap(),
+            HashSet::from(["field_a".to_string()])
+        );
+        assert_eq!(
+            get_expression_field_names("field_a if other_f else field_b").unwrap(),
+            HashSet::from([
+                "field_a".to_string(),
+                "field_b".to_string(),
+                "other_f".to_string(),
+            ])
+        );
+        assert_eq!(
+            get_expression_field_names("{\"a\": field_a}").unwrap(),
+            HashSet::from(["field_a".to_string()])
+        );
+        assert_eq!(
+            get_expression_field_names("x @ y").unwrap(),
+            HashSet::from(["x".to_string(), "y".to_string()])
+        );
+    }
+
+    #[test]
+    fn test_get_expression_field_names_undefined_items() {
+        // constructs the ast walk does not know raise the Python ValueError
+        // message ("Undefined item <ast.X object at 0x...>.")
+        let err = get_expression_field_names("lambda x: x").unwrap_err();
+        assert!(err.to_string().contains("Undefined item <ast.Lambda object>"), "got {err}");
+        let err = get_expression_field_names("{field_a}").unwrap_err();
+        assert!(err.to_string().contains("Undefined item <ast.Set object>"), "got {err}");
+        let err = get_expression_field_names("[x for x in y]").unwrap_err();
+        assert!(err.to_string().contains("Undefined item <ast.ListComp object>"), "got {err}");
+        // a `**mapping` key is None in the Python ast
+        let err = get_expression_field_names("{**field_a, \"b\": 1}").unwrap_err();
+        assert_eq!(format!("{err}"), "Undefined item None.");
     }
 
     #[test]
     fn test_filter_value_names() {
-        // the string branch is todo!(); exercise filter_value_names directly
         let contextual: HashSet<String> = [
             "parent".to_string(),
             "parent.truc".to_string(),

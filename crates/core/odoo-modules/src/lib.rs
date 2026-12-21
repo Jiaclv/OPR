@@ -10,6 +10,7 @@ pub mod module;
 pub mod module_graph;
 pub mod neutralize;
 pub mod translate;
+pub mod translate_io;
 
 /// Everything a port of code in this layer usually imports.
 pub mod prelude {

@@ -2,15 +2,10 @@
 //!
 //! The inline-template syntax used in mail templates: `{{ expression |||
 //! default }}` occurrences are parsed out of a text, can be converted to QWeb
-//! `<t t-out="...">` directives, and rendered by evaluating the expressions.
+//! `<t t-out="...">` directives, and rendered by evaluating the expressions
+//! with `safe_eval` (unit tools-c).
 //!
 //! Gaps (see `porting/status/tools-f.md`):
-//! - `render_inline_template` evaluates the expressions with
-//!   `safe_eval.safe_eval` (unit tools-c, in progress): `todo!()` at that
-//!   call;
-//! - `relativedelta_proxy` builds a `dateutil.relativedelta` — the
-//!   `RelativeDelta` of `crate::date_utils` (unit tools-d, not part of this
-//!   unit's scratch crate): `todo!()`, `Value` stands in for the return type;
 //! - `template_env_globals` is the globals dict handed to the (not ported)
 //!   jinja2 environment; kept as a names constant for documentation.
 //!
@@ -22,6 +17,8 @@ use odoo::prelude::*;
 
 use once_cell::sync::Lazy;
 use regex::Regex;
+
+use crate::date_utils::{RelativeDelta, WEEKDAYS};
 
 /// `INLINE_TEMPLATE_REGEX = re.compile(r"\{\{(.+?)(\|\|\|\s*(.*?))?\}\}")`.
 static INLINE_TEMPLATE_REGEX: Lazy<Regex> =
@@ -53,14 +50,42 @@ pub static TEMPLATE_ENV_GLOBALS: &[&str] = &[
 /// old-style class and cannot be directly instantiated within a jinja2
 /// expression, so a lambda "proxy" is needed, apparently.
 ///
-/// Builds the `RelativeDelta` of `crate::date_utils` (unit tools-d); that
-/// type is not visible in this unit's scratch crate, so `Value` stands in for
-/// the return type until the units are integrated.
-pub fn relativedelta_proxy(_kwargs: &[(String, Value)]) -> Value {
-    todo!(
-        "TODO(port): rendering_tools.py:19 uses dateutil.relativedelta \
-         (crate::date_utils::RelativeDelta, unit tools-d)"
-    )
+/// Builds the [`RelativeDelta`] of `crate::date_utils` from the keyword
+/// arguments (the `*args` difference form of dateutil is not representable
+/// with `Value`s and is ignored, like the safe_eval constructor). `weeks` is
+/// folded into `days` like dateutil's `_fix`; `weekday` takes an integer
+/// (0 = `MO` … 6 = `SU`; dateutil accepts ints and indexes its `weekdays`
+/// table).
+pub fn relativedelta_proxy(kwargs: &[(String, Value)]) -> RelativeDelta {
+    let field = |name: &str| -> i64 {
+        kwargs.iter().find(|(k, _)| k == name).and_then(|(_, v)| v.to_i64()).unwrap_or(0)
+    };
+    let optional = |name: &str| -> Option<i64> {
+        kwargs.iter().find(|(k, _)| k == name).and_then(|(_, v)| v.to_i64())
+    };
+    let mut delta = RelativeDelta {
+        years: field("years"),
+        months: field("months"),
+        days: field("days"),
+        leapdays: field("leapdays"),
+        hours: field("hours"),
+        minutes: field("minutes"),
+        seconds: field("seconds"),
+        microseconds: field("microseconds"),
+        year: optional("year"),
+        month: optional("month").map(|n| n as u32),
+        day: optional("day").map(|n| n as u32),
+        weekday: None,
+        hour: optional("hour").map(|n| n as u32),
+        minute: optional("minute").map(|n| n as u32),
+        second: optional("second").map(|n| n as u32),
+        microsecond: optional("microsecond").map(|n| n as u32),
+    };
+    delta.days += field("weeks") * 7; // dateutil folds weeks into days
+    if let Some(weekday) = optional("weekday") {
+        delta.weekday = WEEKDAYS.get(weekday as usize).copied();
+    }
+    delta
 }
 
 /// One `(literal, expression, default)` group of `parse_inline_template`.
@@ -123,30 +148,22 @@ pub fn convert_inline_template_to_qweb(template: Option<&str>) -> String {
 
 /// Render the parsed instructions by evaluating each expression with
 /// `safe_eval` over `variables`; a falsy result falls back to the default.
-///
-/// Needs `safe_eval.safe_eval` (unit tools-c): `todo!()` at the evaluation
-/// call.
 pub fn render_inline_template(
     template_instructions: &[InlineTemplateInstruction],
-    _variables: &Object,
+    variables: &mut Object,
 ) -> OdooResult<String> {
     let mut results: Vec<String> = Vec::new();
-    for (string, expression, _default) in template_instructions {
+    for (string, expression, default) in template_instructions {
         results.push(string.clone());
 
         if !expression.is_empty() {
             // Python: result = safe_eval.safe_eval(expression, variables) or default
-            let result: Value = todo!(
-                "TODO(port): rendering_tools.py:72 uses safe_eval.safe_eval (unit tools-c)"
-            );
-            #[allow(unreachable_code)]
-            {
-                let result =
-                    if result.is_truthy() { result } else { Value::from(_default.clone()) };
-                if result.is_truthy() {
-                    // Python: results.append(str(result))
-                    results.push(result.to_string());
-                }
+            let result =
+                crate::safe_eval::safe_eval(expression, Some(variables), "eval", None)?;
+            let result = if result.is_truthy() { result } else { Value::from(default.clone()) };
+            if result.is_truthy() {
+                // Python: results.append(str(result))
+                results.push(result.to_string());
             }
         }
     }
@@ -257,17 +274,60 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "TODO(port): rendering_tools.py:72 uses safe_eval.safe_eval")]
-    fn test_render_inline_template_needs_safe_eval() {
+    fn test_render_inline_template() {
+        // truthy expression result: rendered
         let instructions = parse_inline_template("Hello {{ object.name ||| world }}!");
-        let _ = render_inline_template(&instructions, &Object::new());
+        let mut variables = Object::new();
+        variables.insert("object".to_string(), v!({"name": "Bob"}));
+        assert_eq!(
+            render_inline_template(&instructions, &mut variables).unwrap(),
+            "Hello Bob!"
+        );
+        // falsy result: the default is rendered instead
+        let mut variables = Object::new();
+        variables.insert("object".to_string(), v!({"name": false}));
+        assert_eq!(
+            render_inline_template(&instructions, &mut variables).unwrap(),
+            "Hello world !"
+        );
+        // falsy result without a default: nothing is appended
+        let instructions = parse_inline_template("x{{ object.qty }}y");
+        let mut variables = Object::new();
+        variables.insert("object".to_string(), v!({"qty": 0}));
+        assert_eq!(render_inline_template(&instructions, &mut variables).unwrap(), "xy");
     }
 
     #[test]
-    #[should_panic(expected = "TODO(port): rendering_tools.py:19 uses dateutil.relativedelta")]
-    fn test_relativedelta_proxy_is_todo() {
-        let empty: [(String, Value); 0] = [];
-        let _ = relativedelta_proxy(&empty);
+    fn test_render_inline_template_error_propagates() {
+        // a failing expression raises (no fallback to the default)
+        let instructions = parse_inline_template("a{{ undefined_name }}b");
+        let mut variables = Object::new();
+        assert!(render_inline_template(&instructions, &mut variables).is_err());
+    }
+
+    #[test]
+    fn test_relativedelta_proxy() {
+        // relativedelta(months=3, weeks=1, day=15)
+        let delta = relativedelta_proxy(&[
+            ("months".to_string(), Value::from(3)),
+            ("weeks".to_string(), Value::from(1)),
+            ("day".to_string(), Value::from(15)),
+        ]);
+        assert_eq!(delta.months, 3);
+        assert_eq!(delta.days, 7); // weeks folded into days like dateutil
+        assert_eq!(delta.day, Some(15));
+    }
+
+    #[test]
+    fn test_relativedelta_proxy_weekday() {
+        // relativedelta(days=1, weekday=SU(-1)) passes the weekday index; the
+        // `n` of `SU(-1)` cannot travel through a plain Value
+        let delta = relativedelta_proxy(&[
+            ("days".to_string(), Value::from(1)),
+            ("weekday".to_string(), Value::from(6)),
+        ]);
+        assert_eq!(delta.days, 1);
+        assert_eq!(delta.weekday, Some(WEEKDAYS[6]));
     }
 
     #[test]

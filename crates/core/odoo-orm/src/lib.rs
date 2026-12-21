@@ -58,7 +58,7 @@ pub mod prelude {
 
     // orm-core step 1: the shared types of the calling convention and of the
     // model descriptions (docs/ORM_DESIGN.md).
-    pub use crate::addon::{AddonDef, Manifest, ModelDef, RouteDef};
+    pub use crate::addon::{AddonDef, AddonHooks, Manifest, ModelDef};
     pub use crate::decorators::MethodFlags;
     pub use crate::fields::{FieldDef, FieldType};
     pub use crate::identifiers::{Id, NewId};

@@ -19,9 +19,8 @@
 //!   through the small LDML formatter implemented here (English month/day
 //!   names). Babel renders locale-specific month names; that needs a CLDR
 //!   data crate and is documented in the status file.
-//! - Rounding uses a private [`float_round`] port of `tools/float_utils.py`;
-//!   on integration it must be replaced by `float_utils::float_round`
-//!   (unit tools-d).
+//! - Rounding (`float_round`, `currency.round`) uses `crate::float_utils`
+//!   (the port of `tools/float_utils.py`, unit tools-d).
 //!
 //! `get_lang(env, lang_code)` — see [`get_lang`].
 
@@ -267,21 +266,9 @@ pub fn posix_to_ldml(fmt: &str, locale: &Locale) -> OdooResult<String> {
     Ok(buf.join(""))
 }
 
-/// The rounding methods of `float_utils.py` / `formatLang`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RoundingMethod {
-    /// Round to the closest number with ties going away from zero.
-    HalfUp,
-    /// Round to the closest number with ties going towards zero.
-    HalfDown,
-    /// Round to the closest number with ties going to the closest even
-    /// number.
-    HalfEven,
-    /// Always round away from 0.
-    Up,
-    /// Always round towards 0.
-    Down,
-}
+/// The rounding methods of `float_utils.py` / `formatLang` (the
+/// `float_utils::RoundingMethod` enum).
+pub use crate::float_utils::RoundingMethod;
 
 /// The subset of a `res.lang` record used by the formatting functions (the
 /// Python functions take `env` + `lang_code` and browse `res.lang`; the Rust
@@ -336,26 +323,19 @@ pub struct CurrencyInfo {
 impl CurrencyInfo {
     /// `currency.round(amount)`: `float_round(amount,
     /// precision_digits=decimal_places, rounding_method='HALF-UP')`.
-    pub fn round(&self, amount: f64) -> f64 {
-        float_round(amount, self.decimal_places, RoundingMethod::HalfUp)
+    pub fn round(&self, amount: f64) -> OdooResult<f64> {
+        crate::float_utils::float_round(
+            amount,
+            Some(self.decimal_places as i64),
+            None,
+            RoundingMethod::HalfUp,
+        )
     }
 }
 
 // ------------------------------------------------------------------
-// float_round — private port of tools/float_utils.py (unit tools-d);
-// integration must switch to `float_utils::float_round`.
+// Rounding helpers (`float_round` lives in `crate::float_utils`)
 // ------------------------------------------------------------------
-
-/// `round(f)` shim of float_utils (Python 2 semantics: round-half-even on
-/// floats, keeps the sign of zero).
-fn py_round(f: f64) -> f64 {
-    let roundf = round_half_even(f);
-    if round_half_even(f + 1.0) - roundf != 1.0 {
-        f + 0.5f64.copysign(f)
-    } else {
-        roundf.copysign(f)
-    }
-}
 
 /// Python 3 `round()` on floats: half to even.
 fn round_half_even(f: f64) -> f64 {
@@ -364,100 +344,6 @@ fn round_half_even(f: f64) -> f64 {
         r - f.signum()
     } else {
         r
-    }
-}
-
-/// `_INVERTDICT` of float_utils: exact inverses of the common decimal
-/// rounding factors.
-const INVERT_DICT: [(f64, f64); 30] = [
-    (1e-1, 1e1), (1e-2, 1e2), (1e-3, 1e3), (1e-4, 1e4), (1e-5, 1e5),
-    (1e-6, 1e6), (1e-7, 1e7), (1e-8, 1e8), (1e-9, 1e9), (1e-10, 1e10),
-    (2e-1, 5e0), (2e-2, 5e1), (2e-3, 5e2), (2e-4, 5e3), (2e-5, 5e4),
-    (2e-6, 5e5), (2e-7, 5e6), (2e-8, 5e7), (2e-9, 5e8), (2e-10, 5e9),
-    (5e-1, 2e0), (5e-2, 2e1), (5e-3, 2e2), (5e-4, 2e3), (5e-5, 2e4),
-    (5e-6, 2e5), (5e-7, 2e6), (5e-8, 2e7), (5e-9, 2e8), (5e-10, 2e9),
-];
-
-/// `float_invert` of float_utils: invert a floating point number with
-/// increased accuracy.
-fn float_invert(value: f64) -> f64 {
-    for (k, v) in INVERT_DICT {
-        if k == value {
-            return v;
-        }
-    }
-    // coefficient, exponent = f'{value:.15e}'.split('e')
-    let formatted = format!("{value:.15e}");
-    let (coefficient, exponent) = formatted.split_once('e').expect("float format has an exponent");
-    // invert exponent by changing sign, and coefficient by dividing by its
-    // square
-    let coefficient: f64 = coefficient.parse().unwrap_or(value);
-    let exponent: i32 = exponent.parse().unwrap_or(0);
-    let result: f64 = format!("{coefficient}e{}", -exponent).parse().unwrap_or(value);
-    result / (coefficient * coefficient)
-}
-
-/// `float_round(value, precision_digits, rounding_method)` of
-/// `tools/float_utils.py`: return `value` rounded to `precision_digits`
-/// decimal digits, minimizing IEEE-754 floating point representation errors,
-/// and applying the tie-breaking rule selected with `rounding_method`, by
-/// default HALF-UP (away from zero).
-///
-/// PRIVATE LOCAL COPY: integration must use `float_utils::float_round`
-/// (unit tools-d) — see the status file, "For the integrator".
-fn float_round(value: f64, precision_digits: i32, rounding_method: RoundingMethod) -> f64 {
-    let rounding_factor = 10f64.powi(-precision_digits);
-    if rounding_factor == 0.0 || value == 0.0 {
-        return 0.0;
-    }
-
-    // NORMALIZE - ROUND - DENORMALIZE
-    // In order to easily support rounding to arbitrary 'steps' (e.g. coin
-    // values), we normalize the value before rounding it as an integer, and
-    // de-normalize after rounding: e.g. float_round(1.3, precision_rounding=.5) == 1.5
-    // (normalize = /factor, denormalize = *factor)
-    let mut factor = rounding_factor;
-    let mut swapped = false;
-
-    // inverting small rounding factors reduces rounding errors
-    if rounding_factor < 1.0 {
-        factor = float_invert(rounding_factor);
-        // normalize, denormalize = denormalize, normalize
-        swapped = true;
-    }
-
-    let normalized_value = if swapped { value * factor } else { value / factor };
-
-    // Due to IEEE-754 float/double representation limits, the approximation
-    // of the real value may be slightly below the tie limit, resulting in an
-    // error of 1 ulp after rounding (e.g. 2.675 == 2.6749999999999998). Add a
-    // very small epsilon, scaled to the magnitude of the value, to tip the
-    // tie-break in the right direction.
-    let epsilon_magnitude = normalized_value.abs().log2();
-    let epsilon = 2f64.powf(epsilon_magnitude - 50.0);
-
-    let result = match rounding_method {
-        RoundingMethod::HalfUp => py_round(normalized_value + epsilon.copysign(normalized_value)),
-        RoundingMethod::HalfEven => {
-            let integral = normalized_value.floor();
-            let remainder = (normalized_value - integral).abs();
-            let is_half = (0.5 - remainder).abs() < epsilon;
-            // if is_half & integral is odd, add odd bit to make it even
-            if is_half {
-                integral + (integral as i64 & 1) as f64
-            } else {
-                py_round(normalized_value)
-            }
-        }
-        RoundingMethod::HalfDown => py_round(normalized_value - epsilon.copysign(normalized_value)),
-        RoundingMethod::Up => (normalized_value + (1.0 - epsilon).copysign(normalized_value)).trunc(),
-        RoundingMethod::Down => (normalized_value + epsilon.copysign(normalized_value)).trunc(),
-    };
-
-    if swapped {
-        result / factor
-    } else {
-        result * factor
     }
 }
 
@@ -1063,7 +949,12 @@ pub fn format_lang(
         .ok_or_else(|| OdooError::internal(format!("Unknown rounding unit '{rounding_unit}'")))?;
     let value = value / factor;
 
-    let rounded_value = float_round(value, digits, rounding_method);
+    let rounded_value = crate::float_utils::float_round(
+        value,
+        Some(digits as i64),
+        None,
+        rounding_method,
+    )?;
     let formatted_value = lang_format(lang, &format!("%.{digits}f"), rounded_value, grouping)?;
 
     let unit_char = ROUNDING_UNIT_CHARS.iter().find(|(unit, _)| *unit == rounding_unit).map(|(_, c)| *c);
@@ -1108,7 +999,7 @@ pub fn format_duration(value: f64) -> String {
 /// lang.
 pub fn format_amount(lang: &LangInfo, amount: f64, currency: &CurrencyInfo, trailing_zeroes: bool) -> OdooResult<String> {
     let fmt = format!("%.{}f", currency.decimal_places);
-    let formatted_amount = lang_format(lang, &fmt, currency.round(amount), true)?
+    let formatted_amount = lang_format(lang, &fmt, currency.round(amount)?, true)?
         .replace(' ', &NON_BREAKING_SPACE.to_string())
         .replace('-', &format!("-\u{FEFF}")); // NO-BREAK SPACE, ZERO WIDTH NO-BREAK SPACE
 
@@ -1624,13 +1515,16 @@ mod tests {
     }
 
     #[test]
-    fn test_float_round_private() {
-        // the extended float range test values of float_utils.__main__
-        let try_round = |amount: f64, expected: &str, precision_digits: i32| {
+    fn test_float_round_is_float_utils() {
+        // float_utils::float_round (the shared port of float_utils.py)
+        let round = |amount: f64, precision_digits: i64, method: RoundingMethod| {
+            crate::float_utils::float_round(amount, Some(precision_digits), None, method).unwrap()
+        };
+        let try_round = |amount: f64, expected: &str, precision_digits: i64| {
             let repr = format!(
                 "{:.*}",
                 precision_digits as usize,
-                float_round(amount, precision_digits, RoundingMethod::HalfEven)
+                round(amount, precision_digits, RoundingMethod::HalfEven)
             );
             assert_eq!(repr, expected, "rounding {amount} at {precision_digits}");
         };
@@ -1641,21 +1535,18 @@ mod tests {
         try_round(-0.675, "-0.68", 2);
         try_round(2.675, "2.68", 2);
         // HALF-UP rounds ties away from zero
-        assert_eq!(float_round(2.5, 0, RoundingMethod::HalfUp), 3.0);
-        assert_eq!(float_round(-2.5, 0, RoundingMethod::HalfUp), -3.0);
-        assert_eq!(float_round(2.5, 0, RoundingMethod::HalfEven), 2.0);
-        assert_eq!(float_round(1.234, 2, RoundingMethod::Down), 1.23);
-        assert_eq!(float_round(1.231, 2, RoundingMethod::Up), 1.24);
-        // arbitrary steps: float_round(1.3, precision_rounding=.5) == 1.5 —
-        // via an inverted factor
-        assert_eq!(float_round(1.3 * 2.0, 0, RoundingMethod::HalfEven) / 2.0, 1.5);
+        assert_eq!(round(2.5, 0, RoundingMethod::HalfUp), 3.0);
+        assert_eq!(round(-2.5, 0, RoundingMethod::HalfUp), -3.0);
+        assert_eq!(round(2.5, 0, RoundingMethod::HalfEven), 2.0);
+        assert_eq!(round(1.234, 2, RoundingMethod::Down), 1.23);
+        assert_eq!(round(1.231, 2, RoundingMethod::Up), 1.24);
     }
 
     #[test]
     fn test_currency_round() {
         let usd = CurrencyInfo { symbol: Some("$".to_string()), position: "before".to_string(), decimal_places: 2 };
-        assert_eq!(usd.round(1.005), 1.01); // HALF-UP
-        assert_eq!(usd.round(2.675), 2.68);
+        assert_eq!(usd.round(1.005).unwrap(), 1.01); // HALF-UP
+        assert_eq!(usd.round(2.675).unwrap(), 2.68);
     }
 
     #[test]

@@ -20,6 +20,7 @@ pub mod cli_upgrade_code;
 pub mod common;
 pub mod model;
 pub mod server;
+pub mod server_threaded;
 
 /// Everything a port of code in this layer usually imports.
 pub mod prelude {

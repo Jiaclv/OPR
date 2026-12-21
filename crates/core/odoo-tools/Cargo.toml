@@ -60,3 +60,4 @@ strum = { workspace = true }
 tokio = { workspace = true }
 whoami = { workspace = true }
 rust_decimal = { workspace = true }
+zip = { workspace = true }

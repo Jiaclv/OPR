@@ -30,10 +30,10 @@ pub const ENOENT: i32 = 2;
 pub const WINDOWS: bool = cfg!(windows);
 
 /// The path separator of the `PATH` variable (`os.pathsep`).
-const PATHSEP: char = if cfg!(windows) { ';' } else { ':' };
+pub(crate) const PATHSEP: char = if cfg!(windows) { ';' } else { ':' };
 
 /// `os.defpath`.
-const OS_DEFPATH: &str = if cfg!(windows) { r".;C:\bin" } else { "/bin:/usr/bin" };
+pub(crate) const OS_DEFPATH: &str = if cfg!(windows) { r".;C:\bin" } else { "/bin:/usr/bin" };
 
 /// `defpath`: the `PATH` environment variable split, `os.defpath` as
 /// fallback. On Windows the current directory is inserted first and

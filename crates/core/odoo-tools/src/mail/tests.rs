@@ -4,6 +4,11 @@
 
 use super::*;
 
+/// `misc.html_escape(text)` for building expected strings in the tests.
+fn odoo_tools_escape(text: &str) -> String {
+    crate::misc::html_escape(&Value::from(text))
+}
+
 // --------------------------------------------------------------------------
 mod email_tests {
     use super::*;
@@ -860,7 +865,7 @@ mod sanitizer_tests {
             let sanitized = sanitize(not_email);
             let left_part = not_email.split('>').next().unwrap();
             assert!(
-                !sanitized.contains(&html_escape(not_email)),
+                !sanitized.contains(&odoo_tools_escape(not_email)),
                 "html_sanitize stripped emails of original html: {sanitized}"
             );
             assert!(sanitized.contains(left_part), "html_sanitize lost the original tag: {sanitized}");
@@ -969,7 +974,10 @@ mod sanitizer_tests {
             }
             for text in out_lst {
                 assert!(
-                    new_html.contains(&format!("<span data-o-mail-quote=\"1\">{}</span>", html_escape(text))),
+                    new_html.contains(&format!(
+                        "<span data-o-mail-quote=\"1\">{}</span>",
+                        odoo_tools_escape(text)
+                    )),
                     "'<span data-o-mail-quote=\"1\">{text}</span>' should be in '{new_html}'"
                 );
             }
@@ -1145,7 +1153,10 @@ mod dom_tests {
         }
         let html = dom::serialize(&dom, dom.root(), "html");
         assert!(
-            html.contains(&format!("<span data-o-mail-quote=\"1\">{}</span>", html_escape("\n>Ah bon ?"))),
+            html.contains(&format!(
+                "<span data-o-mail-quote=\"1\">{}</span>",
+                odoo_tools_escape("\n>Ah bon ?")
+            )),
             "{html}"
         );
         assert!(html.contains("Certes"), "{html}");

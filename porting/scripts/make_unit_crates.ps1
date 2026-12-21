@@ -1,11 +1,25 @@
 # Generates one standalone scratch crate per porting unit under
 # porting/tmp/units/<unit>/ (gitignored). A unit crate compiles ONLY that unit's
-# files (through #[path]) plus the base crate, so agents working in parallel on
-# the same real crate can verify their own code while the other units are still
-# incomplete. Use them with `u.cmd <unit> check` / `u.cmd <unit> test`.
+# files (through #[path]) plus the crates it depends on, so agents working in
+# parallel on the same real crate can verify their own code while the other
+# units are still incomplete. Use them with `u.cmd <unit> check` / `u.cmd <unit> test`.
 #
-# Idempotent: re-run after adding a unit. Cargo.toml, Cargo.lock and src/lib.rs
-# are rewritten; target/ directories are left alone.
+# A unit entry has:
+#   Crate     the real crate directory (relative to the repo root)
+#   Modules   the top-level modules the unit owns (compiled, and edited by it)
+#   Includes  modules it is built on, compiled read-only:
+#               '<module>'            a module of the same crate (another unit)
+#               '<crate dir>/<module>' a module of another crate that is not ready
+#                                     as a whole. Such modules are put into a
+#                                     "shim" package (porting/tmp/units/<unit>/
+#                                     deps/<crate dir>/) carrying the real crate's
+#                                     name, so `odoo_orm::x` paths resolve here
+#                                     exactly as they do in the real crate.
+#   Without   crates (dir names) not to depend on (must be covered by shims or
+#             not needed)
+#
+# Idempotent: re-run after adding a unit. Cargo.toml, Cargo.lock, src/lib.rs and
+# deps/ are rewritten; target/ directories are left alone.
 #
 #   make_unit_crates.cmd                 all units
 #   make_unit_crates.cmd tools-e tools-f only these (use this while other units
@@ -18,14 +32,22 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
-# unit name -> crate directory (relative to the repo root), the top-level modules
-# it owns (each `<name>.rs` or `<name>/mod.rs` under the crate's src/) and the
-# modules of other units it is built on (compiled too, never edited by the unit).
-# the odoo-tools modules that are complete and needed by the units below
-$toolsReady = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/date_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval')
 $ormBase = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query')
 $ormCore = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon')
 $ormFoundation = $ormBase + $ormCore
+# the odoo-orm modules above, as seen from the crates that depend on odoo-orm
+$ormShim = @($ormFoundation | ForEach-Object { "odoo-orm/$_" })
+$httpCore = @('root', 'requestlib', 'response', 'stream', 'facade')
+# The contract types of routing_map.rs, dispatcher.rs and session.rs (Route,
+# Dispatcher, Session) are read-only includes of http-core: Request stores
+# them; the units owning the files port the rest around them.
+$httpContracts = @('dispatcher', 'session', 'routing_map')
+$httpShim = @($httpCore + $httpContracts | ForEach-Object { "odoo-http/$_" })
+# The crates above odoo-http / odoo-modules are not ready as a whole: the
+# units of odoo-service and odoo-tests go without them (and say so with todo!()).
+$above = @('odoo-orm', 'odoo-http', 'odoo-modules')
+$testsCore = @('loader', 'suite', 'tag_selector', 'result')
+$testsCase = @('case', 'test_cursor', 'test_module_operations', 'reports', 'shell')
 $Units = [ordered]@{
     'tools-a' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('misc', 'func', 'facade') }
     'tools-b' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('constants', 'urls', 'lru', 'binary', 'json', 'i18n', 'appdirs', 'osutil', 'which', 'mimetypes', 'parse_version') }
@@ -35,9 +57,9 @@ $Units = [ordered]@{
     'tools-f' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('image', 'xml_utils', 'template_inheritance', 'view_validation', 'rendering_tools') }
     'tools-g' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('profiler', 'speedscope', 'cloc', 'business_data', 'api_key', 'duplicate', 'js_transpiler', 'sourcemap_generator', 'useragents', 'send_file') }
     'tools-h' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('pdf') }
-    # ---- odoo-orm: every unit is built on identifiers/types/utils/commands (orm-domain),
-    # decorators/method/records/model_class/registry/environments/cache/table_objects/
-    # fields/addon (orm-core), and on the odoo-tools crate itself.
+    # ---- odoo-orm: every unit is built on identifiers/types/utils/commands (orm-domain)
+    # and decorators/method/records/model_class/registry/environments/cache/
+    # table_objects/fields/addon (orm-core), and on the odoo-tools crate itself.
     'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query') }
     'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase }
     'orm-fields-1' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference'); Includes = $ormFoundation }
@@ -48,19 +70,32 @@ $Units = [ordered]@{
     'orm-search' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_search', 'models_read_group', 'models_company'); Includes = $ormFoundation }
     'orm-access' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_access', 'models_onchange', 'models_import_export'); Includes = $ormFoundation }
     'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormFoundation }
-    'http-core' = @{ Crate = 'crates/core/odoo-http'; Modules = @('root', 'requestlib', 'response', 'stream', 'facade') }
-    'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
-    'http-dispatch' = @{ Crate = 'crates/core/odoo-http'; Modules = @('dispatcher', 'retrying', 'server_log'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
-    'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
-    'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade', 'routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') }
-    'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize') }
+    # ---- odoo-http, built on the odoo-orm foundation through a shim
+    'http-core' = @{ Crate = 'crates/core/odoo-http'; Modules = $httpCore; Includes = $httpContracts + $ormShim; Without = @('odoo-orm') }
+    'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = $httpCore + $ormShim; Without = @('odoo-orm') }
+    'http-dispatch' = @{ Crate = 'crates/core/odoo-http'; Modules = @('dispatcher', 'retrying', 'server_log'); Includes = $httpCore + @('routing_map') + $ormShim; Without = @('odoo-orm') }
+    'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = $httpCore + @('routing_map') + $ormShim; Without = @('odoo-orm') }
+    'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = $httpCore + @('routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') + $ormShim; Without = @('odoo-orm') }
+    # ---- odoo-modules
+    # (addon.rs is built on the whole ORM foundation, hence the full shim)
+    'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize'); Includes = $ormShim; Without = @('odoo-orm') }
     'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Without = @('odoo-orm') }
-    'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') }
-    'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert', 'translate') }
-    'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model') }
-    'service-server' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server') }
-    'cli' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_command', 'cli_cloc', 'cli_db', 'cli_deploy', 'cli_duplicate', 'cli_help', 'cli_i18n', 'cli_module', 'cli_neutralize', 'cli_obfuscate', 'cli_scaffold', 'cli_server', 'cli_shell', 'cli_start', 'cli_upgrade_code') }
-    'tests' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('case', 'common', 'form', 'loader', 'reports', 'result', 'shell', 'suite', 'tag_selector', 'test_cursor', 'test_module_operations') }
+    'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') + $ormShim; Without = @('odoo-orm') }
+    'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert'); Includes = $ormShim; Without = @('odoo-orm') }
+    'modules-translate' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('translate'); Includes = $ormShim; Without = @('odoo-orm') }
+    'modules-translate-io' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('translate_io'); Includes = $ormShim; Without = @('odoo-orm') }
+    # ---- odoo-service, odoo-tests (built without the crates above odoo-http)
+    'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model'); Includes = $ormShim; Without = $above }
+    'service-server' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server'); Includes = $ormShim; Without = $above }
+    'service-threaded' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server_threaded'); Includes = $ormShim; Without = $above }
+    'cli-base' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_command', 'cli_help', 'cli_server', 'cli_start', 'cli_cloc', 'cli_deploy', 'cli_duplicate', 'cli_neutralize'); Includes = $ormShim; Without = $above }
+    'cli-db' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_db', 'cli_module', 'cli_shell', 'cli_scaffold'); Includes = @('cli_command') + $ormShim; Without = $above }
+    'cli-dev' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_i18n', 'cli_obfuscate', 'cli_upgrade_code'); Includes = @('cli_command') + $ormShim; Without = $above }
+    'tests-core' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsCore; Includes = $ormShim; Without = $above }
+    'tests-case' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsCase; Includes = $testsCore + $ormShim; Without = $above }
+    'tests-form' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('form'); Includes = $ormShim; Without = $above }
+    'tests-common' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common'); Includes = $testsCore + $testsCase + $ormShim; Without = $above }
+    'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim; Without = $above }
 }
 
 function Read-WorkspaceDependencies([string]$tomlPath) {
@@ -74,13 +109,14 @@ function Read-WorkspaceDependencies([string]$tomlPath) {
     return $deps
 }
 
-function Read-CrateDependencies([string]$tomlPath) {
+function Read-CrateDependencies([string]$tomlPath, [int]$depth) {
     # list of @{ Name; Spec } for [dependencies] of a member crate, with
     # `workspace = true` entries replaced by the root specification and path
-    # dependencies made relative to the repo root
+    # dependencies made relative to a manifest $depth levels below the repo root
     $spec = @()
     $inDeps = $false
     $crateDir = Split-Path -Parent $tomlPath
+    $up = '../' * $depth
     foreach ($line in ((Get-Content -LiteralPath $tomlPath -Raw) -split "`r?`n")) {
         if ($line -match '^\s*\[') { $inDeps = ($line -match '^\s*\[dependencies\]\s*$'); continue }
         if (-not $inDeps) { continue }
@@ -92,24 +128,39 @@ function Read-CrateDependencies([string]$tomlPath) {
             $name = $Matches[1]
             $target = [System.IO.Path]::GetFullPath((Join-Path $crateDir $Matches[2]))
             $rel = $target.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')
-            # porting/tmp/units/<unit>/ is four levels below the repo root
-            $spec += @{ Name = $name; Spec = '{ path = "../../../../' + $rel + '" }' }
+            $spec += @{ Name = $name; Spec = ('{ path = "' + $up + $rel + '" }') }
         }
     }
     return $spec
 }
 
-function Module-Lines([string]$crateDir, [string]$crate, [string]$mod) {
-    # the #[path] attribute + declaration of one top-level module of the crate
+function Dependency-Lines([string]$crateRel, [int]$depth, [string]$unit, $skip, $shims, [string]$shimPrefix) {
+    # [dependencies] lines of a crate for a scratch manifest $depth levels below
+    # the repo root (4 for a unit crate, 6 for one of its shims under deps/);
+    # crates covered by a shim point at the shim ($shimPrefix is the path prefix
+    # of the shim directory, relative to that manifest)
+    $lines = @()
+    foreach ($dep in (Read-CrateDependencies (Join-Path $Root "$crateRel/Cargo.toml") $depth)) {
+        if ($skip -contains $dep.Name) { continue }
+        if ($shims.Contains($dep.Name)) { $lines += "$($dep.Name) = { path = `"$shimPrefix$($dep.Name)`" }"; continue }
+        if (-not $dep.Spec) { throw "dependency $($dep.Name) of $unit is not in [workspace.dependencies]" }
+        $lines += "$($dep.Name) = $($dep.Spec)"
+    }
+    return $lines
+}
+
+function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
+    # the #[path] attribute + declaration of one top-level module of a crate,
+    # for a lib.rs $levels directories below the repo root
+    $crateDir = Join-Path $Root $crateRel
     $file = Join-Path $crateDir "src/$mod.rs"
-    $rel = "$crate/src/$mod.rs"
+    $rel = "$crateRel/src/$mod.rs"
     if (-not (Test-Path -LiteralPath $file)) {
         $file = Join-Path $crateDir "src/$mod/mod.rs"
-        $rel = "$crate/src/$mod/mod.rs"
-        if (-not (Test-Path -LiteralPath $file)) { throw "module $mod not found in $crate" }
+        $rel = "$crateRel/src/$mod/mod.rs"
+        if (-not (Test-Path -LiteralPath $file)) { throw "module $mod not found in $crateRel" }
     }
-    # #[path] is relative to the directory of src/lib.rs: five levels below the repo root
-    return @("#[path = `"../../../../../$rel`"]", ('pub mod ' + $mod.Replace('-', '_') + ';'))
+    return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $mod.Replace('-', '_') + ';'))
 }
 
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')
@@ -125,37 +176,79 @@ if ($Selected.Count -gt 0) {
 
 foreach ($unit in $UnitNames) {
     $info = $Units[$unit]
-    $crateDir = Join-Path $Root $info.Crate
+    $crateRel = $info.Crate
     $unitDir = Join-Path $UnitsRoot $unit
     $srcDir = Join-Path $unitDir 'src'
     New-Item -ItemType Directory -Force -Path $srcDir | Out-Null
 
-    $depLines = @()
+    # ---- which modules of which other crates go into a shim ------------------
     $skip = @($info.Without | Where-Object { $_ })
-    $depNames = @{}
-    $depSpecs = @()
-    # the unit's own crate, then every crate whose modules are included read-only:
-    # their third-party dependencies must be there for those modules to compile
-    $depSources = @($info.Crate)
-    foreach ($mod in $info.Includes) { if ($mod.Contains('/')) { $depSources += "crates/core/$($mod.Split('/')[0])" } }
-    foreach ($source in $depSources) {
-        foreach ($dep in (Read-CrateDependencies (Join-Path $Root "$source/Cargo.toml"))) {
-            if ($skip -contains $dep.Name) { continue }
-            if ($depNames.ContainsKey($dep.Name)) { continue }
-            if (-not $dep.Spec) { throw "dependency $($dep.Name) of $unit is not in [workspace.dependencies]" }
-            $depNames[$dep.Name] = $true
-            $depSpecs += "$($dep.Name) = $($dep.Spec)"
+    $shims = [ordered]@{}
+    $localIncludes = @()
+    foreach ($mod in $info.Includes) {
+        if ($mod.Contains('/')) {
+            $other = $mod.Split('/')[0]
+            if (-not $shims.Contains($other)) { $shims[$other] = @() }
+            $shims[$other] += $mod.Split('/')[1]
         }
+        else { $localIncludes += $mod }
     }
-    $depLines = $depSpecs
 
+    # ---- the shim packages ----------------------------------------------------
+    foreach ($other in $shims.Keys) {
+        $shimDir = Join-Path $unitDir "deps/$other"
+        $shimSrc = Join-Path $shimDir 'src'
+        New-Item -ItemType Directory -Force -Path $shimSrc | Out-Null
+        $shimRel = "crates/core/$other"
+        # A member of the unit's workspace (not a workspace of its own): one
+        # target/ directory and one Cargo.lock for the unit and all its shims.
+        $shimManifest = @(
+            '# GENERATED by porting/scripts/make_unit_crates.ps1 - do not edit.',
+            "# Shim for crate `"$other`": only the modules unit $unit is built on, compiled",
+            '# from the real sources, under the real crate name. Not committed.',
+            '',
+            '[package]',
+            "name = `"$other`"",
+            'version = "0.0.0"',
+            'edition = "2021"',
+            'publish = false',
+            '',
+            '[lib]',
+            "name = `"$($other.Replace('-', '_'))`"",
+            'path = "src/lib.rs"',
+            '',
+            '# Same as the real workspace: a dependency nobody uses yet is fine.',
+            '[lints.cargo]',
+            'unused_dependencies = "allow"',
+            'unused_workspace_dependencies = "allow"',
+            '',
+            '[dependencies]',
+            ((Dependency-Lines $shimRel 6 $unit $skip $shims '../') -join "`n"),
+            ''
+        )
+        Set-Content -LiteralPath (Join-Path $shimDir 'Cargo.toml') -Value ($shimManifest -join "`n") -Encoding ASCII
+        $shimLib = @(
+            '// GENERATED by porting/scripts/make_unit_crates.ps1 - do not edit.',
+            "// Shim of crate $other for porting unit `"$unit`".",
+            ''
+        )
+        foreach ($mod in $shims[$other]) { $shimLib += (Module-Lines $shimRel $mod 7) }
+        Set-Content -LiteralPath (Join-Path $shimSrc 'lib.rs') -Value ($shimLib -join "`n") -Encoding ASCII
+    }
+
+    # ---- the unit crate -------------------------------------------------------
+    $workspaceLines = @('[workspace]')
+    if ($shims.Count -gt 0) {
+        $quoted = @($shims.Keys | ForEach-Object { '"deps/' + $_ + '"' })
+        $workspaceLines += 'members = [' + ($quoted -join ', ') + ']'
+    }
     $manifest = @(
         '# GENERATED by porting/scripts/make_unit_crates.ps1 - do not edit.',
         "# Scratch crate of porting unit `"$unit`": compiles only this unit's files of",
-        "# $($info.Crate)/src plus the crates it depends on. Its own workspace, so",
+        "# $crateRel/src plus the crates it depends on. Its own workspace, so",
         '# that the real crate (still incomplete while units are ported in parallel) is',
         '# never built. Not committed.',
-        '[workspace]',
+        ($workspaceLines -join "`n"),
         '',
         '[package]',
         "name = `"unit-$unit`"",
@@ -173,7 +266,7 @@ foreach ($unit in $UnitNames) {
         'unused_workspace_dependencies = "allow"',
         '',
         '[dependencies]',
-        ($depLines -join "`n"),
+        ((Dependency-Lines $crateRel 4 $unit $skip $shims '../deps/') -join "`n"),
         ''
     )
     Set-Content -LiteralPath (Join-Path $unitDir 'Cargo.toml') -Value ($manifest -join "`n") -Encoding ASCII
@@ -187,35 +280,14 @@ foreach ($unit in $UnitNames) {
         ''
     )
     $lib += '// Owned by this unit:'
-    foreach ($mod in $info.Modules) { $lib += (Module-Lines $crateDir $info.Crate $mod) }
-    if ($info.Includes) {
+    foreach ($mod in $info.Modules) { $lib += (Module-Lines $crateRel $mod 5) }
+    if ($localIncludes.Count -gt 0) {
         $lib += ''
-        $lib += '// Built on (other units; read-only here):'
-        $aliases = @{}
-        foreach ($mod in $info.Includes) {
-            if ($mod.Contains('/')) {
-                # '<crate dir>/<module>': a module of another crate that is not
-                # ready as a whole (the crate is then listed in Without)
-                $other = $mod.Split('/')[0]
-                $lib += (Module-Lines (Join-Path $Root "crates/core/$other") "crates/core/$other" $mod.Split('/')[1])
-                $libName = $other.Replace('-', '_')
-                if (-not $aliases.ContainsKey($libName)) { $aliases[$libName] = @() }
-                $aliases[$libName] += $mod.Split('/')[1].Replace('-', '_')
-            }
-            else {
-                $lib += (Module-Lines $crateDir $info.Crate $mod)
-            }
-        }
-        # Alias modules so that `odoo_tools::x` / `odoo_orm::x` paths resolve here
-        # exactly as they do in the real crate, without the real crate.
-        foreach ($libName in $aliases.Keys) {
-            $lib += ''
-            $lib += "// The $libName crate, as far as this unit needs it:"
-            $lib += "pub mod $libName {"
-            foreach ($m in $aliases[$libName]) { $lib += "    pub use crate::$m;" }
-            $lib += '}'
-        }
+        $lib += '// Built on (other units of this crate; read-only here):'
+        foreach ($mod in $localIncludes) { $lib += (Module-Lines $crateRel $mod 5) }
     }
     Set-Content -LiteralPath (Join-Path $srcDir 'lib.rs') -Value ($lib -join "`n") -Encoding ASCII
-    Write-Host "unit $unit -> $($unitDir.Substring($Root.Length + 1)) ($($info.Modules.Count) modules)"
+    $shimNote = ''
+    if ($shims.Count -gt 0) { $shimNote = ' + shims: ' + (($shims.Keys | ForEach-Object { "$_ ($(@($shims[$_]).Count))" }) -join ', ') }
+    Write-Host "unit $unit -> $($unitDir.Substring($Root.Length + 1)) ($(@($info.Modules).Count) modules)$shimNote"
 }

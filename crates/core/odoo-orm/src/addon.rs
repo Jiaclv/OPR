@@ -5,25 +5,20 @@
 //!
 //! What the Python `Manifest` does not map one-to-one: an addon in the port
 //! is a Rust crate exporting `addon() -> AddonDef`; its models are described
-//! by [`ModelDef`] implementations and its controllers by [`RouteDef`]
-//! values. `RouteDef` is a *placeholder* isomorphic to the future
-//! `odoo_http::Route` (docs/HTTP_DESIGN.md §3) with the handler typed with
-//! the dynamic values this crate already has; the integration converts
-//! between the two (`odoo-http` sits above `odoo-orm` and cannot be a
-//! dependency here).
+//! by [`ModelDef`] implementations. Its controllers are *not* part of it:
+//! they are `odoo_http::Route` values (docs/HTTP_DESIGN.md §3), which this
+//! crate cannot name (`odoo-http` sits above `odoo-orm`); an addon with
+//! controllers exports `routes() -> Vec<odoo_http::Route>` next to `addon()`.
 
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::{Arc, OnceLock};
-
-use indexmap::IndexMap;
 
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 
 use crate::fields::FieldDef;
-use crate::method::Method;
+use crate::method::{BoxedMethod, Method};
 use crate::model_class::ModelMeta;
+use crate::records::Records;
 use crate::registry::Registry;
 
 /// The default values of `__manifest__.py` (`_DEFAULT_MANIFEST`,
@@ -266,93 +261,39 @@ pub fn adapt_version(version: &str) -> OdooResult<String> {
     Ok(version.to_string())
 }
 
-/// The args of a route handler call: the path arguments and the query/form
-/// kwargs (docs/HTTP_DESIGN.md §3, `RouteArgs`).
-#[derive(Clone, Debug, Default)]
-pub struct RouteArgs {
-    /// The path arguments, bound by the routing map.
-    pub path: Object,
-    /// The query/form kwargs.
-    pub kwargs: Object,
+/// A lifecycle hook of a module — `pre_init_hook`, `post_init_hook` or
+/// `uninstall_hook` of its manifest, a function of the addon named there.
+/// Python calls it `hook(env)`; the port passes an empty recordset carrying
+/// the environment of the loading (its registry and cursor).
+pub type AddonHook = for<'a> fn(&'a Records) -> BoxedMethod<'a>;
+
+/// The lifecycle hooks the manifest of an addon names (`None` where it names
+/// none).
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AddonHooks {
+    /// `pre_init_hook`: runs before the addon is installed, on the database
+    /// objects it is about to create.
+    pub pre_init: Option<AddonHook>,
+    /// `post_init_hook`: runs after the addon is installed, with its data
+    /// loaded.
+    pub post_init: Option<AddonHook>,
+    /// `uninstall_hook`: runs before the addon is uninstalled.
+    pub uninstall: Option<AddonHook>,
 }
 
-/// The boxed future a route handler resolves to. The real `odoo-http` types
-/// (`Request`, `Response`) live above this crate; the placeholder exchanges
-/// the dynamic `Value` this crate already has (see the module docs).
-pub type BoxedRouteFuture<'a> = Pin<Box<dyn Future<Output = OdooResult<Value>> + Send + 'a>>;
-
-/// The handler of a [`RouteDef`]: the controller method.
-pub type RouteHandler = Arc<dyn for<'a> Fn(&'a mut Value, &'a RouteArgs) -> BoxedRouteFuture<'a> + Send + Sync>;
-
-/// A route definition, isomorphic to the future `odoo_http::Route`
-/// (docs/HTTP_DESIGN.md §3). `odoo-http` sits above `odoo-orm` and cannot be
-/// a dependency of it; the integration converts `RouteDef` into
-/// `odoo_http::Route` (see the status file, For the integrator).
-#[derive(Clone)]
-pub struct RouteDef {
-    /// The route path, with the converters of the routing map
-    /// (`'/web/dataset/<string:model>/<string:method>'`).
-    pub path: &'static str,
-    /// The HTTP methods (`GET`, `POST`, ...; default `["GET"]`).
-    pub methods: &'static [&'static str],
-    /// `type='json'` (jsonrpc) | `http` | `json` (json2).
-    pub type_: RouteType,
-    /// The authentication (`none`, `public`, `user`, ...).
-    pub auth: Auth,
-    /// Whether CSRF is enforced (`true` | `false` | `auto`).
-    pub csrf: Csrf,
-    /// Multilang route.
-    pub multilang: bool,
-    /// Website-aware route.
-    pub website: bool,
-    /// Add the route to the sitemap.
-    pub sitemap: bool,
-    /// The CORS value of the `Access-Control-Allow-Origin` header.
-    pub cors: Option<&'static str>,
-    /// Whether to save the session (`None` = auto).
-    pub save_session: Option<bool>,
-    /// Whether the route may run on a readonly cursor.
-    pub readonly: bool,
-    /// The remaining `**kwargs` of the `http.route` decorator.
-    pub routing: IndexMap<String, Value>,
-    /// The controller method.
-    pub handler: RouteHandler,
-}
-
-/// The `type` of a route (`RouteType` of docs/HTTP_DESIGN.md §3).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum RouteType {
-    /// `type='json'`: the JSON-RPC dispatcher.
-    #[default]
-    JsonRpc,
-    /// A plain HTTP route.
-    Http,
-    /// `type='json'` of the newer JSON-2 dispatcher.
-    Json2,
-}
-
-/// The authentication of a route (`Auth` of docs/HTTP_DESIGN.md §3).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Auth {
-    /// `auth='none'`: no database, no user.
-    #[default]
-    None,
-    /// `auth='public'`: the public user.
-    Public,
-    /// `auth='user'`: a logged-in user.
-    User,
-}
-
-/// The CSRF mode of a route (`Csrf` of docs/HTTP_DESIGN.md §3).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Csrf {
-    /// CSRF enforced.
-    True,
-    /// CSRF not enforced.
-    False,
-    /// `auto`: enforced unless the request carries a bearer token (default).
-    #[default]
-    Auto,
+/// What an addon crate exports (contract §10): `pub fn addon() -> AddonDef`.
+#[derive(Clone, Debug)]
+pub struct AddonDef {
+    /// The technical name of the addon (its directory name).
+    pub name: &'static str,
+    /// The addon's manifest (`__manifest__.py`), as loaded by
+    /// `Manifest::from_manifest_dict`.
+    pub manifest: Manifest,
+    /// Every model class of the addon: one [`ModelDef`] per Python class
+    /// (`_inherit` extensions included).
+    pub models: fn() -> Vec<Arc<dyn ModelDef>>,
+    /// The lifecycle hooks the manifest names.
+    pub hooks: AddonHooks,
 }
 
 /// The description of one model class (contract §4): what an addon
@@ -628,40 +569,22 @@ mod tests {
         assert!(result.is_err());
     }
 
-    /// `ModelDef` implementations feed the `Records` machinery through the
-    /// composed class; a smoke check that the pieces fit without a database.
+    /// An addon describes itself with its manifest, its model classes and its
+    /// hooks; a smoke check without a database.
     #[test]
-    fn test_route_def_shape() {
-        // a controller description, isomorphic to odoo_http::Route
-        let handler: RouteHandler = Arc::new(|_request, args| {
-            Box::pin(async move {
-                Ok(v!({"path": args.path.get("model").and_then(Value::as_str).unwrap_or("")}))
-            })
-        });
-        let route = RouteDef {
-            path: "/web/database/list",
-            methods: &["POST"],
-            type_: RouteType::JsonRpc,
-            auth: Auth::None,
-            csrf: Csrf::False,
-            multilang: false,
-            website: false,
-            sitemap: false,
-            cors: None,
-            save_session: None,
-            readonly: false,
-            routing: IndexMap::new(),
-            handler,
+    fn test_addon_def() {
+        let addon = AddonDef {
+            name: "base",
+            manifest: Manifest::from_manifest_dict("base", &Object::new()).unwrap(),
+            models: || vec![Arc::new(Partner) as Arc<dyn ModelDef>],
+            hooks: AddonHooks::default(),
         };
-        assert_eq!(route.methods, &["POST"]);
-        assert_eq!(route.type_, RouteType::JsonRpc);
-        // the handler runs with the dynamic values of this crate
-        let mut request = Value::object();
-        let mut args = RouteArgs::default();
-        args.path.insert("model".into(), v!("res.partner"));
-        let future = (route.handler)(&mut request, &args);
-        let result = futures::executor::block_on(future).unwrap();
-        assert_eq!(result.get("path").and_then(Value::as_str), Some("res.partner"));
+        assert_eq!(addon.name, "base");
+        // base depends on nothing
+        assert_eq!(addon.manifest.depends, Vec::<String>::new());
+        assert_eq!(addon.models().len(), 1);
+        assert_eq!(addon.models()[0].module(), "base");
+        assert!(addon.hooks.pre_init.is_none() && addon.hooks.post_init.is_none() && addon.hooks.uninstall.is_none());
     }
 
     /// `ModelDef` implementations feed the `Records` machinery through the

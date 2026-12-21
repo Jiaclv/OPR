@@ -4,6 +4,7 @@
 
 pub mod case;
 pub mod common;
+pub mod common_http;
 pub mod form;
 pub mod loader;
 pub mod reports;

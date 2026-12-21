@@ -94,17 +94,9 @@ pub static SANITIZE_KILL_TAGS: Lazy<Vec<&'static str>> = Lazy::new(|| {
 });
 pub static SANITIZE_REMOVE_TAGS: Lazy<Vec<&'static str>> = Lazy::new(|| vec!["html", "body"]);
 
-/// `html_escape` stand-in: `odoo.tools.misc.html_escape` is
-/// `markupsafe.escape`, whose exact semantics are replicated here
-/// (`&`, `<`, `>`, `"`, `'`). For the integrator: switch call sites to
-/// `odoo_tools::misc`'s `html_escape` once unit tools-a lands it.
-pub(crate) fn html_escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&#39;")
-}
+// `html_escape`: Python calls `odoo.tools.misc.html_escape` (a
+// `markupsafe.escape`); use `crate::misc::html_escape(&Value::from(text))`
+// directly at the call sites.
 
 /// `_Cleaner._style_re` — handled in [`cleaner`].
 ///
@@ -1126,7 +1118,8 @@ fn image_name_from_src(src: &str) -> Option<String> {
 }
 
 /// Convert plaintext into html. Content of the text is escaped to manage
-/// html entities (using the markupsafe-compatible [`html_escape`]).
+/// html entities (using `odoo.tools.misc.html_escape`,
+/// `crate::misc::html_escape`).
 ///
 /// - all ``\n``, ``\r`` are replaced by ``<br/>``
 /// - convert url into clickable link
@@ -1137,7 +1130,7 @@ fn image_name_from_src(src: &str) -> Option<String> {
 /// :param with_paragraph: whether or not considering 2 or more consecutive
 ///     ``<br/>`` as paragraph breaks and enclosing content in ``<p>``
 pub fn plaintext2html(text: &str, container_tag: Option<&str>, with_paragraph: bool) -> String {
-    let mut text = html_escape(text);
+    let mut text = crate::misc::html_escape(&Value::from(text));
 
     // 1. replace \n and \r
     static NEWLINE_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(\r\n|\r|\n)").unwrap());
@@ -1202,7 +1195,7 @@ pub fn append_content_to_html(
 ) -> String {
     let mut content = content.to_string();
     if plaintext && preserve {
-        content = format!("<pre>{}</pre>", html_escape(&content));
+        content = format!("<pre>{}</pre>", crate::misc::html_escape(&Value::from(&content)));
     } else if plaintext {
         content = plaintext2html(&content, container_tag, true);
     } else {

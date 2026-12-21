@@ -56,46 +56,62 @@ Python reads `request.env`.
 
 ## 3. Controllers and routes
 
+The contract types live in the files that own them in Python and are written
+once, before the units start (they are the read-only includes of `http-core`):
+
 ```rust
-pub struct Route {
-    pub path: &'static str,                  // '/web/dataset/<string:model>/<string:method>'
-    pub methods: &'static [&'static str],    // GET POST ... (default ["GET"])
-    pub type_: RouteType,                    // jsonrpc (type='json') | http | json2
-    pub auth: Auth,                          // none | public | user | company | portal? (as in Python)
-    pub csrf: Csrf,                          // true | false | auto
-    pub multilang: bool, pub website: bool, pub sitemap: bool,
-    pub cors: Option<&'static str>,
-    pub save_session: Option<bool>, pub readonly: bool,
-    pub routing: IndexMap<String, Value>,    // the remaining **kwargs of http.route
-    pub handler: Handler,                    // the controller method
-}
-pub type Handler = Arc<dyn Fn(&mut Request, RouteArgs) -> BoxedHandler<'_> + Send + Sync>;
+// routing_map.rs — the Python `Endpoint` of routing_map.py (rule.endpoint)
 pub struct RouteArgs { pub path: Object, pub kwargs: Object }   // path arguments + query/form kwargs
+pub enum RouteType { Http, JsonRpc, Json2 }                     // type='http' | 'jsonrpc' ('json') | 'json2'
+pub enum Auth { None, Public, User, Bearer, Other(&'static str) }
+pub enum Readonly { Fixed(bool), Dynamic(fn(&Route, &RouteArgs) -> bool) }
+pub type BoxedHandler<'a> = Pin<Box<dyn Future<Output = OdooResult<Response>> + Send + 'a>>;
+pub type Handler = Arc<dyn for<'a> Fn(&'a Request, RouteArgs) -> BoxedHandler<'a> + Send + Sync>;
+pub struct Route {
+    pub path: &'static str, pub methods: &'static [&'static str], pub type_: RouteType,
+    pub auth: Auth, pub csrf: Option<bool>, pub readonly: Readonly,
+    pub save_session: Option<bool>, pub cors: Option<&'static str>,
+    pub routing: IndexMap<String, Value>,    // the remaining **routing of http.route
+    pub handler: Handler,
+}
+// dispatcher.rs
+pub trait Dispatcher: Send + Sync { routing_type, mimetypes, is_compatible_with(&Request),
+    pre_dispatch(&Request, &Route, &RouteArgs), dispatch(&Request, &Route, RouteArgs) -> Response,
+    post_dispatch(&Request, Response) -> Response, handle_error(&Request, OdooError) -> Response }  // boxed Send futures
+// session.rs
+pub struct Session(pub Object);            // the dict subclass with typed accessors
 ```
 
-A controller method is written with `http_route!`, the HTTP counterpart of the
-ORM's `method!`:
+A controller method is a function returning its boxed future, wrapped in the
+`Handler` closure shape by `http_route!`, the HTTP counterpart of the ORM's
+`method!`:
 
 ```rust
 http_route! {
     /// List databases.  (docstring)
-    async fn list_databases(req: &mut Request, args: RouteArgs) -> OdooResult<Response> {
+    async fn list_databases(req: &Request, args: RouteArgs) -> OdooResult<Response> {
         ...
         Ok(req.make_response(&[...]).await?)
     }
 }
 
-impl AddonDef for Web {   // in the addon's `controllers` list
-    Route { path: "/web/database/list", methods: &["POST"], type_: RouteType::JsonRpc, auth: Auth::None,
-            csrf: Csrf::False, handler: web_list_databases, ..Route::DEFAULT }
+// in the addon crate: next to `addon() -> AddonDef`
+pub fn routes() -> Vec<Route> {
+    vec![Route { path: "/web/database/list", methods: &["POST"], type_: RouteType::JsonRpc, auth: Auth::None,
+                 csrf: Some(false), readonly: Readonly::Fixed(false), save_session: None, cors: None,
+                 routing: IndexMap::new(), handler: list_databases }]
 }
 ```
 
-`routing_map.rs` ports `_generate_routing_rules` and `_check_and_complete_route_definition`
-on top of this: path converters (`<int:id>`, `<string:name>`, `<path:rest>`,
-`<model:pattern>`, `<lang>`), conflict detection, and the rule table per routing map
-(`nodb` routes and the routes of the installed modules of a database). Matching a
-request yields the `Route` plus its `RouteArgs`, or "not found".
+`crates/odoo-addons` (generated) concatenates the `routes()` of every addon.
+`routing_map.rs` ports `route`, `_generate_routing_rules` and
+`_check_and_complete_route_definition` on top of this: the merging of the
+`@route` arguments along a controller's override chain (a later addon's `Route`
+with the same path and method extends the earlier one), path converters
+(`<int:id>`, `<string:name>`, `<path:rest>`, `<model:pattern>`, `<lang>`),
+conflict detection, and the rule table per routing map (`nodb` routes and the
+routes of the installed modules of a database). Matching a request yields the
+`Route` plus its `RouteArgs`, or "not found".
 
 ## 4. The application
 
@@ -181,7 +197,13 @@ later) and serves the `Application` through `axum::serve`, behind
 4. `http-session` — `session`, `geoip`.
 5. `http-server` — `server` (and the `main` wiring of the binary, in `odoo-server`).
 
-All depend on `orm-core` for `Environment`; `http-core` is built on by the others.
+All depend on the ORM foundation (`Environment`, `Records`) through the unit
+crate's shim; `http-core` is built on by the others, so it goes first. The
+contract types of §3 (`Route`, `Dispatcher`, `Session`) stand in the files of
+units 2–4 from the start and are compiled read-only into every unit: `Request`
+stores them. In Python the dispatcher holds a weak reference to its request
+and the request holds the dispatcher; the port passes `&Request` to every
+dispatcher step instead.
 
 ## 11. Deliberate differences
 
@@ -189,8 +211,11 @@ All depend on `orm-core` for `Environment`; `http-core` is built on by the other
   own `Request` / `Response`; the proxy classes of `_facade.py` have no purpose.
 - No global mutable `request`: a task-local set by `with_request` at the door of
   the application.
-- Controllers are data (`Route`) registered by `AddonDef::controllers`, not
-  classes discovered by import.
+- Controllers are data (`Route`): an addon exports `routes() -> Vec<Route>` next
+  to `addon() -> AddonDef` (the `AddonDef` of `odoo-orm` cannot name
+  `odoo-http` types), not classes discovered by import; the override chain of a
+  controller is rebuilt by the routing map from the routes of the installed
+  modules.
 - WSGI middleware (`SharedDataMiddleware`, `ProxyFix`, werkzeug `DebuggedApplication`)
   are Dropped; what they did (static files, proxy headers, the debugger) is either
   ported into `Application` or listed as missing.

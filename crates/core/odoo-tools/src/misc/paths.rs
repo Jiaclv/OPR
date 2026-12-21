@@ -16,8 +16,7 @@
 //! - `SKIPPED_ELEMENT_TYPES` and the lxml default-parser configuration are
 //!   lxml-specific and dropped (the Rust XML handling uses its own parser).
 //!
-//! `find_in_path` / `find_pg_tool` depend on `tools/which.py` (unit tools-b)
-//! and are `todo!()` call sites.
+//! `find_in_path` / `find_pg_tool` use `crate::which` (tools/which.py).
 
 use std::path::{Path, PathBuf};
 
@@ -53,17 +52,38 @@ pub fn real_time() -> f64 {
 // ----------------------------------------------------------
 
 /// `find_in_path(name)`: search `name` in the PATH and the `bin_path` config
-/// option. Depends on `tools/which.py` (unit tools-b).
-pub fn find_in_path(_name: &str) -> PathBuf {
-    todo!("TODO(port): misc.py:140 uses which.which (unit tools-b)")
+/// option. Python raises `IOError(errno.ENOENT)` when the command is not
+/// found; the Rust port returns an internal `OdooError`.
+pub fn find_in_path(name: &str) -> OdooResult<PathBuf> {
+    // Python: os.environ.get('PATH', os.defpath).split(os.pathsep) — read at
+    // call time (`which::DEFPATH` is the import-time snapshot and also gets
+    // the current-directory insertion on Windows, which `find_in_path` does
+    // not apply).
+    let mut path = std::env::var("PATH").unwrap_or_else(|_| crate::which::OS_DEFPATH.to_string());
+    // Python: path.append(config['bin_path']) then os.pathsep.join(path)
+    let bin_path = odoo::config::config().get("bin_path");
+    if bin_path.is_truthy() && bin_path.as_str() != Some("None") {
+        path.push(crate::which::PATHSEP);
+        path.push_str(bin_path.as_str().unwrap_or_default());
+    }
+    crate::which::which(name, crate::which::F_OK | crate::which::X_OK, Some(&path), None)
+        .map(PathBuf::from)
 }
 
 /// `find_pg_tool(name)`: search a PostgreSQL tool (`psql`, `pg_dump`, ...)
 /// in the `pg_path` config option, falling back to the PATH. Raises
-/// `Exception('Command `%s` not found.')` when missing. Depends on
-/// `tools/which.py` (unit tools-b).
-pub fn find_pg_tool(_name: &str) -> OdooResult<PathBuf> {
-    todo!("TODO(port): misc.py:152 uses which.which (unit tools-b)")
+/// `Exception('Command `%s` not found.')` when missing (the `OSError` of
+/// `which` is caught and re-raised as a plain `Exception`).
+pub fn find_pg_tool(name: &str) -> OdooResult<PathBuf> {
+    let pg_path = odoo::config::config().get("pg_path");
+    let path = if pg_path.is_truthy() && pg_path.as_str() != Some("None") {
+        pg_path.as_str()
+    } else {
+        None
+    };
+    crate::which::which(name, crate::which::F_OK | crate::which::X_OK, path, None)
+        .map(PathBuf::from)
+        .map_err(|_| OdooError::internal(format!("Command `{name}` not found.")))
 }
 
 /// Force the database PostgreSQL environment variables to the database
@@ -115,7 +135,7 @@ pub fn exec_pg_environ() -> IndexMap<String, String> {
 
 /// `os.path.normpath`: lexical normalisation (`.` dropped, `..` resolved,
 /// separators normalized, no filesystem access).
-fn normpath(input: &str) -> String {
+pub(crate) fn normpath(input: &str) -> String {
     let p = Path::new(input);
     let is_abs = p.is_absolute();
     // Windows prefix such as `C:`
@@ -366,6 +386,55 @@ mod tests {
             c.db_password = None;
             c.db_app_name = String::new();
         });
+    }
+
+    #[test]
+    fn test_find_pg_tool() {
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        // missing command -> Exception('Command `%s` not found.')
+        let err = find_pg_tool("no_such_pg_tool_xyz").unwrap_err();
+        assert!(
+            err.to_string().contains("Command `no_such_pg_tool_xyz` not found."),
+            "got {err}"
+        );
+        // found in the `pg_path` config option
+        let tmp = tempfile::TempDir::new().unwrap();
+        let tool = tmp.path().join("psql");
+        std::fs::write(&tool, b"").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        odoo::config::update_config(|c| c.pg_path = Some(tmp.path().to_string_lossy().to_string()));
+        let found = find_pg_tool("psql").unwrap();
+        assert!(found.to_string_lossy().ends_with("psql"), "got {found:?}");
+        // the 'None' sentinel is treated as unset, like Python
+        odoo::config::update_config(|c| c.pg_path = Some("None".to_string()));
+        assert!(find_pg_tool("psql").is_err());
+        odoo::config::update_config(|c| c.pg_path = None);
+    }
+
+    #[test]
+    fn test_find_in_path() {
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        // missing command -> the IOError of `which`
+        assert!(find_in_path("no_such_command_xyz").is_err());
+        // the `bin_path` config option is searched after the PATH
+        let tmp = tempfile::TempDir::new().unwrap();
+        let tool = tmp.path().join("odoo_fake_tool");
+        std::fs::write(&tool, b"").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        odoo::config::update_config(|c| {
+            c.bin_path = tmp.path().to_string_lossy().to_string()
+        });
+        let found = find_in_path("odoo_fake_tool").unwrap();
+        assert!(found.to_string_lossy().ends_with("odoo_fake_tool"), "got {found:?}");
+        odoo::config::update_config(|c| c.bin_path = String::new());
     }
 
     #[test]

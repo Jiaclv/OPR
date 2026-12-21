@@ -137,6 +137,27 @@ pub struct ProfilerShared {
 /// when the file could not be read).
 pub type FileCache = HashMap<String, Option<Vec<String>>>;
 
+/// The filecache lookup of `_add_file_lines` (profiler.py:621-629):
+/// `tools.file_open(filename, filter_ext=('.py',))` + `f.readlines()`, with
+/// `(ValueError, FileNotFoundError)` — and every other open failure, which
+/// the Rust error type cannot distinguish — giving `None`. Python opens the
+/// file in text mode: UTF-8 with universal newlines; the line terminators
+/// are kept, like `readlines()` does.
+fn file_lines<'a>(filecache: &'a mut FileCache, filename: &str) -> &'a Option<Vec<String>> {
+    use std::io::Read as _;
+    filecache.entry(filename.to_string()).or_insert_with(|| {
+        crate::misc::file_open(filename, "r", &[".py"], &[])
+            .ok()
+            .and_then(|mut file| {
+                let mut bytes = Vec::new();
+                file.read_to_end(&mut bytes).ok()?;
+                let content = String::from_utf8(bytes).ok()?;
+                let content = content.replace("\r\n", "\n").replace('\r', "\n");
+                Some(content.split_inclusive('\n').map(str::to_string).collect::<Vec<String>>())
+            })
+    })
+}
+
 thread_local! {
     /// the `exec_context` attribute of the current thread
     static EXEC_CONTEXT: RefCell<Vec<(usize, Object)>> = const { RefCell::new(Vec::new()) };
@@ -219,10 +240,9 @@ impl CollectorBase {
                     continue;
                 }
                 // retrieve file lines from the filecache
-                let filelines = filecache.entry(frame.filename.clone()).or_insert_with(|| {
-                    todo!("TODO(port): profiler.py:625 uses tools.file_open (unit tools-a)")
-                });
-                // fill in the line
+                let filelines = file_lines(filecache, &frame.filename);
+                // fill in the line (Python's `filelines[lineno - 1]` would
+                // raise IndexError past the end of the file; skip instead)
                 if let Some(filelines) = filelines {
                     if let Some(line) = filelines.get(frame.lineno as usize - 1) {
                         frame.line = line.clone();
@@ -236,8 +256,8 @@ impl CollectorBase {
     /// are dropped, like the Python `_entries = None`).
     pub fn entries(&mut self) -> &[Entry] {
         if !self.processed {
-            // the real filecache is the profiler's; post_process only fills
-            // the source lines, which is a todo!() (tools.file_open)
+            // the Python post_process reads the *profiler's* filecache; the
+            // collector does not hold it, so a fresh cache is filled here
             self.post_process(&mut FileCache::new());
             self.processed_entries = self.entries.take().unwrap_or_default();
             self.processed = true;
@@ -899,9 +919,7 @@ impl Profiler {
             if frame.line != "" || frame.lineno == 0 {
                 continue;
             }
-            let filelines = self.filecache.entry(frame.filename.clone()).or_insert_with(|| {
-                todo!("TODO(port): profiler.py:625 uses tools.file_open (unit tools-a)")
-            });
+            let filelines = file_lines(&mut self.filecache, &frame.filename);
             if let Some(filelines) = filelines {
                 if let Some(line) = filelines.get(frame.lineno as usize - 1) {
                     frame.line = line.clone();
@@ -1228,5 +1246,81 @@ mod tests {
         assert!(entries[0].stack.is_empty());
         assert!(collector.end_time.is_some());
         assert!(collector.stop_event.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn add_file_lines_reads_sources() {
+        // _add_file_lines / post_process fill the source lines through
+        // tools.file_open(filename, filter_ext=('.py',))
+        let tmp = tempfile::TempDir::new().unwrap();
+        std::fs::write(tmp.path().join("profiler_fixture.py"), "first line\nsecond line\n").unwrap();
+        use std::sync::Mutex;
+        static CONFIG_LOCK: Mutex<()> = Mutex::new(());
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|p| p.into_inner());
+        let previous = odoo::config::config().addons_path.clone();
+        odoo::config::update_config(|c| {
+            c.addons_path = vec![tmp.path().to_string_lossy().to_string()]
+        });
+
+        let mut profiler = Profiler::new(None, None, None, None, false, None, false);
+        let mut stack = vec![
+            CapturedFrame {
+                filename: "profiler_fixture.py".to_string(),
+                lineno: 2,
+                name: "f".to_string(),
+                line: String::new(),
+            },
+            // already-filled lines are kept
+            CapturedFrame {
+                filename: "profiler_fixture.py".to_string(),
+                lineno: 1,
+                name: "g".to_string(),
+                line: "kept".to_string(),
+            },
+            // no lineno: nothing to look up
+            CapturedFrame {
+                filename: "<unknown>".to_string(),
+                lineno: 0,
+                name: "h".to_string(),
+                line: String::new(),
+            },
+        ];
+        profiler._add_file_lines(&mut stack);
+        // `readlines()` keeps the line terminators
+        assert_eq!(stack[0].line, "second line\n");
+        assert_eq!(stack[1].line, "kept");
+        assert_eq!(stack[2].line, "");
+        // the filecache remembers the read file
+        assert!(profiler.filecache.contains_key("profiler_fixture.py"));
+        // files that cannot be opened (wrong extension, not under addons_path)
+        // cache `None` and leave the line empty
+        let mut stack = vec![CapturedFrame {
+            filename: "profiler_fixture.txt".to_string(),
+            lineno: 1,
+            name: "f".to_string(),
+            line: String::new(),
+        }];
+        profiler._add_file_lines(&mut stack);
+        assert_eq!(stack[0].line, "");
+        assert_eq!(profiler.filecache.get("profiler_fixture.txt"), Some(&None));
+
+        // Collector.post_process fills the entries with the given filecache
+        let mut collector = SQLCollector::default();
+        collector.base.push_entry(Entry {
+            stack: vec![CapturedFrame {
+                filename: "profiler_fixture.py".to_string(),
+                lineno: 1,
+                name: "run".to_string(),
+                line: String::new(),
+            }],
+            ..Default::default()
+        });
+        let mut filecache = FileCache::new();
+        collector.base.post_process(&mut filecache);
+        let entries = collector.base.entries.as_ref().unwrap();
+        assert_eq!(entries[0].stack[0].line, "first line\n");
+        assert!(filecache.contains_key("profiler_fixture.py"));
+
+        odoo::config::update_config(|c| c.addons_path = previous);
     }
 }
