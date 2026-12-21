@@ -31,6 +31,7 @@ use std::sync::Arc;
 use odoo::prelude::*;
 use odoo::sql_db;
 use odoo_http::requestlib::Request;
+use regex::Regex;
 use odoo_http::response::Response;
 use odoo_http::routing_map::{Auth, BoxedHandler, Readonly, Route, RouteArgs, RouteType};
 use odoo_tools::misc::{file_open, str2bool};
@@ -217,8 +218,9 @@ pub async fn list_dbs(force: bool) -> OdooResult<Vec<String>> {
 /// that match the dbfilter or the dbname server configuration. In case
 /// neither are configured, return `dbs` as-is.
 ///
-/// The `--db-filter` branch needs the `regex` crate (not a dependency of this
-/// unit crate) and is a `todo!()`.
+/// The `--db-filter` branch compiles the pattern with the `regex` crate; the
+/// `re.match` anchoring is reproduced by keeping only the matches starting at
+/// position 0.
 pub async fn db_filter(dbs: &[String], host: Option<&str>) -> OdooResult<Vec<String>> {
     let config = odoo::config::config();
     let dbfilter = config.db_filter.as_deref().unwrap_or("");
@@ -235,12 +237,20 @@ pub async fn db_filter(dbs: &[String], host: Option<&str>) -> OdooResult<Vec<Str
         let host = host.split(':').next().unwrap_or("");
         let host = host.strip_prefix("www.").unwrap_or(host);
         let domain = host.split('.').next().unwrap_or("");
+        // dbfilter_re = re.compile(
+        //     config["dbfilter"].replace(R"%h", re.escape(host))
+        //                       .replace(R"%d", re.escape(domain)))
         let pattern = dbfilter.replace("%h", &re_escape(host));
         let pattern = pattern.replace("%d", &re_escape(domain));
-        todo!(
-            "TODO(port): web/controllers/database.py (db_filter, router.py:104) needs the regex \
-             crate (not in this crate's dependencies) to match the dbfilter {pattern:?}"
-        )
+        let dbfilter_re = Regex::new(&pattern)
+            .map_err(|e| OdooError::internal(format!("invalid db_filter {dbfilter:?}: {e}")))?;
+        // return [db for db in dbs if dbfilter_re.match(db)] — re.match
+        // anchors at the beginning of the database name (not at the end)
+        return Ok(dbs
+            .iter()
+            .filter(|db| dbfilter_re.find(db).is_some_and(|m| m.start() == 0))
+            .cloned()
+            .collect());
     }
 
     if let Some(db_name) = config.db_name.as_ref().filter(|names| !names.is_empty()) {
@@ -1162,17 +1172,54 @@ mod tests {
         assert!(matches!(block_on(list_dbs(false)), Err(OdooError::AccessDenied(_))));
         // the AccessDenied is not an OperationalError: db_list propagates it
         assert!(matches!(block_on(db_list(false, None)), Err(OdooError::AccessDenied(_))));
+        odoo::config::update_config(|cfg| cfg.list_db = true);
     }
 
-    /// `--db-filter` is set: the regex branch of `db_filter` is a `todo!()`
-    /// (the `regex` crate is not a dependency of this unit crate).
+    /// `db_filter` with `--db-filter` (router.py:104): the pattern is
+    /// anchored at the beginning of the database names (`re.match`), and
+    /// `%h` / `%d` are replaced with the escaped host / domain parts.
     #[test]
-    #[should_panic(expected = "regex crate")]
-    fn db_filter_needs_the_regex_crate() {
+    fn db_filter_matches_the_dbfilter() {
         let _config = CONFIG_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let _restore = RestoreConfig;
+        odoo::config::update_config(|cfg| {
+            cfg.list_db = true;
+            cfg.db_name = None;
+        });
+        let dbs = [
+            "odoo".to_string(),
+            "odoo2".to_string(),
+            "mydb".to_string(),
+            "example_db".to_string(),
+            "example.com".to_string(),
+        ];
+
+        // a literal pattern: re.match anchors at the start, not at the end
         odoo::config::update_config(|cfg| cfg.db_filter = Some("odoo".to_string()));
-        let _ = block_on(db_filter(&["odoo".into()], None));
+        assert_eq!(block_on(db_filter(&dbs, None)).unwrap(), vec!["odoo", "odoo2"]);
+        // an anchored pattern
+        odoo::config::update_config(|cfg| cfg.db_filter = Some("^odoo$".to_string()));
+        assert_eq!(block_on(db_filter(&dbs, None)).unwrap(), vec!["odoo"]);
+
+        // %d: the host without the port and www., up to the first dot
+        // (www.example.com:8069 -> host "example.com" -> domain "example");
+        // re.match anchors at the start only, so "example.com" matches too
+        odoo::config::update_config(|cfg| cfg.db_filter = Some("%d.*".to_string()));
+        assert_eq!(
+            block_on(db_filter(&dbs, Some("www.example.com:8069"))).unwrap(),
+            vec!["example_db", "example.com"]
+        );
+        // %h: the host without the port and without www.
+        odoo::config::update_config(|cfg| cfg.db_filter = Some("%h".to_string()));
+        assert_eq!(block_on(db_filter(&dbs, Some("www.example.com:8069"))).unwrap(), vec!["example.com"]);
+
+        // the host defaults to the request's Host header (no request bound
+        // here: an empty host, no %h/%d in the pattern)
+        odoo::config::update_config(|cfg| cfg.db_filter = Some("^mydb$".to_string()));
+        assert_eq!(block_on(db_filter(&dbs, None)).unwrap(), vec!["mydb"]);
+        // an invalid pattern: re.compile raises re.error
+        odoo::config::update_config(|cfg| cfg.db_filter = Some("(".to_string()));
+        assert!(block_on(db_filter(&dbs, None)).is_err());
     }
 
     /// The routes of `defs()`, one per Python `@route`, in file order.

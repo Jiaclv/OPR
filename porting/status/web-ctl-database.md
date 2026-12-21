@@ -42,26 +42,35 @@
   `_get_action` (readonly-cursor run() of server actions with the
   ReadOnlySqlTransaction handling, `action.new(...)`, the eval context with
   allowed_company_ids, the `context.update(safe_eval(action.context, ...))`
-  merge), `get_view_id_and_type`, `get_default_domain`, `get_date_domain`,
+  merge), `get_view_id_and_type`, `get_default_domain`, `get_date_domain`
+  (full port: the explicit bounds and the `date.today() +
+  relativedelta(day=1)` / `+ relativedelta(months=1)` default bounds over
+  `odoo_tools::date_utils::RelativeDelta` and `chrono::Local::now()
+  .date_naive()` — the local date, like Python's `date.today()`),
   `get_groupby` (all full ports), and the stdlib ports the file leans on:
   `url_quote`/`url_quote_plus`/`url_encode` (`urllib.parse.quote`,
   `quote_plus`, `urlencode` — checked against the stdlib), `py_int`,
   `py_join_comma`, `regex_sub_uid` (the fixed `re.sub(r'\buid\b', ...)`) and
   `re_escape` (in database.rs). `json::defs()` carries the two /json routes
   (`bearer_scope='rpc'` in `routing`).
-- 19 `#[test]`s next to the code, no database needed: DB_NAME_RE,
+- 20 `#[test]`s next to the code, no database needed: DB_NAME_RE,
   parse_countries (records/comments/sorting/single-quoted attributes),
   scan_languages (a temp addons path, sorting, the en_US fallback, the
   missing-column ValueError, the file_open error), verify_access (bad/empty
   password, the default-admin promotion, --no-database-list), list_dbs /
-  db_list / db_filter (the --database shortcut without a server, the
-  non-deduplicating `sorted(config['db_name'])`, the
-  AccessDenied propagation, the dbfilter todo via should_panic), the routes
+  db_list (the --database shortcut without a server, the non-deduplicating
+  `sorted(config['db_name'])`, the AccessDenied propagation), db_filter
+  (the `--db-filter` regex branch over the `regex` crate: re.match
+  start-anchoring, the ^...$ patterns, the `%h`/`%d` replacement with the
+  escaped stripped host / first domain label, the request-host default,
+  re.compile errors; the --database shortcut cases), the routes
   of defs() against the Python decorators (paths, methods, types, auth,
   csrf, readonly defaults, restore's max_content_length, web_json_1's
   bearer_scope), the argument-binding errors (TypeError/KeyError), the csv
-  reader shapes, re_escape, get_date_domain (explicit bounds + the missing
-  date_start ValueError), get_groupby (query params, falsy strings, pivot
+  reader shapes, re_escape, get_date_domain (explicit bounds, the missing
+  date_start ValueError, and the default bounds compared against the same
+  RelativeDelta computation with the first-of-consecutive-months
+  invariants), get_groupby (query params, falsy strings, pivot
   row/col/normal/measure extraction with invisible fields, kanban
   default_group_by incl. the empty-attribute case, missing field names
   kept as None with the join TypeError), regex_sub_uid (word boundaries),
@@ -81,19 +90,14 @@
   bookkeeping of create/drop, the redirects) is described in comments at the
   call sites; the handlers compute every argument before the todo.
 - database.py:308 `db_list()` inside `_render_template` and
-  `Database.list` — ported locally (see above), so reachable; only the
-  `--db-filter` branch of the local `db_filter` is a todo: matching the
-  user-provided dbfilter regex needs the `regex` crate (not in
-  `crates/addons/web/Cargo.toml`).
+  `Database.list` — ported locally (see above), reachable as is; the
+  canonical implementation belongs to unit http-routing.
 - json.py:210 `get_action_triples` (unit web-ctl-session) —
   `WebJsonController._get_action` calls it as its first step; everything
   around it is ported (the readonly-cursor `run()`, the
   ReadOnlySqlTransaction → AccessError handling, `action.new`, the eval
   context, the context merge), so it becomes reachable as soon as
   controllers/utils.py lands.
-- json.py:302 `get_date_domain` default branch — `date.today()` needs
-  `chrono::Local::now().date_naive()`; the chrono crate is not in this
-  crate's dependency list. The explicit-bounds path is complete and tested.
 
 ## Dropped (no Rust equivalent needed)
 - The `from odoo.http import ...` / `import odoo.*` machinery, the
@@ -129,10 +133,14 @@
 - `_render_exception`'s `getattr(exception, 'http_status', 422)` — every
   `OdooError` has an http_status; the port's `Internal` variant maps to 500
   where non-HTTP Python exceptions would default to 422.
-- The regex-based pieces are hand-matched for their fixed patterns:
+- The regex-based pieces with fixed patterns are hand-matched:
   `DB_NAME_RE.fullmatch`, `re.escape`, `re.sub(r'\buid\b', ...)`. The
-  user-provided `--db-filter` regex cannot be reproduced without the
-  `regex` crate and is a `todo!()`.
+  user-provided `--db-filter` pattern goes through the `regex` crate; its
+  `re.match` anchoring is reproduced by keeping only the matches whose
+  start is position 0 (`Regex::find(db).start() == 0`), which is exactly
+  Python's "zero or more characters at the beginning of string" semantics
+  (no end anchoring, empty matches at position 0 included). A malformed
+  dbfilter raises `re.error` in Python and an `OdooError::internal` here.
 - `_get_action`: the Python passes `action` explicitly to
   `action._get_eval_context(action)`; through the port's calling convention
   the receiver already is the record, so the call passes no positional
@@ -169,18 +177,31 @@
   documents this base-crate deviation).
 
 ## Dependencies added
-- none (the unit crate's dependency list is odoo / odoo-tools / odoo-orm /
-  odoo-http / serde_json; tokio is NOT available, so the async tests use a
-  minimal `block_on` and `odoo::logging::Logger` replaces the `log` macros).
+- none by this unit's code beyond what the integrator committed:
+  `chrono = { workspace = true }` and `regex = { workspace = true }` (plus
+  `unicode-normalization`, added by another web unit) now live in
+  `crates/addons/web/Cargo.toml`. NOTE: the unit scratch manifest
+  (`porting/tmp/units/web-ctl-database/Cargo.toml`, generated, not
+  committed) was NOT regenerated after that commit, and scratch crates
+  cannot name transitive dependencies — the three dependency lines the
+  generator would produce were added to the scratch manifest by hand
+  (verbatim workspace specs). A later regeneration reproduces them.
+- tokio is NOT in the unit crate's dependency list, so the async tests use
+  a minimal `block_on` and `odoo::logging::Logger` replaces the `log`
+  macros.
 
 ## For the integrator
 - Replace the local duplicates with the canonical ports once the crates are
   wired: `verify_db_management_enabled` / `verify_admin_password` /
   `list_dbs` → `odoo_modules::db` (crates/core/odoo-modules/src/db.rs);
-  `db_list` / `db_filter` → `odoo_http::router` (unit http-routing) — mind
-  that the http-routing port must itself solve the dbfilter regex (the
-  `regex` crate has to be added to `crates/addons/web/Cargo.toml`, or
-  db_filter must live behind it).
+  `db_list` / `db_filter` → `odoo_http::router` (unit http-routing) — the
+  dbfilter matching of this port (regex crate, re.match anchoring via
+  `find(db).start() == 0`) is the reference behaviour for that port.
+- Regenerate the unit scratch manifests (or re-run the generator when
+  allowed) so `porting/tmp/units/*/Cargo.toml` picks up the new
+  chrono/regex/unicode-normalization dependency lines by themselves; the
+  hand-added lines in this unit's scratch manifest mirror the generator's
+  output exactly.
 - Replace the six `odoo.modules.db.*` todos (database.py:167/196/212/228/
   246/275) with calls into odoo-modules' `create`/`duplicate`/`drop`/
   `rename`/`dump`/`restore`, then re-add the session bookkeeping

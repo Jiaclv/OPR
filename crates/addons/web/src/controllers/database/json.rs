@@ -28,6 +28,7 @@ use odoo_orm::utils::check_object_name;
 use odoo_http::requestlib::Request;
 use odoo_http::response::Response;
 use odoo_http::routing_map::{Auth, BoxedHandler, Readonly, Route, RouteArgs, RouteType};
+use odoo_tools::date_utils::RelativeDelta;
 use odoo_tools::safe_eval::{const_eval, safe_eval};
 use odoo_tools::xml_utils::xpath::xpath_elements;
 use odoo_tools::xml_utils::{XmlTree, XmlNode};
@@ -688,6 +689,12 @@ fn regex_sub_uid(domain_str: &str, replacement: &str) -> String {
     out
 }
 
+/// `date.today()`: the current date in the server's local timezone (the
+/// Python `datetime.date.today()`).
+fn today() -> chrono::NaiveDate {
+    chrono::Local::now().date_naive()
+}
+
 /// `get_date_domain(start_date, end_date, view_tree)` (json.py:299).
 pub fn get_date_domain(start_date: Option<Value>, end_date: Option<Value>, view_tree: &XmlNode) -> OdooResult<Value> {
     let (start_date, end_date) = if start_date.as_ref().is_some_and(|d| d.is_truthy())
@@ -697,10 +704,15 @@ pub fn get_date_domain(start_date: Option<Value>, end_date: Option<Value>, view_
     } else {
         // start_date = date.today() + relativedelta(day=1)
         // end_date = start_date + relativedelta(months=1)
-        todo!(
-            "TODO(port): web/controllers/json.py:302 needs date.today() \
-             (chrono::Local::now().date_naive(); the chrono crate is not in this crate's dependencies)"
-        )
+        let start = RelativeDelta { day: Some(1), ..Default::default() }
+            .apply_to_date(today())
+            .as_date()
+            .ok_or_else(|| OdooError::internal("relativedelta(day=1) did not produce a date"))?;
+        let end = RelativeDelta::months(1)
+            .apply_to_date(start)
+            .as_date()
+            .ok_or_else(|| OdooError::internal("relativedelta(months=1) did not produce a date"))?;
+        (Value::from(start), Value::from(end))
     };
     let date_field = view_tree
         .get("date_start")
@@ -953,6 +965,39 @@ mod tests {
             v!(["date_deadline", "<", date("2024-06-01")]),
         ]);
         assert_eq!(domain, expected);
+    }
+
+    /// `get_date_domain` without bounds (json.py:302): the inclusive start
+    /// is today + relativedelta(day=1), the exclusive end one month later.
+    #[test]
+    fn date_domain_defaults_to_the_current_month() {
+        let tree = XmlTree::parse_str(r#"<tree date_start="date_deadline"/>"#).unwrap();
+        let root = tree.root_element().unwrap();
+        let domain = get_date_domain(None, None, &root).unwrap();
+
+        // the same computation, written independently
+        use chrono::Datelike as _;
+        let start = RelativeDelta { day: Some(1), ..Default::default() }
+            .apply_to_date(chrono::Local::now().date_naive())
+            .as_date()
+            .unwrap();
+        let end = RelativeDelta::months(1).apply_to_date(start).as_date().unwrap();
+        let expected = v!([
+            v!(["date_deadline", ">=", Value::from(start)]),
+            v!(["date_deadline", "<", Value::from(end)]),
+        ]);
+        assert_eq!(domain, expected);
+
+        // invariants: both bounds are the first day of consecutive months
+        // (date.today() is the local date, like the Python)
+        assert_eq!(start.day(), 1);
+        assert_eq!(end.day(), 1);
+        let (next_year, next_month) = if start.month() == 12 {
+            (start.year() + 1, 1)
+        } else {
+            (start.year(), start.month() + 1)
+        };
+        assert_eq!((end.year(), end.month()), (next_year, next_month));
     }
 
     /// A view without `date_start` raises the Python `ValueError`.

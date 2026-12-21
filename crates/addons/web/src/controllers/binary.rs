@@ -25,6 +25,7 @@ use odoo_tools::binary::{BinaryBytes, BinaryValue};
 use odoo_tools::misc::lang::str2bool;
 use odoo_tools::misc::paths::{file_open, file_path};
 use odoo_tools::useragents::UserAgentParser;
+use unicode_normalization::UnicodeNormalization;
 
 /// Python `_logger = logging.getLogger(__name__)`.
 fn _logger() -> odoo::logging::Logger {
@@ -728,10 +729,7 @@ async fn upload_attachment(req: &Request, args: RouteArgs) -> OdooResult<Respons
             // Safari sends NFD UTF-8 (where é is composed by 'e' and [accent])
             // we need to send it the same stuff, otherwise it'll fail
             // Python: `unicodedata.normalize('NFD', ufile.filename)`
-            filename = {
-                let _ = &filename;
-                todo!("TODO(port): binary.py:231 unicodedata.normalize('NFD', ...) needs the unicode-normalization crate (not a dependency of the addon crates)")
-            };
+            filename = filename.nfd().collect::<String>();
         }
 
         let mimetype = ufile.get("content_type").cloned().unwrap_or(null);
@@ -914,6 +912,26 @@ mod tests {
         assert_eq!(clean("<svg onload=alert(1)>"), "svg onload=alert(1)>");
         assert_eq!(clean("a<b<c"), "abc");
         assert_eq!(clean(""), "");
+    }
+
+    /// The Safari branch of `upload_attachment` (binary.py:231):
+    /// `unicodedata.normalize('NFD', filename)` decomposes the accented
+    /// characters (é 'e' + combining accent) and leaves everything else as is.
+    #[test]
+    fn test_nfd_normalize() {
+        use unicode_normalization::UnicodeNormalization;
+        // é -> e + U+0301, like Python's NFD
+        assert_eq!("café.txt".nfd().collect::<String>(), "cafe\u{301}.txt");
+        // a full name with accents, as an uploaded file name
+        assert_eq!(
+            "R\u{e9}sum\u{e9} (final).pdf".nfd().collect::<String>(),
+            "Re\u{301}sume\u{301} (final).pdf"
+        );
+        // ASCII and CJK names pass through NFD unchanged
+        assert_eq!("report_2026.pdf".nfd().collect::<String>(), "report_2026.pdf");
+        assert_eq!("\u{4f60}\u{597d}.txt".nfd().collect::<String>(), "\u{4f60}\u{597d}.txt");
+        // NFC input is decomposed, not composed (ñ -> n + U+0303)
+        assert_eq!("\u{f1}".nfd().collect::<String>(), "n\u{303}");
     }
 
     /// The rendered `BAD_X_SENDFILE_ERROR` (the `format` escapes).

@@ -48,7 +48,9 @@ $httpCore = @('root', 'requestlib', 'response', 'stream', 'facade')
 # Dispatcher, Session) are read-only includes of http-core: Request stores
 # them; the units owning the files port the rest around them.
 $httpContracts = @('dispatcher', 'session', 'routing_map')
-$httpShim = @($httpCore + $httpContracts | ForEach-Object { "odoo-http/$_" })
+# geoip is not a contract file, but session/mod.rs (unit http-session) uses it,
+# so every shim that carries `session` must carry it too.
+$httpShim = @($httpCore + $httpContracts + @('geoip') | ForEach-Object { "odoo-http/$_" })
 # The crates above odoo-http / odoo-modules are not ready as a whole: the
 # units of odoo-service and odoo-tests go without them (and say so with todo!()).
 $above = @('odoo-orm', 'odoo-http', 'odoo-modules')
@@ -117,7 +119,7 @@ $Units = [ordered]@{
     'tests-case' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsCase; Includes = $testsCore + $ormShim; Without = $above }
     'tests-form' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('form'); Includes = $ormShim; Without = $above }
     'tests-common' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common'); Includes = $testsCore + $testsCase + $ormShim; Without = $above }
-    'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim; Without = $above }
+    'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim + $ormShim; Without = $above }
 }
 
 # ---- addon crates: one unit per entry of a plan in porting/plans/<addon>.json
@@ -182,6 +184,10 @@ function Read-CrateDependencies([string]$tomlPath, [int]$depth) {
             $target = [System.IO.Path]::GetFullPath((Join-Path $crateDir $Matches[2]))
             $rel = $target.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')
             $spec += @{ Name = $name; Spec = ('{ path = "' + $up + $rel + '" }') }
+        }
+        # a dependency with an explicit version (AGENTS.md rule 2) travels as it is
+        elseif ($line -match '^\s*([A-Za-z0-9_\-]+)\s*=\s*("[^"]+"\s*)$') {
+            $spec += @{ Name = $Matches[1]; Spec = $Matches[2].Trim() }
         }
     }
     return $spec

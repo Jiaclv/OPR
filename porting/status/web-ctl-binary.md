@@ -4,8 +4,7 @@
 - Status: complete (all symbols of both files ported; the remaining gaps are
   the `todo!()`s listed below — the model calls that return an
   `odoo.http.Stream` / an `SQL` object / the AssetsBundle, the uploaded-file
-  accessor, the NFD normalization, the xlsx serialization and
-  `serialize_exception`)
+  accessor, the xlsx serialization and `serialize_exception`)
 
 ## Ported
 - `src/controllers/binary.rs`: the port of `binary.py` — `clean`;
@@ -20,6 +19,9 @@
   flags, `content_image` incl. the `UserError` fallback branch
   (`image_guess_size_from_field_name`, `web.image_placeholder` ref),
   `upload_attachment` (the `_upload_file`/`_post_add_create` calls, the
+  Safari NFD normalization of the uploaded name —
+  `unicodedata.normalize('NFD', ...)` → `filename.nfd().collect::<String>()`
+  through the `unicode-normalization` crate the integrator added —, the
   AccessError / Exception branches, `clean(filename)`), `company_logo` (the
   no-db static logo, the `env(user=session.uid or SUPERUSER_ID, su=True)`
   environment, the `search_fetch` domain, the `/svg` extension, the blanket
@@ -64,15 +66,17 @@
   `except Exception` handler; `CSVExport.from_data` — the full RFC 4180
   QUOTE_ALL writer (doubled quotes, `\r\n` terminator, UTF-8) with the
   None/False → '', bytes → utf-8 decode and the `=`,`-`,`+` formula guard.
-- Tests (18): `clean`, the rendered BAD_X_SENDFILE_ERROR, the
+- Tests (19): `clean`, the rendered BAD_X_SENDFILE_ERROR, the
   `content_disposition` usage, `merged_params` (path args overlay the
-  kwargs), the whole route table of `defs()` against the `@route` decorators
-  of both Python files, all five aggregates, `_get_aggregated_field_names`,
-  the leaf `aggregated_values` (transpose + '' filtering), the
-  `insert_leaf`/`child` tree (order, counts, leaf data, same-key children),
-  the avg-over-children aggregate, the unsupported aggregator, the monetary
-  number format, `write_cell` conversions, the csv cell conversions and the
-  QUOTE_ALL writer.
+  kwargs), the NFD normalization of the Safari branch (é → e + U+0301, NFC
+  input decomposed, ASCII/CJK unchanged — binary.py:231), the whole route
+  table of `defs()` against the `@route` decorators of both Python files, all
+  five aggregates, `_get_aggregated_field_names`, the leaf
+  `aggregated_values` (transpose + '' filtering), the `insert_leaf`/`child`
+  tree (order, counts, leaf data, same-key children), the avg-over-children
+  aggregate, the unsupported aggregator, the monetary number format,
+  `write_cell` conversions, the csv cell conversions and the QUOTE_ALL
+  writer.
 
 ## Not ported (todo!() in code)
 - `Binary.content_common` — `ir.binary._get_stream_from` (binary.py:71) — a
@@ -89,9 +93,6 @@
 - `Binary.upload_attachment` — `httprequest.files.getlist('ufile')`
   (binary.py:222) — the port has no files accessor (unit http-core;
   `get_http_params` keeps one value per key, `getlist` collects every part).
-- `Binary.upload_attachment` — `unicodedata.normalize('NFD', ...)`
-  (binary.py:231, Safari branch) — needs the `unicode-normalization` crate,
-  which is in `[workspace.dependencies]` but not in the addon's Cargo.toml.
 - `Binary.company_logo` — `res.users._as_query(...).subselect(SQL(...))`
   (binary.py:274) — a model method returning an `SQL` object.
 - `Binary.company_logo` — `ir.attachment._to_http_stream` (binary.py:281) —
@@ -162,8 +163,11 @@
   error).
 
 ## Dependencies added
-- None (the task forbids editing `crates/addons/web/Cargo.toml`; see For the
-  integrator for the two additions the integrator should make).
+- None by this unit (the task forbids editing `crates/addons/web/Cargo.toml`).
+  The integrator has since added `unicode-normalization`, `chrono` and
+  `regex` (`{ workspace = true }`) to the addon manifest; the NFD
+  normalization of `upload_attachment` (binary.py:231) now uses
+  `unicode_normalization`.
 
 ## For the integrator
 - `src/controllers/binary.rs` declares its submodule with
@@ -172,9 +176,19 @@
   directory); `binary::defs()` appends `export::defs()` — the order of
   `defs()` is the Python file order (binary.py's 32 routes, then export.py's
   5).
-- Add `unicode-normalization = { workspace = true }` to
-  `crates/addons/web/Cargo.toml` and replace the `todo!` at binary.py:231
-  with `filename.nfd().to_string()`.
+- The unit scratch crate (`porting/tmp/units/web-ctl-binary`, generated
+  18:28) predates the addon-manifest dependency update (19:59), so
+  `u.cmd web-ctl-binary check` currently fails with exactly one cause:
+  `error[E0432]: unresolved import unicode_normalization`. Re-running
+  `porting\scripts\make_unit_crates.cmd web-ctl-binary` (which copies the
+  addon manifest's `[dependencies]`) fixes it; the code itself is verified:
+  with the crate handed to rustc via
+  `cargo rustc --manifest-path porting\tmp\units\web-ctl-binary\Cargo.toml
+  --lib -- --extern unicode_normalization=<rlib under target\debug\build\
+  unicode-normalization\...\out\>` the lib compiles with zero errors and zero
+  warnings, and the same for `--tests`, whose harness passes 19/19 (as of the
+  unit state above; a plain `u.cmd web-ctl-binary test` needs the
+  regeneration first).
 - An xlsx writer (`rust_xlsxwriter` or `xlsxwriter`) plus a zip container is
   needed for `ExportXlsxWriter::close` (export.py:222): the workbook is
   already fully described by `XlsxContent` (cells with `XlsxStyle`, the
