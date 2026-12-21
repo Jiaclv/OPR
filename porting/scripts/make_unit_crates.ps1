@@ -54,6 +54,12 @@ $httpShim = @($httpCore + $httpContracts | ForEach-Object { "odoo-http/$_" })
 $above = @('odoo-orm', 'odoo-http', 'odoo-modules')
 $testsCore = @('loader', 'suite', 'tag_selector', 'result')
 $testsCase = @('case', 'test_cursor', 'test_module_operations', 'reports', 'shell')
+# The second wave of odoo-orm units is built on the first one, on the live
+# sources: fields_* (orm-fields-1/2) and models/recordset/recompute/misc
+# (orm-records). 'orm-integration' owns all of it, to verify the union.
+$ormFields = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference', 'fields_relational', 'fields_binary', 'fields_properties')
+$ormRecords = @('models', 'models_recordset', 'models_recompute', 'models_misc')
+$ormBase2 = $ormFoundation + $ormFields + $ormRecords
 $Units = [ordered]@{
     'tools-a' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('misc', 'func', 'facade') }
     'tools-b' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('constants', 'urls', 'lru', 'binary', 'json', 'i18n', 'appdirs', 'osutil', 'which', 'mimetypes', 'parse_version') }
@@ -71,11 +77,12 @@ $Units = [ordered]@{
     'orm-fields-1' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference'); Includes = $ormFoundation }
     'orm-fields-2' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_relational', 'fields_binary', 'fields_properties'); Includes = $ormFoundation }
     'orm-records' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models', 'models_recordset', 'models_recompute', 'models_misc'); Includes = $ormFoundation }
-    'orm-crud' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_write', 'models_create', 'models_copy', 'models_schema'); Includes = $ormFoundation }
-    'orm-read' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_read', 'models_defaults', 'models_display_name', 'models_translations', 'models_fields_access'); Includes = $ormFoundation }
-    'orm-search' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_search', 'models_read_group', 'models_company'); Includes = $ormFoundation }
-    'orm-access' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_access', 'models_onchange', 'models_import_export'); Includes = $ormFoundation }
-    'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormFoundation }
+    'orm-integration' = @{ Crate = 'crates/core/odoo-orm'; Modules = $ormBase2 }
+    'orm-crud' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_write', 'models_create', 'models_copy', 'models_schema'); Includes = $ormBase2 }
+    'orm-read' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_read', 'models_defaults', 'models_display_name', 'models_translations', 'models_fields_access'); Includes = $ormBase2 }
+    'orm-search' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_search', 'models_read_group', 'models_company'); Includes = $ormBase2 }
+    'orm-access' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_access', 'models_onchange', 'models_import_export'); Includes = $ormBase2 }
+    'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormBase2 }
     # ---- odoo-http, built on the odoo-orm foundation through a shim
     'http-core' = @{ Crate = 'crates/core/odoo-http'; Modules = $httpCore; Includes = $httpContracts + $ormShim; Without = @('odoo-orm') }
     'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = $httpCore + $ormShim; Without = @('odoo-orm') }

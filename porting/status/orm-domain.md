@@ -3,171 +3,175 @@
   `src/domains.rs` + `src/domains/*`, `src/query.rs`)
 - Source: `orm/identifiers.py`, `orm/types.py`, `orm/utils.py`, `orm/commands.py`,
   `orm/domains.py`, `orm/query.py`
-- Status: partial — all six Python files are ported; the parts that need the ORM
-  field/recordset objects (`crate::fields::FieldDef`, `crate::records::Records` —
-  unit orm-core) are `todo!()` at the field-access line, everything else is
-  complete and tested.
+- Status: partial — all six Python files are ported. Steps 1–3 done: the AST, the
+  normalisation/optimisation pipeline and the query builder run against the real
+  `FieldDef` / `Records` of orm-core. The remaining `todo!()`s are calls into the
+  not-yet-ported search/access machinery of units orm-search / orm-access /
+  orm-crud / orm-fields (each attributed at the call site).
 
 ## Ported
 - identifiers.rs: `NewId` (uuid identity; constructors, `origin`/`ref_`/`is_new`/
   `is_truthy` (`__bool__`), `py_str` (`__str__`), `Display` (`__repr__`), Eq/Hash by
   uuid, `Ord` = Python's mixed int/NewId order `1, NewId(1), 2, NewId(2), NewId()`),
-  `Id { Db(i64), New(NewId) }`, the reserved `__new_id__` `Value` convention
-  (`NewId::to_value/from_value`, `Id::to_value/from_value`), `IdType`
+  `Id { Db(i64), New(NewId) }` + `Default` (the falsy `Db(0)` placeholder, needed by
+  `unwrap_or_default()` on id collections — environments.rs uses it), the reserved
+  `__new_id__` `Value` convention, `IdType`
 - types.rs: `DomainType`, `ContextType`, `ValuesType`, `CommandValue`
-- commands.rs: re-export of `odoo::value::Command` (codes 0-6, class docstring kept),
-  the builders `create`/`update`/`delete`/`unlink`/`link`/`clear`/`set` with docstrings
-- utils.rs: the 4 regexes, `is_collection` (COLLECTION_TYPES on a `Value`),
-  `SUPERUSER_ID`, `READ_GROUP_TIME_GRANULARITY` / `READ_GROUP_NUMBER_GRANULARITY` /
-  `READ_GROUP_ALL_TIME_GRANULARITY` (real `odoo_tools::date_utils::RelativeDelta`),
-  `SQL_OPERATORS` (real `odoo_tools::sql::SQL`), `check_object_name`, `check_pg_name`,
-  `parse_field_expr`, `expand_ids` (+`ExpandIds`), `PrefetchId`, `PrefetchField`,
-  `RelationalCache`/`FieldCacheSnapshot`/`FieldCacheGetter`, `PrefetchRelational`,
-  `OriginIds`, `PrefetchUnion`, `Reversed`, `Prefetch` (+ `relational`/`origin`/`union`),
-  `ReversibleComparator` (hash now via `odoo_tools::misc::freehash`)
-- query.rs: `_sql_from_table`, `_generate_table_alias`, `Query` (cheap `Arc<Mutex>`
-  handle; `make_alias`, `add_join` with the LEFT-JOIN-kind upgrade rules,
-  `add_where`, deprecated `join`/`left_join`, `order`/`groupby`/`having`/`limit`/
-  `offset` accessors, `table`, `from_clause`, `where_clause`, `is_empty`, `select`,
-  `subselect` (memoized-ids injection + `(SELECT 1 WHERE FALSE)`), async
-  `get_result_ids`/`len` (todo on execution), `set_result_ids` (ordered via
-  `unnest WITH ORDINALITY`), Display), `TableSQL` (an SQL identifier + model + query;
-  `id`, `get`, `with_model`, `sudo`, `make_alias`, `join_field`), `FieldSQL`
-  (expression + table, `property`), `ModelRef` placeholder for the recordset
-- domains.rs (+ submodules `domains/operators.rs`, `domains/value.rs`,
-  `domains/domain.rs`, `domains/condition.rs`, `domains/optimize.rs`,
-  `domains/temporal.rs`): `Domain` AST as one enum (`Bool`/`Not`/`Nary(And|Or)`/
-  `Custom`/`Condition`) with `__new__`'s full normalization (prefix-notation stack
-  parsing, `internal=True` sub-domain processing, TRUE/FALSE leaves), `TRUE`/`FALSE`,
-  `custom`, `AND`/`OR`, `&`/`|`/`~` (+ the AND-of-ANDs / OR-of-ORs append shortcut,
-  bool absorption, condition operator inversion), `_negate` (INEQUALITY rewrite with
-  the is-null branch behind a todo), `is_true`/`is_false`/`is_condition`,
-  `iter_conditions`/`map_conditions`, the legacy polish-notation list
-  (`__iter__`/`__repr__`), `validate`, `optimize`/`optimize_dynamic`/`optimize_full`
-  /`_optimize` fixed-point driver with `_opt_level` per node, `_to_sql` for
-  Bool/Not/Nary/Custom, `_as_predicate` dispatch (Bool/Not/Nary implemented; the
-  predicates are `Arc<dyn Fn(&ModelRef) -> OdooResult<bool>>`); the operator tables
-  (STANDARD/CONDITION/INTERNAL/NEGATIVE/_INVERSE_OPERATOR/_INVERSE_INEQUALITY —
-  CONDITION_OPERATORS includes the decorator-registered `=`, `!=`, `=?`,
-  `parent_of`, `child_of`, `access`), `OptimizationLevel`; `CondValue` (Value /
-  OrderedSet / Domain / Query / SQL = Python's value classes) and the `Value`-based
-  `OrderedSet` with set ops; the full registration tables (`_OPTIMIZATIONS_FOR`,
-  `_MERGE_OPTIMIZATIONS`) with the `nary_condition_optimization` adapter ported
-  block-by-block; the portable condition optimizations fully implemented and tested:
-  `_operator_equal_if_value`, `_operator_equal_as_in`, `_optimize_in_set`,
-  `_optimize_boolean_in`, `_optimize_boolean_in_all`, `_optimize_like_str` (str /
-  SQL / TypeError branches; the falsy branch behind the relational todo),
-  `_optimize_m2o_bypass_comodel_id_lookup`, `_merge_set_conditions` +
-  `intersection`/`union`, `_optimize_same_conditions`, `_optimize_nary_sort_key`;
-  the temporal conversions `_value_to_date`/`_value_to_datetime` (datetime→date,
-  False, ISO strings, collections + all_dates, date→midnight with the explicit-tz
-  UTC shift) and `_optimize_type_date` / `_optimize_type_datetime` (inequality
-  shifting with microsecond truncation and overflow branches, in→range OR/AND with
-  `not in` inversion); the `nary` `_optimize_step` (children optimize, flatten,
-  sort, merge until shrink, skip-if-unchanged)
+- commands.rs: re-export of `odoo::value::Command` (codes 0-6) and the builders
+  `create`/`update`/`delete`/`unlink`/`link`/`clear`/`set` with docstrings
+- utils.rs: the 4 regexes, `is_collection`, `SUPERUSER_ID`, the `_read_group`
+  granularity tables (`RelativeDelta`), `SQL_OPERATORS` (`SQL` objects),
+  `check_object_name`, `check_pg_name`, `parse_field_expr`, `expand_ids`, `PrefetchId`,
+  `PrefetchField`, `PrefetchRelational`, `OriginIds`, `PrefetchUnion`, `Reversed`,
+  `Prefetch` (+ `relational`/`origin`/`union`), `ReversibleComparator`
+- query.rs: `_sql_from_table`, `_generate_table_alias`, `Query` (joins with the
+  LEFT-JOIN-kind upgrade rules, where, select/subselect, `set_result_ids` ordered via
+  `unnest WITH ORDINALITY`, async `get_result_ids`/`len` running
+  `env.execute_query`), `TableSQL` (field lookup against `ModelClass::field`;
+  unknown fields give the plain qualified identifier), `FieldSQL`
+- domains.rs (+ `domains/operators.rs`, `domains/value.rs`, `domains/domain.rs`,
+  `domains/condition.rs`, `domains/optimize.rs`, `domains/temporal.rs`):
+  - the `Domain` AST as one enum (Bool/Not/Nary/Custom/Condition) with `__new__`'s
+    full normalization (prefix-notation stack parsing, `internal=True`, TRUE/FALSE
+    leaves), `TRUE`/`FALSE`/`custom`/`AND`/`OR`, `&`/`|`/`~` (+ the append shortcut
+    and bool absorption), `is_true`/`is_false`/`is_condition`, `iter_conditions`/
+    `map_conditions`, the legacy polish-notation list (`__iter__`/`__repr__`),
+    `_negate` with the inequality `IS NULL` rewrite via `field.falsy_value`,
+    `_to_sql` for Bool/Not/Nary, `validate`
+  - the async optimization pipeline: `optimize`/`optimize_dynamic`/`optimize_full`
+    (search_domain threaded through the context in legacy-list form)/`_optimize`
+    fixed-point with per-node `_opt_level`/`_optimize_step`
+  - `DomainCondition`: `__get_field`/`_field` (`ModelClass::field` +
+    `parse_field_expr`), `checked()`, the FULL-level steps (path decomposition into
+    `any`, inherited-field resolution, the `search`-method branch with the boolean
+    tautology, the not-stored raise), `_optimize_field_search_method` (su/compute_sudo
+    handling, the any-branch comodel setup with `field.context`/
+    `bypass_search_access`, the `determine_domain` fallbacks: direct, inversed
+    operator, `any!`-compat with the warning, `'='`/`'!='` per-value OR/AND, the
+    final `Unsupported operator` UserError), `is_condition`, the operator/field-type
+    dispatch tables (`_OPTIMIZATIONS_FOR`, `_MERGE_OPTIMIZATIONS` — the decorator
+    registrations), `_optimize_nary_sort_key`, the nary `_optimize_step` (children,
+    flatten, sort, merge until shrink, skip-if-unchanged)
+  - the optimizations, value-only ones fully implemented and tested:
+    `_operator_equal_if_value`, `_operator_equal_as_in`, `_optimize_in_set`,
+    `_optimize_in_required` (real: `field.falsy_value` map +
+    `registry.not_null_fields`), `_optimize_any_domain`, `_optimize_any_domain_at_level`
+    (comodel resolution, x2m context, the `search_domain` propagation with the
+    restricted-domain custom SQL closure — the `_search` inside stays with orm-search),
+    `_optimize_like_str` (relational/non-relational falsy branches),
+    `_optimize_relational_name_search`, `_optimize_boolean_in`, `_optimize_boolean_in_all`,
+    `_optimize_type_selection` (static selections), `_optimize_any_with_rights`
+    (env.su / bypass_search_access), `_optimize_m2o_bypass_comodel_id_lookup`,
+    `_merge_set_conditions` + `intersection`/`union`, the mono-value/x2many/any/not-any
+    merges with their field-type gates, `_optimize_same_conditions`
+  - the temporal conversions `_value_to_date`/`_value_to_datetime` with the
+    environment-aware `parse_date(value, now, week_start)` branches (now =
+    `env.cr.now()`, tz = `env.tz()`, naive-UTC → local shift, the iso_only
+    format-check keeping the raw string) and `_optimize_type_date` /
+    `_optimize_type_datetime` (inequality shifting with microsecond truncation and
+    overflow branches, in→range AND/OR with `not in` inversion) and the `_relative`
+    dynamic-level variants
+  - `_as_predicate` for Bool/Not/Nary/Custom(filtered) and the Condition prelude
+    (empty records, DYNAMIC_VALUES re-optimize, child_of/parent_of → FULL, Query
+    values → `get_result_ids` 'in' sets, `display_name.no_error` / `id.origin`)
 
-## Not ported (todo!() in code)
-All behind unit orm-core (`crate::fields::FieldDef`, `crate::records::Records`,
-`ModelRef` — the zero-sized placeholder in query.rs — replaced by `Records`):
-- DomainCondition: `__get_field`/`_field` (condition.rs:34), `_optimize_step`
-  (path decomposition, inherited fields, search methods, dispatch; :68/:83),
-  `_optimize_field_search_method` (:118), `_as_predicate` (:130), `_to_sql`
-  (:157), `_negate`'s `field.falsy_value` branch (condition_orm :168/:173)
-- Domain: `optimize_full`'s `search_domain` context (domain.rs:588)
-- optimize.rs: `condition_field_type`/`condition_field_name` (:165/:171),
-  `_optimize_in_required` (:344), `_optimize_any_domain_at_level` (:398),
-  `_optimize_type_selection` (:575), `_operator_hierarchy` (:587),
-  `_operator_access_rule_domain` (:594), `_optimize_any_with_rights` (:601),
-  `_optimize_x2m_in_operator` (:667), `_optimize_properties_date_datetime` (:676)
-- domains.rs: `DomainCustom::_as_predicate`'s query fallback (:119)
-- temporal.rs: the env-aware `parse_date(value, env)` branches for non-ISO /
-  relative date strings (:70/:75/:135/:140/:198/:288) — ISO strings are fully ported
-- query.rs: `ModelRef._table`/`_table_sql` (:127/:135/:211), `get_result_ids`/
-  `len` execution (:534/:611), `TableSQL.id`/`get` with a model (:734/:744),
-  `_sudo` (:758), `_join` (:777), `_name` repr (:785), `FieldSQL::property` (:825)
+## Not ported (todo!() in code) — all attributed to later units
+- unit orm-search: `Records._search` (condition.rs any-branch :1064, the
+  search_domain-restricted custom SQL :1470, `_optimize_x2m_in_operator` :2031),
+  `Records.search` + the parent/child walk (`_operator_hierarchy`,
+  `_operator_child_of_domain`, `_operator_parent_of_domain`),
+  `Records.browse(ids)._as_query` (x2m-in and the Custom predicate fallback and
+  `_as_predicate`'s SQL-value branch), `FieldDef::to_sql` / `property_to_sql` /
+  `join` / `condition_to_sql` / `filter_function` (fields.py:1416/1687 — declared in
+  fields.rs by orm-fields, implemented per type by orm-fields-1/orm-search)
+- unit orm-access: `Records.check_field_access` (`_optimize_field_search_method`,
+  condition `_to_sql`), `Records.sudo(False)._access_domain`
+  (`_operator_access_rule_domain`), `Records._filtered_access` (the Custom predicate
+  fallback and `_as_predicate`'s SQL-value branch)
+- unit orm-crud: `Records.get_property_definition` (`_optimize_properties_date_datetime`)
+- unit orm-records (with orm-search): `mapped('parent_path')`/`mapped(parent)`/`filtered`
+  in the hierarchy walk
+- unit tools-a + orm (lang): `parse_date`'s `week_start` comes from the lang record;
+  the port passes Monday (0) — see Deviations
 
 ## Dropped (no Rust equivalent needed)
-- types.py `ModelType` TypeVar — no per-model generics; ORM methods take `Records`
-- types.py re-exports (Domain, Environment, Field, NewId, BaseModel, Registry) —
-  annotation conveniences; the Rust modules import their own modules directly
-- types.py `IdType`'s `str` arm — record ids are integers in the Rust contract
-- utils.py `Prefetch.__AlwaysHash` — every `Prefetch` variant is hashable, so
-  `Prefetch::union` dedups with `PartialEq` (same dict semantics)
-- utils.py `Reversible`/`Collection` ABC machinery — `iter()`/`reversed()` return
-  `Vec`s (each Python call site consumes the generator at most once)
-- domains.py `__add__`/`__radd__` list concatenation — Python-list back-compat;
-  Rust callers combine with `&` / build `Value` lists via `iter_legacy`
-- domains.py `__hash__` raising — the port simply has no `Hash` impl
-- domains.py `__bool__`/`__iter__`/`__len__` dunders of Query — folded into
-  `is_empty`, `iter_legacy`, async `len`/`get_result_ids`
-- query.py `__copy__` — `Query` is a cheap handle; `clone()` copies the shared
-  state handle (joins/where/order lists stay shared, like the Python shallow copy
-  plus the explicit sub-list copies — callers mutate through the handle)
-- query.py DeprecationWarnings (str where-clauses, `join`/`left_join`, str
-  `order`) — the port takes `SQL` only; `join`/`left_join` are kept without the
-  warnings
-- domains.py `_field_instance` cache on conditions — re-resolved per use; the
-  memoization returns with orm-core's `FieldDef`
-- Python tz-aware datetimes in `_value_to_datetime` — `Value::Datetime` is always
-  naive; the tz shift is threaded as an explicit `env_tz: Option<Tz>` parameter
+- types.py `ModelType` TypeVar; the module's re-exports; `IdType`'s `str` arm
+- utils.py `Prefetch.__AlwaysHash`; the `Reversible`/`Collection` ABC machinery
+- domains.py `__add__`/`__radd__` list back-compat (use `&` / `iter_legacy`);
+  `__hash__` raising (no Hash impl); `Domain.__eq__` raising (the subclasses compare)
+- query.py `__copy__` (the port's `clone()` shares the state handle, like the Python
+  shallow copy plus explicit sub-list copies); DeprecationWarnings (the port takes
+  `SQL` only); `__bool__`/`__iter__`/`__len__` dunders folded into
+  `is_empty`/`iter_legacy`/async `len`
+- domains.py `_field_instance` cache on conditions — re-resolved per use
+- tz-aware datetimes in `_value_to_datetime` — `Value::Datetime` is always naive
 
 ## Deviations from the Python behaviour
-- `NewId` equality/hash is uuid identity (Python compares origin/ref payloads) —
-  per the unit contract; bare-`NewId` sort ties break on the uuid (Python is
-  inconsistent there)
-- `NewId`'s `__repr__` fallback prints the uuid hex (no object addresses); a
-  `NewId` carried in a `Value` is truthy (non-empty object) unlike
-  `bool(NewId) == False` — test ids through `Id::is_truthy`
-- `OriginIds` skips a real id `0` where Python crashes (`0.origin`); ids are
-  never 0
-- `expand_ids` collects its source eagerly (every call site consumes it fully)
-- `ReversibleComparator::lt` treats incomparable values as "not less" where
-  Python raises TypeError
+- `NewId` equality/hash is uuid identity (Python compares origin/ref payloads); bare-
+  `NewId` sort ties break on the uuid; `__repr__`'s fallback prints the uuid hex; a
+  `NewId` inside a `Value` is truthy (test ids through `Id::is_truthy`)
+- `OriginIds` skips a real id `0` where Python crashes (`0.origin`)
+- `expand_ids` collects its source eagerly
+- `ReversibleComparator::lt` treats incomparable values as "not less" where Python
+  raises TypeError
+- `parse_field_expr` returns `Option` where Python raises ValueError (unit contract)
+- `CondValue::Set` covers both Python `set` and `OrderedSet`; the set keeps a `Vec`
+  with `py_eq` membership (`Value` cannot be `Hash`)
+- `Value::Null` conditions normalize to `False` in `checked()`; the legacy list of a
+  condition whose value is a Query/SQL renders their repr strings
+- `_optimize`'s unchanged-children check compares structurally where Python compares
+  object identity (equivalent: the merges are deterministic)
+- `_optimize_field_search_method`: Python distinguishes `NotImplementedError` (no
+  search method) from `UserError` (the search raised); the port treats any
+  determine-domain error the same way (kept as `original_error`), and the final
+  `Unsupported operator` UserError uses the composed class description instead of the
+  `ir.model` display name (that would need an ORM lookup) and is not translated
+- `field.compute_sql` is approximated by `field.related.is_some()` — the explicit
+  `compute_sql=` parameter is not part of `FieldDef` yet (contract gap for orm-fields)
+- `parse_date(value, now, week_start=Monday)` — Python takes the week start from the
+  env's lang (`get_lang(env).week_start`); the per-lang value is not resolvable yet
+- `parse_field_expr` returns `Option` where Python raises ValueError (unit contract)
+- the prefetch objects (`utils.rs`) consult the field cache at call time through an
+  injected `FieldCacheGetter` closure returning a cloned snapshot
+- `_optimize_type_selection` skips fields whose `selection` is a method (Python would
+  iterate the raw string — nonsensical; the port leaves the condition unchanged)
 - Regex `$` accepts a trailing `\n` in Python but not in Rust
-- `parse_field_expr` returns `Option` where Python raises ValueError (unit
-  contract); callers turn `None` into their own error
-- `CondValue::Set` covers both Python `set` and `OrderedSet` (one class for the
-  condition-equality class check); `Value` cannot be `Hash`, so the ordered set
-  keeps a `Vec` with `py_eq` membership (O(n) lookups; sets here are small)
-- `Value::Null` conditions are normalized to `False` like Python's `None → False`
-  in `checked()`; the legacy list of a condition whose value is a Query/SQL
-  renders their repr strings (Python keeps the objects)
-- `_optimize`'s unchanged-children check compares structurally where Python
-  compares object identity (equivalent: the merges are deterministic)
-- the prefetch objects (`utils.rs`) consult the field cache at call time through
-  an injected `FieldCacheGetter` closure returning a cloned snapshot — same
-  timing as Python's lazy lookup, at the cost of the snapshot
-- `SQL_OPERATORS` values are real `SQL` objects; the read-group time granularities
-  are real `RelativeDelta`s
 
 ## Dependencies added
-- none (uuid, regex, once_cell, indexmap, chrono, chrono-tz are already in the
-  unit crate's list)
+- none (uuid, regex, once_cell, indexmap, chrono, chrono-tz, futures are already in
+  the crate's list)
 
 ## For the integrator
-- `odoo_tools` paths: every file that uses odoo-tools has
-  `#[allow(unused_imports)] use crate::odoo_tools as odoo_tools;` so the unit
-  scratch crate resolves the dependency; add one line `pub use odoo_tools;` to
-  `crates/core/odoo-orm/src/lib.rs` (re-export of the extern crate) — or delete
-  those import lines — and the real crate compiles them unchanged otherwise
-- Replace `ModelRef` (query.rs) with `Records` (unit orm-core) and swap the
-  todo!()s listed above; orm-core's `fields.rs` already exists in the repo but is
-  not part of this unit's build yet — the call sites are ready to take
-  `FieldDef` (equality/hash by field identity through one `Arc` per field, see
-  `utils.rs::PrefetchField`)
-- `Query`'s `get_result_ids`/`len` run `env.execute_query` once orm-core lands
-  (async; the memoized paths are already complete and tested)
-- `safe_eval::tests::unsafe_policy_defaults_to_disable` (unit tools-c, odoo-tools)
-  fails in this unit's build: the base-crate config now defaults `unsafe_policy`
-  to `"log"` — faithful to Python (`tools/config.py`, `my_default='log'`) — so
-  the correct expectation is `UnsafePolicy::Log`, not `Disable`. The failing test
-  is not part of orm-domain.
+- Every `todo!()` call above names its owning unit; when orm-search / orm-access /
+  orm-crud / orm-fields-1 land, replace the call sites in domains.rs, domains/* and
+  query.rs (`FieldDef::to_sql` / `property_to_sql` / `join` / `condition_to_sql` /
+  `filter_function` live in fields.py and are implemented per type in
+  fields_*.rs by those units; `FieldDef::compute_sql=` parameter support is a
+  contract gap to raise with orm-fields)
+- `parse_date`'s week_start: wire `env`'s lang `week_start` when the lang record is
+  reachable from the environment (tools-a / orm-read)
+- Unit-scratch note: `u.cmd orm-core test` additionally compiles the test modules of
+  fields.rs / cache.rs / environments.rs / transaction.rs / registry.rs / addon.rs
+  (other units' work in progress); while those reference modules outside this
+  scratch crate (e.g. fields.rs → `crate::fields_misc`, units orm-fields-1/2), the
+  test profile of the scratch crate cannot fully build — the integrator regenerates
+  the scratch crates when the units merge
+- `parse_field_expr`'s `Option` and the `Domain::from_value` error: callers in
+  later units should map `None` to their own error type
 
 ## Verification
-- `u.cmd orm-domain check`: zero errors, zero warnings
-- `u.cmd orm-domain test`: 280 passed, 1 failed (the tools-c safe_eval test
-  above); the orm-domain tests cover the domain parsing/combination/algebra,
-  the operator tables, the portable condition optimizations, the set merges and
-  the nary adapter, the sort key, the temporal conversions and date/datetime
-  optimizations, the query SQL generation (clauses, joins, select/subselect,
-  set_result_ids) and the prefetch machinery of step 1
+- `u.cmd orm-core check` filtered to my files (domains.rs, domains/*, query.rs,
+  identifiers.rs): zero errors and zero warnings. The whole-unit check currently
+  shows errors only in other units' in-flight files: fields.rs's new dispatch
+  references `crate::fields_misc` / `fields_numeric` / ... (units orm-fields-1/2,
+  whose modules are not part of the orm-core scratch crate) and records.rs calls
+  `field_get`/`field_set`/`update_cache` (unit orm-records) — both were landing
+  while this step finished; rerun the check when those workers complete
+- `cargo test`: my step-2 suite (280 tests) ran green before step 3; the step-3
+  tests (async tokio variants, model-backed fixtures through `Registry::init` +
+  `Environment::detached`, selection/required-field/x2many-gate/merge-gate
+  coverage) are written and compile-corrected, but their execution is blocked by
+  the same in-flight units — the scratch crate's test profile additionally pulls
+  in fields.rs's test module, which references `crate::fields_misc` etc. (units
+  not in this scratch); the integrator regenerates the scratch crates when the
+  units merge
