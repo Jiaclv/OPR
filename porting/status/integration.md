@@ -23,7 +23,7 @@
 - `load_openerp_module` → the registry of addon crates `odoo_addons::all()` (modules-graph)
 - `manifest_get_translations` → `get_po_paths` (modules-translate-io)
 - `odoo.service.db` (the `db` RPC service: `exp_db_exist`, `exp_create_database`, ...) has no file in the port (service-rpc)
-- `cli_command.rs`: replace the seven `run_todo(..)` entries by the `run` of cli-db / cli-dev; commands go through `cli_command::parse_config` (cli-base)
+- commands go through `cli_command::parse_config` (cli-base); the command table is wired (all 14 commands resolve to their `run`)
 - `server.rs` `WorkerHandle` / `WorkerClass` stand-ins ← the real `server_workers::{Worker, WorkerHTTP, WorkerCron}`; a hidden `--worker=<http|cron>` entry that rebuilds `PreforkServer` and calls `run()`; cross-process heartbeat IPC (service-server, service-workers)
 ### odoo-modules (loading, unit modules-loading)
 - `load_data`'s `convert_file` ← `convert::convert_file` (modules-convert); the local mirrors `LoadMode`/`IdRef`/`ret_value`/`ret_records` go

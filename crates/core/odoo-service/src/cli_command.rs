@@ -127,6 +127,27 @@ fn run_help(args: Vec<String>) -> BoxedRun {
 fn run_neutralize(args: Vec<String>) -> BoxedRun {
     Box::pin(crate::cli_neutralize::run(args))
 }
+fn run_db(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_db::run(args))
+}
+fn run_i18n(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_i18n::run(args))
+}
+fn run_module(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_module::run(args))
+}
+fn run_obfuscate(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_obfuscate::run(args))
+}
+fn run_scaffold(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_scaffold::run(args))
+}
+fn run_shell(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_shell::run(args))
+}
+fn run_upgrade_code(args: Vec<String>) -> BoxedRun {
+    Box::pin(crate::cli_upgrade_code::run(args))
+}
 fn run_server(args: Vec<String>) -> BoxedRun {
     Box::pin(crate::cli_server::run(args))
 }
@@ -134,32 +155,23 @@ fn run_start(args: Vec<String>) -> BoxedRun {
     Box::pin(crate::cli_start::run(args))
 }
 
-/// The entry point of a command ported by another unit: the seat is kept in
-/// the table, invoking it fails loudly.
-fn run_todo(name: &'static str, unit: &'static str, args: Vec<String>) -> BoxedRun {
-    Box::pin(async move {
-        let _ = args;
-        todo!("TODO(port): odoo/cli/command.py:139 command {name} (unit {unit})")
-    })
-}
-
 /// All the commands (`odoo.cli.command.commands`), in the order
 /// `load_internal_commands()` registers them: the listing of `odoo/cli/`.
 pub static COMMANDS: [Command; 14] = [
     Command { name: "cloc", description: "Count lines of code per modules", run: run_cloc },
-    Command { name: "db", description: "Create, drop, dump, load databases", run: |args| run_todo("db", "cli-db", args) },
+    Command { name: "db", description: "Create, drop, dump, load databases", run: run_db },
     Command { name: "deploy", description: "Deploy a module on an Odoo instance", run: run_deploy },
     Command { name: "duplicate", description: "Populate database via duplication of existing data for testing/demo purposes", run: run_duplicate },
     Command { name: "help", description: "Display the list of available commands", run: run_help },
-    Command { name: "i18n", description: "Import, export, setup languages and internationalization files", run: |args| run_todo("i18n", "cli-dev", args) },
-    Command { name: "module", description: "Manage modules, install demo data", run: |args| run_todo("module", "cli-db", args) },
+    Command { name: "i18n", description: "Import, export, setup languages and internationalization files", run: run_i18n },
+    Command { name: "module", description: "Manage modules, install demo data", run: run_module },
     Command { name: "neutralize", description: "Neutralize a production database for testing: no emails sent, etc.", run: run_neutralize },
-    Command { name: "obfuscate", description: "Obfuscate data in a given odoo database", run: |args| run_todo("obfuscate", "cli-dev", args) },
-    Command { name: "scaffold", description: "Generates an Odoo module skeleton.", run: |args| run_todo("scaffold", "cli-db", args) },
+    Command { name: "obfuscate", description: "Obfuscate data in a given odoo database", run: run_obfuscate },
+    Command { name: "scaffold", description: "Generates an Odoo module skeleton.", run: run_scaffold },
     Command { name: "server", description: "Start the odoo server (default command)", run: run_server },
-    Command { name: "shell", description: "Start odoo in an interactive shell", run: |args| run_todo("shell", "cli-db", args) },
+    Command { name: "shell", description: "Start odoo in an interactive shell", run: run_shell },
     Command { name: "start", description: "Quickly start the odoo server with default options", run: run_start },
-    Command { name: "upgrade_code", description: "Rewrite the entire source code using the scripts found at /odoo/upgrade_code", run: |args| run_todo("upgrade_code", "cli-dev", args) },
+    Command { name: "upgrade_code", description: "Rewrite the entire source code using the scripts found at /odoo/upgrade_code", run: run_upgrade_code },
 ];
 
 /// `odoo.cli.COMMAND`: the name of the command being run (read by the test
