@@ -21,6 +21,8 @@ $ErrorActionPreference = 'Stop'
 # unit name -> crate directory (relative to the repo root), the top-level modules
 # it owns (each `<name>.rs` or `<name>/mod.rs` under the crate's src/) and the
 # modules of other units it is built on (compiled too, never edited by the unit).
+# the odoo-tools modules that are complete and needed by the units below
+$toolsReady = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/date_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval')
 $ormBase = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query')
 $ormCore = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon')
 $ormFoundation = $ormBase + $ormCore
@@ -57,7 +59,7 @@ $Units = [ordered]@{
     'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
     'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade', 'routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') }
     'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize') }
-    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db') }
+    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Includes = $toolsReady; Without = @('odoo-tools', 'odoo-orm') }
     'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') }
     'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert', 'translate') }
     'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model') }
