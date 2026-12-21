@@ -986,8 +986,10 @@ enum Literal {
 
 /// `ast.literal_eval` restricted to the grammar of `Union.key` strings:
 /// tuples (parenthesized or implicit), integers, strings, `True`/`False` and
-/// `None`.
+/// `None`. Size-limited like the patched `ast.literal_eval`
+/// (`odoo/_monkeypatches/ast.py`).
 fn literal_eval(source: &str) -> OdooResult<Literal> {
+    crate::_monkeypatches::ast::check_size(source)?;
     let mut parser = LiteralParser { chars: source.chars().collect(), pos: 0 };
     let first = parser.parse_value()?;
     parser.skip_whitespace();

@@ -33,12 +33,14 @@ pub fn pseudoconfig_mapper(level: &str) -> &'static [&'static str] {
 }
 
 /// Python's numeric levels for the level names used by `init_logger`
-/// (`getattr(logging, level, logging.INFO)`).
+/// (`getattr(logging, level, logging.INFO)`). `RUNBOT` is the level the
+/// `odoo/_monkeypatches/logging.py` patch registers on the logging module.
 fn python_level_number(level: &str) -> i32 {
     match level {
         "NOTSET" => loglevels::NOTSET,
         "DEBUG" => loglevels::DEBUG,
         "INFO" => loglevels::INFO,
+        "RUNBOT" => loglevels::RUNBOT,
         "WARNING" | "WARN" => loglevels::WARNING,
         "ERROR" => loglevels::ERROR,
         "CRITICAL" | "FATAL" | "CRIT" => loglevels::CRITICAL,
@@ -47,11 +49,14 @@ fn python_level_number(level: &str) -> i32 {
 }
 
 /// The log level name of a numeric Python level (`logging.getLevelName`).
+/// RUNBOT records are displayed as INFO (`logging._levelToName[RUNBOT] =
+/// "INFO"` in `odoo/_monkeypatches/logging.py`).
 pub(crate) fn level_name(levelno: i32) -> &'static str {
     match levelno {
         loglevels::CRITICAL => "CRITICAL",
         loglevels::ERROR => "ERROR",
         loglevels::WARNING => "WARNING",
+        loglevels::RUNBOT => "INFO",
         loglevels::INFO => "INFO",
         loglevels::DEBUG => "DEBUG",
         loglevels::NOTSET => "NOTSET",
@@ -464,7 +469,8 @@ mod tests {
         assert_eq!(python_level_number("DEBUG"), 10);
         assert_eq!(python_level_number("WARN"), 30);
         assert_eq!(python_level_number("CRITICAL"), 50);
-        // getattr(logging, 'RUNBOT', logging.INFO)
-        assert_eq!(python_level_number("RUNBOT"), 20);
+        // logging.RUNBOT (25), registered by odoo/_monkeypatches/logging.py
+        assert_eq!(python_level_number("RUNBOT"), loglevels::RUNBOT);
+        assert_eq!(level_name(loglevels::RUNBOT), "INFO");
     }
 }

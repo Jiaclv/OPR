@@ -62,11 +62,13 @@ pub trait BinaryValue {
     /// Decode the raw contents to a string (`decode()`). `errors` is
     /// `"strict"` by default in Python; `"strict"` raises on decoding errors,
     /// anything else replaces them. BOM sniffing is not done (Python's
-    /// `bytes.decode` decodes with the given codec only).
+    /// `bytes.decode` decodes with the given codec only). The codec lookup
+    /// runs through `codecs.lookup` with the aliases registered by
+    /// `odoo/_monkeypatches/site.py` (see
+    /// [`crate::_monkeypatches::site::lookup_encoding`]).
     fn decode(&self, encoding: &str, errors: &str) -> OdooResult<String> {
-        let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes()).ok_or_else(|| {
-            OdooError::internal(format!("unknown encoding: {encoding}"))
-        })?;
+        let encoding = crate::_monkeypatches::site::lookup_encoding(encoding)
+            .ok_or_else(|| OdooError::internal(format!("unknown encoding: {encoding}")))?;
         let (decoded, had_errors) = encoding.decode_without_bom_handling(self.content());
         if errors == "strict" && had_errors {
             return Err(OdooError::internal(format!(

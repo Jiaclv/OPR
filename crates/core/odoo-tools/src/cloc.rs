@@ -594,7 +594,11 @@ impl PyLiteral {
 
 /// `ast.literal_eval(source)`: evaluate a Python literal (numbers, strings,
 /// bytes, containers) or fail with an error like the Python `ValueError`.
+/// Size-limited like the patched `ast.literal_eval`
+/// (`odoo/_monkeypatches/ast.py`) — see
+/// [`crate::_monkeypatches::ast::check_size`].
 pub fn py_literal_eval(source: &str) -> OdooResult<PyLiteral> {
+    crate::_monkeypatches::ast::check_size(source)?;
     let mut parser = PyLiteralParser { chars: source.chars().collect(), pos: 0 };
     parser.skip_spaces_and_newlines();
     let value = parser.parse_value()?;

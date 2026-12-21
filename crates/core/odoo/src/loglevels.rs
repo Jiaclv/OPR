@@ -11,6 +11,10 @@ pub const LOG_CRITICAL: &str = "critical";
 pub const CRITICAL: i32 = 50;
 pub const ERROR: i32 = 40;
 pub const WARNING: i32 = 30;
+/// `logging.RUNBOT` (25): the level registered by
+/// `odoo/_monkeypatches/logging.py`, between INFO and WARNING, displayed as
+/// INFO (`logging._levelToName[RUNBOT] = "INFO"`).
+pub const RUNBOT: i32 = 25;
 pub const INFO: i32 = 20;
 pub const DEBUG: i32 = 10;
 pub const NOTSET: i32 = 0;

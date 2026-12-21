@@ -356,13 +356,19 @@ pub fn parse_range_header(value: Option<&str>) -> Option<Range> {
 // ---------------------------------------------------------------------------
 
 /// `mimetypes.guess_type(filename)`: a subset of the Python 3.13 stdlib
-/// database (values verified locally) plus the `encodings_map`.
+/// database (values verified locally) plus the `encodings_map`, with the
+/// overrides `odoo/_monkeypatches/mimetypes.py` installs through
+/// `mimetypes.add_type`: the font types (`.woff`, `.eot`, `.ttf`) that older
+/// systems miss and the `.svg` / `.js` values that can be wrong on Windows
+/// (`.js` must be `text/javascript`, or loading js files from an addon's
+/// static folder breaks).
 pub fn guess_type(filename: &str) -> (Option<&'static str>, Option<String>) {
     const TYPES_MAP: &[(&str, &str)] = &[
         (".avif", "image/avif"),
         (".css", "text/css"),
         (".csv", "application/vnd.ms-excel"),
         (".doc", "application/msword"),
+        (".eot", "application/vnd.ms-fontobject"),
         (".flac", "audio/x-flac"),
         (".gif", "image/gif"),
         (".htm", "text/html"),
@@ -382,11 +388,13 @@ pub fn guess_type(filename: &str) -> (Option<&'static str>, Option<String>) {
         (".rtf", "application/msword"),
         (".svg", "image/svg+xml"),
         (".tar", "application/x-tar"),
+        (".ttf", "application/x-font-ttf"),
         (".txt", "text/plain"),
         (".wasm", "application/wasm"),
         (".wav", "audio/wav"),
         (".webm", "video/webm"),
         (".webp", "image/webp"),
+        (".woff", "application/font-woff"),
         (".xls", "application/vnd.ms-excel"),
         (".xml", "text/xml"),
         (".zip", "application/x-zip-compressed"),
@@ -1260,6 +1268,19 @@ mod tests {
             assert_eq!(got.0, type_, "type of {name:?}");
             assert_eq!(got.1.as_deref(), encoding, "encoding of {name:?}");
         }
+    }
+
+    /// The values `odoo/_monkeypatches/mimetypes.py` registers through
+    /// `mimetypes.add_type`: the font types older systems miss, and the
+    /// `.svg` / `.js` / `.webp` values that can be wrong elsewhere.
+    #[test]
+    fn guess_type_monkeypatched_values() {
+        assert_eq!(guess_type("font.woff").0, Some("application/font-woff"));
+        assert_eq!(guess_type("font.eot").0, Some("application/vnd.ms-fontobject"));
+        assert_eq!(guess_type("font.ttf").0, Some("application/x-font-ttf"));
+        assert_eq!(guess_type("pic.webp").0, Some("image/webp"));
+        assert_eq!(guess_type("logo.svg").0, Some("image/svg+xml"));
+        assert_eq!(guess_type("script.js").0, Some("text/javascript"));
     }
 
     #[test]

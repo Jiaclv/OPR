@@ -837,7 +837,8 @@ pub fn decode_xml_bytes(bytes: &[u8]) -> OdooResult<String> {
             "XML bytes are not valid UTF-8 and declare no encoding",
         ));
     };
-    let Some(encoder) = encoding_rs::Encoding::for_label(encoding.as_bytes()) else {
+    // the codecs lookup with the aliases of `odoo/_monkeypatches/site.py`
+    let Some(encoder) = crate::_monkeypatches::site::lookup_encoding(&encoding) else {
         return Err(OdooError::internal(format!("unknown XML encoding: {encoding}")));
     };
     let (text, _encoding, had_errors) = encoder.decode(stripped);

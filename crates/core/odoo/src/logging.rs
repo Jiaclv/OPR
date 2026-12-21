@@ -555,12 +555,15 @@ impl PostgreSQLHandler {
         self.level
     }
 
-    /// `logging.getLevelName(record.levelno)`.
+    /// `logging.getLevelName(record.levelno)`. RUNBOT (25) names INFO,
+    /// like `logging._levelToName[RUNBOT] = "INFO"` in
+    /// `odoo/_monkeypatches/logging.py`.
     fn python_level_name(levelno: i32) -> String {
         match levelno {
             loglevels::CRITICAL => "CRITICAL".to_string(),
             loglevels::ERROR => "ERROR".to_string(),
             loglevels::WARNING => "WARNING".to_string(),
+            loglevels::RUNBOT => "INFO".to_string(),
             loglevels::INFO => "INFO".to_string(),
             loglevels::DEBUG => "DEBUG".to_string(),
             loglevels::NOTSET => "NOTSET".to_string(),
@@ -749,7 +752,9 @@ mod tests {
     #[test]
     fn level_name_mapping() {
         assert_eq!(PostgreSQLHandler::python_level_name(loglevels::INFO), "INFO");
-        assert_eq!(PostgreSQLHandler::python_level_name(25), "Level 25");
+        // RUNBOT (25) is displayed as INFO (odoo/_monkeypatches/logging.py)
+        assert_eq!(PostgreSQLHandler::python_level_name(loglevels::RUNBOT), "INFO");
+        assert_eq!(PostgreSQLHandler::python_level_name(26), "Level 26");
     }
 
     #[test]

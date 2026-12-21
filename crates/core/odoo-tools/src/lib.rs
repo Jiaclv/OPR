@@ -6,6 +6,7 @@
 //! `tools/convert.py` and `tools/translate.py` need the registry and live in
 //! the `odoo-modules` crate.
 
+pub mod _monkeypatches;
 pub mod api_key;
 pub mod appdirs;
 pub mod bank_account_number;

@@ -28,7 +28,6 @@ use std::collections::HashMap;
 
 use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 use regex::Regex;
-use std::str::FromStr as _;
 use unicode_normalization::UnicodeNormalization;
 
 use odoo::prelude::*;
@@ -728,9 +727,11 @@ pub fn format_datetime(
 
     let tz_name = tz.filter(|t| !t.is_empty()).unwrap_or("UTC");
     let utc_datetime = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(timestamp, chrono::Utc);
-    let localized_datetime = match chrono_tz::Tz::from_str(tz_name) {
-        Ok(context_tz) => utc_datetime.with_timezone(&context_tz).naive_local(),
-        Err(_) => timestamp, // like Python's `except Exception: localized = utc`
+    // `ZoneInfo(tz_name)`: the patched zoneinfo resolves legacy tz names
+    // (`odoo/_monkeypatches/zoneinfo.py`)
+    let localized_datetime = match crate::_monkeypatches::zoneinfo::resolve_timezone(tz_name) {
+        Some(context_tz) => utc_datetime.with_timezone(&context_tz).naive_local(),
+        None => timestamp, // like Python's `except Exception: localized = utc`
     };
 
     let locale = babel_locale_parse(Some(&lang.code));
@@ -777,9 +778,10 @@ pub fn format_time(
     };
     let tz_name = tz.filter(|t| !t.is_empty()).unwrap_or("UTC");
     let utc_datetime = chrono::DateTime::<chrono::Utc>::from_naive_utc_and_offset(timestamp, chrono::Utc);
-    let localized_time = match chrono_tz::Tz::from_str(tz_name) {
-        Ok(context_tz) => utc_datetime.with_timezone(&context_tz).naive_local(),
-        Err(_) => timestamp,
+    // `ZoneInfo(tz_name)`: the patched zoneinfo resolves legacy tz names
+    let localized_time = match crate::_monkeypatches::zoneinfo::resolve_timezone(tz_name) {
+        Some(context_tz) => utc_datetime.with_timezone(&context_tz).naive_local(),
+        None => timestamp,
     };
 
     let locale = babel_locale_parse(Some(&lang.code));
@@ -1194,8 +1196,10 @@ pub fn lang_format(lang: &LangInfo, percent: &str, value: f64, grouping: bool) -
 }
 
 /// `ast.literal_eval(lang.grouping)` — the grouping string is a Python
-/// literal list of ints, e.g. `"[3, 0]"`.
+/// literal list of ints, e.g. `"[3, 0]"`. Size-limited like the patched
+/// `ast.literal_eval` (`odoo/_monkeypatches/ast.py`).
 fn parse_grouping(grouping: &str) -> OdooResult<Vec<i32>> {
+    crate::_monkeypatches::ast::check_size(grouping)?;
     let trimmed = grouping.trim().trim_start_matches('[').trim_end_matches(']');
     trimmed
         .split(',')

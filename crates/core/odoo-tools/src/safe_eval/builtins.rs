@@ -18,7 +18,6 @@ use super::runtime::{py_error, PyError, PyExceptionKind};
 use chrono::{
     Datelike, Duration as ChronoDuration, NaiveDate, NaiveDateTime, Offset, TimeZone as _, Timelike,
 };
-use chrono_tz::Tz;
 use odoo::prelude::*;
 
 // ---------------------------------------------------------------------------
@@ -475,7 +474,8 @@ pub fn call_builtin(
                 .as_str()
                 .unwrap_or("")
                 .to_string();
-            if name.parse::<Tz>().is_ok() {
+            // the patched zoneinfo resolves legacy tz names
+            if crate::_monkeypatches::zoneinfo::resolve_timezone(&name).is_some() {
                 Ok(marked(M_TZ, Value::Str(name)))
             } else {
                 // Python's gettz returns None for unknown zones
@@ -1656,9 +1656,9 @@ fn builtin_static_method(
 
 /// Convert a naive-UTC datetime to a named zone's wall clock.
 fn to_zone(utc: NaiveDateTime, name: &str) -> EvalResult<Value> {
-    let tz: Tz = name
-        .parse()
-        .map_err(|_| value_error(format!("unknown timezone '{name}'")))?;
+    // the patched zoneinfo resolves legacy tz names
+    let tz = crate::_monkeypatches::zoneinfo::resolve_timezone(name)
+        .ok_or_else(|| value_error(format!("unknown timezone '{name}'")))?;
     let offset = tz.offset_from_utc_datetime(&utc).fix();
     Ok(Value::Datetime(utc + offset))
 }
