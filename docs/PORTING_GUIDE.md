@@ -181,3 +181,15 @@ List these in the status file under "Dropped" rather than writing a stub:
   `sys.settrace` profiling, anything that exists only to make a Python library behave.
 - Server-side rendering of the web client's build pipeline is out of scope until the
   asset bundle is ported; the web client's JavaScript is served as static files.
+
+## 14. Models, controllers, the registry
+
+ORM code and HTTP code have their own contracts, with the idiom tables to use
+while porting:
+
+- Models, fields, recordsets, environments, the registry: `docs/ORM_DESIGN.md`
+  (§5 the calling convention, §6 the recordset API, §11 the idiom table).
+- Requests, routes, dispatchers, sessions: `docs/HTTP_DESIGN.md`.
+- Cross-crate cycles of the Python tree (registry ↔ module loader, http ↔ RPC
+  services) are cut with hooks set once at server start; never add a dependency
+  on a crate above yours.
