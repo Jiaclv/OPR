@@ -157,11 +157,6 @@
   them (as the Python signature does); the port's `decode_query` hand-parses
   the URL query like `urllib.parse.parse_qsl` (percent escapes, `+` as space,
   UTF-8, first value wins).
-- `domain.rs`: the orm snapshot still carries the placeholder
-  `query::ModelRef` of orm-domain, so `validate` is called with it (sync,
-  model un-`sudo`ed); the model existence check (the `env.get` + ValidationError
-  part) is fully in place. NOTE(integrator): switch to
-  `domain.validate(&model.sudo(true)).await` when orm-core's `ModelRef` lands.
 - `bundle`: the session `debug` falls back to `false` when the key is absent
   (the typed `Session::debug` accessor of http-session would give the same).
 
@@ -191,9 +186,6 @@
   (its `&Response`-across-await + `!Sync` body) and ir.qweb exists; the
   profiling `url_root` value needs an `HttpRequest::url_root()` (or
   equivalent) first.
-- `domain.rs`: `domain.validate(odoo_orm::query::ModelRef)` →
-  `domain.validate(&model.sudo(true)).await` when the orm-core signature
-  lands (see Deviations).
 - `webclient.rs`: the `TranslateSpec::Callable` distinction
   (structured_html/xml) once `odoo.tools.translate` is ported; the
   `digest=` callable of `_update_field_translations` needs a calling-convention
