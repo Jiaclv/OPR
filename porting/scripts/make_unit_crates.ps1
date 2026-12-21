@@ -14,7 +14,12 @@
 #                                     "shim" package (porting/tmp/units/<unit>/
 #                                     deps/<crate dir>/) carrying the real crate's
 #                                     name, so `odoo_orm::x` paths resolve here
-#                                     exactly as they do in the real crate.
+#                                     exactly as they do in the real crate. A shim
+#                                     is built on a snapshot of the crate's sources
+#                                     at -SnapshotRef (HEAD by default), not on the
+#                                     working tree: the units porting the crate are
+#                                     editing it. Commit, then regenerate, to move
+#                                     a shim to a newer state.
 #   Without   crates (dir names) not to depend on (must be covered by shims or
 #             not needed)
 #
@@ -28,7 +33,8 @@
 #                                       rebuild)
 param(
     [string]$Root = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
-    [string]$Only = ''      # space/comma separated unit names; empty = all
+    [string]$Only = '',      # space/comma separated unit names; empty = all
+    [string]$SnapshotRef = 'HEAD'   # what the shim packages are built on (see below)
 )
 $ErrorActionPreference = 'Stop'
 
@@ -98,6 +104,33 @@ $Units = [ordered]@{
     'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim; Without = $above }
 }
 
+# ---- addon crates: one unit per entry of a plan in porting/plans/<addon>.json
+# (made by make_addon_units.py). An addon unit is built on the ORM shim (and on
+# the odoo-http shim for controllers), without the crates that are not ready.
+if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
+    foreach ($planFile in (Get-ChildItem -LiteralPath (Join-Path $Root 'porting/plans') -Filter '*.json')) {
+        $plan = Get-Content -Raw -LiteralPath $planFile.FullName | ConvertFrom-Json
+        $addonShim = $ormShim
+        if ($plan.kind -eq 'controllers') { $addonShim = $ormShim + $httpShim }
+        # the other addon crates this one depends on are not ready either
+        $addonWithout = @($above)
+        $addonManifest = Join-Path $Root "crates/addons/$($planFile.BaseName)/Cargo.toml"
+        if (Test-Path -LiteralPath $addonManifest) {
+            foreach ($line in ((Get-Content -LiteralPath $addonManifest -Raw) -split "`r?`n")) {
+                if ($line -match '^\s*(odoo_addon_[A-Za-z0-9_\-]+)\s*=') { $addonWithout += $Matches[1] }
+            }
+        }
+        foreach ($group in ($plan.units | Group-Object unit)) {
+            $Units[$group.Name] = @{
+                Crate = "crates/addons/$($planFile.BaseName)"
+                Modules = @($group.Group | ForEach-Object { $_.file })
+                Includes = $addonShim
+                Without = $addonWithout
+            }
+        }
+    }
+}
+
 function Read-WorkspaceDependencies([string]$tomlPath) {
     # name -> dependency specification line of [workspace.dependencies] in the root Cargo.toml
     $deps = @{}
@@ -150,17 +183,18 @@ function Dependency-Lines([string]$crateRel, [int]$depth, [string]$unit, $skip, 
 }
 
 function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
-    # the #[path] attribute + declaration of one top-level module of a crate,
-    # for a lib.rs $levels directories below the repo root
-    $crateDir = Join-Path $Root $crateRel
-    $file = Join-Path $crateDir "src/$mod.rs"
+    # the #[path] attribute + declaration of one module file of a crate —
+    # 'name' (src/name.rs or src/name/mod.rs) or, for an addon crate,
+    # 'dir/name' (src/dir/name.rs) — for a lib.rs $levels directories below the
+    # repo root. A nested module file is declared at the root of the unit crate
+    # (it must not use `super::` or `crate::` paths to sibling unit files).
     $rel = "$crateRel/src/$mod.rs"
-    if (-not (Test-Path -LiteralPath $file)) {
-        $file = Join-Path $crateDir "src/$mod/mod.rs"
+    if (-not (Test-Path -LiteralPath (Join-Path $Root $rel))) {
+        if ($mod.Contains('/')) { throw "module file $rel not found" }
         $rel = "$crateRel/src/$mod/mod.rs"
-        if (-not (Test-Path -LiteralPath $file)) { throw "module $mod not found in $crateRel" }
+        if (-not (Test-Path -LiteralPath (Join-Path $Root $rel))) { throw "module $mod not found in $crateRel" }
     }
-    return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $mod.Replace('-', '_') + ';'))
+    return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $mod.Split('/')[-1].Replace('-', '_') + ';'))
 }
 
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')
@@ -200,12 +234,25 @@ foreach ($unit in $UnitNames) {
         $shimSrc = Join-Path $shimDir 'src'
         New-Item -ItemType Directory -Force -Path $shimSrc | Out-Null
         $shimRel = "crates/core/$other"
+        # A snapshot of the crate's sources at $SnapshotRef: the units porting the
+        # crate are editing them right now, and a unit built on the crate must not
+        # see a half-written file. The snapshot is refreshed by committing and
+        # regenerating.
+        $snapDir = Join-Path $shimDir 'snapshot'
+        if (Test-Path -LiteralPath $snapDir) { Remove-Item -Recurse -Force -LiteralPath $snapDir }
+        New-Item -ItemType Directory -Force -Path $snapDir | Out-Null
+        $snapTar = Join-Path $shimDir 'snapshot.tar'
+        & git -C $Root archive --format=tar -o $snapTar $SnapshotRef $shimRel/src
+        if ($LASTEXITCODE -ne 0) { throw "git archive $SnapshotRef ${shimRel}/src failed" }
+        & tar -xf $snapTar -C $snapDir
+        if ($LASTEXITCODE -ne 0) { throw "extracting the snapshot of $other failed" }
+        Remove-Item -LiteralPath $snapTar
         # A member of the unit's workspace (not a workspace of its own): one
         # target/ directory and one Cargo.lock for the unit and all its shims.
         $shimManifest = @(
             '# GENERATED by porting/scripts/make_unit_crates.ps1 - do not edit.',
             "# Shim for crate `"$other`": only the modules unit $unit is built on, compiled",
-            '# from the real sources, under the real crate name. Not committed.',
+            "# from a snapshot ($SnapshotRef) of the crate, under the real crate name. Not committed.",
             '',
             '[package]',
             "name = `"$other`"",
@@ -229,10 +276,23 @@ foreach ($unit in $UnitNames) {
         Set-Content -LiteralPath (Join-Path $shimDir 'Cargo.toml') -Value ($shimManifest -join "`n") -Encoding ASCII
         $shimLib = @(
             '// GENERATED by porting/scripts/make_unit_crates.ps1 - do not edit.',
-            "// Shim of crate $other for porting unit `"$unit`".",
+            "// Shim of crate $other for porting unit `"$unit`", built on the snapshot of",
+            "// snapshot/$shimRel/src. Only the modules the unit is built on are declared.",
             ''
         )
-        foreach ($mod in $shims[$other]) { $shimLib += (Module-Lines $shimRel $mod 7) }
+        foreach ($mod in $shims[$other]) {
+            $shimLib += "#[path = `"../snapshot/$shimRel/src/$mod.rs`"]"
+            $shimLib += 'pub mod ' + $mod.Replace('-', '_') + ';'
+        }
+        # the crate's prelude, as its lib.rs defines it (the unit's code imports it)
+        $inPrelude = $false
+        foreach ($line in ((Get-Content -LiteralPath (Join-Path $snapDir "$shimRel/src/lib.rs")))) {
+            if ($line -match '^pub mod prelude \{') { $inPrelude = $true }
+            if ($inPrelude) {
+                $shimLib += $line
+                if ($line -eq '}') { $inPrelude = $false }
+            }
+        }
         Set-Content -LiteralPath (Join-Path $shimSrc 'lib.rs') -Value ($shimLib -join "`n") -Encoding ASCII
     }
 

@@ -1,0 +1,76 @@
+"""Create the unit files of an addon crate from a plan: the skeleton of every
+unit file, and the aggregator (`src/models.rs` or `src/controllers.rs`) that
+lists them. Unit files that exist are left alone.
+
+    python -I make_addon_units.py <crate dir> <plan json>
+
+The plan is a JSON object:
+
+    {"kind": "models" | "controllers",
+     "units": [{"unit": "base-ir-model", "file": "models/ir_model", "python": "base/models/ir_model.py"}]}
+
+`file` is the module file under `src/` (without .rs): one file per porting unit,
+verified on its own in the unit crate (`make_unit_crates.ps1`, Crate = the addon
+crate, Modules = @('models/ir_model')). The aggregator is rewritten every time:
+it is the lead's file, never a worker's.
+"""
+import json
+import os
+import sys
+
+crate_dir, plan_path = sys.argv[1:3]
+plan = json.load(open(plan_path, encoding="utf-8"))
+kind = plan["kind"]
+is_models = kind == "models"
+
+for u in plan["units"]:
+    path = os.path.join(crate_dir, "src", u["file"] + ".rs")
+    if os.path.exists(path):
+        continue
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("//! Port of `odoo/addons/%s` (unit %s).\n" % (u["python"], u["unit"]))
+        f.write("//!\n")
+        f.write("//! STATUS: not started.\n")
+    print("skeleton", u["file"])
+
+names = [u["file"].split("/")[-1] for u in plan["units"]]
+if is_models:
+    lines = [
+        "//! The model classes of the addon: one module per porting unit under",
+        "//! `src/models/`, each listing its classes with `defs()`.",
+        "",
+        "use std::sync::Arc;",
+        "",
+        "use odoo_orm::addon::ModelDef;",
+        "",
+    ] + ["pub mod %s;" % n for n in names] + [
+        "",
+        "/// Every model class of the addon (`ModelDef` implementations, one per",
+        "/// Python class; `_inherit` extensions included).",
+        "pub fn all() -> Vec<Arc<dyn ModelDef>> {",
+        "    let mut all = Vec::new();",
+    ] + ["    all.extend(%s::defs());" % n for n in names] + [
+        "    all",
+        "}",
+    ]
+else:
+    lines = [
+        "//! The routes of the addon: one module per porting unit under",
+        "//! `src/controllers/`, each listing its routes with `defs()`.",
+        "",
+        "use odoo_http::routing_map::Route;",
+        "",
+    ] + ["pub mod %s;" % n for n in names] + [
+        "",
+        "/// Every route of the addon (docs/HTTP_DESIGN.md §3).",
+        "pub fn defs() -> Vec<Route> {",
+        "    let mut routes = Vec::new();",
+    ] + ["    routes.extend(%s::defs());" % n for n in names] + [
+        "    routes",
+        "}",
+    ]
+agg_path = os.path.join(crate_dir, "src", "models.rs" if is_models else "controllers.rs")
+with open(agg_path, "w", encoding="utf-8", newline="\n") as f:
+    f.write("\n".join(lines) + "\n")
+print("aggregator", os.path.relpath(agg_path, crate_dir), len(names), "units")
