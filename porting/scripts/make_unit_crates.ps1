@@ -85,9 +85,10 @@ $Units = [ordered]@{
     'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormBase2 }
     # ---- odoo-http, built on the odoo-orm foundation through a shim
     'http-core' = @{ Crate = 'crates/core/odoo-http'; Modules = $httpCore; Includes = $httpContracts + $ormShim; Without = @('odoo-orm') }
-    'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = $httpCore + $ormShim; Without = @('odoo-orm') }
-    'http-dispatch' = @{ Crate = 'crates/core/odoo-http'; Modules = @('dispatcher', 'retrying', 'server_log'); Includes = $httpCore + @('routing_map') + $ormShim; Without = @('odoo-orm') }
-    'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = $httpCore + @('routing_map') + $ormShim; Without = @('odoo-orm') }
+    # each of the three units owning a contract file is built on the other two
+    'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = $httpCore + @('dispatcher', 'session') + $ormShim; Without = @('odoo-orm') }
+    'http-dispatch' = @{ Crate = 'crates/core/odoo-http'; Modules = @('dispatcher', 'retrying', 'server_log'); Includes = $httpCore + @('session', 'routing_map') + $ormShim; Without = @('odoo-orm') }
+    'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = $httpCore + @('dispatcher', 'routing_map') + $ormShim; Without = @('odoo-orm') }
     'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = $httpCore + @('routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') + $ormShim; Without = @('odoo-orm') }
     # ---- odoo-modules
     # (addon.rs is built on the whole ORM foundation, hence the full shim)
