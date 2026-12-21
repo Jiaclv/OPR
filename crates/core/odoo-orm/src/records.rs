@@ -21,7 +21,7 @@ use odoo::prelude::*;
 
 use crate::environments::Environment;
 use crate::identifiers::{Id, NewId};
-use crate::method::Ret;
+use crate::method::{MethodCtx, Ret};
 use crate::model_class::ModelClass;
 
 /// The kinds of values `browse` accepts (Python:
@@ -339,11 +339,8 @@ impl Records {
             (None, None) => NewId::new(),
         };
         let record = self.browse(vec![Id::New(new_id)]);
-        // Python: `record._update_cache(values, validate=False)` — the cache
-        // belongs to unit orm-records.
-        if !values.is_empty() {
-            todo!("TODO(port): models.py:5942 needs _update_cache (unit orm-records)");
-        }
+        // Python: `record._update_cache(values, validate=False)` (models.py:5942)
+        record.update_cache(values, false).await?;
         Ok(record)
     }
 
@@ -575,22 +572,54 @@ impl Records {
     /// error, like Python; use `mapped`. A relational field returns ids
     /// (`Int` or a list of `Int`); use [`Records::recs`] to navigate.
     pub async fn get(&self, field: &str) -> OdooResult<Value> {
-        let _ = field;
-        todo!("TODO(port): models.py:6191 __getitem__/field __get__ (unit orm-records)")
+        // models.py:6191 `__getitem__` with a string key: one must call the
+        // field's getter (`Field.__get__`, fields.py:1816 — implemented in
+        // models_recordset.rs)
+        let field = self.class.get_field(field)?;
+        self.field_get(&field).await
     }
 
     /// `rec.relational_field`: the value of a relational field as a
     /// recordset.
     pub async fn recs(&self, field: &str) -> OdooResult<Records> {
-        let _ = field;
-        todo!("TODO(port): models.py:6191 relational field __get__ (unit orm-records)")
+        // models.py:6191, the multi-record relational `__get__`
+        // (fields_relational.py:41): gather the ids of every record and
+        // browse the comodel with them
+        let field = self.class.get_field(field)?;
+        let Some(comodel) = field.comodel() else {
+            return Err(OdooError::internal(format!(
+                "field {field:?} of model {:?} is not relational",
+                self.model_name(),
+            )));
+        };
+        let mut ids = Vec::with_capacity(self.len());
+        for record in self.iter() {
+            // Box::pin cuts the async cycle of the field conversions: a
+            // relational conversion may navigate through `recs` again (the
+            // currency lookup of a monetary field, e.g.)
+            let value = Box::pin(record.field_get(field)).await?;
+            match &value {
+                Value::Null | Value::Bool(false) => {}
+                Value::Array(items) => {
+                    for item in items {
+                        ids.push(Id::from_value(item)?);
+                    }
+                }
+                // an id, or a new-id object (identifiers.rs)
+                _ => ids.push(Id::from_value(&value)?),
+            }
+        }
+        Ok(self.env.model(comodel).browse(ids))
     }
 
     /// `rec.field = value`: write the value to the cache; it stays dirty
     /// until `flush`, exactly as in Python.
     pub async fn set(&self, field: &str, value: impl Into<Value>) -> OdooResult<()> {
-        let _ = (field, value);
-        todo!("TODO(port): models.py:6212 __setitem__ (unit orm-records)")
+        // models.py:6212 `__setitem__`: one must call the field's setter
+        // (`Field.__set__`, fields.py:1994 — implemented in
+        // models_recordset.rs)
+        let field = self.class.get_field(field)?;
+        self.field_set(&field, value.into()).await
     }
 
     /// `obj.method(args, **kwargs)`: call the method by name on the
@@ -598,8 +627,29 @@ impl Records {
     /// the most-derived implementation, and wraps the call according to the
     /// method flags (readonly, ormcache, private over RPC).
     pub async fn call(&self, method: &str, args: &[Value], kwargs: &Object) -> OdooResult<Ret> {
-        let _ = (method, args, kwargs);
-        todo!("TODO(port): models.py:6191 + docs/ORM_DESIGN.md §5 dispatcher (unit orm-records)")
+        // docs/ORM_DESIGN.md §5: `class.methods[name]`, run `chain[0]` with a
+        // `MethodCtx` positioned at index 0; `cx.call_super` walks the chain.
+        let chain = match self.class.method_chain(method) {
+            Some(chain) if !chain.is_empty() => Arc::clone(chain),
+            _ => {
+                return Err(OdooError::internal(format!(
+                    "{:?} object has no attribute {:?}",
+                    self.model_name(),
+                    method,
+                )));
+            }
+        };
+        let first = chain.get(0).expect("non-empty chain");
+        // The flags that only advertise information to the RPC layer
+        // (`readonly`, `private`, `model`, `create_multi`) need no wrapping at
+        // dispatch; `ormcache` wraps the call with the registry caches
+        // (orm/cache.py).
+        if first.flags.ormcache.is_some() {
+            todo!("TODO(port): call dispatch uses the ormcache wrapper (orm/cache.py, unit orm-core)");
+        }
+        let first_func = first.func;
+        let mut cx = MethodCtx::new(chain, 0);
+        (first_func)(self, args, kwargs, &mut cx).await
     }
 }
 
@@ -607,7 +657,8 @@ impl Records {
 mod tests {
     use super::*;
     use crate::fields::FieldDef;
-    use crate::model_class::ModelMeta;
+    use crate::method::{Method, Params};
+    use crate::model_class::{MethodChain, ModelMeta};
     use crate::registry::Registry;
 
     fn test_env() -> (Environment, Arc<ModelClass>) {
@@ -842,5 +893,107 @@ mod tests {
         let abstract_recs = Records::new(env, class, Vec::<Id>::new());
         let err = abstract_recs.new_record(Object::new(), None, None).await.unwrap_err();
         assert!(err.to_string().contains("abstract"), "{err}");
+    }
+
+    // The dispatcher `call` (docs/ORM_DESIGN.md §5), exercised with methods
+    // written like a ported model.
+
+    crate::method! {
+        /// The base implementation, standing for a BaseModel method.
+        async fn call_base(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let mut p = Params::new(args, kwargs);
+            let greeting: String = p.get("greeting", "hello".to_string())?;
+            p.done()?;
+            Ok(Ret::Value(v!({"greeting": greeting, "model": recs.model_name(), "base": true})))
+        }
+    }
+
+    crate::method! {
+        /// The derived implementation, calling `super()` like a Python
+        /// override.
+        async fn call_derived(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let mut p = Params::new(args, kwargs);
+            let _rest = p.remaining();
+            let base = cx.call_super(recs, args, kwargs).await?;
+            let Ret::Value(mut result) = base else {
+                return Err(OdooError::internal("call_base did not return a value"));
+            };
+            result.insert("derived", v!(true));
+            Ok(Ret::Value(result))
+        }
+    }
+
+    crate::method! {
+        /// An ormcache-decorated method: the dispatcher defers to the
+        /// registry caches (unit orm-core), so the call is refused for now.
+        async fn call_cached(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            Ok(Ret::None)
+        }
+    }
+
+    #[tokio::test]
+    async fn test_call_dispatch_and_super() {
+        // a fresh registry: `Registry` is not `Clone`, the test builds its own
+        let mut registry = Registry::init("test_db_call", Vec::new());
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        // most-derived first, like the registry composition builds the chains
+        class.methods.insert(
+            "greet".into(),
+            Arc::new(MethodChain::from_methods(vec![
+                Method::new("greet", call_derived),
+                Method::new("greet", call_base),
+            ])),
+        );
+        class.methods.insert(
+            "cached".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("cached", call_cached).ormcache("default", &["greeting"])])),
+        );
+        registry.set_model("res.partner", Arc::new(class));
+        let env = Environment::detached(Arc::new(registry));
+        let class = env.registry().get_model("res.partner").unwrap();
+        let recs = Records::new(env, class, vec![Id::Db(1)]);
+
+        // the most-derived implementation runs first, and `super()` walks
+        // the chain
+        let ret = recs.call("greet", &[], &vals! {"greeting": "hi"}).await.unwrap();
+        let Ret::Value(value) = ret else { panic!("expected a value") };
+        assert_eq!(value.get("greeting").and_then(Value::as_str), Some("hi"));
+        assert_eq!(value.get("base").map(Value::is_truthy), Some(true));
+        assert_eq!(value.get("derived").map(Value::is_truthy), Some(true));
+
+        // a missing method raises the AttributeError equivalent
+        let err = recs.call("nope", &[], &Object::new()).await.unwrap_err();
+        assert!(err.to_string().contains("has no attribute"), "{err}");
+    }
+
+    /// An ormcache method is wrapped with the registry caches
+    /// (orm/cache.py, unit orm-core) — a `todo!` until the dispatcher is
+    /// wired, which panics.
+    #[tokio::test]
+    #[should_panic(expected = "call dispatch uses the ormcache wrapper")]
+    async fn test_call_defers_ormcache_wrapping() {
+        let mut registry = Registry::init("test_db_ormcache", Vec::new());
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        class.methods.insert(
+            "cached".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new(
+                "cached",
+                call_cached,
+            )
+            .ormcache("default", &["greeting"])])),
+        );
+        registry.set_model("res.partner", Arc::new(class));
+        let env = Environment::detached(Arc::new(registry));
+        let class = env.registry().get_model("res.partner").unwrap();
+        let recs = Records::new(env, class, vec![Id::Db(1)]);
+        recs.call("cached", &[], &Object::new()).await.unwrap();
     }
 }

@@ -15,7 +15,9 @@ use super::operators::{
     _INVERSE_OPERATOR, MAX_OPTIMIZE_ITERATIONS, OptimizationLevel,
 };
 use super::value::{CondValue, OrderedSet};
-use crate::query::{ModelRef, Query, TableSQL};
+use crate::fields::BoxedFieldFuture;
+use crate::query::{Query, TableSQL};
+use crate::records::Records;
 
 /// The type of the `to_sql` closure of a [`DomainCustom`]
 /// (`Callable[[TableSQL], SQL]`).
@@ -23,15 +25,16 @@ pub type CustomSql = Arc<dyn Fn(&TableSQL) -> OdooResult<SQL> + Send + Sync>;
 
 /// The type of the `predicate` closure of a [`DomainCustom`]
 /// (`Callable[[BaseModel], bool]` — takes a single record).
-pub type CustomPredicate = Arc<dyn Fn(&ModelRef) -> OdooResult<bool> + Send + Sync>;
+pub type CustomPredicate = Arc<dyn for<'a> Fn(&'a Records) -> BoxedFieldFuture<'a, bool> + Send + Sync>;
 
 /// The type of the `optimize` closure of a [`DomainCustom`]
 /// (`Callable[[DomainCustom, BaseModel], Domain]`).
-pub type CustomOptimize = Arc<dyn Fn(&DomainCustom, &ModelRef) -> OdooResult<Domain> + Send + Sync>;
+pub type CustomOptimize = Arc<dyn for<'a> Fn(&'a DomainCustom, &'a Records) -> BoxedFieldFuture<'a, Domain> + Send + Sync>;
 
 /// A predicate on one record (`Callable[[BaseModel], bool]`), the result of
-/// [`Domain::as_predicate`].
-pub type DomainPredicate = Arc<dyn Fn(&ModelRef) -> OdooResult<bool> + Send + Sync>;
+/// [`Domain::as_predicate`]. Evaluations are async: reading a field may hit
+/// the database (prefetch), like every field access of the port.
+pub type DomainPredicate = Arc<dyn for<'a> Fn(&'a Records) -> BoxedFieldFuture<'a, bool> + Send + Sync>;
 
 /// Domain condition on field: `(field, operator, value)`
 /// (`DomainCondition`). A field (or expression) is compared to a value; the
@@ -394,7 +397,7 @@ impl Domain {
     }
 
     /// `_negate(model)`: apply (propagate) negation onto this domain.
-    pub fn negate(self, model: &ModelRef) -> OdooResult<Domain> {
+    pub fn negate(self, model: &Records) -> OdooResult<Domain> {
         match self {
             Domain::Condition(condition) => condition.negate(model),
             // Python: DomainNary._negate — INVERSE(_negate of each child)
@@ -563,14 +566,14 @@ impl Domain {
 
     /// Perform optimizations of the node given a model (`optimize`): the
     /// BASIC level, transaction-independent, based on the fields definitions.
-    pub fn optimize(&self, model: ModelRef) -> OdooResult<Domain> {
-        self._optimize(model, OptimizationLevel::Basic)
+    pub fn optimize<'a>(&'a self, model: &'a Records) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(self._optimize(model, OptimizationLevel::Basic))
     }
 
     /// Perform optimizations of the node given a model (`optimize_dynamic`):
     /// expands dynamic values like relative dates.
-    pub fn optimize_dynamic(&self, model: ModelRef) -> OdooResult<Domain> {
-        self._optimize(model, OptimizationLevel::DynamicValues)
+    pub fn optimize_dynamic<'a>(&'a self, model: &'a Records) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(self._optimize(model, OptimizationLevel::DynamicValues))
     }
 
     /// Perform optimizations of the node given a model (`optimize_full`):
@@ -578,18 +581,43 @@ impl Domain {
     /// overrides (search methods of fields, etc.).
     ///
     /// The `search_domain` is the whole domain the user provided for
-    /// searching.
-    pub fn optimize_full(&self, model: ModelRef, search_domain: Option<Domain>) -> OdooResult<Domain> {
-        let _ = (model, search_domain);
-        // Python: if search_domain is not model.env.context.get('search_domain'):
-        //             model = model.with_context(search_domain=search_domain)
-        todo!("TODO(port): orm/domains.py:473 needs ModelRef.with_context/search_domain (unit orm-core)")
+    /// searching. The context keeps the domain in its legacy list form; a
+    /// `None` search domain sets the key to null, like Python's
+    /// `with_context(search_domain=None)`.
+    pub fn optimize_full<'a>(
+        &'a self,
+        model: &'a Records,
+        search_domain: Option<Domain>,
+    ) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(async move {
+            let mut model = model.clone();
+            let wanted = search_domain.as_ref().map(|d| Value::from_vec(d.iter_legacy()));
+            let current = model.env().context().get("search_domain");
+            // Python: if search_domain is not model.env.context.get('search_domain')
+            let same = match (&wanted, current) {
+                (Some(w), Some(c)) => w.py_eq(c),
+                (None, None) => true,
+                _ => false,
+            };
+            if !same {
+                model = model.with_context(vals! {"search_domain": wanted.unwrap_or_else(|| null)});
+            }
+            self._optimize(&model, OptimizationLevel::Full).await
+        })
     }
 
     /// Reach a fixed-point by applying the optimizations for the next level
     /// on the node until we reach a stable node at the given level
     /// (`_optimize`).
-    pub(crate) fn _optimize(&self, model: ModelRef, level: OptimizationLevel) -> OdooResult<Domain> {
+    pub(crate) fn _optimize<'a>(
+        &'a self,
+        model: &'a Records,
+        level: OptimizationLevel,
+    ) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(self._optimize_inner(model, level))
+    }
+
+    async fn _optimize_inner(&self, model: &Records, level: OptimizationLevel) -> OdooResult<Domain> {
         let mut domain = self.clone();
         let mut count = 0;
         while domain.opt_level() < level {
@@ -599,7 +627,7 @@ impl Domain {
             }
             let next_level = domain.opt_level().next_level();
             let previous = domain.clone();
-            domain = domain._optimize_step(model, next_level)?;
+            domain = domain._optimize_step(model, next_level).await?;
             // set the optimization level if necessary (unlike DomainBool, for instance)
             if domain == previous && domain.opt_level() < next_level {
                 domain = domain.with_opt_level(next_level);
@@ -610,17 +638,23 @@ impl Domain {
 
     /// Implementation of the optimization for one level, per node type
     /// (`_optimize_step`).
-    pub(crate) fn _optimize_step(&self, model: ModelRef, level: OptimizationLevel) -> OdooResult<Domain> {
-        match self {
-            Domain::Bool(_) => Ok(self.clone()),
-            Domain::Not(not) => {
-                // self.child._optimize(model, level)._negate(model)
-                Ok(not.child._optimize(model, level)?.negate(&model)?)
+    pub(crate) fn _optimize_step<'a>(
+        &'a self,
+        model: &'a Records,
+        level: OptimizationLevel,
+    ) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(async move {
+            match self {
+                Domain::Bool(_) => Ok(self.clone()),
+                Domain::Not(not) => {
+                    // self.child._optimize(model, level)._negate(model)
+                    Ok(not.child._optimize(model, level).await?.negate(model)?)
+                }
+                Domain::Nary(nary) => nary.optimize_step(model, level).await,
+                Domain::Custom(custom) => custom.optimize_step(model, level).await,
+                Domain::Condition(condition) => condition.optimize_step(model, level).await,
             }
-            Domain::Nary(nary) => nary.optimize_step(model, level),
-            Domain::Custom(custom) => custom.optimize_step(model, level),
-            Domain::Condition(condition) => condition.optimize_step(model, level),
-        }
+        })
     }
 
     /// Build the SQL to inject into the query (`_to_sql`). The domain should
@@ -648,11 +682,11 @@ impl Domain {
 
     /// Validates that the current domain is correct or raises an exception
     /// (`validate`).
-    pub fn validate(&self, model: ModelRef) -> OdooResult<()> {
+    pub async fn validate(&self, model: &Records) -> OdooResult<()> {
         // just execute the optimization code that goes through all the fields;
         // the search domain is set to False to avoid performing searches
         let table = Query::new(Some(model), None, None)?.table();
-        let sql = self.optimize_full(model, Some(Domain::false_()))?.to_sql(&table)?;
+        let sql = self.optimize_full(model, Some(Domain::false_())).await?.to_sql(&table)?;
         let _ = sql;
         Ok(())
     }
@@ -709,42 +743,50 @@ impl NaryDomain {
     }
 
     /// `_optimize_step` of an n-ary domain.
-    pub(crate) fn optimize_step(&self, model: ModelRef, level: OptimizationLevel) -> OdooResult<Domain> {
-        // optimize children
-        let optimized = self
-            .children
-            .iter()
-            .map(|child| child._optimize(model, level))
-            .collect::<OdooResult<Vec<_>>>()?;
-        let mut children = NaryDomain::flatten(self.kind, optimized);
-        let size = children.len();
-        if size > 1 {
-            // nary-optimizations are independent of the level, so if BASIC was
-            // performed and all children are exactly the same, there is no
-            // need to try to merge them again (Python checks object identity;
-            // the port compares structurally, which is equivalent for merges)
-            if level > OptimizationLevel::Basic
-                && self.children.len() == size
-                && self.children.iter().zip(&children).all(|(a, b)| a == b)
-            {
-                return Ok(Domain::Nary(self.clone()));
+    pub(crate) fn optimize_step<'a>(
+        &'a self,
+        model: &'a Records,
+        level: OptimizationLevel,
+    ) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(async move {
+            // optimize children
+            let mut optimized = Vec::with_capacity(self.children.len());
+            for child in &self.children {
+                optimized.push(child._optimize(model, level).await?);
             }
-            // sort children in order to ease their grouping by field and operator
-            children.sort_by_key(super::optimize::_optimize_nary_sort_key);
-            // run optimizations until some merge happens
-            for merge in super::optimize::merge_optimizations() {
-                let merged = merge(self.kind, &children, &model)?;
-                if merged.len() < children.len() {
-                    children = merged;
-                    break;
+            let mut children = NaryDomain::flatten(self.kind, optimized);
+            let size = children.len();
+            if size > 1 {
+                // nary-optimizations are independent of the level, so if BASIC
+                // was performed and all children are exactly the same, there
+                // is no need to try to merge them again (Python checks object
+                // identity; the port compares structurally, which is
+                // equivalent for merges)
+                if level > OptimizationLevel::Basic
+                    && self.children.len() == size
+                    && self.children.iter().zip(&children).all(|(a, b)| a == b)
+                {
+                    return Ok(Domain::Nary(self.clone()));
+                }
+                // sort children in order to ease their grouping by field and operator
+                children.sort_by_key(super::optimize::_optimize_nary_sort_key);
+                // run optimizations until some merge happens
+                for merge in super::optimize::merge_optimizations() {
+                    let merged = merge(self.kind, &children, model).await?;
+                    if merged.len() < children.len() {
+                        children = merged;
+                        break;
+                    }
+                }
+                // if no change, skip creation of a new object
+                if self.children.len() == children.len()
+                    && self.children.iter().zip(&children).all(|(a, b)| a == b)
+                {
+                    return Ok(Domain::Nary(self.clone()));
                 }
             }
-            // if no change, skip creation of a new object
-            if self.children.len() == children.len() && self.children.iter().zip(&children).all(|(a, b)| a == b) {
-                return Ok(Domain::Nary(self.clone()));
-            }
-        }
-        Ok(NaryDomain::apply(self.kind, children))
+            Ok(NaryDomain::apply(self.kind, children))
+        })
     }
 }
 
@@ -763,13 +805,19 @@ impl DomainCustom {
     }
 
     /// `_optimize_step`: run the optimize function at the FULL level.
-    pub(crate) fn optimize_step(&self, model: ModelRef, level: OptimizationLevel) -> OdooResult<Domain> {
-        if level == OptimizationLevel::Full {
-            if let Some(optimize_func) = &self.optimize_func {
-                return optimize_func(self, &model);
+    pub(crate) fn optimize_step<'a>(
+        &'a self,
+        model: &'a Records,
+        level: OptimizationLevel,
+    ) -> BoxedFieldFuture<'a, Domain> {
+        Box::pin(async move {
+            if level == OptimizationLevel::Full {
+                if let Some(optimize_func) = &self.optimize_func {
+                    return optimize_func(self, model).await;
+                }
             }
-        }
-        Ok(Domain::Custom(self.clone()))
+            Ok(Domain::Custom(self.clone()))
+        })
     }
 
     /// `_to_sql`: the custom SQL (asserts the domain was fully optimized).
@@ -981,13 +1029,14 @@ impl DomainCondition {
 
     /// `_negate(model)`: inverse of the operators is handled by construction,
     /// except for inequalities for which we must know the field's type.
-    pub(crate) fn negate(&self, model: &ModelRef) -> OdooResult<Domain> {
+    pub(crate) fn negate(&self, model: &Records) -> OdooResult<Domain> {
         if let Some(neg_op) = inverse_inequality(self.operator.as_str()) {
             // Inverse and add a self "or field is null" when the field does
             // not have a falsy value. Having a falsy value is handled
             // correctly in the SQL generation.
             let condition = DomainCondition::new(self.field_expr.clone(), neg_op, self.value.clone());
-            let falsy_is_none = super::condition::condition_orm::field_falsy_is_none(self, model)?;
+            let field = self.field(model)?;
+            let falsy_is_none = super::condition::field_falsy_is_none(field);
             if falsy_is_none {
                 let is_null = DomainCondition::new(
                     self.field_expr.clone(),
@@ -1044,7 +1093,7 @@ impl DomainCondition {
         self._raise(message)
     }
 
-    fn value_debug(&self) -> String {
+    pub(in crate::domains) fn value_debug(&self) -> String {
         match &self.value {
             CondValue::Value(v) => v.py_repr(),
             other => format!("{other:?}"),
@@ -1264,10 +1313,32 @@ mod tests {
         assert_eq!(None.next_level(), Basic);
         assert_eq!(Basic.next_level(), DynamicValues);
         assert_eq!(DynamicValues.next_level(), Full);
+    }
+
+    #[tokio::test]
+    async fn bool_is_already_fully_optimized() {
+        use OptimizationLevel::*;
         // a bool is already FULL: optimize() returns it as is, at any level
-        let model = ModelRef;
-        assert_eq!(Domain::true_().optimize(model).unwrap(), Domain::true_());
-        assert_eq!(Domain::true_()._optimize(model, Full).unwrap(), Domain::true_());
+        assert_eq!(Domain::true_().optimize(&test_records()).await.unwrap(), Domain::true_());
+        assert_eq!(
+            Domain::true_()._optimize(&test_records(), Full).await.unwrap(),
+            Domain::true_()
+        );
+    }
+
+    use crate::fields::FieldDef;
+
+    /// A minimal registry + detached superuser environment for the tests
+    /// (`environments.rs::tests::test_registry` pattern).
+    fn test_records() -> crate::records::Records {
+        let mut registry = crate::registry::Registry::init("domain_test_db", Vec::new());
+        let mut class = crate::model_class::ModelClass::new("res.partner", crate::model_class::ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        class.fields.insert("name".into(), FieldDef::char("name"));
+        registry.models.insert("res.partner".into(), std::sync::Arc::new(class));
+        let registry = std::sync::Arc::new(registry);
+        let env = crate::environments::Environment::detached(std::sync::Arc::clone(&registry));
+        env.model("res.partner")
     }
 }
 

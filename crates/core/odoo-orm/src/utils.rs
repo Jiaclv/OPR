@@ -26,12 +26,6 @@ use regex::Regex;
 
 use odoo::prelude::*;
 
-// The odoo-tools dependency: `odoo_tools` is an extern crate in the real crate
-// (see crates/core/odoo-orm/Cargo.toml); the unit scratch crate provides it as
-// a module instead, and the porting unit's lib.rs re-exports it as
-// `crate::odoo_tools` so that this import works in both builds.
-#[allow(unused_imports)]
-
 use crate::identifiers::Id;
 
 use odoo_tools::misc::{freehash, unique};

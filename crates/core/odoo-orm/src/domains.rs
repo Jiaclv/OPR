@@ -21,6 +21,9 @@
 
 use odoo::prelude::*;
 
+use crate::fields::BoxedFieldFuture;
+use crate::records::Records;
+
 #[path = "domains/operators.rs"]
 pub mod operators;
 #[path = "domains/value.rs"]
@@ -49,77 +52,68 @@ impl Domain {
     /// (bound to records). The predicate returns whether its argument (a
     /// single record) satisfies the domain. This is used to implement
     /// `Model.filtered_domain`.
-    pub fn as_predicate(&self, records: crate::query::ModelRef) -> OdooResult<DomainPredicate> {
+    pub fn as_predicate<'a>(&'a self, records: &'a Records) -> BoxedFieldFuture<'a, DomainPredicate> {
+        Box::pin(self.as_predicate_inner(records))
+    }
+
+    async fn as_predicate_inner(&self, records: &Records) -> OdooResult<DomainPredicate> {
         match self {
             Domain::Bool(value) => {
                 let value = *value;
-                Ok(std::sync::Arc::new(move |_| Ok(value)))
+                Ok(std::sync::Arc::new(move |_record| Box::pin(async move { Ok(value) })))
             }
             Domain::Not(not) => {
-                let child = not.child.as_predicate(records)?;
-                Ok(std::sync::Arc::new(move |record| child(record).map(|keep| !keep)))
+                let child = not.child.as_predicate(records).await?;
+                Ok(std::sync::Arc::new(move |record| {
+                    let child = child.clone();
+                    Box::pin(async move { child(record).await.map(|keep| !keep) })
+                }))
             }
             Domain::Nary(nary) => {
-                let children = nary
-                    .children
-                    .iter()
-                    .map(|child| child.as_predicate(records))
-                    .collect::<OdooResult<Vec<_>>>()?;
+                let mut children = Vec::with_capacity(nary.children.len());
+                for child in &nary.children {
+                    children.push(child.as_predicate(records).await?);
+                }
                 if nary.kind == NaryKind::And {
                     Ok(std::sync::Arc::new(move |record| {
-                        let mut result = Ok(true);
-                        for predicate in &children {
-                            // short-circuit on false, like Python's all()
-                            match predicate(record) {
-                                Ok(false) => {
-                                    result = Ok(false);
-                                    break;
-                                }
-                                Ok(true) => {}
-                                Err(err) => {
-                                    result = Err(err);
-                                    break;
+                        let children = children.clone();
+                        Box::pin(async move {
+                            for predicate in &children {
+                                // short-circuit on false, like Python's all()
+                                if !predicate(record).await? {
+                                    return Ok(false);
                                 }
                             }
-                        }
-                        result
+                            Ok(true)
+                        })
                     }))
                 } else {
                     Ok(std::sync::Arc::new(move |record| {
-                        let mut result = Ok(false);
-                        for predicate in &children {
-                            // short-circuit on true, like Python's any()
-                            match predicate(record) {
-                                Ok(true) => {
-                                    result = Ok(true);
-                                    break;
-                                }
-                                Ok(false) => {}
-                                Err(err) => {
-                                    result = Err(err);
-                                    break;
+                        let children = children.clone();
+                        Box::pin(async move {
+                            for predicate in &children {
+                                // short-circuit on true, like Python's any()
+                                if predicate(record).await? {
+                                    return Ok(true);
                                 }
                             }
-                        }
-                        result
+                            Ok(false)
+                        })
                     }))
                 }
             }
             Domain::Custom(custom) => match &custom.filtered {
-                Some(filtered) => {
-                    let filtered = filtered.clone();
-                    Ok(filtered)
-                }
+                Some(filtered) => Ok(filtered.clone()),
                 None => {
                     // by default, run the SQL query on accessible records:
                     //   query = records._filtered_access('read')._as_query(...)
                     //   query.add_where(self._to_sql(query.table))
                     //   DomainCondition('id', 'any!', query)._as_predicate(records)
                     let _ = custom;
-                    todo!("TODO(port): orm/domains.py:806 needs crate::records::Records._filtered_access/_as_query (unit orm-core)")
+                    todo!("TODO(port): orm/domains.py:806 needs Records._filtered_access/_as_query (unit orm-access/orm-search)")
                 }
             },
-            Domain::Condition(condition) => condition.as_predicate(&records),
+            Domain::Condition(condition) => condition.as_predicate(records).await,
         }
     }
 }

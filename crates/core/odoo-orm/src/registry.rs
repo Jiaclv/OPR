@@ -11,7 +11,8 @@
 //! for cross-worker invalidation.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use indexmap::IndexMap;
@@ -20,13 +21,18 @@ use once_cell::sync::Lazy;
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 
-// The odoo-tools dependency: `odoo_tools` is an extern crate in the real crate
-// (see crates/core/odoo-orm/Cargo.toml); the unit scratch crate provides it as
-// a module instead, and the porting unit's lib.rs re-exports it as
-// `crate::odoo_tools` so that this import works in both builds.
-#[allow(unused_imports)]
+use odoo_tools::sql::{CursorSqlExt, SQL, SqlArg};
 
-use odoo_tools::sql::{SQL, SqlArg};
+// unit orm-registry: the field collectors are keyed by `FieldKey` (see the
+// appended fields below).
+use odoo_tools::misc::Collector;
+
+// unit orm-registry: the types of the appended fields (the composition
+// bookkeeping lives in model_classes.rs, the setup/trigger structures in
+// registry_setup.rs and the loading/schema bookkeeping in registry_init.rs).
+use crate::model_classes::ModelComposition;
+use crate::registry_init::{ConstraintFn, ForeignKeySpec, PostInitFn};
+use crate::registry_setup::TriggerTree;
 
 use crate::environments::CacheData;
 use crate::fields::FieldKey;
@@ -143,6 +149,11 @@ pub struct Registry {
     pub field_depends_context: IndexMap<FieldKey, Vec<String>>,
     /// `many2many_relations`: relation -> the (model, field) pairs using it.
     pub many2many_relations: HashMap<RelationKey, Vec<(String, String)>>,
+    /// The many2many fields whose relation schema was implicit (Python's
+    /// per-field `_explicit = False`, fields_relational.py:1324 — tracked by
+    /// `many2many_setup_relation` of fields_relational.rs, unit orm-fields-2,
+    /// for the same-schema collision check).
+    pub many2many_implicit_fields: BTreeSet<FieldKey>,
     /// `field_setup_dependents`: related fields to invalidate when a
     /// dependency's setup is invalidated.
     pub field_setup_dependents: IndexMap<FieldKey, Vec<FieldKey>>,
@@ -155,11 +166,13 @@ pub struct Registry {
     // Inter-process signaling: the `orm_signaling_...` sequence indicates
     // that the corresponding cache is invalid if the sequence is different.
     // The 'registry' sequence applies to the whole registry, which must be
-    // rebuilt.
+    // rebuilt. Both are mutated through the shared `Arc` by the signaling
+    // (Python mutates them on the shared registry object), hence the
+    // interior mutability.
     /// `registry_sequence`.
-    pub registry_sequence: i64,
+    pub registry_sequence: AtomicI64,
     /// `registry_caches__`: cache name -> (sequence, data).
-    pub registry_caches: IndexMap<String, (i64, Arc<CacheData>)>,
+    pub registry_caches: Mutex<IndexMap<String, (i64, Arc<CacheData>)>>,
     /// Database capabilities, checked at setup (`has_unaccent`, ...).
     pub has_unaccent: bool,
     pub has_trigram: bool,
@@ -176,6 +189,59 @@ pub struct Registry {
     pub loaded_xmlids: BTreeSet<String>,
     /// Models to check after loading (`_models_to_check`).
     pub models_to_check: BTreeSet<String>,
+
+    // -----------------------------------------------------------------------
+    // Appended by unit orm-registry. The fields below are interior-mutable:
+    // the loading (modules-loading) and the environments share the registry
+    // through `Arc`, and the trigger structures are Python cached properties
+    // mutated in place (see porting/status/modules-loading.md).
+    //
+    /// The composition bookkeeping of the model definitions
+    /// (`_base_classes__` / `_inherit_children` / `_inherits_children` /
+    /// `_setup_done__` / `_original_module` / `_inherit_module` / `_custom` /
+    /// `_table_objects` / `_depends` — model_classes.py), per model name.
+    pub models_meta: Mutex<IndexMap<String, ModelComposition>>,
+    /// `_field_triggers` (registry.py:740, cached_property): dependency field
+    /// -> (path -> the fields depending on it).
+    pub field_triggers_cache: Mutex<Option<Arc<crate::registry_setup::FieldTriggers>>>,
+    /// `_field_trigger_trees` (registry.py:686): the computed trigger trees.
+    pub field_trigger_trees: Mutex<HashMap<FieldKey, Arc<TriggerTree>>>,
+    /// `field_inverses` (registry.py:602, cached_property).
+    pub field_inverses_cache: Mutex<Option<Arc<Collector<FieldKey, FieldKey>>>>,
+    /// `field_computed` (registry.py:611, cached_property).
+    pub field_computed_cache: Mutex<Option<Arc<crate::registry_setup::FieldComputed>>>,
+    /// `_is_modifying_relations` (registry.py:766).
+    pub is_modifying_relations: Mutex<HashMap<FieldKey, bool>>,
+    /// `_ordinary_tables` (registry.py:1082): the cached names of the regular
+    /// tables; `None` until first queried.
+    pub ordinary_tables: Mutex<Option<BTreeSet<String>>>,
+    /// `_post_init_queue` (registry.py:786): the functions to call at the end
+    /// of [`Registry::init_models`]; kept empty outside of it.
+    pub post_init_queue: Mutex<std::collections::VecDeque<PostInitFn>>,
+    /// `_foreign_keys` (registry.py:848): the expected foreign keys, kept
+    /// during `init_models`.
+    pub foreign_keys: Mutex<IndexMap<(String, String), ForeignKeySpec>>,
+    /// `_is_install` (registry.py:849): whether `init_models` runs within an
+    /// install (the constraint failures are then errors instead of delays).
+    pub is_install: Mutex<bool>,
+    /// `_constraint_queue` (registry.py:304): the constraint functions delayed
+    /// to the end of the registry cycle.
+    pub constraint_queue: Mutex<IndexMap<String, ConstraintFn>>,
+
+    // Loading bookkeeping Python keeps on the registry during the module
+    // loading (modules-loading threads them as `LoadingState` until this
+    // unit lands them here; see porting/status/modules-loading.md).
+    /// `_reinit_modules` (registry.py:309): modules to reinitialize.
+    pub reinit_modules: Mutex<BTreeSet<String>>,
+    /// `_force_upgrade_scripts` (registry.py:308): modules whose upgrade
+    /// script must run.
+    pub force_upgrade_scripts: Mutex<BTreeSet<String>>,
+    /// `_database_translated_fields` (registry.py:296): the translated fields
+    /// found in the database, `"{model}.{field}"` -> translate function name.
+    pub database_translated_fields: Mutex<IndexMap<String, String>>,
+    /// `_database_company_dependent_fields` (registry.py:297): the
+    /// company-dependent fields found in the database.
+    pub database_company_dependent_fields: Mutex<BTreeSet<String>>,
 }
 
 /// The registries by database name (`Registry.registries`, an LRU of 42).
@@ -236,11 +302,12 @@ impl Registry {
             field_depends: IndexMap::new(),
             field_depends_context: IndexMap::new(),
             many2many_relations: HashMap::new(),
+            many2many_implicit_fields: BTreeSet::new(),
             field_setup_dependents: IndexMap::new(),
             many2one_company_dependents: IndexMap::new(),
             not_null_fields: BTreeSet::new(),
-            registry_sequence: -1,
-            registry_caches: IndexMap::new(),
+            registry_sequence: AtomicI64::new(-1),
+            registry_caches: Mutex::new(IndexMap::new()),
             has_unaccent: false,
             has_trigram: false,
             has_bytewise_collation: false,
@@ -249,6 +316,23 @@ impl Registry {
             uninstalling_modules: BTreeSet::new(),
             loaded_xmlids: BTreeSet::new(),
             models_to_check: models_to_check.into_iter().collect(),
+            // unit orm-registry: composition and loading bookkeeping (the
+            // appended fields above keep their Python names).
+            models_meta: Mutex::new(IndexMap::new()),
+            field_triggers_cache: Mutex::new(None),
+            field_trigger_trees: Mutex::new(HashMap::new()),
+            field_inverses_cache: Mutex::new(None),
+            field_computed_cache: Mutex::new(None),
+            is_modifying_relations: Mutex::new(HashMap::new()),
+            ordinary_tables: Mutex::new(None),
+            post_init_queue: Mutex::new(std::collections::VecDeque::new()),
+            foreign_keys: Mutex::new(IndexMap::new()),
+            is_install: Mutex::new(false),
+            constraint_queue: Mutex::new(IndexMap::new()),
+            reinit_modules: Mutex::new(BTreeSet::new()),
+            force_upgrade_scripts: Mutex::new(BTreeSet::new()),
+            database_translated_fields: Mutex::new(IndexMap::new()),
+            database_company_dependent_fields: Mutex::new(BTreeSet::new()),
         }
     }
 
@@ -385,31 +469,295 @@ impl Registry {
         todo!("TODO(port): registry.py:467 unit orm-registry (registry_setup.rs)")
     }
 
+    /// `registry_sequence` (an `AtomicI64` in the port because the signaling
+    /// mutates it through the shared `Arc`).
+    pub fn registry_sequence(&self) -> i64 {
+        self.registry_sequence.load(Ordering::SeqCst)
+    }
+
+    /// Assign `registry_sequence` (Python: `registry.registry_sequence = x`).
+    pub fn set_registry_sequence(&self, sequence: i64) {
+        self.registry_sequence.store(sequence, Ordering::SeqCst);
+    }
+
+    /// The registry caches under their mutex
+    /// (`registry.registry_caches__`).
+    pub fn registry_caches(&self) -> MutexGuard<'_, IndexMap<String, (i64, Arc<CacheData>)>> {
+        self.registry_caches
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.models_meta` (the composition bookkeeping appended by the
+    /// modules-loading coordination) under its mutex.
+    pub fn models_meta(&self) -> MutexGuard<'_, IndexMap<String, ModelComposition>> {
+        self.models_meta
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.field_triggers_cache` under its mutex.
+    pub fn field_triggers_cache(&self) -> MutexGuard<'_, Option<Arc<crate::registry_setup::FieldTriggers>>> {
+        self.field_triggers_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.field_trigger_trees` under its mutex.
+    pub fn field_trigger_trees(&self) -> MutexGuard<'_, HashMap<FieldKey, Arc<TriggerTree>>> {
+        self.field_trigger_trees
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.field_inverses_cache` under its mutex.
+    pub fn field_inverses_cache(&self) -> MutexGuard<'_, Option<Arc<Collector<FieldKey, FieldKey>>>> {
+        self.field_inverses_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.field_computed_cache` under its mutex.
+    pub fn field_computed_cache(&self) -> MutexGuard<'_, Option<Arc<crate::registry_setup::FieldComputed>>> {
+        self.field_computed_cache
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.is_modifying_relations` under its mutex.
+    pub fn is_modifying_relations(&self) -> MutexGuard<'_, HashMap<FieldKey, bool>> {
+        self.is_modifying_relations
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.ordinary_tables` under its mutex.
+    pub fn ordinary_tables(&self) -> MutexGuard<'_, Option<BTreeSet<String>>> {
+        self.ordinary_tables
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.post_init_queue` under its mutex.
+    pub fn post_init_queue(&self) -> MutexGuard<'_, std::collections::VecDeque<PostInitFn>> {
+        self.post_init_queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.foreign_keys` under its mutex.
+    pub fn foreign_keys(&self) -> MutexGuard<'_, IndexMap<(String, String), ForeignKeySpec>> {
+        self.foreign_keys
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.is_install` (registry.py:849).
+    pub fn is_install(&self) -> bool {
+        self.is_install
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    /// Assign `registry._is_install`.
+    pub fn set_is_install(&self, is_install: bool) {
+        *self.is_install.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = is_install;
+    }
+
+    /// `registry._constraint_queue` under its mutex.
+    pub fn constraint_queue(&self) -> MutexGuard<'_, IndexMap<String, ConstraintFn>> {
+        self.constraint_queue
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.reinit_modules` under its mutex.
+    pub fn reinit_modules(&self) -> MutexGuard<'_, BTreeSet<String>> {
+        self.reinit_modules
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.force_upgrade_scripts` under its mutex.
+    pub fn force_upgrade_scripts(&self) -> MutexGuard<'_, BTreeSet<String>> {
+        self.force_upgrade_scripts
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.database_translated_fields` under its mutex.
+    pub fn database_translated_fields(&self) -> MutexGuard<'_, IndexMap<String, String>> {
+        self.database_translated_fields
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// `registry.database_company_dependent_fields` under its mutex.
+    pub fn database_company_dependent_fields(&self) -> MutexGuard<'_, BTreeSet<String>> {
+        self.database_company_dependent_fields
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The registries map under its lock (Python `Registry.registries`) —
+    /// used by the loading flow of `registry_init.rs`.
+    pub(crate) fn registries() -> MutexGuard<'static, odoo_tools::lru::Lru<String, Arc<Registry>>> {
+        REGISTRIES.lock().expect("registries lock")
+    }
+
     /// `registry.setup_signaling()` (registry.py:1097): create the registry
-    /// signaling sequences.
-    pub fn setup_signaling(&mut self) -> OdooResult<()> {
-        todo!("TODO(port): registry.py:1097 unit orm-registry (registry_init.rs)")
+    /// signaling sequences in the database, and read the current ones.
+    pub async fn setup_signaling(&mut self) -> OdooResult<()> {
+        if self.registry_sequence() >= 0 || !self.registry_caches().is_empty() {
+            return Err(OdooError::internal("Setup signaling already performed"));
+        }
+        let cr = self.cursor(false).await?;
+        // The `orm_signaling_registry` sequence indicates when the registry
+        // must be reloaded; the `orm_signaling_...` tables indicate when
+        // caches must be invalidated (i.e. cleared). Insert-only tables are
+        // used because sequences do not work with replication.
+        let mut signaling_tables: Vec<Value> = Vec::with_capacity(_CACHES_BY_KEY.len() + 1);
+        signaling_tables.push(Value::from("orm_signaling_registry"));
+        for cache_name in _CACHES_BY_KEY.keys() {
+            signaling_tables.push(Value::from(format!("orm_signaling_{cache_name}")));
+        }
+        cr.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_name IN %s AND table_schema = current_schema",
+            &[Value::Tuple(signaling_tables)],
+        )
+        .await?;
+        let existing_sig_tables: Vec<String> = cr
+            .fetchall()
+            .await?
+            .into_iter()
+            .filter_map(|row| row.into_iter().next().and_then(|v| v.as_str().map(str::to_string)))
+            .collect();
+        for cache_name in std::iter::once("registry").chain(_CACHES_BY_KEY.keys().copied()) {
+            let table_name = format!("orm_signaling_{cache_name}");
+            if !existing_sig_tables.contains(&table_name) {
+                cr.execute_sql(&SQL::format(
+                    "CREATE TABLE %s (id SERIAL PRIMARY KEY, date TIMESTAMP DEFAULT now())",
+                    [SQL::identifier(&table_name)?.into()],
+                )?)
+                .await?;
+                cr.execute_sql(&SQL::format("INSERT INTO %s DEFAULT VALUES", [SQL::identifier(&table_name)?.into()])?)
+                    .await?;
+            }
+        }
+
+        let (db_registry_sequence, db_cache_sequences) = self.get_sequences(&cr).await?;
+        self.set_registry_sequence(db_registry_sequence);
+        *self.registry_caches() = _REGISTRY_CACHES
+            .iter()
+            .map(|(name, cache_size)| {
+                (
+                    name.to_string(),
+                    (db_cache_sequences.get(*name).copied().unwrap_or(0), Arc::new(CacheData::new(*cache_size))),
+                )
+            })
+            .collect();
+
+        log::debug!(
+            "Multiprocess load registry signaling: [Registry: {}] {}",
+            db_registry_sequence,
+            db_cache_sequences
+                .iter()
+                .map(|(name, seq)| format!("[Cache {name}: {seq}]"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        );
+        Ok(())
     }
 
-    /// `registry.get_sequences(cr)` (registry.py:1131): read the sequences
-    /// from the database.
+    /// `registry.get_sequences(cr)` (registry.py:1131): read the signaling
+    /// sequences from the database — the registry sequence and the cache
+    /// sequences (`max(id)` of the insert-only signaling tables).
     pub async fn get_sequences(&self, cr: &Cursor) -> OdooResult<(i64, IndexMap<String, i64>)> {
-        let _ = cr;
-        todo!("TODO(port): registry.py:1131 unit orm-registry (registry_init.rs)")
+        let mut sql = String::from("SELECT (now() AT TIME ZONE 'UTC')");
+        for cache_name in std::iter::once("registry").chain(_CACHES_BY_KEY.keys().copied()) {
+            sql.push_str(&format!(
+                ", ( SELECT max(id) FROM {})",
+                odoo::sql_db::quote_identifier(&format!("orm_signaling_{cache_name}"))
+            ));
+        }
+        cr.execute_raw(sql).await?;
+        let row = cr
+            .fetchone()
+            .await?
+            .ok_or_else(|| OdooError::internal("No result when reading signaling sequences"))?;
+        // the row is `(now, registry_sequence, *cache_sequences_values)`
+        let mut values = row.into_iter();
+        let _now = values.next();
+        let registry_sequence = values.next().and_then(|v| v.as_i64()).unwrap_or(0);
+        let mut cache_sequences = IndexMap::new();
+        for cache_name in _CACHES_BY_KEY.keys() {
+            let sequence = values.next().and_then(|v| v.as_i64()).unwrap_or(0);
+            cache_sequences.insert(cache_name.to_string(), sequence);
+        }
+        Ok((registry_sequence, cache_sequences))
     }
 
-    /// `registry._signal_changes(cr, names)` (registry.py:1143): increase the
-    /// sequences signaling a change.
-    pub fn signal_changes(&mut self, cr: &Cursor, names: &[String]) -> OdooResult<()> {
-        let _ = (cr, names);
-        todo!("TODO(port): registry.py:1143 unit orm-registry (registry_init.rs)")
+    /// `registry._signal_changes(cr, names)` (registry.py:1143): notify the
+    /// other processes that the registry or some caches have been
+    /// invalidated.
+    pub async fn signal_changes(&self, cr: &Cursor, names: &[String]) -> OdooResult<()> {
+        if names.is_empty() {
+            return Ok(());
+        }
+        // Lock the table to be the only one signaling and consuming the
+        // sequence until the end of the transaction, so that `max(id)` is
+        // always the latest update.
+        cr.execute_raw("LOCK TABLE orm_signaling_registry IN SHARE UPDATE EXCLUSIVE MODE")
+            .await?;
+        if names.iter().any(|name| name == "registry") {
+            log::info!("Registry changed, signaling through the database");
+            cr.execute_raw("INSERT INTO orm_signaling_registry DEFAULT VALUES").await?;
+            // If another process concurrently updates the registry, the
+            // sequence will actually be out-of-date, and the next call to
+            // `_check_signaling()` will detect that and trigger a registry
+            // reload.
+            return Ok(());
+        }
+
+        let mut names = names.to_vec();
+        names.sort();
+        log::info!("Caches invalidated, signaling through the database: {names:?}");
+        // If another process concurrently updates the cache, the sequences
+        // will actually be out-of-date, and the next call to
+        // `_check_signaling()` will use the new sequence.
+        for cache_name in names {
+            cr.execute_sql(&SQL::format(
+                "INSERT INTO %s DEFAULT VALUES",
+                [SQL::identifier(&format!("orm_signaling_{cache_name}"))?.into()],
+            )?)
+            .await?;
+        }
+        Ok(())
     }
 
     /// `registry.cursor(readonly=False)` (registry.py:1168): a new cursor on
     /// the registry's database.
+    ///
+    /// Deviation from Python: the registry keeps no connection; the port
+    /// connects (through the connection pool) on each call, trying the
+    /// read-only replica first when ``readonly`` is asked — Python keeps a
+    /// failed-replica cooldown of 20 minutes, the port retries every call.
     pub async fn cursor(&self, readonly: bool) -> OdooResult<Cursor> {
-        let _ = readonly;
-        todo!("TODO(port): registry.py:1168 unit orm-registry (registry_init.rs)")
+        if readonly {
+            if let Ok(replica) = odoo::sql_db::db_connect(&self.db_name, false, true) {
+                match replica.cursor(Some(true)).await {
+                    Ok(cursor) => return Ok(cursor),
+                    Err(err) => {
+                        log::warn!(
+                            "Failed to connect on the replica database, falling back on the primary database: {err}"
+                        );
+                    }
+                }
+            }
+        }
+        let db = odoo::sql_db::db_connect(&self.db_name, false, false)?;
+        db.cursor(Some(readonly)).await
     }
 
     //
@@ -506,10 +854,10 @@ mod tests {
         let registry = Registry::init("db1", vec!["res.partner".to_string()]);
         assert_eq!(registry.db_name, "db1");
         assert!(!registry.loaded && !registry.ready);
-        assert_eq!(registry.registry_sequence, -1);
+        assert_eq!(registry.registry_sequence(), -1);
         assert!(registry.models.is_empty());
         assert!(registry.field_depends.is_empty());
-        assert!(registry.registry_caches.is_empty());
+        assert!(registry.registry_caches().is_empty());
         assert!(!registry.has_unaccent);
         assert_eq!(registry.models_to_check.iter().collect::<Vec<_>>(), vec!["res.partner"]);
     }

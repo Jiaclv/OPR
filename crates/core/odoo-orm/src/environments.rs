@@ -1,4 +1,4 @@
-//! Port of `odoo/orm/environments.py` (unit: orm-core, step 1 — structure).
+//! Port of `odoo/orm/environments.py` (unit: orm-core).
 //!
 //! The `Environment` stores the contextual data the ORM works with: the
 //! cursor, the user id, the context, the superuser flag, the transaction
@@ -6,37 +6,50 @@
 //! the ORM data structures shared by all the environments of one cursor
 //! transaction; its state is stacked by savepoints.
 //!
-//! Step 1 provides the complete structure: the types, their constructors, the
-//! pure accessors and the small self-contained methods
-//! (`lookup_env`, `add_env`, `compactify_envs`, the invalidations of plain
-//! maps, `CacheLayer`). The bodies that need the field machinery, the
-//! recomputation bookkeeping, the flush or the signaling against the database
-//! are `todo!()` for step 2 (unit orm-records and friends).
+//! Layout of the port:
+//! - this file: `Environment`, `Transaction` / `TransactionInner` /
+//!   `TransactionData` / `TransactionState`, the constructors and the
+//!   environment-level methods;
+//! - [`cache`] (environments/cache.rs): `Cache`, `CacheLayer`, `CacheKey`,
+//!   `CacheData`, the per-field cache layout (`FieldCache`) and `Starred`
+//!   (environments.py:1099-1407);
+//! - [`transaction`] (environments/transaction.rs): the `Transaction`
+//!   methods — signaling, savepoint state, committing/rollbacking
+//!   (environments.py:581-1090) — and the `odoo::sql_db::CursorHooks` impl
+//!   that installs the transaction on the cursor;
+//! - [`http`] (environments/http.rs): the request-facing stand-ins of
+//!   `odoo/http/requestlib.py` (docs/HTTP_DESIGN.md §2), `todo!()` until
+//!   odoo-http exists.
 
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::future::Future;
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 
 use chrono_tz::Tz;
-use once_cell::sync::Lazy;
-
 use odoo::prelude::*;
-use odoo::sql_db::{BoxFuture, Cursor, CursorHooks};
+use odoo::sql_db::Cursor;
 
-// The odoo-tools dependency: `odoo_tools` is an extern crate in the real crate
-// (see crates/core/odoo-orm/Cargo.toml); the unit scratch crate provides it as
-// a module instead, and the porting unit's lib.rs re-exports it as
-// `crate::odoo_tools` so that this import works in both builds.
-#[allow(unused_imports)]
-
-use odoo_tools::lru::Lru;
+use odoo_tools::misc::clean_context;
+use odoo_tools::misc::OrderedSet;
+use odoo_tools::misc::StackMap;
+use odoo_tools::sql::CursorSqlExt;
 
 use crate::fields::{FieldDef, FieldKey};
 use crate::identifiers::Id;
+use crate::method::Ret;
 use crate::records::Records;
-use crate::registry::{Registry, _CACHES_BY_KEY};
+use crate::registry::Registry;
 use crate::utils::SUPERUSER_ID;
+
+#[path = "environments/cache.rs"]
+pub mod cache;
+#[path = "environments/http.rs"]
+pub mod http;
+#[path = "environments/transaction.rs"]
+pub mod transaction;
+
+pub use cache::{Cache, CacheData, CacheKey, CacheLayer, CacheParent, FieldCache, InvalidateSpec, Starred};
 
 /// The maximum number of iterations of the recomputation/flushing fixpoints
 /// (`environments.py:41`).
@@ -46,268 +59,14 @@ pub const MAX_FIXPOINT_ITERATIONS: usize = 10;
 /// (`environments.py:42`).
 pub const ENVS_SIZE: usize = 20;
 
-/// The key of an entry of the registry-level caches (`ormcache`): the Python
-/// key is a tuple of arbitrary hashable values; the port canonicalizes it as
-/// the JSON of the values (see [`CacheKey::of`]).
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub struct CacheKey(String);
-
-impl CacheKey {
-    /// The canonical key of a cache-entry value: the JSON of the value, which
-    /// is deterministic for the hashable values Python accepts (scalars, ids,
-    /// tuples of them).
-    pub fn of(value: &Value) -> CacheKey {
-        CacheKey(value.to_json().to_string())
-    }
-
-    /// The JSON form of the key (for logging).
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-/// The data of one registry-level cache (Python: the `LRU` the registry
-/// stores in `registry_caches__`).
-pub type CacheData = Lru<CacheKey, Value>;
-
-/// What a [`CacheLayer`] reads through when a key is not in its own data:
-/// either the registry's LRU (Python `MutableMapping` given at construction),
-/// or another cache layer (Python `CacheLayer(None)` under a saved state).
-pub enum CacheParent {
-    /// The registry-level LRU.
-    RegistryData(Arc<CacheData>),
-    /// A stack of cache layers (savepoints).
-    Layer(Box<CacheLayer>),
-}
-
-/// Layered mapping for caches (`environments.py:1099`). The transaction keeps
-/// one `CacheLayer` per registry cache; savepoints push new layers that
-/// `update_parent()` into their parent when they are merged, and whose
-/// `restore_state()` drops the data of.
-pub struct CacheLayer {
-    /// The mapping this layer reads through when a key is missing
-    /// (`self.parent`).
-    pub parent: Option<CacheParent>,
-    /// The data of this layer (`self.data`, an LRU of unbounded size in
-    /// practice: `CacheLayer.count` is 999999).
-    pub data: CacheData,
-}
-
-impl CacheLayer {
-    /// The capacity Python gives the layer's LRU (`CacheLayer.count`).
-    pub const COUNT: usize = 999_999;
-
-    /// `CacheLayer(parent)`.
-    pub fn new(parent: Option<CacheParent>) -> CacheLayer {
-        CacheLayer { parent, data: CacheData::new(Self::COUNT) }
-    }
-
-    /// `__getitem__`: the value in this layer, else through the parent;
-    /// Python raises `KeyError` when there is no parent left.
-    pub fn get(&self, key: &CacheKey) -> Option<Value> {
-        if let Some(value) = self.data.get(key) {
-            return Some(value);
-        }
-        match &self.parent {
-            Some(CacheParent::RegistryData(parent)) => parent.get(key),
-            Some(CacheParent::Layer(parent)) => parent.get(key),
-            None => None,
-        }
-    }
-
-    /// `__contains__`.
-    pub fn contains(&self, key: &CacheKey) -> bool {
-        self.get(key).is_some()
-    }
-
-    /// `__setitem__`: the value goes in this layer only.
-    pub fn set(&mut self, key: CacheKey, value: Value) {
-        self.data.insert(key, value);
-    }
-
-    /// `__iter__`: the parent's keys minus this layer's keys, then this
-    /// layer's keys (Python yields `OrderedSet(parent.keys()) - keys` first).
-    pub fn keys(&self) -> Vec<CacheKey> {
-        let local = self.data.iter().collect::<Vec<_>>();
-        match &self.parent {
-            None => local,
-            Some(CacheParent::RegistryData(parent)) => {
-                let local_set: std::collections::HashSet<_> = local.iter().cloned().collect();
-                parent
-                    .iter()
-                    .filter(|k| !local_set.contains(k))
-                    .chain(local)
-                    .collect()
-            }
-            Some(CacheParent::Layer(parent)) => {
-                let local_set: std::collections::HashSet<_> = local.iter().cloned().collect();
-                parent
-                    .keys()
-                    .into_iter()
-                    .filter(|k| !local_set.contains(k))
-                    .chain(local)
-                    .collect()
-            }
-        }
-    }
-
-    /// `__len__` (an approximation: the sum of the lengths, as in Python).
-    pub fn len(&self) -> usize {
-        let parent_len = match &self.parent {
-            None => 0,
-            Some(CacheParent::RegistryData(parent)) => parent.len(),
-            Some(CacheParent::Layer(parent)) => parent.len(),
-        };
-        self.data.len() + parent_len
-    }
-
-    /// Whether the layer is empty (approximation, like [`CacheLayer::len`]).
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-
-    /// `snapshot`: the whole mapping, parent included (`dict(self)`).
-    pub fn snapshot(&self) -> indexmap::IndexMap<CacheKey, Value> {
-        let mut result = indexmap::IndexMap::new();
-        for key in self.keys() {
-            if let Some(value) = self.get(&key) {
-                result.insert(key, value);
-            }
-        }
-        result
-    }
-
-    /// `clear()`: drop the data of this layer and of its parent chain (kept
-    /// for the tests that put a `CacheLayer` on the registry, as in Python).
-    pub fn clear(&mut self) {
-        self.data.clear();
-        // Python: `if self.parent is not None: self.parent = {}` — the parent
-        // becomes an empty mapping, hiding the registry data behind it; the
-        // port drops the link (a shared registry LRU cannot be cleared
-        // through its `Arc`).
-        self.parent = None;
-    }
-
-    /// `update_parent()`: move the data from this layer to the parent.
-    pub fn update_parent(&mut self) {
-        let entries = self.data.snapshot();
-        if entries.is_empty() {
-            return;
-        }
-        match self.parent.as_mut() {
-            None => {} // Python: `if self.parent is None: return`
-            Some(CacheParent::RegistryData(parent)) => {
-                // the LRU takes `&self` (internal mutex)
-                for (key, value) in entries {
-                    parent.insert(key, value);
-                }
-                self.data.clear();
-            }
-            Some(CacheParent::Layer(parent)) => {
-                for (key, value) in entries {
-                    parent.set(key, value);
-                }
-                self.data.clear();
-            }
-        }
-    }
-}
-
-impl fmt::Debug for CacheLayer {
-    /// Python's `__str__`: the sizes of the layers down the chain.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut sizes = vec![self.data.len()];
-        let mut parent = self.parent.as_ref();
-        while let Some(layer) = parent {
-            match layer {
-                CacheParent::RegistryData(data) => {
-                    sizes.push(data.len());
-                    break;
-                }
-                CacheParent::Layer(inner) => {
-                    sizes.push(inner.data.len());
-                    parent = inner.parent.as_ref();
-                }
-            }
-        }
-        f.debug_struct("CacheLayer").field("layers", &sizes).finish()
-    }
-}
-
-/// The transaction state that can be stacked for savepoint operations
-/// (`TransactionState`, a NamedTuple in Python).
-pub struct TransactionState {
-    /// The default environment at the time of the save.
-    pub default_env: Option<Weak<EnvironmentInner>>,
-    /// The ormcache layers at the time of the save (`ormcaches__`).
-    pub ormcaches: HashMap<String, CacheLayer>,
-    /// The registry invalidation counter (`registry_invalidated`).
-    pub registry_invalidated: u64,
-    /// The registry sequence at the time of the save (`registry_sequence`).
-    pub registry_sequence: i64,
-}
-
 /// The key of the access cache: the canonical form of
 /// `(uid, *ir.access._get_access_context())` (Python: a hashable tuple; the
 /// port canonicalizes it as the JSON of the tuple, like [`CacheKey`]).
 pub type AccessContext = CacheKey;
 
-/// The `spec` of [`Cache::invalidate`]: `[(field, ids), (field, None), ...]`
-/// — `ids` of `None` invalidates the field everywhere.
-pub type InvalidateSpec = Vec<(FieldKey, Option<Vec<Id>>)>;
-
-/// A local stand-in for `odoo.tools.misc.StackMap` (unit tools-*): a stack of
-/// maps, consulted from the top. The ORM only uses it for the protected ids
-/// (`transaction.protected`).
-pub struct StackMap<K, V> {
-    frames: Vec<HashMap<K, V>>,
-}
-
-impl<K: Clone + Eq + std::hash::Hash, V: Clone> StackMap<K, V> {
-    /// `StackMap()`: one empty frame.
-    pub fn new() -> StackMap<K, V> {
-        StackMap { frames: vec![HashMap::new()] }
-    }
-
-    /// `pushmap()`.
-    pub fn pushmap(&mut self) {
-        self.frames.push(HashMap::new());
-    }
-
-    /// `popmap()`.
-    pub fn popmap(&mut self) {
-        if self.frames.len() > 1 {
-            self.frames.pop();
-        }
-    }
-
-    /// `get(key)`: the value in the topmost frame that has it.
-    pub fn get(&self, key: &K) -> Option<&V> {
-        self.frames.iter().rev().find_map(|frame| frame.get(key))
-    }
-
-    /// `__setitem__`: write in the topmost frame.
-    pub fn set(&mut self, key: K, value: V) {
-        if let Some(frame) = self.frames.last_mut() {
-            frame.insert(key, value);
-        }
-    }
-
-    /// Whether no frame holds the key.
-    pub fn is_empty(&self) -> bool {
-        self.frames.iter().all(|frame| frame.is_empty())
-    }
-}
-
-impl<K: Clone + Eq + std::hash::Hash, V: Clone> Default for StackMap<K, V> {
-    fn default() -> StackMap<K, V> {
-        StackMap::new()
-    }
-}
-
-/// The shared data of a [`Transaction`] (`Transaction.__init__`,
-/// environments.py:608), guarded by the mutex of [`TransactionInner`]. The
-/// public fields are the parts step 2 works on.
+/// The data of a `Transaction` (`Transaction.__init__`, environments.py:608),
+/// guarded by the mutex of [`TransactionInner`]. The public fields are the
+/// parts the other units work on.
 pub struct TransactionData {
     /// Recently used environments, most recent first (`_recent_envs`).
     ///
@@ -327,25 +86,27 @@ pub struct TransactionData {
     /// Copy of the registry caches at check-signaling time
     /// (`_registry_caches__`): name -> (sequence, data).
     pub registry_caches: HashMap<String, (i64, Arc<CacheData>)>,
-    /// The current ormcache data for the transaction (`ormcaches__`).
-    pub ormcaches: HashMap<String, CacheLayer>,
+    /// The current ormcache data for the transaction (`ormcaches__`). The
+    /// layers are shared (`Arc<Mutex<..>>`): Python aliases them across the
+    /// savepoint stack (see `CacheParent`).
+    pub ormcaches: HashMap<String, Arc<Mutex<CacheLayer>>>,
     /// Transaction state manipulated by savepoints (`_state_stack__`).
     pub state_stack: Vec<TransactionState>,
     /// Whether updates were done in this transaction (`_wrote__`).
     pub wrote: bool,
-    /// Cache data: `{field: cache}` — the port keeps the payload dynamic
-    /// (`Value`), the field cache layouts belong to step 2.
-    pub field_data: HashMap<FieldKey, Value>,
+    /// Cache data: `{field: cache}` (`field_data`, a defaultdict of per-field
+    /// mappings in Python; see [`FieldCache`] for the layout).
+    pub field_data: HashMap<FieldKey, FieldCache>,
     /// `{field: ids}` — fields and ids changed in the cache but not yet
     /// written in the database (`field_dirty`).
-    pub field_dirty: HashMap<FieldKey, Vec<Id>>,
+    pub field_dirty: HashMap<FieldKey, OrderedSet<Id>>,
     /// `{field: {record_id: ids}}` — record ids to be added to the values of
     /// x2many fields if they are not in cache yet (`field_data_patches`).
     pub field_data_patches: HashMap<FieldKey, HashMap<Id, Vec<Id>>>,
     /// Fields to protect `{field: ids}` (`protected`).
-    pub protected: StackMap<FieldKey, Vec<Id>>,
+    pub protected: StackMap<FieldKey, OrderedSet<Id>>,
     /// Pending computations `{field: ids}` (`tocompute`).
-    pub tocompute: HashMap<FieldKey, Vec<Id>>,
+    pub tocompute: HashMap<FieldKey, OrderedSet<Id>>,
     /// Permission cache for record access by user:
     /// `{access_context: {model_name: {record_id: bool}}}` (`access_read`).
     pub access_read: HashMap<AccessContext, HashMap<String, HashMap<Id, bool>>>,
@@ -355,42 +116,54 @@ pub struct TransactionData {
 /// the guarded transaction data. This is the type the cursor stores as its
 /// hooks ([`Transaction::as_hooks`]), and its identity is the transaction's.
 pub struct TransactionInner {
-    /// The registry the transaction works with (`self.registry`).
-    pub registry: Arc<Registry>,
-    /// The mutable ORM structures of the transaction.
-    data: Mutex<TransactionData>,
+    /// The registry the transaction works with (`self.registry`). Behind a
+    /// lock because `_check_signaling` / `reset` may rebind the transaction to
+    /// a new registry.
+    pub registry: RwLock<Arc<Registry>>,
+        /// The mutable ORM structures of the transaction.
+    pub data: Mutex<TransactionData>,
 }
-
-/// The live transactions, so that [`Transaction::current`] can find the
-/// transaction installed on a cursor (Python: `cr.transaction`). Pruned of
-/// dead entries on each insertion.
-static TRANSACTIONS: Lazy<Mutex<Vec<Weak<TransactionInner>>>> = Lazy::new(|| Mutex::new(Vec::new()));
 
 /// An object holding ORM data structures for a transaction (`Transaction`,
 /// environments.py:581). Cheap to clone; identity is the `Arc`.
 #[derive(Clone)]
 pub struct Transaction(Arc<TransactionInner>);
 
+/// The state of the transaction that can be stacked for savepoint operations
+/// (`TransactionState`, a NamedTuple in Python).
+pub struct TransactionState {
+    /// The default environment at the time of the save.
+    pub default_env: Option<Weak<EnvironmentInner>>,
+    /// The ormcache layers at the time of the save (`ormcaches__`), shared
+    /// with the current layers that read through them.
+    pub ormcaches: HashMap<String, Arc<Mutex<CacheLayer>>>,
+    /// The registry invalidation counter (`registry_invalidated`).
+    pub registry_invalidated: u64,
+    /// The registry sequence at the time of the save (`registry_sequence`).
+    pub registry_sequence: i64,
+}
+
 /// The data of an `Environment` (`Environment` of environments.py:45). All
 /// the attributes are read-only once initialized (Python `__setattr__`
 /// raises); the port keeps them private behind an `Arc`, with accessors.
 pub struct EnvironmentInner {
-    /// The current database cursor (`cr`). `None` for a *detached*
-    /// environment (a test/bootstrap environment without a database; see
-    /// [`Environment::detached`]).
-    cr: Option<Cursor>,
+    /// The current database cursor (`cr`).
+    pub(crate) cr: Cursor,
     /// The current user id (`uid`).
-    uid: i64,
+    pub(crate) uid: i64,
     /// The current context (`context`, a frozendict in Python).
-    context: Object,
+    pub(crate) context: Object,
     /// Whether in superuser mode (`su`).
-    su: bool,
+    pub(crate) su: bool,
     /// The transaction this environment belongs to (`transaction`).
-    transaction: Transaction,
+    pub(crate) transaction: Transaction,
     /// The cache object of the transaction (the `cache` cached property).
-    cache: Cache,
+    pub(crate) cache: Cache,
     /// The registry (the `registry` cached property).
-    registry: Arc<Registry>,
+    pub(crate) registry: Arc<Registry>,
+    /// `_field_access_memo`: the fields whose access was already checked on
+    /// this environment (`model.has_field_access` memo).
+    pub(crate) field_access_memo: Mutex<indexmap::IndexSet<FieldKey>>,
 }
 
 /// The environment of a recordset (contract §7). Cheap to clone; identity is
@@ -417,33 +190,39 @@ impl Environment {
                 Transaction::new(&cr, Arc::clone(&registry))
             }
         };
+        // Python runs the full `transaction._check_signaling(cr)` here; the
+        // database part needs an async context, so the port only copies the
+        // registry caches into the transaction's ormcache layers. The async
+        // `Transaction::check_signaling(cr)` must be awaited by the caller at
+        // the start of a request (see the status file, Deviations).
+        transaction.prime_registry_caches();
         if let Some(env) = transaction.lookup_env(uid, su, &context) {
             return Ok(env);
         }
-        Ok(Environment::from_parts(Some(cr), uid, context, su, Arc::clone(&registry), transaction))
+        Ok(Environment::from_parts(cr, uid, context, su, Arc::clone(&registry), transaction))
     }
 
-    /// An environment without a cursor, for tests and for the bootstrap code
-    /// that inspects registry structures without a database.
-    ///
-    /// Deviation from Python, which always requires a cursor: `cr()` panics on
-    /// such an environment (see the status file).
+    /// An environment on a cursor without a connection
+    /// (`odoo::sql_db::Cursor::detached`), for the ORM code paths that only
+    /// work on the cache (new records, onchange) and for the unit tests of
+    /// the port.
     pub fn detached(registry: Arc<Registry>) -> Environment {
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        Environment::from_parts(None, SUPERUSER_ID, Object::new(), true, Arc::clone(&registry), transaction)
+        let db_name = registry.db_name.clone();
+        Environment::new(Cursor::detached(db_name), SUPERUSER_ID, Object::new(), true, registry)
+            .expect("detached environment")
     }
 
     /// [`Environment::detached`] with an explicit uid and superuser mode (a
     /// uid of `SUPERUSER_ID` forces su, as in Python).
     pub fn detached_as(registry: Arc<Registry>, uid: i64, su: bool) -> Environment {
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        Environment::from_parts(None, uid, Object::new(), su, registry, transaction)
+        let db_name = registry.db_name.clone();
+        Environment::new(Cursor::detached(db_name), uid, Object::new(), su, registry).expect("detached environment")
     }
 
     /// Build the environment from its parts and register it on the
     /// transaction (Python: `object.__new__` + `transaction.add_env(self)`).
-    fn from_parts(
-        cr: Option<Cursor>,
+    pub(crate) fn from_parts(
+        cr: Cursor,
         uid: i64,
         context: Object,
         su: bool,
@@ -458,6 +237,7 @@ impl Environment {
             cache: Cache::new(transaction.clone()),
             registry,
             transaction: transaction.clone(),
+            field_access_memo: Mutex::new(indexmap::IndexSet::new()),
         }));
         transaction.add_env(&env);
         env
@@ -470,7 +250,7 @@ impl Environment {
     ///
     /// Python's `cr=` parameter (calling with another cursor) has no
     /// equivalent here; a different cursor means a different transaction, and
-    /// belongs to step 2 (see the status file).
+    /// belongs to the HTTP layer.
     pub fn derived(
         &self,
         user: Option<i64>,
@@ -491,10 +271,8 @@ impl Environment {
             Some(context) => context,
             None => {
                 if su && !inner.su {
-                    // Python: `clean_context(self.context)` (odoo/tools/misc.py:927)
-                    // — drops the `default_*` keys. Ported here (not yet in
-                    // odoo-tools); move it to `odoo_tools::misc` when that
-                    // unit provides it (see the status file).
+                    // Python: `clean_context(self.context)` — drops the
+                    // `default_*` keys (odoo/tools/misc.py).
                     clean_context(&inner.context)
                 } else {
                     inner.context.clone()
@@ -504,7 +282,14 @@ impl Environment {
         if let Some(env) = inner.transaction.lookup_env(uid, su, &context) {
             return Ok(env);
         }
-        Ok(Environment::from_parts(inner.cr.clone(), uid, context, su, Arc::clone(&inner.registry), inner.transaction.clone()))
+        Ok(Environment::from_parts(
+            inner.cr.clone(),
+            uid,
+            context,
+            su,
+            Arc::clone(&inner.registry),
+            inner.transaction.clone(),
+        ))
     }
 
     /// Identity of two environments (Python `__eq__`: `self is other`).
@@ -562,16 +347,16 @@ impl Environment {
     // Accessors (read-only once initialized, like Python's `__setattr__`).
     //
 
-    /// `env.cr`: the current database cursor. Panics on a detached
-    /// environment, which has none.
+    /// `env.cr`: the current database cursor.
     pub fn cr(&self) -> &Cursor {
-        self.0.cr.as_ref().expect("environment has no cursor (detached environment)")
+        &self.0.cr
     }
 
-    /// The cursor, when the environment has one (detached environments do
-    /// not).
+    /// The cursor as an `Option` (always `Some` in this port — a detached
+    /// environment carries a connection-less cursor; kept for the callers of
+    /// the step-1 API).
     pub fn cr_opt(&self) -> Option<&Cursor> {
-        self.0.cr.as_ref()
+        Some(&self.0.cr)
     }
 
     /// `env.uid`: the current user id.
@@ -612,14 +397,28 @@ impl Environment {
 
     /// `env.is_admin()`: whether the current user has group "Access Rights",
     /// or is in superuser mode.
-    pub fn is_admin(&self) -> OdooResult<bool> {
-        todo!("TODO(port): environments.py:184 calls res.users._is_admin (unit orm-records)")
+    pub async fn is_admin(&self) -> OdooResult<bool> {
+        if self.su() {
+            return Ok(true);
+        }
+        // Python: `self.user._is_admin()`
+        match self.user().call("_is_admin", &[], &Object::new()).await? {
+            Ret::Value(value) => Ok(value.to_bool()),
+            _ => Err(OdooError::internal("_is_admin did not return a value")),
+        }
     }
 
     /// `env.is_system()`: whether the current user has group "Settings", or is
     /// in superuser mode.
-    pub fn is_system(&self) -> OdooResult<bool> {
-        todo!("TODO(port): environments.py:189 calls res.users._is_system (unit orm-records)")
+    pub async fn is_system(&self) -> OdooResult<bool> {
+        if self.su() {
+            return Ok(true);
+        }
+        // Python: `self.user._is_system()`
+        match self.user().call("_is_system", &[], &Object::new()).await? {
+            Ret::Value(value) => Ok(value.to_bool()),
+            _ => Err(OdooError::internal("_is_system did not return a value")),
+        }
     }
 
     /// `env.user`: the current user (as an instance), sudoed.
@@ -629,14 +428,57 @@ impl Environment {
     }
 
     /// `env.company`: the current company; falls back on the current user's
-    /// main company when `allowed_company_ids` is not in the context.
-    pub fn company(&self) -> OdooResult<Records> {
-        todo!("TODO(port): environments.py:238 needs env.user.company_id (unit orm-records)")
+    /// main company when `allowed_company_ids` is not in the context
+    /// (environments.py:238).
+    pub async fn company(&self) -> OdooResult<Records> {
+        let company_ids = self
+            .context()
+            .get("allowed_company_ids")
+            .and_then(Value::to_ids)
+            .unwrap_or_default();
+        if !company_ids.is_empty() {
+            if !self.su() {
+                let user_company_ids = self.user_company_ids().await?;
+                if company_ids.iter().any(|id| !user_company_ids.contains(id)) {
+                    return Err(OdooError::access("Access to unauthorized or invalid companies."));
+                }
+            }
+            return Ok(self.model("res.company").browse(vec![company_ids[0]]));
+        }
+        // Python: `self.user.company_id.with_env(self)`
+        let company = self.user().recs("company_id").await?;
+        Ok(company.with_env(self.clone()))
     }
 
-    /// `env.companies`: the enabled companies of the user.
-    pub fn companies(&self) -> OdooResult<Records> {
-        todo!("TODO(port): environments.py:268 needs user._get_company_ids (unit orm-records)")
+    /// `env.companies`: a recordset of the enabled companies of the user
+    /// (environments.py:268).
+    pub async fn companies(&self) -> OdooResult<Records> {
+        let company_ids = self
+            .context()
+            .get("allowed_company_ids")
+            .and_then(Value::to_ids)
+            .unwrap_or_default();
+        let user_company_ids = self.user_company_ids().await?;
+        if !company_ids.is_empty() {
+            if !self.su() && company_ids.iter().any(|id| !user_company_ids.contains(id)) {
+                return Err(OdooError::access("Access to unauthorized or invalid companies."));
+            }
+            return Ok(self.model("res.company").browse(company_ids));
+        }
+        // By setting the default companies to all user companies instead of
+        // the main one we save a lot of potential trouble in all "out of
+        // context" calls (see the Python comment).
+        Ok(self.model("res.company").browse(user_company_ids))
+    }
+
+    /// `self.user._get_company_ids()`.
+    async fn user_company_ids(&self) -> OdooResult<Vec<i64>> {
+        match self.user().call("_get_company_ids", &[], &Object::new()).await? {
+            Ret::Value(value) => {
+                value.to_ids().ok_or_else(|| OdooError::internal("_get_company_ids did not return a list of ids"))
+            }
+            _ => Err(OdooError::internal("_get_company_ids did not return a value")),
+        }
     }
 
     /// `env.website`: the current website (possibly empty).
@@ -649,9 +491,12 @@ impl Environment {
         self.model("website").browse(website_id)
     }
 
-    /// `env.tz`: the current timezone info, defaults to UTC. Only the
-    /// context's `tz` is consulted for now; Python also falls back on
-    /// `self.user.tz` (a field read, unit orm-records).
+    /// `env.tz`: the current timezone info, defaults to UTC
+    /// (environments.py:317).
+    ///
+    /// Only the context's `tz` is consulted; Python also falls back on
+    /// `self.user.tz`, which is a field read (async in the port) — see
+    /// [`Environment::tz_of_record`] for that half.
     pub fn tz(&self) -> Tz {
         if let Some(timezone) = self.context().get("tz").and_then(Value::as_str) {
             match timezone.parse::<Tz>() {
@@ -659,51 +504,120 @@ impl Environment {
                 Err(_) => log::debug!("Invalid timezone {timezone:?}"),
             }
         }
-        // Python: `or self.user.tz` — the fallback needs a field read on
-        // res.users.
-        todo!("TODO(port): environments.py:317 falls back to user.tz (unit orm-records)")
+        // Python returns UTC (`datetime.UTC`) when no valid timezone is set;
+        // the `user.tz` fallback belongs to [`Environment::tz_of_record`].
+        chrono_tz::UTC
     }
 
-    /// `env.lang`: the current language code. Python additionally validates
-    /// the code against `res.lang` (a database lookup, not done here yet —
-    /// see the status file).
-    pub fn lang(&self) -> Option<String> {
-        self.context().get("lang").and_then(Value::as_str).map(str::to_string)
+    /// The `user.tz` half of `env.tz` (environments.py:319): the timezone of
+    /// the current user, read through the ORM (async, like every field read
+    /// in the port).
+    pub async fn tz_of_record(&self) -> Tz {
+        if let Ok(value) = self.user().get("tz").await {
+            if let Some(timezone) = value.as_str() {
+                match timezone.parse::<Tz>() {
+                    Ok(tz) => return tz,
+                    Err(_) => log::debug!("Invalid timezone {timezone:?}"),
+                }
+            }
+        }
+        chrono_tz::UTC
+    }
+
+    /// `env.lang`: the current language code, validated against `res.lang`
+    /// (environments.py:328).
+    pub async fn lang(&self) -> OdooResult<Option<String>> {
+        let lang = self.context().get("lang").and_then(Value::as_str).map(str::to_string);
+        match &lang {
+            Some(lang) if lang != "en_US" => {
+                // Python: `not self['res.lang']._lang_get(lang)` -> UserError
+                let valid = match self.model("res.lang").call("_lang_get", &[Value::from(lang.as_str())], &Object::new()).await? {
+                    Ret::Value(value) => value.is_truthy(),
+                    Ret::Records(recs) => !recs.is_empty(),
+                    Ret::None => false,
+                };
+                if !valid {
+                    // cannot translate here because we do not have a valid language
+                    return Err(OdooError::user(format!("Invalid language code: {lang}")));
+                }
+            }
+            _ => {}
+        }
+        Ok(lang)
     }
 
     /// `env._lang`: the technical language code of the current context for
-    /// **model_terms** translated fields.
-    pub fn technical_lang(&self) -> String {
+    /// **model_terms** translated fields (environments.py:336).
+    pub async fn technical_lang(&self) -> OdooResult<String> {
         let context = self.context();
-        let mut lang = self.lang().unwrap_or_else(|| "en_US".to_string());
+        let mut lang = self.lang().await?.unwrap_or_else(|| "en_US".to_string());
         if context.contains_key("edit_translations") || context.contains_key("check_translations") {
             lang = format!("_{lang}");
         }
-        lang
+        Ok(lang)
     }
 
     /// `env._(source, *args, **kwargs)`: translate the term using the current
-    /// environment's language.
-    pub fn translate(&self, source: &str) -> OdooResult<String> {
+    /// environment's language (environments.py:346).
+    ///
+    /// The translation machinery (`odoo/tools/translate.py`) belongs to the
+    /// odoo-modules crate; until it lands this is a `todo!()`.
+    pub async fn translate(&self, source: &str) -> OdooResult<String> {
+        let _ = self.lang().await?;
         let _ = source;
-        todo!("TODO(port): environments.py:346 needs odoo_tools::translate::get_translation (unit tools-*)")
+        todo!("TODO(port): environments.py:346 needs odoo.tools.translate::get_translation (unit odoo-modules)")
     }
 
     /// `env.ref(xml_id, raise_if_not_found)` — the Python method is named
-    /// `ref`, a Rust keyword; the port appends an underscore.
+    /// `ref`, a Rust keyword; the port appends an underscore
+    /// (environments.py:160).
     pub async fn ref_(&self, xml_id: &str, raise_if_not_found: bool) -> OdooResult<Option<Records>> {
-        let _ = (xml_id, raise_if_not_found);
-        todo!("TODO(port): environments.py:160 calls ir.model.data._xmlid_to_res_model_res_id (unit orm-read)")
+        let mut kwargs = Object::new();
+        kwargs.insert("raise_if_not_found".into(), Value::from(raise_if_not_found));
+        let result = self
+            .model("ir.model.data")
+            .call("_xmlid_to_res_model_res_id", &[Value::from(xml_id)], &kwargs)
+            .await?;
+        let (res_model, res_id) = match result {
+            Ret::Value(value) => {
+                let parts = value
+                    .as_slice()
+                    .ok_or_else(|| OdooError::internal("_xmlid_to_res_model_res_id did not return a pair"))?;
+                let res_model = parts.first().and_then(Value::as_str).unwrap_or("").to_string();
+                let res_id = parts.get(1).and_then(Value::as_i64).unwrap_or(0);
+                (res_model, res_id)
+            }
+            _ => return Err(OdooError::internal("_xmlid_to_res_model_res_id did not return a pair")),
+        };
+        if !res_model.is_empty() && res_id != 0 {
+            let record = self.model(&res_model).browse(vec![res_id]);
+            // Python: `record.exists()` — the ORM implements it (orm-search);
+            // calling by name keeps the same behaviour.
+            match record.call("exists", &[], &Object::new()).await? {
+                Ret::Records(record) if !record.is_empty() => return Ok(Some(record)),
+                Ret::Records(_) => {
+                    if raise_if_not_found {
+                        return Err(OdooError::internal(format!(
+                            "No record found for unique ID {xml_id}. It may have been deleted."
+                        )));
+                    }
+                    return Ok(None);
+                }
+                _ => return Err(OdooError::internal("exists did not return a recordset")),
+            }
+        }
+        Ok(None)
     }
 
     //
-    // Caches and recomputations
+    // Caches and recomputation management
     //
 
     /// `env.clear()` — deprecated in Python ("use transaction.clear or
-    /// transaction.reset").
+    /// transaction.reset"). `reset_cached_properties` is dropped in the port
+    /// (odoo-tools/func.rs), so this is the transaction clear.
     pub fn clear(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:382 deprecated alias of transaction.clear (step 2)")
+        self.transaction().clear()
     }
 
     /// `env.invalidate_all(flush=True)`: invalidate the cache of all records.
@@ -715,87 +629,307 @@ impl Environment {
         Ok(())
     }
 
-    /// `env._recompute_all()`: process all pending computations.
+    /// `env._recompute_all()`: process all pending computations
+    /// (environments.py:400).
     pub async fn recompute_all(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:400 needs model._recompute_field (unit orm-records)")
+        for _ in 0..MAX_FIXPOINT_ITERATIONS {
+            // fields to compute on real records (new records are not recomputed)
+            let fields_to_recompute: Vec<FieldKey> = {
+                let data = self.transaction().lock();
+                data.tocompute
+                    .iter()
+                    .filter(|(_, ids)| !ids.is_empty())
+                    .map(|(field, _)| field.clone())
+                    .collect()
+            };
+            if fields_to_recompute.is_empty() {
+                return Ok(());
+            }
+            for field in fields_to_recompute {
+                // Python: `self[field.model_name]._recompute_field(field)` —
+                // the port passes the field by name (see the status file,
+                // coordination with unit orm-records).
+                self.model(&field.0).call("_recompute_field", &[Value::from(field.1.as_str())], &Object::new()).await?;
+            }
+        }
+        log::warn!("Too many iterations for recomputing fields!");
+        Ok(())
     }
 
     /// `env.flush_all()`: flush all pending computations and updates to the
-    /// database.
+    /// database (environments.py:412).
     pub async fn flush_all(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:412 needs flush_model (unit orm-crud)")
+        for _ in 0..MAX_FIXPOINT_ITERATIONS {
+            self.recompute_all().await?;
+            let model_names: Vec<String> = {
+                let data = self.transaction().lock();
+                use indexmap::IndexMap;
+                let mut names = IndexMap::new();
+                for field in data.field_dirty.keys() {
+                    names.insert(field.0.clone(), ());
+                }
+                names.into_keys().collect()
+            };
+            if model_names.is_empty() {
+                return Ok(());
+            }
+            for model_name in model_names {
+                self.model(&model_name).call("flush_model", &[], &Object::new()).await?;
+            }
+        }
+        log::warn!("Too many iterations for flushing fields!");
+        Ok(())
+    }
+
+    /// `env._protected`: a snapshot of the protected map of the transaction
+    /// (a cached property in Python). The live map is behind the transaction
+    /// mutex; use [`Environment::is_protected`]/[`Environment::protected`] or
+    /// `transaction().lock().protected` for it.
+    pub fn protected_map_snapshot(&self) -> StackMap<FieldKey, OrderedSet<Id>> {
+        self.transaction().lock().protected.clone()
     }
 
     /// `env.is_protected(field, record)`: whether `record` is protected
-    /// against invalidation or recomputation for `field`.
-    pub fn is_protected(&self, field: &FieldDef, record: &Records) -> OdooResult<bool> {
-        let _ = (field, record);
-        todo!("TODO(port): environments.py:424 needs record.id and the protected stack (step 2)")
+    /// against invalidation or recomputation for `field`
+    /// (environments.py:424).
+    pub fn is_protected(&self, field: &FieldKey, record: &Records) -> OdooResult<bool> {
+        let id = record.id()?;
+        let data = self.transaction().lock();
+        Ok(data
+            .protected
+            .get(field)
+            .is_some_and(|ids| ids.contains(&id)))
     }
 
     /// `env.protected(field)`: the recordset for which ``field`` should not be
-    /// invalidated or recomputed.
-    pub fn protected(&self, field: &FieldDef) -> OdooResult<Records> {
-        let _ = field;
-        todo!("TODO(port): environments.py:430 (step 2)")
+    /// invalidated or recomputed (environments.py:430).
+    pub fn protected(&self, field: &FieldKey) -> OdooResult<Records> {
+        let ids: Vec<Id> = {
+            let data = self.transaction().lock();
+            data.protected
+                .get(field)
+                .map(|ids| ids.iter().cloned().collect())
+                .unwrap_or_default()
+        };
+        Ok(self.model(&field.0).browse(ids))
     }
 
     /// `env.protecting(what, records)`: prevent the invalidation or
-    /// recomputation of fields on records; the body runs inside the
-    /// protection.
+    /// recomputation of fields on records while ``body`` runs
+    /// (environments.py:443). The parameters are pairs `(fields, records)`.
     pub async fn protecting<F, Fut, T>(&self, what: Vec<(Vec<FieldDef>, Records)>, body: F) -> OdooResult<T>
     where
         F: FnOnce() -> Fut,
         Fut: Future<Output = OdooResult<T>>,
     {
-        let _ = (what, body);
-        todo!("TODO(port): environments.py:443 (step 2)")
+        {
+            let mut data = self.transaction().lock();
+            data.protected.pushmap(None);
+            // Python: ids_by_field = defaultdict(list); extend per field
+            let mut ids_by_field: Vec<(FieldKey, Vec<Id>)> = Vec::new();
+            for (fields, records) in &what {
+                for field in fields {
+                    let key = crate::fields::field_key(&field.model_name, &field.name);
+                    let entry = ids_by_field.iter_mut().find(|(k, _)| *k == key);
+                    match entry {
+                        Some((_, ids)) => ids.extend(records.ids().iter().cloned()),
+                        None => ids_by_field.push((key, records.ids().to_vec())),
+                    }
+                }
+            }
+            for (field, rec_ids) in ids_by_field {
+                let ids = data.protected.get(&field).cloned();
+                let mut ids = ids.unwrap_or_else(OrderedSet::default);
+                ids.update(rec_ids);
+                data.protected.set(field, ids);
+            }
+        }
+        let result = body().await;
+        // finally: popmap
+        self.transaction().lock().protected.popmap();
+        result
     }
 
-    /// `env.fields_to_compute()`: a view on the fields to compute.
+    /// `env.fields_to_compute()`: a view on the fields to compute
+    /// (environments.py:467).
     pub fn fields_to_compute(&self) -> Vec<FieldKey> {
         self.transaction().lock().tocompute.keys().cloned().collect()
     }
 
-    /// `env.records_to_compute(field)`: the records to compute for ``field``.
+    /// `env.records_to_compute(field)`: the records to compute for ``field``
+    /// (environments.py:471).
     pub fn records_to_compute(&self, field: &FieldKey) -> OdooResult<Records> {
-        let _ = field;
-        todo!("TODO(port): environments.py:471 needs the field's model (step 2)")
+        let ids: Vec<Id> = {
+            let data = self.transaction().lock();
+            data.tocompute
+                .get(field)
+                .map(|ids| ids.iter().cloned().collect())
+                .unwrap_or_default()
+        };
+        Ok(self.model(&field.0).browse(ids))
     }
 
     /// `env.is_to_compute(field, record)`: whether ``field`` must be computed
-    /// on ``record``.
+    /// on ``record`` (environments.py:476).
     pub fn is_to_compute(&self, field: &FieldKey, record: &Records) -> OdooResult<bool> {
-        let _ = (field, record);
-        todo!("TODO(port): environments.py:476 needs record.id (step 2)")
+        let id = record.id()?;
+        let data = self.transaction().lock();
+        Ok(data.tocompute.get(field).is_some_and(|ids| ids.contains(&id)))
     }
 
     /// `env.not_to_compute(field, records)`: the subset of ``records`` for
-    /// which ``field`` must not be computed.
+    /// which ``field`` must not be computed (environments.py:480).
     pub fn not_to_compute(&self, field: &FieldKey, records: &Records) -> OdooResult<Records> {
-        let _ = (field, records);
-        todo!("TODO(port): environments.py:480 (step 2)")
+        let ids: Vec<Id> = {
+            let data = self.transaction().lock();
+            let to_compute = data.tocompute.get(field);
+            records
+                .ids()
+                .iter()
+                .filter(|id| !to_compute.is_some_and(|ids| ids.contains(id)))
+                .cloned()
+                .collect()
+        };
+        Ok(records.browse(ids))
     }
 
     /// `env.add_to_compute(field, records)`: mark ``field`` to be computed on
-    /// ``records``.
-    pub fn add_to_compute(&self, field: FieldKey, records: &Records) -> OdooResult<()> {
-        let _ = (field, records);
-        todo!("TODO(port): environments.py:485 needs records._ids and field.store/compute (step 2)")
+    /// ``records`` (environments.py:485).
+    pub fn add_to_compute(&self, field: &FieldKey, records: &Records) -> OdooResult<()> {
+        if records.is_empty() {
+            return Ok(());
+        }
+        let class_field = {
+            let class = self.registry().get_model(&field.0)?;
+            class.get_field(&field.1)?.clone()
+        };
+        if class_field.store != Some(true) || class_field.compute.is_none() {
+            // Python: assert field.store and field.compute
+            return Err(OdooError::internal(
+                "Cannot add to recompute no-store or no-computed field",
+            ));
+        }
+        let mut data = self.transaction().lock();
+        data.tocompute
+            .entry(field.clone())
+            .or_insert_with(OrderedSet::default)
+            .update(records.ids().iter().cloned());
+        Ok(())
     }
 
     /// `env.remove_to_compute(field, records)`: mark ``field`` as computed on
-    /// ``records``.
+    /// ``records`` (environments.py:492).
     pub fn remove_to_compute(&self, field: &FieldKey, records: &Records) -> OdooResult<()> {
-        let _ = (field, records);
-        todo!("TODO(port): environments.py:492 (step 2)")
+        if records.is_empty() {
+            return Ok(());
+        }
+        let mut data = self.transaction().lock();
+        let mut remove = false;
+        if let Some(ids) = data.tocompute.get_mut(field) {
+            ids.difference_update(records.ids().iter().cloned());
+            remove = ids.is_empty();
+        }
+        if remove {
+            data.tocompute.remove(field);
+        }
+        Ok(())
     }
 
-    /// `env.cache_key(field)`: the cache key of the given ``field`` (a tuple
-    /// of the values of the context keys the field depends on).
-    pub fn cache_key(&self, field: &FieldDef) -> OdooResult<Vec<Value>> {
-        let _ = field;
-        todo!("TODO(port): environments.py:503 needs registry.field_depends_context and env.company (step 2)")
+    /// `env.cache_key(field)`: the cache key of the given ``field`` — the
+    /// values of the context keys the field depends on (environments.py:503).
+    pub async fn cache_key(&self, field: &FieldDef) -> OdooResult<Vec<Value>> {
+        let keys: Vec<String> = self
+            .registry()
+            .field_depends_context
+            .get(&crate::fields::field_key(&field.model_name, &field.name))
+            .cloned()
+            .unwrap_or_default();
+        let mut key = Vec::with_capacity(keys.len());
+        for context_key in &keys {
+            key.push(self.cache_key_component(field, context_key).await?);
+        }
+        Ok(key)
+    }
+
+    /// One component of [`Environment::cache_key`] (the local `get()` of
+    /// environments.py:505).
+    async fn cache_key_component(&self, field: &FieldDef, key: &str) -> OdooResult<Value> {
+        match key {
+            "company" => {
+                let company = self.company().await?;
+                Ok(company.id()?.to_value())
+            }
+            "uid" => {
+                if field.compute_sudo == Some(true) {
+                    Ok(Value::from(self.uid()))
+                } else {
+                    Ok(v!((self.uid(), self.su())))
+                }
+            }
+            "lang" => Ok(self.context().get("lang").cloned().unwrap_or(null)),
+            "active_test" => {
+                let field_context = match &field.args {
+                    crate::fields::FieldArgs::Many2one { context, .. }
+                    | crate::fields::FieldArgs::One2many { context, .. }
+                    | crate::fields::FieldArgs::Many2many { context, .. } => context.clone().unwrap_or_default(),
+                    _ => Object::new(),
+                };
+                Ok(field_context.get("active_test").cloned().unwrap_or(v!(true)))
+            }
+            _ => {
+                let value = self.context().get(key).cloned().unwrap_or(null);
+                if matches!(value, Value::Array(_)) {
+                    // Python converts lists to tuples for hashability
+                    return Ok(Value::Tuple(value.as_slice().map(<[Value]>::to_vec).unwrap_or_default()));
+                }
+                // Python raises TypeError for unhashable values; the port
+                // canonicalizes the key as JSON, which accepts anything
+                // JSON-serializable and rejects the rest.
+                serde_json::to_string(&value.to_json()).map_err(|_| {
+                    OdooError::internal(format!(
+                        "Can only create cache keys from hashable values, got non-hashable value {} at context key {:?} (dependency of field {})",
+                        value.py_repr(),
+                        key,
+                        field.display_name(),
+                    ))
+                })?;
+                Ok(value)
+            }
+        }
+    }
+
+    /// `env._field_cache_memo`: the port looks the per-field cache up in the
+    /// transaction each time (see [`FieldCache`]); the Python memo has no
+    /// equivalent to expose. Use [`Cache::get_field_cache`] instead.
+    ///
+    /// `env._field_access_memo`: the fields whose access was already checked
+    /// on this environment (`model.has_field_access` memo, environments.py:536).
+    pub fn is_field_access_memoized(&self, field: &FieldKey) -> bool {
+        self.0.field_access_memo.lock().expect("field access memo").contains(field)
+    }
+
+    /// Add a field to [`Environment::is_field_access_memoized`].
+    pub fn memoize_field_access(&self, field: FieldKey) {
+        self.0.field_access_memo.lock().expect("field access memo").insert(field);
+    }
+
+    /// `env._field_dirty`: a snapshot of the map fields -> dirty ids of the
+    /// transaction (environments.py:541). The live map is behind the
+    /// transaction mutex (`transaction().lock().field_dirty`).
+    pub fn field_dirty(&self) -> HashMap<FieldKey, OrderedSet<Id>> {
+        self.transaction().lock().field_dirty.clone()
+    }
+
+    /// The snapshot form of [`Environment::field_dirty`] (the name the unit
+    /// tests and the flush bookkeeping give it); both return an owned copy.
+    pub fn field_dirty_snapshot(&self) -> HashMap<FieldKey, OrderedSet<Id>> {
+        self.field_dirty()
+    }
+
+    /// `env._field_depends_context`: the registry's context-dependency table
+    /// (environments.py:546).
+    pub fn field_depends_context(&self) -> &indexmap::IndexMap<FieldKey, Vec<String>> {
+        &self.registry().field_depends_context
     }
 
     //
@@ -803,17 +937,42 @@ impl Environment {
     //
 
     /// `env.execute_query(query)`: execute the given query, fetch its result
-    /// and return it as a list of tuples; flushes all the fields in the
-    /// metadata of the query first.
+    /// and return it as a list of tuples (environments.py:550).
+    ///
+    /// Python flushes the fields of the query metadata
+    /// (`query._sql_tuple[2]`); the port's `odoo_tools::sql::SQL` carries no
+    /// flush metadata, so the caller is responsible for flushing (see the
+    /// status file).
     pub async fn execute_query(&self, query: &odoo_tools::sql::SQL) -> OdooResult<Vec<Vec<Value>>> {
-        let _ = query;
-        todo!("TODO(port): environments.py:550 needs the query metadata and cr.execute_sql (step 2)")
+        self.cr().execute_sql(query).await?;
+        if self.cr().description().await.is_empty() {
+            Ok(Vec::new())
+        } else {
+            self.cr().fetchall_sql(query).await
+        }
     }
 
-    /// `env.execute_query_dict(query)`: the results as a list of dicts.
+    /// `env.execute_query_dict(query)`: the results as a list of dicts
+    /// (environments.py:566).
     pub async fn execute_query_dict(&self, query: &odoo_tools::sql::SQL) -> OdooResult<Vec<Object>> {
-        let _ = query;
-        todo!("TODO(port): environments.py:566 (step 2)")
+        self.execute_query(query).await?;
+        let description = self.cr().description().await;
+        if description.is_empty() {
+            return Err(OdooError::internal(
+                "No cr.description, the executed query does not return a table.",
+            ));
+        }
+        let rows = self.cr().fetchall().await?;
+        Ok(rows
+            .into_iter()
+            .map(|row| {
+                description
+                    .iter()
+                    .zip(row)
+                    .map(|((name, _), value)| (name.clone(), value))
+                    .collect()
+            })
+            .collect())
     }
 }
 
@@ -823,545 +982,8 @@ impl fmt::Debug for Environment {
         f.debug_struct("Environment")
             .field("uid", &self.0.uid)
             .field("su", &self.0.su)
-            .field("detached", &self.0.cr.is_none())
             .field("models", &self.0.registry.len())
             .finish()
-    }
-}
-
-impl Transaction {
-    /// The lock over the transaction data (the codebase idiom of `Cursor`).
-    fn lock(&self) -> MutexGuard<'_, TransactionData> {
-        self.0.data.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
-    /// `Transaction(registry)` installed on ``cr`` as its cursor hooks
-    /// (contract §7: "installs itself as the cursor's hooks").
-    pub fn new(cr: &Cursor, registry: Arc<Registry>) -> Transaction {
-        let transaction = Transaction::for_registry(registry);
-        cr.set_transaction(Some(transaction.as_hooks()));
-        transaction
-    }
-
-    /// `Transaction(registry)` (environments.py:608) without a cursor: the
-    /// transaction of a detached environment, or a transaction built before
-    /// the cursor that will adopt it.
-    pub fn for_registry(registry: Arc<Registry>) -> Transaction {
-        let registry_sequence = registry.registry_sequence;
-        let inner = TransactionInner {
-            data: Mutex::new(TransactionData {
-                recent_envs: VecDeque::new(),
-                weak_envs: Vec::new(),
-                default_env: None,
-                registry_invalidated: 0,
-                registry_sequence,
-                registry_caches: HashMap::new(),
-                ormcaches: HashMap::new(),
-                state_stack: Vec::new(),
-                wrote: false,
-                field_data: HashMap::new(),
-                field_dirty: HashMap::new(),
-                field_data_patches: HashMap::new(),
-                protected: StackMap::new(),
-                tocompute: HashMap::new(),
-                access_read: HashMap::new(),
-            }),
-            registry,
-        };
-        let transaction = Transaction(Arc::new(inner));
-        let mut transactions = TRANSACTIONS.lock().expect("transactions lock");
-        transactions.retain(|weak| weak.upgrade().is_some());
-        transactions.push(Arc::downgrade(&transaction.0));
-        transaction
-    }
-
-    /// The transaction installed on the cursor (Python: `cr.transaction`),
-    /// recognized by the identity of its cursor hooks; `None` when the cursor
-    /// has no transaction yet.
-    pub fn current(cr: &Cursor) -> Option<Transaction> {
-        let hooks = cr.transaction()?;
-        let hooks_ptr = Arc::as_ptr(&hooks) as *const u8 as usize;
-        let transactions = TRANSACTIONS.lock().expect("transactions lock");
-        transactions.iter().find_map(|weak| {
-            let inner = weak.upgrade()?;
-            let candidate: Arc<dyn CursorHooks> = inner.clone();
-            (Arc::as_ptr(&candidate) as *const u8 as usize == hooks_ptr).then_some(Transaction(inner))
-        })
-    }
-
-    /// The transaction as the cursor stores it (`Arc<dyn CursorHooks>`); the
-    /// `Arc` is derived from the transaction's own allocation, which is how
-    /// [`Transaction::current`] recognizes it.
-    pub fn as_hooks(&self) -> Arc<dyn CursorHooks> {
-        let hooks: Arc<dyn CursorHooks> = self.0.clone();
-        hooks
-    }
-
-    /// The registry the transaction works with (`self.registry`).
-    pub fn registry(&self) -> Arc<Registry> {
-        Arc::clone(&self.0.registry)
-    }
-
-    /// The default environment, used for flushing (`self.default_env`).
-    pub fn default_env(&self) -> Option<Environment> {
-        let inner = self.lock();
-        inner.default_env.as_ref().and_then(Weak::upgrade).map(Environment)
-    }
-
-    /// `transaction.envs`: all the environments still alive, in order of
-    /// creation.
-    pub fn envs(&self) -> Vec<Environment> {
-        let inner = self.lock();
-        inner.weak_envs.iter().filter_map(Weak::upgrade).map(Environment).collect()
-    }
-
-    /// `transaction.lookup_env(uid, context, su)` (environments.py:669):
-    /// return the environment that matches the given parameters, or `None` if
-    /// not found.
-    ///
-    /// Deviation from the contract §7, which types the result without
-    /// `Option`: Python returns `None` when not found, and the callers of the
-    /// port need that information.
-    pub fn lookup_env(&self, uid: i64, su: bool, context: &Object) -> Option<Environment> {
-        let mut inner = self.lock();
-        // Look up in recently accessed environments first; move the match to
-        // the front for faster access next time.
-        for env_index in 0..inner.recent_envs.len() {
-            if let Some(env) = inner.recent_envs[env_index].upgrade() {
-                if env.uid == uid && env.su == su && context_eq(&env.context, context) {
-                    if env_index > 0 {
-                        let env_weak = inner.recent_envs.remove(env_index).expect("index in range");
-                        inner.recent_envs.push_front(env_weak);
-                    }
-                    return Some(Environment(env));
-                }
-            }
-        }
-
-        if inner.weak_envs.len() <= inner.recent_envs.len() {
-            return None;
-        }
-
-        // Check only the oldest environments, as they were probably created
-        // by the original transaction, and we don't want to scan too many.
-        for env_index in 0..inner.weak_envs.len() {
-            if let Some(env) = inner.weak_envs[env_index].upgrade() {
-                if env.uid == uid && env.su == su && context_eq(&env.context, context) {
-                    let weak = Arc::downgrade(&env);
-                    inner.recent_envs.push_front(weak);
-                    if inner.recent_envs.len() > ENVS_SIZE * 2 {
-                        compactify_envs_locked(&mut inner);
-                    }
-                    return Some(Environment(env));
-                }
-            }
-            if env_index > ENVS_SIZE {
-                break;
-            }
-        }
-
-        None
-    }
-
-    /// `transaction.add_env(env)` (environments.py:701): add ``env`` to the
-    /// environments known by the transaction; the first one with a valid uid
-    /// becomes the default environment.
-    pub fn add_env(&self, env: &Environment) {
-        let mut inner = self.lock();
-        let weak = env.downgrade();
-        inner.recent_envs.push_front(weak.clone());
-        inner.weak_envs.push(weak);
-        // the default transaction's environment is the first one with a
-        // valid uid
-        if inner.default_env.is_none() && env.uid() != 0 {
-            inner.default_env = Some(env.downgrade());
-        }
-        // avoid filling the system with environments
-        if inner.recent_envs.len() > ENVS_SIZE * 2 {
-            compactify_envs_locked(&mut inner);
-        }
-    }
-
-    /// `transaction.compactify_envs()` (environments.py:712): deallocate
-    /// environments to which nobody has a reference. Python also runs a
-    /// generational GC pass between the size thresholds; Rust frees at
-    /// drop time, so only the list compaction remains.
-    pub fn compactify_envs(&self) {
-        let mut inner = self.lock();
-        compactify_envs_locked(&mut inner);
-    }
-
-    /// `transaction.flush()`: flush pending computations and updates in the
-    /// transaction.
-    pub async fn flush(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:743 needs env.flush_all (step 2)")
-    }
-
-    /// `transaction._check_signaling(cr)` (environments.py:754): check the
-    /// sequences in the database and invalidate accordingly. Implemented for
-    /// the not-ready case (copy the registry caches into the transaction's
-    /// ormcache layers); the ready case needs `registry.get_sequences(cr)`.
-    pub fn check_signaling(&self, cr: &Cursor) -> OdooResult<()> {
-        let registry = Arc::clone(&self.0.registry);
-        let mut inner = self.lock();
-        debug_assert!(
-            inner.registry_caches.is_empty(),
-            "Cannot check in the middle of a transaction",
-        );
-        for (name, (seq, data)) in &registry.registry_caches {
-            inner.registry_caches.insert(name.clone(), (*seq, Arc::clone(data)));
-            inner.ormcaches.insert(name.clone(), CacheLayer::new(Some(CacheParent::RegistryData(Arc::clone(data)))));
-        }
-        if !registry.ready {
-            log::debug!("Skip signaling check, registry not ready");
-            return Ok(());
-        }
-        let _ = cr;
-        todo!("TODO(port): environments.py:770 needs registry.get_sequences (unit orm-registry)")
-    }
-
-    /// `transaction.will_change_registry()`: invalidate the current registry.
-    /// Note: registry changes are not thread-safe.
-    pub fn will_change_registry(&self) {
-        self.lock().registry_invalidated += 1;
-    }
-
-    /// `transaction._registry_invalidated`.
-    pub fn registry_invalidated(&self) -> u64 {
-        self.lock().registry_invalidated
-    }
-
-    /// `transaction._reset_registry_change()`: when the registry was
-    /// invalidated, re-setup models.
-    pub fn reset_registry_change(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:815 needs registry._setup_models__ (unit orm-registry)")
-    }
-
-    /// `transaction.invalidate_ormcache(cache_name='default')`: clear the
-    /// caches associated to methods decorated with `api.ormcache` if the cache
-    /// is in the ``cache_name`` subset.
-    pub fn invalidate_ormcache(&self, cache_name: &str) {
-        debug_assert!(!cache_name.contains('.'), "invalidate_ormcache takes a cache key");
-        let mut inner = self.lock();
-        for name in _CACHES_BY_KEY.get(cache_name).into_iter().flatten() {
-            inner.ormcaches.insert((*name).to_string(), CacheLayer::new(None));
-        }
-    }
-
-    /// `transaction.clear_access_cache(model_name='')` — deprecated in Python
-    /// ("renamed to invalidate_access_cache").
-    pub fn clear_access_cache(&self, model_name: &str) {
-        self.invalidate_access_cache(model_name);
-    }
-
-    /// `transaction.invalidate_access_cache(model_name='')`: clear the access
-    /// cache for record rule checks.
-    pub fn invalidate_access_cache(&self, model_name: &str) {
-        let mut inner = self.lock();
-        for context_dict in inner.access_read.values_mut() {
-            if model_name.is_empty() {
-                context_dict.clear();
-            } else {
-                context_dict.remove(model_name);
-            }
-        }
-        inner.wrote = true; // assume we wrote something
-    }
-
-    /// `transaction.invalidate_field_data()`: invalidate the cache of all the
-    /// fields. Unsafe by default: invalidating a dirty field drops the value
-    /// to be written in database.
-    pub fn invalidate_field_data(&self) {
-        let mut inner = self.lock();
-        inner.field_data.clear();
-        inner.wrote = true; // assume we wrote something
-    }
-
-    /// `transaction.clear()`: clear the caches and pending computations,
-    /// access and updates in the transaction and linked environments.
-    pub async fn clear(&self) {
-        todo!("TODO(port): environments.py:880 needs reset_cached_properties on the envs (unit tools-*, step 2)")
-    }
-
-    /// `transaction.reset()`: reset the transaction, performed automatically
-    /// after a commit or rollback; reassigns the registry on all its
-    /// environments.
-    pub async fn reset(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:900 (step 2)")
-    }
-
-    /// `with transaction.committing():` (environments.py:937): the body runs,
-    /// then the changes are signaled and committed around it.
-    pub async fn committing<F, Fut, T>(&self, body: F) -> OdooResult<T>
-    where
-        F: FnOnce() -> Fut,
-        Fut: Future<Output = OdooResult<T>>,
-    {
-        let _ = body;
-        todo!("TODO(port): environments.py:937 (step 2)")
-    }
-
-    /// `with transaction.rollbacking():` (environments.py:1009): the body
-    /// runs, then the state is restored around it.
-    pub async fn rollbacking<F, Fut, T>(&self, body: F) -> OdooResult<T>
-    where
-        F: FnOnce() -> Fut,
-        Fut: Future<Output = OdooResult<T>>,
-    {
-        let _ = body;
-        todo!("TODO(port): environments.py:1009 (step 2)")
-    }
-
-    /// `with cr.savepoint():` on the transaction (contract §7): the body runs
-    /// inside a database savepoint; the transaction state is saved before and
-    /// merged after, or restored on error.
-    pub async fn savepoint<F, Fut, T>(&self, body: F) -> OdooResult<T>
-    where
-        F: FnOnce() -> Fut,
-        Fut: Future<Output = OdooResult<T>>,
-    {
-        let _ = body;
-        todo!("TODO(port): environments.py:1024 save_state/merge_state around cr.in_savepoint (step 2)")
-    }
-
-    /// `transaction.save_state()`: save the current state of the transaction
-    /// for future restore.
-    pub fn save_state(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:1024 (step 2)")
-    }
-
-    /// `transaction.merge_state()`: merge current state into the last saved
-    /// state.
-    pub fn merge_state(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:1039 (step 2)")
-    }
-
-    /// `transaction.restore_state()`: restore the previously saved state of
-    /// the transaction after rollback execution.
-    pub fn restore_state(&self) -> OdooResult<()> {
-        todo!("TODO(port): environments.py:1052 (step 2)")
-    }
-
-    /// `transaction._free_resources()`: free resources used by the
-    /// transaction.
-    pub fn free_resources(&self) {
-        todo!("TODO(port): environments.py:1017 (step 2)")
-    }
-}
-
-impl fmt::Debug for Transaction {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let inner = self.lock();
-        f.debug_struct("Transaction")
-            .field("db_name", &self.0.registry.db_name)
-            .field("envs", &inner.weak_envs.len())
-            .field("registry_sequence", &inner.registry_sequence)
-            .finish()
-    }
-}
-
-/// The `compactify_envs` body, shared by the locked methods.
-fn compactify_envs_locked(inner: &mut TransactionData) {
-    while inner.recent_envs.len() > ENVS_SIZE {
-        inner.recent_envs.pop_back();
-    }
-    if inner.weak_envs.len() <= ENVS_SIZE {
-        return;
-    }
-    let kept: Vec<_> = inner.weak_envs.iter().filter(|weak| weak.upgrade().is_some()).cloned().collect();
-    if kept.len() > ENVS_SIZE * 10 {
-        log::debug!("Creating too many environments: {}", kept.len());
-    }
-    inner.weak_envs = kept;
-}
-
-/// Python compares two context dicts by content, ignoring the insertion
-/// order; `IndexMap` equality is order-sensitive, so compare key by key.
-fn context_eq(a: &Object, b: &Object) -> bool {
-    a.len() == b.len() && a.iter().all(|(k, v)| b.get(k).is_some_and(|other| v.py_eq(other)))
-}
-
-/// `odoo.tools.clean_context(context)` (tools/misc.py:927): remove each
-/// entry whose key starts with ``default_``. Local port — it belongs to
-/// `odoo_tools::misc` (unit tools-*); move it there when available.
-fn clean_context(context: &Object) -> Object {
-    context
-        .iter()
-        .filter(|(key, _)| !key.starts_with("default_"))
-        .map(|(key, value)| (key.clone(), value.clone()))
-        .collect()
-}
-
-/// The `flush` / `save_state` / `restore_state` / `merge_state` hooks the
-/// cursor calls around commits, rollbacks and savepoints
-/// (`odoo::sql_db::CursorHooks`): the transaction drives them, exactly like
-/// Python's `Cursor` calls back into the transaction. The hooks are
-/// [`TransactionInner`] itself, whose `Arc` the cursor stores, which keeps
-/// the identity [`Transaction::current`] matches.
-impl CursorHooks for TransactionInner {
-    fn flush(&self) -> BoxFuture<'_, ()> {
-        Box::pin(async {
-            todo!("TODO(port): environments.py:743 Transaction.flush (step 2)")
-        })
-    }
-
-    fn save_state(&self) -> BoxFuture<'_, ()> {
-        Box::pin(async {
-            todo!("TODO(port): environments.py:1024 Transaction.save_state (step 2)")
-        })
-    }
-
-    fn restore_state(&self) -> BoxFuture<'_, ()> {
-        Box::pin(async {
-            todo!("TODO(port): environments.py:1052 Transaction.restore_state (step 2)")
-        })
-    }
-
-    fn merge_state(&self) -> BoxFuture<'_, ()> {
-        Box::pin(async {
-            todo!("TODO(port): environments.py:1039 Transaction.merge_state (step 2)")
-        })
-    }
-}
-
-/// Implementation of the cache of records (`Cache`, environments.py:1174): a
-/// view over the transaction's `field_data`, partitioned by field then by
-/// record. The bodies belong to step 2, which owns the field cache layout.
-pub struct Cache {
-    transaction: Transaction,
-}
-
-impl Cache {
-    /// `Cache(transaction)`.
-    pub fn new(transaction: Transaction) -> Cache {
-        Cache { transaction }
-    }
-
-    /// The transaction this cache is a view of.
-    pub fn transaction(&self) -> &Transaction {
-        &self.transaction
-    }
-
-    /// `cache.contains(record, field)`: whether ``record`` has a value for
-    /// ``field``.
-    pub fn contains(&self, record: &Records, field: &FieldDef) -> OdooResult<bool> {
-        let _ = (record, field);
-        todo!("TODO(port): environments.py:1227 needs field._get_cache (step 2)")
-    }
-
-    /// `cache.contains_field(field)`: whether ``field`` has a value for at
-    /// least one record.
-    pub fn contains_field(&self, field: &FieldKey) -> bool {
-        let inner = self.transaction.lock();
-        match inner.field_data.get(field) {
-            None => false,
-            // 'cache' keys are tuples if 'field' is context-dependent, record
-            // ids otherwise; Python checks `any(value for value in
-            // cache.values())` for context-dependent fields
-            Some(cache) => !cache.is_null(),
-        }
-    }
-
-    /// `cache.get(record, field)`: the value of ``field`` for ``record``;
-    /// Python raises `CacheMiss` when absent.
-    pub fn get(&self, record: &Records, field: &FieldDef) -> OdooResult<Value> {
-        let _ = (record, field);
-        todo!("TODO(port): environments.py:1241 needs field._get_cache (step 2)")
-    }
-
-    /// `cache.get(record, field, default)`: the value, or ``default``.
-    pub fn get_or(&self, record: &Records, field: &FieldDef, default: Value) -> OdooResult<Value> {
-        let _ = (record, field, default);
-        todo!("TODO(port): environments.py:1241 (step 2)")
-    }
-
-    /// `cache.set(record, field, value, dirty=False)`: set the value of
-    /// ``field`` for ``record``.
-    pub fn set(&self, record: &Records, field: &FieldDef, value: Value, dirty: bool) -> OdooResult<()> {
-        let _ = (record, field, value, dirty);
-        todo!("TODO(port): environments.py:1251 needs field._update_cache (step 2)")
-    }
-
-    /// `cache.update(records, field, values, dirty=False)`: set the values of
-    /// ``field`` for several ``records``.
-    pub fn update(&self, records: &Records, field: &FieldDef, values: Vec<Value>, dirty: bool) -> OdooResult<()> {
-        let _ = (records, field, values, dirty);
-        todo!("TODO(port): environments.py:1262 (step 2)")
-    }
-
-    /// `cache.update_raw(...)`: a variant of [`Cache::update`] without the
-    /// logic for translated fields.
-    pub fn update_raw(&self, records: &Records, field: &FieldDef, values: Vec<Value>, dirty: bool) -> OdooResult<()> {
-        let _ = (records, field, values, dirty);
-        todo!("TODO(port): environments.py:1274 (step 2)")
-    }
-
-    /// `cache.remove(record, field)`: remove the value of ``field`` for
-    /// ``record``.
-    pub fn remove(&self, record: &Records, field: &FieldDef) -> OdooResult<()> {
-        let _ = (record, field);
-        todo!("TODO(port): environments.py:1283 (step 2)")
-    }
-
-    /// `cache.get_values(records, field)`: the cached values of ``field`` for
-    /// ``records``.
-    pub fn get_values(&self, records: &Records, field: &FieldDef) -> OdooResult<Vec<Value>> {
-        let _ = (records, field);
-        todo!("TODO(port): environments.py:1292 (step 2)")
-    }
-
-    /// `cache.get_fields(record)`: the fields with a value for ``record``.
-    pub fn get_fields(&self, record: &Records) -> OdooResult<Vec<FieldDef>> {
-        let _ = record;
-        todo!("TODO(port): environments.py:1301 (step 2)")
-    }
-
-    /// `cache.get_records(model, field, all_contexts=False)`: the records of
-    /// ``model`` that have a value for ``field``.
-    pub fn get_records(&self, model: &Records, field: &FieldDef, all_contexts: bool) -> OdooResult<Records> {
-        let _ = (model, field, all_contexts);
-        todo!("TODO(port): environments.py:1307 (step 2)")
-    }
-
-    /// `cache.get_missing_ids(records, field)`: the ids of ``records`` that
-    /// have no value for ``field``.
-    pub fn get_missing_ids(&self, records: &Records, field: &FieldDef) -> OdooResult<Vec<Id>> {
-        let _ = (records, field);
-        todo!("TODO(port): environments.py:1320 needs field._cache_missing_ids (step 2)")
-    }
-
-    /// `cache.invalidate(spec=None)`: invalidate the cache, partially or
-    /// totally depending on ``spec`` (`[(field, ids), (field, None), ...]`).
-    pub async fn invalidate(&self, spec: Option<InvalidateSpec>) -> OdooResult<()> {
-        let _ = spec;
-        todo!("TODO(port): environments.py:1324 needs field._invalidate_cache (step 2)")
-    }
-
-    /// `cache.clear()`: invalidate the cache and its dirty flags.
-    pub fn clear(&self) {
-        let mut inner = self.transaction.lock();
-        inner.field_data.clear();
-        inner.field_dirty.clear();
-        inner.field_data_patches.clear();
-    }
-
-    /// `cache.check(env)`: check the consistency of the cache for the given
-    /// environment (a debugging tool).
-    pub async fn check(&self, env: &Environment) {
-        let _ = env;
-        todo!("TODO(port): environments.py:1351 (step 2)")
-    }
-}
-
-/// Simple helper to ``repr`` a value with a star suffix (`Starred`,
-/// environments.py:1399): the cache debug view marks dirty entries.
-pub struct Starred(pub Value);
-
-impl fmt::Display for Starred {
-    /// `__repr__`: `f"{self.value!r}*"` — the Python repr of the value with a
-    /// star.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}*", self.0.py_repr())
     }
 }
 
@@ -1369,8 +991,35 @@ impl fmt::Display for Starred {
 mod tests {
     use super::*;
     use crate::fields::FieldDef;
+    use crate::method::Method;
+    use crate::model_class::MethodChain;
 
-    fn test_registry() -> Arc<Registry> {
+    /// `_lang_get(self, code)` stand-in: any language is valid.
+    fn lang_get_ok<'a>(
+        _recs: &'a Records,
+        _args: &'a [Value],
+        _kwargs: &'a Object,
+        _cx: &'a mut crate::method::MethodCtx,
+    ) -> crate::method::BoxedMethod<'a> {
+        Box::pin(async { Ok(Ret::Value(v!(true))) })
+    }
+
+    /// Install the BaseModel method chain on a model class, so `call` reaches
+    /// `flush_model` and friends (Python: every registry class inherits
+    /// BaseModel).
+    fn install_base_methods(class: &mut crate::model_class::ModelClass) {
+        let mut by_name: indexmap::IndexMap<&'static str, Vec<Method>> = indexmap::IndexMap::new();
+        for method in crate::models::base_model_methods() {
+            by_name.entry(method.name).or_default().push(method);
+        }
+        for (name, methods) in by_name {
+            class
+                .methods
+                .insert(name.to_string(), Arc::new(MethodChain::from_methods(methods)));
+        }
+    }
+
+    pub(crate) fn test_registry() -> Arc<Registry> {
         let mut registry = Registry::init("test_db", Vec::new());
         let mut class = crate::model_class::ModelClass::new(
             "res.partner",
@@ -1379,6 +1028,29 @@ mod tests {
         class.fields.insert("id".into(), FieldDef::id());
         class.fields.insert("name".into(), FieldDef::char("name"));
         registry.models.insert("res.partner".into(), Arc::new(class));
+        // env.user() needs res.users; env.lang() validates through res.lang
+        registry
+            .models
+            .insert("res.users".into(), Arc::new(crate::model_class::ModelClass::new(
+                "res.users",
+                crate::model_class::ModelMeta::new("res.users"),
+            )));
+        // env.website() needs website
+        registry
+            .models
+            .insert("website".into(), Arc::new(crate::model_class::ModelClass::new(
+                "website",
+                crate::model_class::ModelMeta::new("website"),
+            )));
+        let mut langs = crate::model_class::ModelClass::new(
+            "res.lang",
+            crate::model_class::ModelMeta::new("res.lang"),
+        );
+        langs.methods.insert(
+            "_lang_get".to_string(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_lang_get", lang_get_ok)])),
+        );
+        registry.models.insert("res.lang".into(), Arc::new(langs));
         Arc::new(registry)
     }
 
@@ -1390,158 +1062,175 @@ mod tests {
         assert!(env.su());
         assert!(env.context().is_empty());
         assert!(Environment::ptr_eq(&env, &env));
-        assert!(env.cr_opt().is_none());
+        // a detached environment still has a cursor (without connection)
+        assert_eq!(env.cr().dbname(), "test_db");
         assert_eq!(env.registry().db_name, "test_db");
         // Mapping semantics
         assert!(env.contains_model("res.partner"));
         assert!(!env.contains_model("sale.order"));
-        assert_eq!(env.len(), 1);
-        assert_eq!(env.model_names().collect::<Vec<_>>(), vec!["res.partner"]);
+        assert_eq!(env.len(), 4);
+        let mut names = env.model_names().collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, vec!["res.lang", "res.partner", "res.users", "website"]);
         // env[name]: an empty recordset of the model
         let partners = env.model("res.partner");
         assert_eq!(partners.model_name(), "res.partner");
         assert!(partners.is_empty());
-        // env.lang / technical_lang
-        assert_eq!(env.lang(), None);
+        assert!(env.try_model("sale.order").is_err());
+        // the field access memo
+        let key = crate::fields::field_key("res.partner", "name");
+        assert!(!env.is_field_access_memoized(&key));
+        env.memoize_field_access(key.clone());
+        assert!(env.is_field_access_memoized(&key));
+        // _field_depends_context is the registry's table
+        assert!(env.field_depends_context().is_empty());
+    }
+
+    #[tokio::test]
+    async fn test_environment_context_derivation() {
+        let registry = test_registry();
+        // a non-superuser base, so that a su escalation exercises the
+        // `clean_context` path (Python: `clean_context(self.context)` when
+        // `su and not self.su`)
+        let env = Environment::detached_as(Arc::clone(&registry), 2, false);
+        // env.lang / technical_lang (validated through res.lang)
+        assert_eq!(env.lang().await.unwrap(), None);
         let ctx_env = env.derived(None, Some(vals! {"lang": "fr_FR"}), None).unwrap();
-        assert_eq!(ctx_env.lang().as_deref(), Some("fr_FR"));
-        assert_eq!(ctx_env.technical_lang(), "fr_FR");
+        assert_eq!(ctx_env.lang().await.unwrap().as_deref(), Some("fr_FR"));
+        assert_eq!(ctx_env.technical_lang().await.unwrap(), "fr_FR");
         let edit_env = ctx_env
             .derived(None, Some(vals! {"lang": "fr_FR", "edit_translations": true}), None)
             .unwrap();
-        assert_eq!(edit_env.technical_lang(), "_fr_FR");
+        assert_eq!(edit_env.technical_lang().await.unwrap(), "_fr_FR");
+        // derived with su escalation drops the default_* keys
+        let with_defaults = ctx_env.derived(None, Some(vals! {"default_name": "x", "lang": "fr_FR"}), None).unwrap();
+        let escalated = with_defaults.derived(None, None, Some(true)).unwrap();
+        assert!(escalated.context().contains_key("lang"));
+        assert!(!escalated.context().contains_key("default_name"));
+        // user() is sudoed
+        assert!(env.user().env().su());
+        assert_eq!(env.user().model_name(), "res.users");
+        // website: browsed from the context
+        let web_env = env.derived(None, Some(vals! {"website_id": 3}), None).unwrap();
+        assert_eq!(web_env.website().ids(), &[Id::Db(3)]);
+        // tz: the context wins, then UTC
+        assert_eq!(env.tz(), chrono_tz::UTC);
+        let tz_env = env.derived(None, Some(vals! {"tz": "Europe/Paris"}), None).unwrap();
+        assert_eq!(tz_env.tz().to_string(), "Europe/Paris");
     }
 
-    #[test]
-    fn test_transaction_lookup_and_add_env() {
-        let registry = test_registry();
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        let env1 = Environment::from_parts(None, 2, vals! {"lang": "en_US"}, false, Arc::clone(&registry), transaction.clone());
-        let env2 = Environment::from_parts(None, 2, vals! {"lang": "fr_FR"}, false, Arc::clone(&registry), transaction.clone());
-        let env3 = Environment::from_parts(None, 3, Object::new(), true, Arc::clone(&registry), transaction.clone());
-
-        // lookup by (uid, su, context), ignoring the insertion order of keys
-        let found = transaction
-            .lookup_env(2, false, &vals! {"lang": "fr_FR"})
-            .expect("env2 matches");
-        assert!(Environment::ptr_eq(&found, &env2));
-        // the whole context must match (Python: `env.context == context`)
-        assert!(transaction.lookup_env(2, false, &vals! {"tz": "UTC", "lang": "en_US"}).is_none());
-        let found = transaction.lookup_env(2, false, &vals! {"lang": "en_US"}).expect("env1 matches");
-        assert!(Environment::ptr_eq(&found, &env1));
-        let found = transaction.lookup_env(3, true, &Object::new()).expect("env3 matches");
-        assert!(Environment::ptr_eq(&found, &env3));
-        // no match
-        assert!(transaction.lookup_env(42, false, &Object::new()).is_none());
-
-        // the first environment with a valid uid is the default one
-        let default = transaction.default_env().expect("a default env");
-        assert!(Environment::ptr_eq(&default, &env1));
-
-        // a uid of 0 is not a valid default
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        let env0 = Environment::from_parts(None, 0, Object::new(), false, Arc::clone(&registry), transaction.clone());
-        let env1 = Environment::from_parts(None, 1, Object::new(), false, Arc::clone(&registry), transaction.clone());
-        let default = transaction.default_env().expect("default skips uid 0");
-        assert!(Environment::ptr_eq(&default, &env1));
-        drop((env0, env1));
-    }
-
-    #[test]
-    fn test_environment_new_reuses_transaction() {
-        // Without a database, `Environment::new` cannot run; check the pieces
-        // it is made of instead: the transaction bookkeeping around weak envs.
-        let registry = test_registry();
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        let env = Environment::from_parts(None, 2, Object::new(), false, Arc::clone(&registry), transaction.clone());
-        assert_eq!(transaction.envs().len(), 1);
-        // compactify keeps envs somebody references
-        transaction.compactify_envs();
-        assert_eq!(transaction.envs().len(), 1);
-        drop(env.clone());
-        // dropping the last handle frees the environment (weak handles)
-        drop(env);
-        transaction.compactify_envs();
-        assert_eq!(transaction.envs().len(), 0);
-    }
-
-    #[test]
-    fn test_transaction_invalidate_and_will_change() {
-        let registry = test_registry();
-        let transaction = Transaction::for_registry(Arc::clone(&registry));
-        assert_eq!(transaction.registry_invalidated(), 0);
-        transaction.will_change_registry();
-        assert_eq!(transaction.registry_invalidated(), 1);
-
-        // invalidate_access_cache clears one model or everything
-        let mut ctx_cache = HashMap::new();
-        ctx_cache.insert("res.partner".to_string(), {
-            let mut m = HashMap::new();
-            m.insert(Id::Db(1), true);
-            m
-        });
-        let access_key = AccessContext::of(&v!((2,)));
-        transaction.lock().access_read.insert(access_key.clone(), ctx_cache);
-        transaction.invalidate_access_cache("res.partner");
-        assert!(
-            transaction
-                .lock()
-                .access_read
-                .get(&access_key)
-                .map(|m| m.is_empty())
-                .unwrap_or(true)
+    #[tokio::test]
+    async fn test_to_compute_bookkeeping() {
+        // give res.partner a stored computed field for add_to_compute
+        let mut registry_owned = Registry::init("test_db", Vec::new());
+        let mut class = crate::model_class::ModelClass::new(
+            "res.partner",
+            crate::model_class::ModelMeta::new("res.partner"),
         );
-        // invalidate_field_data clears the field caches
-        transaction
+        class.fields.insert("id".into(), FieldDef::id());
+        let mut size = FieldDef::integer("size").compute("_compute_size").store(true);
+        size.setup_attrs("res.partner", "size");
+        class.fields.insert("size".into(), size);
+        registry_owned.models.insert("res.partner".into(), Arc::new(class));
+        let registry = Arc::new(registry_owned);
+
+        let env = Environment::detached(Arc::clone(&registry));
+        let recs = env.model("res.partner").browse(vec![Id::Db(1), Id::Db(2)]);
+        let field = crate::fields::field_key("res.partner", "size");
+        assert!(env.fields_to_compute().is_empty());
+        env.add_to_compute(&field, &recs).unwrap();
+        assert_eq!(env.fields_to_compute(), vec![field.clone()]);
+        // is_to_compute takes a single record (Python: `record.id`)
+        assert!(env.is_to_compute(&field, &recs.browse(1)).unwrap());
+        assert!(env.is_to_compute(&field, &recs.browse(2)).unwrap());
+        // browse the records to compute
+        let to_compute = env.records_to_compute(&field).unwrap();
+        assert_eq!(to_compute.ids(), recs.ids());
+        // remove_to_compute shrinks; not_to_compute filters what is left
+        let partial = recs.browse(vec![Id::Db(1)]);
+        env.remove_to_compute(&field, &partial).unwrap();
+        assert!(!env.is_to_compute(&field, &partial).unwrap());
+        let rest = env.not_to_compute(&field, &recs).unwrap();
+        assert_eq!(rest.ids(), vec![Id::Db(1)]);
+        assert!(!env.is_to_compute(&field, &rest).unwrap());
+        assert!(env.is_to_compute(&field, &recs.browse(2)).unwrap());
+        env.remove_to_compute(&field, &recs).unwrap();
+        assert!(env.fields_to_compute().is_empty());
+        // add_to_compute refuses non-stored or non-computed fields
+        let name = crate::fields::field_key("res.partner", "name");
+        assert!(env.add_to_compute(&name, &recs).is_err());
+        // protecting scopes the protected set
+        let size_def = registry.get_model("res.partner").unwrap().get_field("size").unwrap().clone();
+        let inside = env
+            .protecting(vec![(vec![size_def.clone()], recs.clone())], || async {
+                env.is_protected(&field, &recs.browse(1))
+            })
+            .await
+            .unwrap();
+        assert!(inside);
+        assert!(!env.is_protected(&field, &recs.browse(1)).unwrap());
+        // the recordset to protect
+        let protected = env
+            .protecting(vec![(vec![size_def], recs.clone())], || async { env.protected(&field) })
+            .await
+            .unwrap();
+        assert_eq!(protected.ids(), recs.ids());
+    }
+
+    #[tokio::test]
+    async fn test_invalidate_all_and_field_dirty_view() {
+        let registry = test_registry();
+        let env = Environment::detached(Arc::clone(&registry));
+        // field_dirty exposes the transaction's map
+        let field = crate::fields::field_key("res.partner", "name");
+        env.transaction()
             .lock()
-            .field_data
-            .insert(("res.partner".into(), "name".into()), v!("x"));
-        transaction.invalidate_field_data();
-        assert!(transaction.lock().field_data.is_empty());
+            .field_dirty
+            .entry(field.clone())
+            .or_insert_with(OrderedSet::default)
+            .add(Id::Db(1));
+        assert!(env.field_dirty().contains_key(&field));
+        // invalidate_all(flush=False) keeps the dirty map (Python empties it
+        // through the flush, not through the invalidation)
+        env.invalidate_all(false).await.unwrap();
+        assert!(env.field_dirty().contains_key(&field));
+        // the transaction clear drops it
+        env.transaction().clear().unwrap();
+        assert!(!env.field_dirty().contains_key(&field));
     }
 
-    #[test]
-    fn test_cache_layer() {
-        let registry_data = Arc::new(CacheData::new(10));
-        registry_data.insert(CacheKey::of(&v!(1)), v!("registry"));
+    /// `invalidate_all(flush=True)` empties `_field_dirty` through
+    /// `flush_all` → `flush_model` → `_flush`, which needs the base method
+    /// chain (installed below) and `Records::_flush` (unit orm-write).
+    #[tokio::test]
+    #[ignore = "TODO(port): needs unit orm-records/orm-write: Records::_flush (models.py:5870) is still todo!()"]
+    async fn test_invalidate_all_flush_pops_dirty() {
+        let mut registry = Registry::init("test_db", Vec::new());
+        let mut class = crate::model_class::ModelClass::new(
+            "res.partner",
+            crate::model_class::ModelMeta::new("res.partner"),
+        );
+        class.fields.insert("id".into(), FieldDef::id());
+        class.fields.insert("name".into(), FieldDef::char("name"));
+        install_base_methods(&mut class);
+        registry.models.insert("res.partner".into(), Arc::new(class));
+        registry
+            .models
+            .insert("res.users".into(), Arc::new(crate::model_class::ModelClass::new(
+                "res.users",
+                crate::model_class::ModelMeta::new("res.users"),
+            )));
+        let registry = Arc::new(registry);
 
-        let mut layer = CacheLayer::new(Some(CacheParent::RegistryData(Arc::clone(&registry_data))));
-        layer.set(CacheKey::of(&v!(2)), v!("local"));
-        // reads go through the parent
-        assert_eq!(layer.get(&CacheKey::of(&v!(1))).and_then(|v| v.as_str().map(str::to_string)), Some("registry".into()));
-        assert_eq!(layer.get(&CacheKey::of(&v!(2))), Some(v!("local")));
-        assert!(layer.contains(&CacheKey::of(&v!(1))));
-        // keys: parent first (minus local), then local
-        let keys = layer.keys();
-        assert_eq!(keys, vec![CacheKey::of(&v!(1)), CacheKey::of(&v!(2))]);
-        assert_eq!(layer.len(), 2);
-        assert_eq!(layer.snapshot().len(), 2);
-
-        // update_parent pushes the local data into the registry LRU
-        layer.update_parent();
-        assert_eq!(layer.data.len(), 0);
-        assert_eq!(registry_data.get(&CacheKey::of(&v!(2))), Some(v!("local")));
-
-        // layered cache layers (savepoints)
-        let mut base = CacheLayer::new(None);
-        base.set(CacheKey::of(&v!(3)), v!("base"));
-        let mut child = CacheLayer::new(Some(CacheParent::Layer(Box::new(base))));
-        child.set(CacheKey::of(&v!(4)), v!("child"));
-        assert_eq!(child.keys().len(), 2);
-        child.update_parent();
-        assert_eq!(child.data.len(), 0);
-        // the parent (boxed) now holds the child's data
-        let CacheParent::Layer(parent) = child.parent.as_ref().unwrap() else { panic!() };
-        assert_eq!(parent.get(&CacheKey::of(&v!(4))), Some(v!("child")));
-
-        // clear clears the whole chain
-        child.clear();
-        assert!(child.get(&CacheKey::of(&v!(3))).is_none());
-    }
-
-    #[test]
-    fn test_starred_display() {
-        assert_eq!(format!("{}", Starred(v!(5))), "5*");
-        assert_eq!(format!("{}", Starred(v!("x"))), "'x'*");
+        let env = Environment::detached(Arc::clone(&registry));
+        let field = crate::fields::field_key("res.partner", "name");
+        env.transaction()
+            .lock()
+            .field_dirty
+            .entry(field.clone())
+            .or_insert_with(OrderedSet::default)
+            .add(Id::Db(1));
+        env.invalidate_all(true).await.unwrap();
+        assert!(!env.field_dirty().contains_key(&field));
     }
 }

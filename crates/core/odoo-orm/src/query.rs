@@ -7,34 +7,25 @@
 //! identifier ([`TableSQL::sql`]) on which fields are looked up — and
 //! `FieldSQL` the expression of one field of a `TableSQL`.
 //!
-//! The `model` a query is bound to is the ORM recordset handle
-//! ([`ModelRef`]); everything that needs its fields or its environment is a
-//! `todo!()` until unit orm-core lands.
+//! The query is bound to a `Records` recordset handle (`query._model`); the
+//! field SQL ([`TableSQL::get`], [`FieldSQL::property`], `join_field`) needs
+//! the field-expression machinery of unit orm-search (`FieldDef::to_sql`,
+//! `property_to_sql`, `join`) and is a `todo!()` there.
 
 use std::sync::{Arc, Mutex};
 
 use odoo::prelude::*;
 
-// The odoo-tools dependency: `odoo_tools` is an extern crate in the real crate
-// (see crates/core/odoo-orm/Cargo.toml); the unit scratch crate provides it as
-// a module instead, and the porting unit's lib.rs re-exports it as
-// `crate::odoo_tools` so that this import works in both builds.
-#[allow(unused_imports)]
-
 use odoo_tools::sql::{make_identifier, SqlArg, SQL};
 
-/// The ORM recordset a query is bound to (Python `BaseModel`): it provides
-/// the table name, the environment (to execute the query) and the fields.
-/// Zero-sized placeholder — unit orm-core's `Records` replaces it at
-/// integration.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ModelRef;
+use crate::fields::FieldDef;
+use crate::records::Records;
 
 /// The mutable state of a [`Query`].
 #[derive(Debug)]
 struct QueryState {
     /// The model the query runs for (`self._model`).
-    model: Option<ModelRef>,
+    model: Option<Records>,
     /// joins {alias: (kind(SQL), table(SQL), condition(SQL))}; the first
     /// entry is the FROM table (`self._joins`).
     joins: indexmap::IndexMap<String, Join>,
@@ -117,28 +108,29 @@ pub struct Query {
 impl Query {
     /// `Query(model, alias=None, table=None)`. Without a model, the alias and
     /// the table must be given.
-    pub fn new(model: Option<ModelRef>, alias: Option<&str>, table: Option<SQL>) -> OdooResult<Query> {
+    pub fn new(model: Option<&Records>, alias: Option<&str>, table: Option<SQL>) -> OdooResult<Query> {
+        let table_name = model.map(|model| model.class().table());
         let alias = match alias {
             Some(alias) => alias.to_string(),
-            None => {
-                // Python: alias = model._table
-                model.ok_or_else(|| OdooError::internal("Query() without a model requires an alias"))?;
-                todo!("TODO(port): orm/query.py:62 needs ModelRef._table (unit orm-core)")
-            }
+            None => table_name
+                .as_deref()
+                .ok_or_else(|| OdooError::internal("Query() without a model requires an alias"))?
+                .to_string(),
         };
         let table = match table {
             Some(table) => table,
-            None => {
-                // Python: table = model._table_sql
-                model.ok_or_else(|| OdooError::internal("Query() without a model requires a table"))?;
-                todo!("TODO(port): orm/query.py:64 needs ModelRef._table_sql (unit orm-core)")
-            }
+            // Python: table = model._table_sql — SQL.identifier(self._table)
+            None => SQL::identifier(
+                table_name
+                    .as_deref()
+                    .ok_or_else(|| OdooError::internal("Query() without a model requires a table"))?,
+            )?,
         };
         let mut joins = indexmap::IndexMap::new();
         joins.insert(alias, Join { kind: sql_empty()?, table, condition: sql_empty()? });
         Ok(Query {
             state: Arc::new(Mutex::new(QueryState {
-                model,
+                model: model.cloned(),
                 joins,
                 where_clauses: Vec::new(),
                 groupby: None,
@@ -162,9 +154,10 @@ impl Query {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// The model the query is bound to (`self._model`).
-    pub fn model(&self) -> Option<ModelRef> {
-        self.lock().model
+    /// The model the query is bound to (`self._model`) — a cheap handle
+    /// clone.
+    pub fn model(&self) -> Option<Records> {
+        self.lock().model.clone()
     }
 
     /// The memoized result (`self._ids`): `None` = unknown, `Some(empty)` =
@@ -205,11 +198,13 @@ impl Query {
             JoinAlias::Name(name) => name,
             JoinAlias::Table(table_alias) => {
                 if table.is_none() {
-                    if table_alias.model().is_some() {
-                        // Python: table = alias._model._table_sql
-                        todo!("TODO(port): orm/query.py:107 needs ModelRef._table_sql (unit orm-core)");
+                    match table_alias.model() {
+                        Some(model) => {
+                            // Python: table = alias._model._table_sql
+                            table = Some(SQL::identifier(&model.class().table())?);
+                        }
+                        None => table = Some(SQL::identifier(table_alias.alias())?),
                     }
-                    table = Some(SQL::identifier(table_alias.alias())?);
                 }
                 table_alias.alias().to_string()
             }
@@ -366,7 +361,7 @@ impl Query {
     pub fn table(&self) -> TableSQL {
         let state = self.lock();
         let (alias, _) = state.joins.iter().next().expect("a query always has a FROM table");
-        TableSQL::new(alias.clone(), state.model, self.clone())
+        TableSQL::new(alias.clone(), state.model.clone(), self.clone())
     }
 
     /// The FROM clause of the query, without the FROM keyword
@@ -527,10 +522,14 @@ impl Query {
             return Ok(ids);
         }
         let sql = self.select(&[])?;
-        if self.model().is_none() {
-            return Err(OdooError::internal(format!("cannot run {sql} without a model")));
-        }
-        todo!("TODO(port): orm/query.py:254 needs ModelRef.env.execute_query (unit orm-core)")
+        let model = self
+            .model()
+            .ok_or_else(|| OdooError::internal(format!("cannot run {sql} without a model")))?;
+        let rows = model.env().execute_query(&sql).await?;
+        Ok(rows
+            .iter()
+            .filter_map(|row| row.first().and_then(odoo::Value::as_i64))
+            .collect())
     }
 
     /// Set up the query to return the lines given by ``ids``
@@ -604,10 +603,15 @@ impl Query {
         } else {
             self.select(&[SQL::new("COUNT(*)")?])?
         };
-        if self.model().is_none() {
-            return Err(OdooError::internal(format!("cannot run {sql} without a model")));
-        }
-        todo!("TODO(port): orm/query.py:303 needs ModelRef.env.execute_query (unit orm-core)")
+        let model = self
+            .model()
+            .ok_or_else(|| OdooError::internal(format!("cannot run {sql} without a model")))?;
+        let rows = model.env().execute_query(&sql).await?;
+        Ok(rows
+            .first()
+            .and_then(|row| row.first())
+            .and_then(odoo::Value::as_i64)
+            .unwrap_or(0) as usize)
     }
 }
 
@@ -694,13 +698,13 @@ impl From<SQL> for TableOrName {
 #[derive(Clone, Debug)]
 pub struct TableSQL {
     alias: String,
-    model: Option<ModelRef>,
+    model: Option<Records>,
     query: Query,
 }
 
 impl TableSQL {
     /// `TableSQL(alias, model, query)`.
-    pub fn new(alias: String, model: Option<ModelRef>, query: Query) -> TableSQL {
+    pub fn new(alias: String, model: Option<Records>, query: Query) -> TableSQL {
         TableSQL { alias, model, query }
     }
 
@@ -710,8 +714,8 @@ impl TableSQL {
     }
 
     /// The bound model (`self._model`).
-    pub fn model(&self) -> Option<ModelRef> {
-        self.model
+    pub fn model(&self) -> Option<&Records> {
+        self.model.as_ref()
     }
 
     /// The query the table belongs to (`self._query`).
@@ -728,60 +732,73 @@ impl TableSQL {
     /// The `id` column of the table (`table.id`): a [`FieldSQL`] expression
     /// when a model provides the field, a plain identifier otherwise.
     pub fn id(&self) -> OdooResult<SQL> {
-        match self.model {
-            None => SQL::identifier_sub(&self.alias, "id"),
-            Some(_) => todo!("TODO(port): orm/query.py:324 needs ModelRef._fields['id'] (unit orm-core)"),
-        }
+        self.get("id")
     }
 
     /// The SQL of one field of the table (`table[field_name]`): a
-    /// [`FieldSQL`] expression when a model provides the field, a plain
-    /// qualified identifier otherwise.
+    /// [`FieldSQL`] when a model provides the field, a plain qualified
+    /// identifier otherwise.
     pub fn get(&self, field_name: &str) -> OdooResult<SQL> {
-        match self.model {
+        match self.model.as_ref().and_then(|model| model.class().field(field_name)) {
+            Some(field) => {
+                // Python: return FieldSQL(self, field) — the expression comes
+                // from FieldDef::to_sql (fields.py:1416), unit orm-search
+                let _ = field;
+                todo!("TODO(port): orm/query.py:330 needs FieldDef::to_sql (unit orm-search)")
+            }
             None => SQL::identifier_sub(&self.alias, field_name),
-            Some(_) => todo!("TODO(port): orm/query.py:327 needs ModelRef._fields (unit orm-core)"),
         }
     }
 
     /// Bind a model to a new instance (`TableSQL._with_model`).
-    pub fn with_model(&self, model: ModelRef) -> TableSQL {
+    pub fn with_model(&self, model: Records) -> TableSQL {
         TableSQL::new(self.alias.clone(), Some(model), self.query.clone())
     }
 
     /// Like [`TableSQL::with_model`], just sudo the existing model
     /// (`TableSQL._sudo`).
-    pub fn sudo(&self, _flag: bool) -> TableSQL {
-        match self.model {
-            None => self.clone(),
-            Some(_) => todo!("TODO(port): orm/query.py:344 needs ModelRef.sudo (unit orm-core)"),
+    pub fn sudo(&self, flag: bool) -> TableSQL {
+        match self.model.as_ref() {
+            Some(model) if model.env().su() != flag => self.with_model(model.sudo(flag)),
+            _ => self.clone(),
         }
     }
 
     /// Generate a new table/alias using this as source
     /// (`TableSQL._make_alias`).
     pub fn make_alias(&self, link: &str) -> TableSQL {
-        TableSQL::new(_generate_table_alias(&self.alias, link), self.model, self.query.clone())
+        TableSQL::new(_generate_table_alias(&self.alias, link), self.model.clone(), self.query.clone())
     }
 
     /// Join a table (`TableSQL._join`): given a field, use its `Field.join`
-    /// to join to another model — needs the fields of unit orm-core.
+    /// to join to another model — needs the field SQL of unit orm-search.
     pub fn join_field(&self, field_name: &str) -> OdooResult<TableSQL> {
-        if self.model.is_none() {
+        let Some(model) = self.model.as_ref() else {
             return Err(OdooError::internal(format!(
                 "Cannot TableSQL({:?}, -)._join() without a model",
                 self.alias
             )));
+        };
+        match model.class().field(field_name) {
+            Some(_field) => {
+                // Python: return field.join(self, **kw) — FieldDef::join,
+                // unit orm-search
+                let _ = model;
+                todo!("TODO(port): orm/query.py:368 needs FieldDef::join of {field_name} (unit orm-search)")
+            }
+            None => Err(OdooError::internal(format!(
+                "Invalid field {field_name:?} on model {:?}",
+                model.model_name()
+            ))),
         }
-        todo!("TODO(port): orm/query.py:368 needs ModelRef._fields and Field.join of {field_name} (unit orm-core)")
     }
 }
 
 impl std::fmt::Display for TableSQL {
     /// `__repr__`: `TableSQL('alias', 'model', <query>)`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let model = match self.model {
-            Some(_) => todo!("TODO(port): orm/query.py:335 needs ModelRef._name (unit orm-core)"),
+        let model = match self.model.as_ref() {
+            Some(model) => model.model_name().to_string(),
             None => "-".to_string(),
         };
         write!(f, "TableSQL({:?}, {model}, {self:?})", self.alias)
@@ -796,19 +813,26 @@ pub struct FieldSQL {
     expression: SQL,
     /// The table the expression was generated for (`self._table`).
     table: TableSQL,
+    /// The field the expression was generated for (`self._field`).
+    field: FieldDef,
 }
 
 impl FieldSQL {
     /// `FieldSQL(table, field)`: generating the expression needs
-    /// `FieldDef::to_sql` (unit orm-core); the port takes the
+    /// `FieldDef::to_sql` (unit orm-search); the port takes the
     /// already-generated expression.
-    pub fn new(table: TableSQL, expression: SQL) -> FieldSQL {
-        FieldSQL { table, expression }
+    pub fn new(table: TableSQL, field: &FieldDef, expression: SQL) -> FieldSQL {
+        FieldSQL { table, field: field.clone(), expression }
     }
 
     /// The table the expression was generated for.
     pub fn table(&self) -> &TableSQL {
         &self.table
+    }
+
+    /// The field.
+    pub fn field(&self) -> &FieldDef {
+        &self.field
     }
 
     /// The expression as an [`SQL`] (the inherited `_sql_tuple`).
@@ -817,20 +841,37 @@ impl FieldSQL {
     }
 
     /// The SQL of one property of the field (`field_sql[name]`):
-    /// `field.property_to_sql(self, name)` — needs the field definitions of
-    /// unit orm-core.
+    /// `field.property_to_sql(self, name)` — needs the field SQL of unit
+    /// orm-search.
     pub fn property(&self, name: &str) -> OdooResult<SQL> {
         let _ = name;
-        todo!("TODO(port): orm/query.py:391 needs crate::fields::FieldDef::property_to_sql (unit orm-core)")
+        todo!("TODO(port): orm/query.py:391 needs FieldDef::property_to_sql (unit orm-search)")
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environments::Environment;
+    use crate::fields::FieldDef;
+    use crate::model_class::{ModelClass, ModelMeta};
+    use crate::registry::Registry;
+    use std::sync::Arc as StdArc;
 
     fn query() -> Query {
         Query::from_table("res_users", SQL::identifier("res_users").unwrap()).unwrap()
+    }
+
+    /// The environment/recordset used by the model-bound tests.
+    fn partner_recs() -> Records {
+        let mut registry = Registry::init("query_test_db", Vec::new());
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        class.fields.insert("name".into(), FieldDef::char("name"));
+        registry.models.insert("res.partner".into(), StdArc::new(class));
+        let registry = StdArc::new(registry);
+        let env = Environment::detached(StdArc::clone(&registry));
+        env.model("res.partner")
     }
 
     #[test]
@@ -979,6 +1020,27 @@ mod tests {
         assert_eq!(table.id().unwrap().sql_tuple().0, "\"res_users\".\"id\"");
         assert_eq!(table.get("name").unwrap().sql_tuple().0, "\"res_users\".\"name\"");
         assert_eq!(other.query().model(), None);
+    }
+
+    #[test]
+    fn table_with_a_model() {
+        let recs = partner_recs();
+        let q = Query::new(Some(&recs), None, None).unwrap();
+        assert_eq!(q.model().as_ref().unwrap().model_name(), "res.partner");
+        let table = q.table();
+        assert_eq!(table.alias(), "res_partner");
+        assert_eq!(table.model().unwrap().model_name(), "res.partner");
+        // known field: the expression needs FieldDef::to_sql (orm-search) —
+        // the todo!() panics
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| table.get("name")));
+        assert!(result.is_err());
+        // unknown field: plain qualified identifier
+        assert_eq!(table.get("nope").unwrap().sql_tuple().0, "\"res_partner\".\"nope\"");
+        // the FROM table comes from the model's table name
+        assert_eq!(q.from_clause().unwrap().sql_tuple().0, "\"res_partner\"");
+        // sudo of the table follows the model's sudo
+        let sudo_table = table.sudo(true);
+        assert!(sudo_table.model().unwrap().env().su());
     }
 
     #[test]

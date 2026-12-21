@@ -364,6 +364,9 @@ impl FieldArgs {
                 "check_company", "bypass_search_access",
             ],
             FieldType::Many2oneReference => &["model_field"],
+            // Reference extends Selection in Python: the selection parameter
+            // holds the possible models
+            FieldType::Reference => &["selection", "selection_add", "order_by_key", "ondelete"],
             FieldType::Binary => &["attachment"],
             FieldType::Image => &["attachment", "max_width", "max_height", "verify_resolution"],
             FieldType::Properties => &["definition"],
@@ -729,9 +732,19 @@ impl FieldDef {
         field
     }
 
-    /// `fields.Reference(name)`.
-    pub fn reference(name: &str) -> FieldDef {
-        FieldDef::new(FieldType::Reference, name)
+    /// `fields.Reference(name, selection)`: the selection holds the possible
+    /// models — `Reference` extends `Selection` and needs it
+    /// (`Reference.convert_to_cache` validates the model against it).
+    pub fn reference(name: &str, selection: impl Into<SelectionSpec>) -> FieldDef {
+        let mut field = FieldDef::new(FieldType::Reference, name);
+        field.args = FieldArgs::Selection {
+            selection: Some(selection.into()),
+            selection_add: None,
+            order_by_key: None,
+            validate: None,
+            ondelete: None,
+        };
+        field
     }
 
     /// `fields.Binary(name)`.
@@ -1001,12 +1014,21 @@ impl FieldDef {
         self
     }
 
-    /// `min_display_digits=...` (Float).
+    /// `min_display_digits=...` (Float). Python's constructor turns a
+    /// sentinel `digits` into `False` when only `min_display_digits` is
+    /// given: the port stores the falsy form `FloatDigits::NoPrecision`, so
+    /// the field becomes a NUMERIC column without fixed precision.
     pub fn min_display_digits(mut self, digits: impl Into<MinDisplayDigits>) -> FieldDef {
         match &mut self.args {
-            FieldArgs::Float { min_display_digits: slot, .. } => *slot = Some(digits.into()),
+            FieldArgs::Float { digits: digits_slot, min_display_digits: slot } => {
+                if digits_slot.is_none() {
+                    *digits_slot = Some(FloatDigits::NoPrecision);
+                }
+                *slot = Some(digits.into());
+            }
             FieldArgs::None => {
-                self.args = FieldArgs::Float { digits: None, min_display_digits: Some(digits.into()) };
+                self.args =
+                    FieldArgs::Float { digits: Some(FloatDigits::NoPrecision), min_display_digits: Some(digits.into()) };
             }
             _ => log::warn!("field {}: min_display_digits is not a parameter of type {}", self.name, self.ty.python_name()),
         }
@@ -1382,6 +1404,67 @@ impl FieldDef {
             // related fields get their string from their parent field
             self.string = Some(py_title(&field_string_stem(name).replace('_', " ")));
         }
+
+        // fields_numeric.py: the class default aggregator of Integer / Float /
+        // Monetary is 'sum'; Integer._get_attrs (fields_numeric.py:25) gives
+        // sequence fields no aggregator
+        if self.aggregator.is_none() {
+            match self.ty {
+                FieldType::Integer if self.name == "sequence" => {}
+                FieldType::Integer | FieldType::Float | FieldType::Monetary => {
+                    self.aggregator = Some("sum".to_string());
+                }
+                _ => {}
+            }
+        }
+
+        // fields_textual.py BaseString.setup_related (fields_textual.py:50):
+        // a translated stored related field is not computed correctly in all
+        // languages
+        if self.related.is_some() && self.store == Some(true) && self.is_translated() {
+            log::warn!(
+                "Translated stored related field ({}) will not be computed correctly in all languages",
+                self.display_name()
+            );
+        }
+
+        // fields_textual.py Html._get_attrs (fields_textual.py:623): the
+        // 'email_outgoing' sanitize shortcut, and the html_translate rule
+        if let FieldArgs::Html {
+            translate,
+            sanitize,
+            sanitize_tags,
+            sanitize_attributes,
+            sanitize_conditional_comments,
+            sanitize_output_method,
+            ..
+        } = &mut self.args
+        {
+            if *sanitize == Some(SanitizeSpec::EmailOutgoing) {
+                // Shortcut for common sanitize options: outgoing and incoming
+                // emails should not be sanitized with the same options.
+                *sanitize = Some(SanitizeSpec::Bool(true));
+                if sanitize_tags.is_none() {
+                    *sanitize_tags = Some(false);
+                }
+                if sanitize_attributes.is_none() {
+                    *sanitize_attributes = Some(false);
+                }
+                if sanitize_conditional_comments.is_none() {
+                    *sanitize_conditional_comments = Some(false);
+                }
+                if sanitize_output_method.is_none() {
+                    *sanitize_output_method = Some("html".to_string());
+                }
+            } else if matches!(translate, Some(TranslateSpec::Bool(true))) && sanitize.map_or(true, |s| s == SanitizeSpec::Bool(true)) {
+                // Translated sanitized html fields must use html_translate or
+                // a callable (odoo.tools.translate is not ported yet): the
+                // port keeps whole-value translation and warns
+                log::warn!(
+                    "field {model_name}.{name}: translated sanitized html fields must use html_translate, which is not ported yet; keeping whole-value translation"
+                );
+            }
+        }
     }
 
     /// Whether the parameter name is valid for this field (Python:
@@ -1493,6 +1576,24 @@ impl FieldDef {
     /// composed class and the registry, which is what the port needs to walk
     /// the related chain and to resolve the compute methods.
     pub fn get_depends(&self, class: &ModelClass, registry: &Registry) -> OdooResult<(Vec<String>, Vec<String>)> {
+        // fields_textual.py BaseString.get_depends (fields_textual.py:55):
+        // translated stored fields cannot depend on context
+        let translated_stored = self.is_translated() && self.store == Some(true);
+        let mut result = self.get_depends_base(class, registry)?;
+        if translated_stored {
+            if !result.1.is_empty() {
+                log::warn!("Translated stored fields ({}) cannot depend on context", self.display_name());
+            }
+            result.1 = Vec::new();
+        }
+        // fields_textual.py Char.get_depends (fields_textual.py:560):
+        // display_name may depend on context['lang'] (`test_lp1071710`)
+        result.1 = crate::fields_textual::char_get_depends(self, class, result.1);
+        Ok(result)
+    }
+
+    /// The base `Field.get_depends` (fields.py:599).
+    fn get_depends_base(&self, class: &ModelClass, registry: &Registry) -> OdooResult<(Vec<String>, Vec<String>)> {
         // the parameter 'depends' has priority over 'depends' on compute
         if let Some(depends) = &self.depends {
             return Ok((depends.clone(), self.depends_context.clone().unwrap_or_default()));
@@ -1559,62 +1660,362 @@ impl FieldDef {
     }
 
     //
-    // Value conversions — declared here, implemented per type in
-    // fields_numeric.rs / fields_textual.rs / ... (units orm-fields-1/2).
+    // Value conversions — dispatched per type to fields_numeric.rs /
+    // fields_textual.rs / ... (units orm-fields-1/2); the base `Field`
+    // implementations (the `super()` of the per-type overrides) are the free
+    // functions `base_convert_*` below.
     //
 
-    /// `convert_to_column(value, record)`: convert to the SQL column format.
-    pub fn convert_to_column(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
-        let _ = (value, recs);
-        todo!("TODO(port): fields.py:1121 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+    /// `convert_to_column(value, record, values=None, validate=True)`: convert
+    /// to the SQL column format.
+    pub async fn convert_to_column(&self, value: &Value, recs: &Records, validate: bool) -> OdooResult<Value> {
+        match self.ty {
+            FieldType::Id => crate::fields_misc::id_convert_to_column(self, value, recs).await,
+            FieldType::Boolean => crate::fields_misc::boolean_convert_to_column(self, value, recs).await,
+            FieldType::Integer | FieldType::Many2oneReference => {
+                crate::fields_numeric::integer_convert_to_column(self, value, recs).await
+            }
+            FieldType::Float => crate::fields_numeric::float_convert_to_column(self, value, recs).await,
+            // Monetary inherits the Float conversion (`self._digits` is None)
+            FieldType::Monetary => crate::fields_numeric::float_convert_to_column(self, value, recs).await,
+            FieldType::Json => crate::fields_misc::json_convert_to_column(self, value, recs, validate).await,
+            FieldType::Char | FieldType::Text | FieldType::Html => {
+                crate::fields_textual::base_string_convert_to_column(self, value, recs, validate).await
+            }
+            FieldType::Selection => crate::fields_selection::selection_convert_to_column(self, value, recs, validate).await,
+            FieldType::Date => crate::fields_temporal::date_convert_to_column(self, value, recs, validate).await,
+            FieldType::Datetime => crate::fields_temporal::datetime_convert_to_column(self, value, recs, validate).await,
+            FieldType::Reference => crate::fields_reference::reference_convert_to_column(self, value, recs).await,
+            // unit orm-fields-2: Many2one has its own conversion; the x2many
+            // fields have no column, so a column write is refused (Python
+            // never calls this on them); Binary/Image/Properties definitions
+            // convert to jsonb/bytea parameters
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_column(self, value, recs, validate).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_column(self, value, recs, validate).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_column(self, value, recs, validate).await
+            }
+        }
     }
 
     /// `convert_to_cache(value, records, validate=True)`: convert to the
     /// cache format.
     pub async fn convert_to_cache(&self, value: &Value, recs: &Records, validate: bool) -> OdooResult<Value> {
-        let _ = (value, recs, validate);
-        todo!("TODO(port): fields.py:1175 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+        match self.ty {
+            FieldType::Boolean => crate::fields_misc::boolean_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Integer | FieldType::Many2oneReference => {
+                crate::fields_numeric::integer_convert_to_cache(self, value, recs, validate).await
+            }
+            FieldType::Float => crate::fields_numeric::float_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Monetary => crate::fields_numeric::monetary_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Json => crate::fields_misc::json_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Char | FieldType::Text | FieldType::Html => {
+                crate::fields_textual::base_string_convert_to_cache(self, value, recs, validate).await
+            }
+            FieldType::Selection => crate::fields_selection::selection_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Date => crate::fields_temporal::date_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Datetime => crate::fields_temporal::datetime_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Reference => crate::fields_reference::reference_convert_to_cache(self, value, recs, validate).await,
+            FieldType::Id => base_convert_to_cache(self, value, recs, validate).await,
+            // unit orm-fields-2
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_cache(self, value, recs, validate).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_cache(self, value, recs, validate).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_cache(self, value, recs, validate).await
+            }
+        }
     }
 
     /// `convert_to_record(value, record)`: convert from the cache format to
     /// the record format.
     pub async fn convert_to_record(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
-        let _ = (value, recs);
-        todo!("TODO(port): fields.py:1188 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+        match self.ty {
+            FieldType::Integer => crate::fields_numeric::integer_convert_to_record(self, value, recs).await,
+            FieldType::Float => crate::fields_numeric::float_convert_to_record(self, value, recs).await,
+            FieldType::Monetary => crate::fields_numeric::monetary_convert_to_record(self, value, recs).await,
+            FieldType::Json => crate::fields_misc::json_convert_to_record(self, value, recs).await,
+            FieldType::Char | FieldType::Text | FieldType::Html => {
+                crate::fields_textual::base_string_convert_to_record(self, value, recs).await
+            }
+            FieldType::Reference => crate::fields_reference::reference_convert_to_record(self, value, recs).await,
+            // unit orm-fields-2 (see convert_to_column)
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_record(self, value, recs).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_record(self, value, recs).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_record(self, value, recs).await
+            }
+            // Many2oneReference inherits the Integer conversion
+            // (`value or 0`); the other types inherit the base conversion
+            _ => base_convert_to_record(self, value, recs).await,
+        }
     }
 
-    /// `convert_to_write(value)`: convert from any format to the format of
-    /// `write()`.
-    pub fn convert_to_write(&self, value: &Value) -> OdooResult<Value> {
-        let _ = value;
-        todo!("TODO(port): fields.py:1206 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+    /// `convert_to_write(value, record)`: convert from any format to the
+    /// format of `write()`.
+    pub async fn convert_to_write(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
+        match self.ty {
+            FieldType::Monetary => crate::fields_numeric::monetary_convert_to_write(self, value, recs).await,
+            FieldType::Char | FieldType::Text | FieldType::Html => {
+                crate::fields_textual::base_string_convert_to_write(self, value, recs).await
+            }
+            // unit orm-fields-2 (see convert_to_column)
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_write(self, value, recs).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_write(self, value, recs).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_write(self, value, recs).await
+            }
+            _ => {
+                // base Field.convert_to_write (fields.py:1206)
+                let cache_value = self.convert_to_cache(value, recs, false).await?;
+                let record_value = self.convert_to_record(&cache_value, recs).await?;
+                self.convert_to_read(&record_value, recs, true).await
+            }
+        }
     }
 
     /// `convert_to_read(value, record, use_display_name=True)`: convert to
     /// the format readable by the client.
     pub async fn convert_to_read(&self, value: &Value, recs: &Records, use_name_get: bool) -> OdooResult<Value> {
-        let _ = (value, recs, use_name_get);
-        todo!("TODO(port): fields.py:1195 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+        match self.ty {
+            FieldType::Integer => crate::fields_numeric::integer_convert_to_read(self, value, recs, use_name_get).await,
+            FieldType::Monetary => crate::fields_numeric::monetary_convert_to_read(self, value, recs, use_name_get).await,
+            FieldType::Reference => crate::fields_reference::reference_convert_to_read(self, value, recs, use_name_get).await,
+            // unit orm-fields-2 (see convert_to_column)
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_read(self, value, recs, use_name_get).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_read(self, value, recs, use_name_get).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_read(self, value, recs, use_name_get).await
+            }
+            _ => base_convert_to_read(self, value, recs, use_name_get).await,
+        }
     }
 
     /// `convert_to_export(value, record)`: convert to the export format.
-    pub fn convert_to_export(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
-        let _ = (value, recs);
-        todo!("TODO(port): fields.py:1214 dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+    pub async fn convert_to_export(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
+        match self.ty {
+            FieldType::Integer | FieldType::Many2oneReference => {
+                crate::fields_numeric::integer_convert_to_export(self, value, recs).await
+            }
+            FieldType::Float => crate::fields_numeric::float_convert_to_export(self, value, recs).await,
+            FieldType::Monetary => crate::fields_numeric::monetary_convert_to_export(self, value, recs).await,
+            FieldType::Boolean => crate::fields_misc::boolean_convert_to_export(self, value, recs).await,
+            FieldType::Json => crate::fields_misc::json_convert_to_export(self, value, recs).await,
+            FieldType::Selection => crate::fields_selection::selection_convert_to_export(self, value, recs).await,
+            FieldType::Date => crate::fields_temporal::date_convert_to_export(self, value, recs).await,
+            FieldType::Datetime => crate::fields_temporal::datetime_convert_to_export(self, value, recs).await,
+            FieldType::Reference => crate::fields_reference::reference_convert_to_export(self, value, recs).await,
+            // unit orm-fields-2 (see convert_to_column)
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_export(self, value, recs).await
+            }
+            FieldType::Binary | FieldType::Image => {
+                crate::fields_binary::convert_to_export(self, value, recs).await
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                crate::fields_properties::convert_to_export(self, value, recs).await
+            }
+            _ => base_convert_to_export(self, value, recs).await,
+        }
+    }
+
+    /// `convert_to_display_name(value, record)`: convert to a suitable
+    /// display name.
+    pub async fn convert_to_display_name(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
+        match self.ty {
+            FieldType::Date => crate::fields_temporal::date_convert_to_display_name(self, value, recs).await,
+            FieldType::Datetime => crate::fields_temporal::datetime_convert_to_display_name(self, value, recs).await,
+            FieldType::Reference => crate::fields_reference::reference_convert_to_display_name(self, value, recs).await,
+            // unit orm-fields-2: only the relational fields override it —
+            // Many2one gives the comodel display name, the x2many fields
+            // refuse (Python raises NotImplementedError); the other types
+            // inherit the base conversion
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::convert_to_display_name(self, value, recs).await
+            }
+            _ => base_convert_to_display_name(self, value, recs).await,
+        }
     }
 
     /// `convert_to_onchange(value, record, names)`: convert to the onchange
     /// format.
+    ///
+    /// Odoo 20 has no `convert_to_onchange` anywhere in `orm/` (upstream
+    /// removed it; the onchange snapshot converts with `convert_to_cache` /
+    /// `convert_to_record` in `models.py`): the method is kept because the
+    /// contract §8 declares it, and should be dropped by the integrator.
     pub async fn convert_to_onchange(&self, value: &Value, recs: &Records, names: &Object) -> OdooResult<Value> {
         let _ = (value, recs, names);
-        todo!("TODO(port): fields.py dispatch by type {} (units orm-fields-1/2)", self.ty.python_name())
+        todo!("TODO(port): fields.py has no convert_to_onchange in Odoo 20 (removed upstream) — drop this method (contract §8)")
     }
 
     /// `update_db(model, columns)`: update the schema of the model to
     /// implement this field; returns whether the schema changed.
-    pub fn update_db(&self, model: &Records, columns: Object) -> OdooResult<bool> {
-        let _ = (model, columns);
-        todo!("TODO(port): fields.py:1234 dispatch by type {} (units orm-fields-1/2 + orm-crud)", self.ty.python_name())
+    pub async fn update_db(&self, model: &Records, columns: &Object) -> OdooResult<bool> {
+        let column = columns.get(&self.name).cloned();
+        // Id.update_db: pass — this column is created with the table
+        if self.ty == FieldType::Id {
+            return crate::fields_misc::id_update_db(self, model, columns).await;
+        }
+        // create/update the column (fields.py:1246); the index is managed by
+        // registry.check_indexes()
+        let mut changed = match self.ty {
+            FieldType::Char | FieldType::Text | FieldType::Html => {
+                // base Field.update_db_column + Char.update_db_column +
+                // BaseString._convert_db_column
+                crate::fields_textual::base_string_update_db_column(self, model, column.as_ref()).await?
+            }
+            // Binary.update_db (fields_binary.py:56): attached binaries have
+            // no column — initialize the records with the default; the
+            // column binaries fall through to the base machinery. The
+            // Properties fields have no per-type update_db in Python (jsonb
+            // columns): base machinery as well.
+            FieldType::Binary | FieldType::Image if crate::fields_binary::is_attachment(self) => {
+                crate::fields_binary::update_db(self, model, columns).await?
+            }
+            FieldType::Properties | FieldType::PropertiesDefinition => {
+                self.update_db_column_generic(model, column.as_ref()).await?
+            }
+            _ => self.update_db_column_generic(model, column.as_ref()).await?,
+        };
+        // initialization of values and null handling (fields.py:1248): the
+        // NOT NULL constraint is added in the registry's post-init phase,
+        // after the values are initialized
+        let has_notnull = column
+            .as_ref()
+            .and_then(Value::as_object)
+            .map(|c| c.get("is_nullable").and_then(Value::as_str) == Some("NO"))
+            .unwrap_or(false);
+        if self.required == Some(true) && !has_notnull {
+            todo!("TODO(port): fields.py:1255 add NOT NULL in the registry post-init phase (unit orm-crud: models_schema)")
+        } else if self.required != Some(true) && has_notnull {
+            odoo_tools::sql::drop_not_null(model.env().cr(), &model.class().table(), &self.name).await?;
+            changed = true;
+        }
+        Ok(changed)
+    }
+
+    /// The generic `Field.update_db_column` (fields.py:1281) plus the base
+    /// `_convert_db_column` (fields.py:1295): create the column when missing,
+    /// convert it when the database type differs.
+    async fn update_db_column_generic(&self, model: &Records, column: Option<&Value>) -> OdooResult<bool> {
+        let column_type = self.column_type().ok_or_else(|| {
+            OdooError::internal(format!("override missing of update_db for {}", self.ty.python_name()))
+        })?;
+        let table = model.class().table();
+        match column {
+            None => {
+                // the column does not exist, create it
+                odoo_tools::sql::create_column(
+                    model.env().cr(),
+                    &table,
+                    &self.name,
+                    odoo_tools::sql::StrOrSql::from(column_type.spec.clone()),
+                    self.string.as_deref(),
+                )
+                .await?;
+                Ok(true)
+            }
+            Some(column) => {
+                if column.get("udt_name").and_then(Value::as_str) == Some(column_type.ident.as_str()) {
+                    return Ok(false);
+                }
+                // base Field._convert_db_column: convert the column to the
+                // type of the field
+                odoo_tools::sql::convert_column(
+                    model.env().cr(),
+                    &table,
+                    &self.name,
+                    odoo_tools::sql::StrOrSql::from(column_type.spec.clone()),
+                )
+                .await?;
+                Ok(true)
+            }
+        }
+    }
+}
+
+/// The shape of an `expression_getter` result (fields.py:1558): a callable
+/// `record -> value`.
+pub type ExpressionGetter = Arc<dyn for<'a> Fn(&'a Records) -> BoxedFieldFuture<'a, Value> + Send + Sync>;
+
+/// The base `Field.convert_to_column` (fields.py:1121).
+pub async fn base_convert_to_column(_field: &FieldDef, value: &Value, _recs: &Records) -> OdooResult<Value> {
+    if value.is_null() || matches!(value, Value::Bool(false)) {
+        return Ok(Value::Null);
+    }
+    if let Some(s) = value.as_str() {
+        return Ok(Value::Str(s.to_string()));
+    }
+    if let Some(bytes) = value.as_binary() {
+        return String::from_utf8(bytes.to_vec())
+            .map(Value::Str)
+            .map_err(|_| OdooError::internal("'utf-8' codec can't decode the bytes value"));
+    }
+    Ok(Value::Str(value.to_string()))
+}
+
+/// The base `Field.convert_to_cache` (fields.py:1186): the value as is.
+pub async fn base_convert_to_cache(_field: &FieldDef, value: &Value, _recs: &Records, _validate: bool) -> OdooResult<Value> {
+    Ok(value.clone())
+}
+
+/// The base `Field.convert_to_record` (fields.py:1188): `False` when the
+/// value is `None`.
+pub async fn base_convert_to_record(_field: &FieldDef, value: &Value, _recs: &Records) -> OdooResult<Value> {
+    if value.is_null() {
+        Ok(Value::Bool(false))
+    } else {
+        Ok(value.clone())
+    }
+}
+
+/// The base `Field.convert_to_read` (fields.py:1195): `False` when the value
+/// is `None`.
+pub async fn base_convert_to_read(_field: &FieldDef, value: &Value, _recs: &Records, _use_name_get: bool) -> OdooResult<Value> {
+    if value.is_null() {
+        Ok(Value::Bool(false))
+    } else {
+        Ok(value.clone())
+    }
+}
+
+/// The base `Field.convert_to_export` (fields.py:1214): `''` when the value
+/// is falsy.
+pub async fn base_convert_to_export(_field: &FieldDef, value: &Value, _recs: &Records) -> OdooResult<Value> {
+    if !value.is_truthy() {
+        Ok(Value::Str(String::new()))
+    } else {
+        Ok(value.clone())
+    }
+}
+
+/// The base `Field.convert_to_display_name` (fields.py:1220): `str(value)`
+/// when the value is truthy, else `False`.
+pub async fn base_convert_to_display_name(_field: &FieldDef, value: &Value, _recs: &Records) -> OdooResult<Value> {
+    if !value.is_truthy() {
+        Ok(Value::Bool(false))
+    } else {
+        Ok(Value::Str(value.to_string()))
     }
 }
 
@@ -1924,7 +2325,10 @@ mod tests {
         assert_eq!(column(&FieldDef::datetime("dt")), ("timestamp".into(), "timestamp".into()));
         assert_eq!(column(&FieldDef::json("data")), ("jsonb".into(), "jsonb".into()));
         assert_eq!(column(&FieldDef::many2one("p", "res.partner")), ("int4".into(), "int4".into()));
-        assert_eq!(column(&FieldDef::reference("r")), ("varchar".into(), "varchar".into()));
+        assert_eq!(
+            column(&FieldDef::reference("r", SelectionSpec::Static(vec![]))),
+            ("varchar".into(), "varchar".into())
+        );
         assert_eq!(column(&FieldDef::properties("x")), ("jsonb".into(), "jsonb".into()));
         // no column for x2many fields
         assert_eq!(FieldDef::one2many("line_ids", "m", "f").column_type(), None);

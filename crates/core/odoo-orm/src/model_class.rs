@@ -352,6 +352,22 @@ impl ModelClass {
         }
     }
 
+    /// `_active_name`: the field to use for active records (models.py:480).
+    /// Python resolves it during the model setup (model_classes.py:476-485):
+    /// `'active'` when the model has such a field, `'x_active'` otherwise,
+    /// and `None` when it has neither (the model then refuses
+    /// `action_archive` / `action_unarchive`). An explicit `_active_name` on
+    /// the Python class has no equivalent in the port (see the status file).
+    pub fn active_name(&self) -> Option<&str> {
+        if self.fields.contains_key("active") {
+            Some("active")
+        } else if self.fields.contains_key("x_active") {
+            Some("x_active")
+        } else {
+            None
+        }
+    }
+
     /// Whether the model is *abstract* (`_abstract`).
     pub fn is_abstract(&self) -> bool {
         self.meta.abstract_
@@ -459,6 +475,19 @@ mod tests {
         let class = ModelClass::new("x", ModelMeta::new("x").parent_store());
         assert_eq!(class.parent_name(), "parent_id");
         assert!(class.meta.parent_store);
+    }
+
+    #[test]
+    fn test_active_name() {
+        // `_active_name` resolves to 'active', then 'x_active', else None
+        // (model_classes.py:476-485)
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        assert_eq!(class.active_name(), None);
+        class.fields.insert("x_active".into(), FieldDef::boolean("x_active"));
+        assert_eq!(class.active_name(), Some("x_active"));
+        class.fields.insert("active".into(), FieldDef::boolean("active"));
+        assert_eq!(class.active_name(), Some("active"));
     }
 
     #[test]

@@ -295,6 +295,15 @@ impl PartialOrd for Id {
 /// `_ids` — in the Rust port always an [`Id`].
 pub type IdType = Id;
 
+impl Default for Id {
+    /// The unset placeholder: a falsy database id `0` (Python has no
+    /// default; `Default` exists so that `unwrap_or_default()` works on id
+    /// collections).
+    fn default() -> Id {
+        Id::Db(0)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
