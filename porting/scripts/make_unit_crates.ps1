@@ -296,7 +296,10 @@ foreach ($unit in $UnitNames) {
             ''
         )
         foreach ($mod in $shims[$other]) {
-            $shimLib += "#[path = `"../snapshot/$shimRel/src/$mod.rs`"]"
+            # the module's file in the snapshot: src/<mod>.rs, or src/<mod>/mod.rs
+            $modFile = "$shimRel/src/$mod.rs"
+            if (-not (Test-Path -LiteralPath (Join-Path $snapDir $modFile))) { $modFile = "$shimRel/src/$mod/mod.rs" }
+            $shimLib += "#[path = `"../snapshot/$modFile`"]"
             $shimLib += 'pub mod ' + $mod.Replace('-', '_') + ';'
         }
         # the crate's prelude, as its lib.rs defines it (the unit's code imports it)
