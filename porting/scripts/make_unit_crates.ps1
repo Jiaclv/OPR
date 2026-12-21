@@ -144,9 +144,9 @@ $Units = [ordered]@{
     'tests-form' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('form'); Includes = $ormShim; Without = $above }
     'tests-common' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common'); Includes = $testsCore + $testsCase + $ormShim; Without = $above }
     'tests-http' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('common_http'); Includes = $testsCore + $testsCase + @('common') + $httpShim + $ormShim; Without = $above }
-    'modules-integration' = @{ Crate = 'crates/core/odoo-modules'; Modules = $modulesAll; Includes = $ormShim; Without = $above }
-    'service-integration' = @{ Crate = 'crates/core/odoo-service'; Modules = $serviceAll; Includes = @('odoo-http/*', 'odoo-modules/*') + $ormShim; Without = $above }
-    'tests-integration' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsAll; Includes = @('odoo-http/*') + $ormShim; Without = $above }
+    'modules-integration' = @{ Crate = 'crates/core/odoo-modules'; Modules = $modulesAll; Includes = $ormFullShim; Without = $above }
+    'service-integration' = @{ Crate = 'crates/core/odoo-service'; Modules = $serviceAll; Includes = @('odoo-http/*', 'odoo-modules/*') + $ormFullShim; Without = $above }
+    'tests-integration' = @{ Crate = 'crates/core/odoo-tests'; Modules = $testsAll; Includes = @('odoo-http/*') + $ormFullShim; Without = $above }
 }
 
 # ---- addon crates: one unit per entry of a plan in porting/plans/<addon>.json
