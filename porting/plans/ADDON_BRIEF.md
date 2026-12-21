@@ -30,6 +30,9 @@
   `<file>::defs()`：**不要改聚合器、lib.rs、Cargo.toml**。缺依赖时在汇报里说，由集成者加。
   crate 的依赖表里已经有（都来自 `[workspace.dependencies]`）：`serde_json`、`chrono`（Python 的
   `datetime` / `date`）、`regex`（`re`）、`unicode-normalization`（`unicodedata.normalize`）、
+  `sha2`（`hashlib` 的 sha256/sha512）、`zip`（web：`zipfile`）、`mime_guess`（web：`mimetypes.guess_type`）、
+  `glob = "0.3"`（base：`glob.glob`）、`odoo-http`（base：`odoo.http` 的 `Stream`/`Request`/`Response` 等，
+  单元工程里是 http 垫片：http-core + `Route`/`Dispatcher`/`Session` 契约 + `routing_map` 转换器 + `geoip`）、
   `odoo-tools`（`base64`/哈希/图片/XML/邮件等封装，见 `odoo_tools::…`）——直接用，不要为此写 `todo!()`。
   其它第三方库（写明 Python 模块名和用途）在汇报里列出。
 - 单元文件在自己的单元工程里是**根级模块**：不要用 `super::` / `crate::` 引用别的东西

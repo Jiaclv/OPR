@@ -79,11 +79,17 @@ def py_files(directory):
     return sorted(found)
 
 
+MANUAL_MARKER = "# ---- added while porting (keep this marker line) ----"
+
+
 def write_if_scaffold(path, text):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             old = f.read()
         if MARKER not in old:
+            return False
+        # dependencies were added below the marker: the port owns the file now
+        if MANUAL_MARKER in old and old.split(MANUAL_MARKER, 1)[1].strip():
             return False
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -246,7 +252,7 @@ def main(argv):
             "[dependencies]",
         ] + deps + [
             "",
-            "# ---- added while porting (keep this marker line) ----",
+            MANUAL_MARKER,
             "",
         ])
         source = addon_source(addon, manifest, "odoo/addons/%s" % addon, notes, bool(controllers))

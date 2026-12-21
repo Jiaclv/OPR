@@ -160,8 +160,9 @@ $Units = [ordered]@{
 if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
     foreach ($planFile in (Get-ChildItem -LiteralPath (Join-Path $Root 'porting/plans') -Filter '*.json')) {
         $plan = Get-Content -Raw -LiteralPath $planFile.FullName | ConvertFrom-Json
-        $addonShim = $ormFullShim
-        if ($plan.kind -eq 'controllers') { $addonShim = $ormFullShim + $httpShim }
+        # every addon unit gets both shims: models use odoo.http types too
+        # (ir_binary, ir_http, ...), controllers the ORM
+        $addonShim = $ormFullShim + $httpShim
         $addon = $planFile.BaseName
         if ($plan.PSObject.Properties.Name -contains 'addon') { $addon = $plan.addon }
         # the other addon crates this one depends on are not ready either

@@ -22,3 +22,7 @@ regex = { workspace = true }
 unicode-normalization = { workspace = true }
 
 # ---- added while porting (keep this marker line) ----
+# ir_binary / ir_http return odoo.http values; avatar_mixin hashes; ir_asset globs
+odoo-http = { path = "../../core/odoo-http" }
+sha2 = { workspace = true }
+glob = "0.3"

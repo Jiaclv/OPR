@@ -4080,6 +4080,7 @@ dependencies = [
  "chrono",
  "chrono-tz",
  "futures",
+ "hex",
  "indexmap",
  "itertools",
  "log",
@@ -4090,6 +4091,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "sha1",
  "tokio",
  "uuid",
 ]
@@ -6471,11 +6473,14 @@ name = "odoo_addon_base"
 version = "20.0.0"
 dependencies = [
  "chrono",
+ "glob",
  "odoo",
+ "odoo-http",
  "odoo-orm",
  "odoo-tools",
  "regex",
  "serde_json",
+ "sha2",
  "unicode-normalization",
 ]
 
@@ -27331,6 +27336,7 @@ name = "odoo_addon_web"
 version = "20.0.0"
 dependencies = [
  "chrono",
+ "mime_guess",
  "odoo",
  "odoo-http",
  "odoo-orm",
@@ -27338,7 +27344,9 @@ dependencies = [
  "odoo_addon_base",
  "regex",
  "serde_json",
+ "sha2",
  "unicode-normalization",
+ "zip",
 ]
 
 [[package]]

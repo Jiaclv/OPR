@@ -24,3 +24,7 @@ unicode-normalization = { workspace = true }
 odoo_addon_base = { path = "../base" }
 
 # ---- added while porting (keep this marker line) ----
+# binary export writes xlsx-free zip archives (vcard), dataset hashes terms, session guesses mimetypes
+zip = { workspace = true }
+sha2 = { workspace = true }
+mime_guess = { workspace = true }
