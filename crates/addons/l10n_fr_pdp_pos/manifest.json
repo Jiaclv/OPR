@@ -1,0 +1,12 @@
+{
+  "author": "Odoo SA",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "depends": [
+    "l10n_fr_pdp",
+    "point_of_sale"
+  ],
+  "license": "LGPL-3",
+  "name": "France - E-reporting for POS",
+  "summary": "Flux 10 e-reporting for POS"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "analytic_enterprise/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "analytic_enterprise/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_analytic_view.xml"
+  ],
+  "depends": [
+    "web_grid",
+    "analytic",
+    "account"
+  ],
+  "description": "\nModule for defining analytic accounting object.\n===============================================\n\nIn Odoo, analytic accounts are linked to general accounts but are treated\ntotally independently. So, you can enter various different analytic operations\nthat have no counterpart in the general financial accounts.\n    ",
+  "license": "OEEL-1",
+  "name": "Analytic Accounting Enterprise",
+  "version": "0.1",
+  "website": "https://www.odoo.com/app/accounting"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "barcodes/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "barcodes/static/tests/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "data/barcodes_data.xml",
+    "views/barcodes_view.xml",
+    "views/res_partner_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web"
+  ],
+  "license": "LGPL-3",
+  "name": "Barcode",
+  "post_init_hook": "_assign_default_nomeclature_id",
+  "summary": "Scan and Parse Barcodes",
+  "version": "2.0"
+}

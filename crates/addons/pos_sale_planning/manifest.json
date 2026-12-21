@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_sale_planning/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_sale_planning/static/tests/tours/**/*.js"
+    ],
+    "web.assets_unit_tests": [
+      "pos_sale_planning/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Point of Sale",
+  "data": [
+    "security/ir.access.csv",
+    "views/pos_order_view.xml",
+    "views/pos_payment_method_view.xml",
+    "views/sale_order_view.xml"
+  ],
+  "depends": [
+    "pos_sale",
+    "sale_planning",
+    "pos_planning"
+  ],
+  "license": "OEEL-1",
+  "name": "Point of Sale Sale Planning",
+  "sequence": 15,
+  "summary": "Link between PoS and Sale Planning."
+}

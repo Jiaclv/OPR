@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_payroll_account_iso20022/static/src/**/*.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/hr_payslip_run_views.xml",
+    "data/hr_payroll_warning_data.xml",
+    "wizard/hr_payroll_payment_report_wizard.xml"
+  ],
+  "depends": [
+    "hr_payroll",
+    "account_iso20022"
+  ],
+  "license": "OEEL-1",
+  "name": "SEPA Payments for Payroll",
+  "summary": "Pay your employees with SEPA payment.",
+  "uninstall_hook": "_hr_payroll_account_iso20022_uninstall_hook"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Subscriptions",
+  "data": [
+    "views/loyalty_reward_views.xml",
+    "views/loyalty_rule_views.xml",
+    "views/sale_subscription_portal_templates.xml"
+  ],
+  "depends": [
+    "sale_loyalty",
+    "sale_subscription"
+  ],
+  "description": "\n        This module adds loyalty features to the subscription system, by:\n        Offering subscriptions with X free sessions or products each month.\n        Automatically adding loyalty points to the customer's loyalty card at each renewal.\n        Applying discount on the first X months of the subscription.\n        Automatically applying available rewards at each renewal (if loyalty points are available).\n        Defining if loyalty rules grant points on each subscription renewal.\n        Defining if rewards can be applied at each renewal (if there are still enough points).\n    ",
+  "license": "OEEL-1",
+  "name": "Sale Subscriptions Loyalty",
+  "summary": "Loyalty points and rewards for subscription renewals"
+}

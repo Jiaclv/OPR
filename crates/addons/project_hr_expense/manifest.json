@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/expenses",
+  "data": [
+    "views/project_project_views.xml"
+  ],
+  "demo": [
+    "data/project_hr_expense_demo.xml"
+  ],
+  "depends": [
+    "project_account",
+    "hr_expense"
+  ],
+  "description": "Bridge created to add the number of expenses linked to an AA to a project form",
+  "license": "LGPL-3",
+  "name": "Project Expenses",
+  "summary": "Project expenses"
+}

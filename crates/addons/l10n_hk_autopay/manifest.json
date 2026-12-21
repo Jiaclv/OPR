@@ -1,0 +1,10 @@
+{
+  "author": "Odoo S.A.",
+  "data": [
+    "views/res_partner_bank_views.xml"
+  ],
+  "description": "\nExport Hong Kong's AutoPay payments files.\n    ",
+  "license": "OEEL-1",
+  "name": "Hong Kong - AutoPay",
+  "summary": "Export payments as AutoPay files"
+}

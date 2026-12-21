@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "depends": [
+    "documents_hr",
+    "hr_holidays"
+  ],
+  "description": "\nTime off documents will be automatically integrated to the Document app.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Time Off",
+  "summary": "Store employee's time off documents in the Document app"
+}

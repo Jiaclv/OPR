@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Services/Helpdesk",
+  "data": [
+    "data/mail_message_subtype_data.xml",
+    "wizard/account_move_reversal_views.xml",
+    "views/account_move_views.xml",
+    "views/helpdesk_ticket_views.xml"
+  ],
+  "demo": [
+    "data/helpdesk_account_demo.xml"
+  ],
+  "depends": [
+    "helpdesk_sale",
+    "account"
+  ],
+  "description": "\nCreate Credit Notes from Helpdesk tickets\n    ",
+  "license": "OEEL-1",
+  "name": "Helpdesk Account",
+  "summary": "Project, Tasks, Account"
+}

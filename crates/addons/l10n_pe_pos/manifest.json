@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_pe_pos/static/src/**/*"
+    ]
+  },
+  "author": "Vauxoo, Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "data/res_partner_data.xml",
+    "views/templates.xml",
+    "views/res_partner_views.xml"
+  ],
+  "depends": [
+    "l10n_pe",
+    "point_of_sale"
+  ],
+  "description": "\nThis module brings the technical requirement for the Peruvian regulation.\nInstall this if you are using the Point of Sale app in Peru.\n    ",
+  "license": "LGPL-3",
+  "name": "Peruvian - Point of Sale with Pe Doc"
+}

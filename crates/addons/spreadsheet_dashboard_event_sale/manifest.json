@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "event_sale"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "event_sale"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard for events",
+  "summary": "Spreadsheet"
+}

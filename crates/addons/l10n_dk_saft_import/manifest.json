@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "depends": [
+    "account_saft_import",
+    "l10n_dk"
+  ],
+  "description": "\nModule for the import of SAF-T files for Denmark, useful for importing accounting history.\nAdds specificities for the Danish SAF-T\n\nOfficial Technical Specification\nhttps://erhvervsstyrelsen.dk/sites/default/files/2023-01/Technical-description-SAFT-Financial-data-version-1-0-nov2022_U.pdf\n\n    ",
+  "license": "OEEL-1",
+  "name": "Denmark - SAF-T Import",
+  "summary": "Import Accounting Data from SAF-T files"
+}

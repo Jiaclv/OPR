@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "depends": [
+    "l10n_it_pos_fiskaly",
+    "pos_self_order"
+  ],
+  "description": "\nBridge between the Italian Point of Sale fiscalization (fiskaly SIGN IT) and the Point of Sale self ordering.\nThe fiskaly compliance number is available on the self order receipts.\n",
+  "license": "OEEL-1",
+  "name": "Italy - Point of Sale Sign IT - Self Order",
+  "summary": "Self orders and kiosks with fiskaly SIGN IT"
+}

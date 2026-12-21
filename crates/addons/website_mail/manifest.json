@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_mail/static/src/interactions/follow.js",
+      "website_mail/static/src/css/website_mail.scss"
+    ],
+    "web.assets_inside_builder_iframe": [
+      "website/static/src/interactions/follow.edit.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/website_mail_templates.xml"
+  ],
+  "depends": [
+    "website",
+    "mail"
+  ],
+  "description": "\nModule holding mail improvements for website. It holds the follow widget.\n",
+  "license": "LGPL-3",
+  "name": "Website Mail",
+  "summary": "Website Module for Mail",
+  "version": "0.1"
+}

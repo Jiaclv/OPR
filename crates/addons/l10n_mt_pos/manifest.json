@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "countries": [
+    "mt"
+  ],
+  "data": [
+    "wizards/compliance_letter_view.xml",
+    "reports/compliance_letter_report.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "point_of_sale"
+  ],
+  "description": "Malta Compliance Letter for EXO Number",
+  "license": "LGPL-3",
+  "name": "Malta - Point of Sale"
+}

@@ -1,0 +1,18 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_bpost_data.xml",
+    "views/delivery_bpost_views.xml",
+    "views/bpost_request_templates.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "\nSend your shippings through bpost and track them online\n=======================================================\n\nCompanies located in Belgium can take advantage of shipping with the\nlocal Post company.\n\nSee: https://www.bpost.be/portal/goHome\n    ",
+  "license": "OEEL-1",
+  "name": "bpost Shipping",
+  "sequence": 330
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/pos_urbanpiper_store_views.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "pos_urban_piper"
+  ],
+  "description": "\nThis module integrates with UrbanPiper to receive and manage orders from Swiggy and Zomato (Food delivery providers for India).\n    ",
+  "license": "OEEL-1",
+  "name": "POS UrbanPiper - India"
+}

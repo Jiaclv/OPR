@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Helpdesk",
+  "data": [
+    "wizard/website_helpdesk_share_coupon_generate_views.xml"
+  ],
+  "depends": [
+    "website_sale_loyalty",
+    "helpdesk_sale_loyalty"
+  ],
+  "description": "\nThis module installs when we want to share coupon from helpdesk.\n    ",
+  "license": "OEEL-1",
+  "name": "website helpdesk sale",
+  "summary": "website helpdesk sale loyalty"
+}

@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "countries": [
+    "gr"
+  ],
+  "data": [
+    "views/res_company_views.xml",
+    "views/res_partner_views.xml",
+    "views/stock_picking_views.xml",
+    "views/report_deliveryslip.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_gr_edi",
+    "stock",
+    "sale",
+    "sale_stock"
+  ],
+  "description": "\n        This module allows transmitting electronic Delivery Notes\n        to Greece's tax authority myDATA platform.\n    ",
+  "license": "LGPL-3",
+  "name": "Greece - myDATA Delivery Note",
+  "summary": "Transmit Greece myDATA EDI for Delivery Notes"
+}

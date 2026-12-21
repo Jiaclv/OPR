@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "views/project_task_views.xml"
+  ],
+  "depends": [
+    "project_enterprise",
+    "hr_holidays_gantt"
+  ],
+  "description": "\nProject and task integration with holidays\n    ",
+  "license": "OEEL-1",
+  "name": "Project Time Off",
+  "summary": "Project and task integration with holidays"
+}

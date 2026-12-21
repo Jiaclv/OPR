@@ -1,0 +1,32 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_planning_field_service/static/src/interactions/service_requests_form.js",
+      "website_planning_field_service/static/src/snippets/s_website_form/form_patch.js"
+    ],
+    "website.assets_inside_builder_iframe": [
+      "website_planning_field_service/static/src/js/website_planning_field_service_editor.edit.js"
+    ],
+    "website.website_builder_assets": [
+      "website_planning_field_service/static/src/js/website_planning_field_service_editor.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "data/planning_slot_data.xml",
+    "data/website_menu_data.xml",
+    "views/planning_slot_views.xml",
+    "views/website_planning_field_service_templates.xml",
+    "views/website_planning_field_service_menus.xml"
+  ],
+  "depends": [
+    "planning_field_service",
+    "website"
+  ],
+  "license": "OEEL-1",
+  "name": "Website Planning Field Service",
+  "summary": "Collect intervention requests via an online form",
+  "uninstall_hook": "uninstall_hook"
+}

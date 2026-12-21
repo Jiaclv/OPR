@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "reports/l10n_be_hr_payroll_employment_certificate_template.xml"
+  ],
+  "depends": [
+    "sign",
+    "l10n_be_hr_payroll"
+  ],
+  "license": "OEEL-1",
+  "name": "Belgian Payroll - Sign",
+  "summary": "Sign extension for Belgian Payroll documents"
+}

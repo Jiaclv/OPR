@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "wizard/base_module_install_request_views.xml",
+    "data/mail_templates.xml",
+    "data/mail_templates_module_install.xml",
+    "views/ir_module_module_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail"
+  ],
+  "description": "\nAllow internal users requesting a module installation\n=====================================================\n    ",
+  "license": "LGPL-3",
+  "name": "Base - Module Install Request",
+  "post_init_hook": "_auto_install_apps"
+}

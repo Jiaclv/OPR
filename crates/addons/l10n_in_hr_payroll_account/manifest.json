@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_in_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/hr_salary_rule_data.xml"
+  ],
+  "demo": [
+    "data/l10n_in_hr_payroll_account_demo.xml"
+  ],
+  "depends": [
+    "l10n_in_hr_payroll",
+    "hr_payroll_account",
+    "l10n_in"
+  ],
+  "description": "\nAccounting Data for Indian Payroll Rules.\n==========================================\n    ",
+  "license": "OEEL-1",
+  "name": "India - Payroll with Accounting"
+}

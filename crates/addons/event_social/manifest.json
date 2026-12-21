@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "event_social/static/src/template_reference_field/field_event_mail_template_reference.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Social",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "event",
+    "social"
+  ],
+  "description": "Publish on social account from Event.\n\nThis module allows you to schedule social posts from the event communication.",
+  "license": "OEEL-1",
+  "name": "Event Social",
+  "summary": "Publish on social account from Event"
+}

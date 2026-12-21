@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "pos_hr"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "pos_hr"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard for point of sale",
+  "summary": "Spreadsheet"
+}

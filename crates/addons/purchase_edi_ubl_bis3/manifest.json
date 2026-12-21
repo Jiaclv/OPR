@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "depends": [
+    "purchase",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nAllows to export and import formats: UBL Bis 3.\nWhen generating the PDF on the order, the PDF will be embedded inside the xml for all UBL formats. This allows the\nreceiver to retrieve the PDF with only the xml file.\n    ",
+  "license": "LGPL-3",
+  "name": "Import/Export electronic orders with UBL"
+}

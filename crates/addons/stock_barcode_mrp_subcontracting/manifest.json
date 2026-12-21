@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_mrp_subcontracting/static/src/**/*.js",
+      "stock_barcode_mrp_subcontracting/static/src/**/*.xml"
+    ],
+    "web.assets_tests": [
+      "stock_barcode_mrp_subcontracting/static/tests/tours/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "depends": [
+    "stock_barcode",
+    "mrp_subcontracting"
+  ],
+  "description": "\nThis bridge module is auto-installed when the modules stock_barcode and mrp_subcontracting are installed.\n    ",
+  "license": "OEEL-1",
+  "name": "Subcontract with Barcode",
+  "summary": "Allows the subcontracting process with the barcode views"
+}

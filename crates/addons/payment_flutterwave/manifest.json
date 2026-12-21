@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "payment_flutterwave/static/src/interactions/payment_form.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment Providers",
+  "data": [
+    "views/payment_provider_views.xml",
+    "data/payment_method_data.xml",
+    "data/payment_provider_data.xml"
+  ],
+  "depends": [
+    "payment"
+  ],
+  "description": " ",
+  "license": "LGPL-3",
+  "name": "Payment Provider: Flutterwave",
+  "post_init_hook": "post_init_hook",
+  "sequence": 350,
+  "summary": "A Nigerian payment provider covering several African countries.",
+  "uninstall_hook": "uninstall_hook"
+}

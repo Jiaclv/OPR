@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_it_edi"
+  ],
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/account_payment_method_data.xml",
+    "views/res_company_views.xml"
+  ],
+  "demo": [
+    "demo/res_company_demo.xml"
+  ],
+  "depends": [
+    "l10n_it_edi",
+    "account_batch_payment"
+  ],
+  "description": "\nRi.Ba. Export for Batch Payment\n================================\n\nThis module enables the generation of Ri.Ba. (Ricevute Bancarie) files from batch payments in Odoo.  \nIt facilitates compliance with the Italian banking standard for managing receivables.\n\n- Group multiple receivables into a single batch for streamlined management and reconciliation.\n- Export batch payments as RIBA-compliant files to be submitted to your homebanking for processing.\n\nFor more information about RIBA standards, refer to the guidelines issued by the Italian Bankers Association (CBI).\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "Italy - Bank Receipts (Ri.Ba.)",
+  "version": "0.1"
+}

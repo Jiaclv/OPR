@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "mass_mailing.assets_builder": [
+      "mass_mailing_sale/static/src/builder/**/*",
+      "mass_mailing_sale/static/src/snippets/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Email Marketing",
+  "data": [
+    "views/mailing_mailing_views.xml"
+  ],
+  "demo": [
+    "demo/mailing_mailing.xml"
+  ],
+  "depends": [
+    "sale",
+    "mass_mailing"
+  ],
+  "description": "UTM and mass mailing on sale orders",
+  "license": "LGPL-3",
+  "name": "Mass mailing on sale orders",
+  "summary": "Add sale order UTM info on mass mailing"
+}

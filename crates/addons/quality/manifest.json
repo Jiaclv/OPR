@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Quality",
+  "data": [
+    "security/quality.xml",
+    "data/mail_alias_data.xml",
+    "data/quality_data.xml",
+    "views/quality_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock"
+  ],
+  "description": "\nQuality Base\n===============\n* Define quality points that will generate quality checks on pickings,\n  manufacturing orders or work orders (quality_mrp)\n* Quality alerts can be created independently or related to quality checks\n* Possibility to add a measure to the quality check with a min/max tolerance\n* Define your stages for the quality alerts\n",
+  "license": "OEEL-1",
+  "name": "Quality Base",
+  "sequence": 50,
+  "summary": "Basic Feature for Quality"
+}

@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_in/static/src/helpers/hsn_summary.js",
+      "l10n_in_pos/static/src/app/**/*"
+    ],
+    "point_of_sale.customer_display_assets": [
+      "l10n_in_pos/static/src/customer_display/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_in_pos/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/pos_order_line_views.xml",
+    "views/pos_payment_method_views.xml",
+    "views/report_invoice.xml",
+    "views/product_view.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml",
+    "data/pos_bill_data.xml",
+    "receipt/pos_order_receipt.xml"
+  ],
+  "demo": [
+    "data/product_demo.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "point_of_sale"
+  ],
+  "description": "GST Point of Sale",
+  "license": "LGPL-3",
+  "name": "Indian - Point of Sale"
+}

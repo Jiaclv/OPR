@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_intrastat",
+    "l10n_cz_reports"
+  ],
+  "description": "\nGenerates Intrastat XML report for declaration\nBased on invoices.\nAdds the possibility to specify the origin country of goods and the partner VAT in the Intrastat XML report.\n    ",
+  "license": "OEEL-1",
+  "name": "Czechian Intrastat Declaration"
+}

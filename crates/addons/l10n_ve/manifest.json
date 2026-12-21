@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A., Vauxoo",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ve"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nChart of Account for Venezuela.\n===============================\n\nVenezuela doesn't have any chart of account by law, but the default\nproposed in Odoo should comply with some Accepted best practices in Venezuela,\nthis plan comply with this practices.\n\nThis module has been tested as base for more of 1000 companies, because\nit is based in a mixtures of most common software in the Venezuelan\nmarket what will allow for sure to accountants feel them first steps with\nOdoo more comfortable.\n\nThis module doesn't pretend be the total localization for Venezuela,\nbut it will help you to start really quickly with Odoo in this country.\n\nThis module give you.\n---------------------\n\n- Basic taxes for Venezuela.\n- Have basic data to run tests with community localization.\n- Start a company from 0 if your needs are basic from an accounting PoV.\n\nWe recomend use of account_anglo_saxon if you want valued your\nstocks as Venezuela does with out invoices.\n\nIf you install this module, and select Custom chart a basic chart will be proposed,\nbut you will need set manually account defaults for taxes.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Venezuela - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

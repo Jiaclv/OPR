@@ -1,0 +1,29 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/saft_report.xml",
+    "data/l10n_ro_saft.tax.type.csv",
+    "data/l10n_ro_saft.account.asset.category.csv",
+    "views/account_tax_views.xml",
+    "views/account_move_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/account_asset_views.xml",
+    "views/account_asset_category_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_ro",
+    "account_saft",
+    "account_asset"
+  ],
+  "description": "\nThis module enables generating the D.406 declaration from within Odoo.\nThe D.406 declaration is an XML file in the SAF-T format which Romanian companies\nmust submit monthly or quarterly, depending on their tax reporting period.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "Romanian SAF-T Export",
+  "version": "1.1"
+}

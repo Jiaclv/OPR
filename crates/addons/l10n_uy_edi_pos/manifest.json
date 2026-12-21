@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_uy_edi_pos/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "countries": [
+    "uy"
+  ],
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/pos_order_views.xml",
+    "views/pos_ticket_views.xml"
+  ],
+  "depends": [
+    "l10n_uy_edi",
+    "point_of_sale"
+  ],
+  "description": "\nUruguayan electronic invoicing (CFE via Uruware) for the Point of Sale.\n\nOrders whose customer is identified with a RUT are invoiced through the standard e-Invoice\npipeline (account.move). Any other order (CI/DNI/passport/none/Consumidor Final) issues an\ne-Ticket (or e-Ticket Credit Note for refunds) directly from the pos.order.\n    ",
+  "license": "OEEL-1",
+  "name": "Uruguay - Electronic Invoicing for POS"
+}

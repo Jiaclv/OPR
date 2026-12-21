@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "base_sparse_field/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "views/views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web"
+  ],
+  "description": "\nThe purpose of this module is to implement \"sparse\" fields, i.e., fields\nthat are mostly null. This implementation circumvents the PostgreSQL\nlimitation on the number of columns in a table. The values of all sparse\nfields are stored in a \"serialized\" field in the form of a JSON mapping.\n    ",
+  "license": "LGPL-3",
+  "name": "Sparse Fields",
+  "summary": "Implementation of sparse fields."
+}

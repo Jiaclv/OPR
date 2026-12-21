@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_ci"
+  ],
+  "description": "\nAccounting reports for Ivory Coast\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "Ivory Coast - Accounting Reports"
+}

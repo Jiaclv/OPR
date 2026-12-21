@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_my_reports/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/sst_02_b1_report.xml",
+    "data/mpers_balance_sheet.xml",
+    "data/mpers_profit_loss.xml",
+    "views/account_followup_views.xml",
+    "views/res_config_settings_view.xml",
+    "report/statement_account_templates.xml",
+    "report/res_partner_reports.xml"
+  ],
+  "depends": [
+    "l10n_my",
+    "account_followup",
+    "account_reports"
+  ],
+  "description": "\nBase module for Malaysian reports\n    ",
+  "license": "OEEL-1",
+  "name": "Malaysia - Accounting Reports"
+}

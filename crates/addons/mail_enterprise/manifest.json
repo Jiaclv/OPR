@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "mail_enterprise/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "mail_enterprise/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "mail_enterprise/static/src/core/common/**/*",
+      "mail_enterprise/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "mail_enterprise/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "mail_enterprise/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Discuss",
+  "data": [
+    "views/res_group_functional_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail",
+    "web_mobile"
+  ],
+  "description": "\nBridge module for mail and enterprise\n=====================================\n\nDisplay a preview of the last chatter attachment in the form view for large\nscreen devices.\n",
+  "license": "OEEL-1",
+  "name": "Mail Enterprise"
+}

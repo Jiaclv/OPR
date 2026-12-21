@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_report_data.xml"
+  ],
+  "depends": [
+    "l10n_om",
+    "account_reports"
+  ],
+  "description": "\nOman - Accounting Reports\n=================================================================\nOman accounting enterprise features.\nActivates:\n- Tax Return\n",
+  "license": "OEEL-1",
+  "name": "Oman - Accounting Reports"
+}

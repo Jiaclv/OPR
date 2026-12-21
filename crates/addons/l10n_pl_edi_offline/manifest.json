@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/report_invoice.xml",
+    "views/offline_account_move_views.xml",
+    "views/res_config_settings_views.xml",
+    "data/ir_cron_data.xml"
+  ],
+  "depends": [
+    "l10n_pl_edi"
+  ],
+  "description": "\nOffline24 mode for the Polish KSeF e-invoicing.\n\nWhen the online sending of an invoice to KSeF fails for a technical reason (KSeF unreachable, timeout,\nserver error), the invoice is issued in Offline24 if an offline certificate is configured: its KSeF XML\nis frozen, its PDF gets the KOD I and KOD II (certificate) QR codes, and a scheduled action submits it to\nKSeF once KSeF is available again, following the availability announcements of KSeF.\n",
+  "license": "LGPL-3",
+  "name": "Poland KSeF Offline24",
+  "summary": "Issue invoices in the KSeF Offline24 mode when KSeF is unavailable"
+}

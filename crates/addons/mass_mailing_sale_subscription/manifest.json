@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Email Marketing",
+  "depends": [
+    "mass_mailing_sale",
+    "sale_subscription"
+  ],
+  "description": "Mass mailing on sale subscriptions",
+  "license": "OEEL-1",
+  "name": "Mass mailing on sale subscriptions",
+  "summary": "Add sale subscription support in mass mailing"
+}

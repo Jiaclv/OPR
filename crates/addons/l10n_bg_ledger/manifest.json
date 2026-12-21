@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "bg"
+  ],
+  "data": [
+    "views/account_journal_views.xml",
+    "views/account_move_views.xml"
+  ],
+  "depends": [
+    "l10n_bg"
+  ],
+  "description": "\nReport ledger for Bulgaria\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Bulgaria - Report ledger"
+}

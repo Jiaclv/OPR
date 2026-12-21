@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "populate"
+  ],
+  "description": "Standalone testing module for Odoo Populate module.",
+  "license": "LGPL-3",
+  "name": "Odoo Populate Tests",
+  "summary": "Test module for Odoo's Populate",
+  "version": "0.1"
+}

@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tests",
+  "depends": [
+    "test_lint"
+  ],
+  "description": "Enterprise extension of the standard Odoo linters.",
+  "license": "OEEL-1",
+  "name": "test-lint-enterprise",
+  "version": "0.1"
+}

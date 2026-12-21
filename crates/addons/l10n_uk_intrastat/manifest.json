@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_uk",
+    "account_intrastat"
+  ],
+  "description": "\nGenerates Intrastat XML report for declaration based on invoices for United Kingdom.\n    ",
+  "license": "OEEL-1",
+  "name": "British Intrastat Declaration"
+}

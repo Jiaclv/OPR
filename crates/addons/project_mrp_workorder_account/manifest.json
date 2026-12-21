@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "depends": [
+    "mrp_workorder_hr_account",
+    "project_mrp_account"
+  ],
+  "license": "OEEL-1",
+  "name": "MRP Workorder Project Account",
+  "summary": "Technical Bridge"
+}

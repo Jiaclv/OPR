@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Internet of Things (IoT)",
+  "data": [
+    "wizard/quality_check_wizard_views.xml"
+  ],
+  "depends": [
+    "quality_control",
+    "quality_iot"
+  ],
+  "description": "\nUse devices connected to an IoT Box to control the quality of your products.\n",
+  "license": "OEEL-1",
+  "name": "IoT for Quality Control",
+  "summary": "Control the quality of your products with IoT devices"
+}

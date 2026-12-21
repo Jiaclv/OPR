@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Services/Helpdesk",
+  "data": [
+    "wizard/helpdesk_sale_coupon_generate_views.xml",
+    "wizard/helpdesk_sale_giftcard_generate_views.xml",
+    "views/helpdesk_ticket_views.xml",
+    "views/loyalty_card_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/helpdesk_sale_coupon_demo.xml"
+  ],
+  "depends": [
+    "helpdesk_sale",
+    "sale_loyalty"
+  ],
+  "description": "\nGenerate Coupons from Helpdesks tickets\n    ",
+  "license": "OEEL-1",
+  "name": "Helpdesk Sale Loyalty",
+  "summary": "Project, Tasks, Sale Loyalty"
+}

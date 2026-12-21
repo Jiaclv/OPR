@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "ke"
+  ],
+  "data": [
+    "views/mrp_bom_views.xml"
+  ],
+  "depends": [
+    "l10n_ke_edi_oscu_stock",
+    "mrp"
+  ],
+  "description": "\n       This module integrates with the Kenyan eTIMS device (OSCU).\n    ",
+  "license": "OEEL-1",
+  "name": "Kenya ETIMS EDI Manufacturing Integration",
+  "summary": "Kenya eTIMS Device EDI Manufacturing Integration"
+}

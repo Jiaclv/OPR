@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/cron.xml",
+    "views/account_move_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "demo/account_cleartax_demo.xml"
+  ],
+  "depends": [
+    "account",
+    "iap"
+  ],
+  "license": "OEEL-1",
+  "name": "ClearTax",
+  "post_init_hook": "_account_cleartax_post_init",
+  "summary": "e-Invoicing integration with ClearTax"
+}

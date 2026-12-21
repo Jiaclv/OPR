@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Subscriptions",
+  "data": [
+    "views/sale_subscription_portal_templates.xml"
+  ],
+  "depends": [
+    "l10n_br",
+    "sale_subscription"
+  ],
+  "description": "Sale subscription modifications for Brazil",
+  "license": "OEEL-1",
+  "name": "Brazil - Sale Subscription"
+}

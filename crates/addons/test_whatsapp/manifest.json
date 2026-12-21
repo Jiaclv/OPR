@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_whatsapp/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "contacts",
+    "mail",
+    "portal",
+    "whatsapp"
+  ],
+  "description": "This module contains tests related to various whatsapp\nfeatures. Those tests are present in a separate module as it contains models\nused only to perform tests independently to functional aspects of real\napplications. ",
+  "license": "OEEL-1",
+  "name": "WhatsApp Tests",
+  "sequence": 9898,
+  "summary": "WhatsApp Tests"
+}

@@ -1,0 +1,27 @@
+{
+  "author": "Modoolar, Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "rs"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/menuitem_data.xml",
+    "views/account_move.xml",
+    "views/report_invoice.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module of the Serbian localization. It manages chart of accounts and taxes.\nThis module is based on the official document \"Pravilnik o kontnom okviru i sadr\u017eini ra\u010duna u kontnom okviru za privredna dru\u0161tva, zadruge i preduzetnike (\"Sl. glasnik RS\", br. 89/2020)\"\nSource: https://www.paragraf.rs/propisi/pravilnik-o-kontnom-okviru-sadrzini-racuna-za-privredna-drustva-zadruge.html\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Serbia - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

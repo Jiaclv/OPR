@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_loss.xml",
+    "data/balance_sheet.xml"
+  ],
+  "depends": [
+    "l10n_bo",
+    "account_reports"
+  ],
+  "description": "\nBase module for Bolivian reports\n    ",
+  "license": "OEEL-1",
+  "name": "Bolivia - Accounting Reports"
+}

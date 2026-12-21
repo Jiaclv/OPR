@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/intrastat_export.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_ee_reports",
+    "account_intrastat"
+  ],
+  "description": "Generates Intrastat XML report for declaration.",
+  "license": "OEEL-1",
+  "name": "Estonia Intrastat Declaration"
+}

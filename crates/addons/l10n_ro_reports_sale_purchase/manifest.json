@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/l10n_ro_tax_report.xml",
+    "data/menuitem_data.xml"
+  ],
+  "depends": [
+    "l10n_ro_reports"
+  ],
+  "description": "\n        Sales and Purchases journal reports for Romania (Jurnal Vanzari / Jurnal Cumparari), with XLSX export.\n    ",
+  "license": "OEEL-1",
+  "name": "Romania - Sales/Purchases Journal Reports"
+}

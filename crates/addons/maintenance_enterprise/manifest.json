@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "maintenance_enterprise/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Maintenance",
+  "data": [
+    "views/maintenance_views.xml"
+  ],
+  "depends": [
+    "maintenance",
+    "web_gantt"
+  ],
+  "description": "Contains the enterprise views for Stock management",
+  "license": "OEEL-1",
+  "name": "Enterprise Maintenance",
+  "summary": "Advanced features for Maintenance"
+}

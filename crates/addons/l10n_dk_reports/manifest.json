@@ -1,0 +1,32 @@
+{
+  "author": "Odoo House ApS",
+  "auto_install": [
+    "l10n_dk",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml",
+    "data/account_report_ec_sales_list_report.xml",
+    "data/account_return_data.xml",
+    "data/saft_report.xml",
+    "data/documents_file_data.xml",
+    "views/account_journal_dashboard.xml",
+    "wizard/ec_sales_list_submission_wizard.xml",
+    "data/tax_report.xml",
+    "views/template_rsu.xml",
+    "wizard/tax_report_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_dk",
+    "account_reports",
+    "account_saft",
+    "documents_account"
+  ],
+  "description": "\nAccounting reports for Denmark\n=================================\n    ",
+  "license": "OEEL-1",
+  "name": "Denmark - Accounting Reports",
+  "website": "https://odoohouse.dk"
+}

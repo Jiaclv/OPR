@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "mrp_iot/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Internet of Things (IoT)",
+  "data": [
+    "views/iot_views.xml",
+    "views/mrp_workorder_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mrp_workorder",
+    "quality_iot"
+  ],
+  "description": "\nThis module provides the link between manufacturing and IoT devices.\n",
+  "license": "OEEL-1",
+  "name": "IoT for Manufacturing",
+  "summary": "Extend Manufacturing operations using IoT devices"
+}

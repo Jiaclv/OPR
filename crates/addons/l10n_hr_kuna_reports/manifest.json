@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_hr_kuna",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_hr_kuna",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Croatia (Kuna)\n    ",
+  "license": "OEEL-1",
+  "name": "Croatia (Kuna) - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

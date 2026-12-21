@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "ae"
+  ],
+  "data": [
+    "views/account_move_views.xml"
+  ],
+  "depends": [
+    "account_cleartax",
+    "l10n_ae_ubl_pint"
+  ],
+  "license": "OEEL-1",
+  "name": "United Arab Emirates - ClearTax",
+  "summary": "United Arab Emirates e-Invoicing (PINT-AE) through ClearTax"
+}

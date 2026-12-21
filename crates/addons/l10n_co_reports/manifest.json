@@ -1,0 +1,42 @@
+{
+  "author": "David Arnold (XOE Solutions)",
+  "auto_install": [
+    "l10n_co",
+    "account_reports",
+    "l10n_co_edi"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/l10n_co_reports.xml",
+    "data/l10n_co_reports_ica.xml",
+    "data/l10n_co_reports_iva.xml",
+    "data/l10n_co_reports_fuente.xml",
+    "data/profit_loss_pymes.xml",
+    "data/balance_sheet_pymes.xml",
+    "data/trial_balance_per_partner.xml",
+    "data/l10n_co_reports_libro_diario.xml",
+    "data/l10n_co_reports_libro_inv_blc.xml",
+    "data/res_currency_data.xml",
+    "data/l10n_co.exogenous.category.csv",
+    "data/l10n_co.exogenous.config.csv",
+    "wizard/retention_report_views.xml",
+    "wizard/exogenous_report_views.xml",
+    "report/certification_report_templates.xml",
+    "report/libro_diario_report_templates.xml",
+    "views/account_account_views.xml",
+    "views/l10n_co_exogenous_config_views.xml",
+    "views/l10n_co_exogenous_category_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_co",
+    "account_reports",
+    "l10n_co_edi"
+  ],
+  "description": "\nAccounting reports for Colombia\n================================\n    ",
+  "license": "OEEL-1",
+  "name": "Colombian - Accounting Reports",
+  "post_init_hook": "_post_init_hook",
+  "version": "1.1",
+  "website": "https://xoe.solutions"
+}

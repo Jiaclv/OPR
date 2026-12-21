@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "marketing_automation_sms/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Marketing Automation",
+  "data": [
+    "views/mailing_mailing_views.xml",
+    "views/mailing_trace_views.xml",
+    "views/marketing_activity_views.xml",
+    "views/marketing_campaign_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "marketing_automation",
+    "mass_mailing_sms"
+  ],
+  "license": "OEEL-1",
+  "name": "SMS Marketing in Marketing Automation",
+  "summary": "Integrate SMS Marketing in marketing campaigns",
+  "uninstall_hook": "_uninstall_hook"
+}

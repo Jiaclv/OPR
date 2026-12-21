@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "rs"
+  ],
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/account_move.xml",
+    "views/res_partner_views.xml"
+  ],
+  "depends": [
+    "account_edi_ubl_cii",
+    "l10n_rs"
+  ],
+  "description": "\neFaktura E-invoice implementation for Serbia\n    ",
+  "license": "LGPL-3",
+  "name": "Serbia - eFaktura E-invoicing",
+  "summary": "E-Invoice implementation for Serbia"
+}

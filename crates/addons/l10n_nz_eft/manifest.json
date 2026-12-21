@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A., Enabling NZ",
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/eft_data.xml",
+    "views/account_batch_payment_views.xml",
+    "views/account_journal_views.xml",
+    "views/account_payment_views.xml"
+  ],
+  "depends": [
+    "account_batch_payment",
+    "l10n_nz"
+  ],
+  "description": "\nEFT Batch Payment\n=================\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "EFT Batch Payment",
+  "summary": "Export payments as EFT files"
+}

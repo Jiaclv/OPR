@@ -1,0 +1,44 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "fleet/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "fleet/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Fleet",
+  "data": [
+    "security/fleet_security.xml",
+    "views/fleet_vehicle_model_views.xml",
+    "views/fleet_vehicle_views.xml",
+    "views/fleet_vehicle_cost_views.xml",
+    "views/fleet_board_view.xml",
+    "views/mail_activity_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/fleet_vehicle_odometer_report.xml",
+    "views/res_partner_views.xml",
+    "data/fleet_cars_data.xml",
+    "data/fleet_data.xml",
+    "data/mail_message_subtype_data.xml",
+    "data/mail_activity_type_data.xml",
+    "wizard/fleet_vehicle_send_mail_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/fleet_demo.xml"
+  ],
+  "depends": [
+    "base",
+    "mail"
+  ],
+  "description": "\nVehicle, leasing, insurances, cost\n==================================\nWith this module, Odoo helps you managing all your vehicles, the\ncontracts associated to those vehicle as well as services, costs\nand many other features necessary to the management of your fleet\nof vehicle(s)\n\nMain Features\n-------------\n* Add vehicles to your fleet\n* Manage contracts for vehicles\n* Reminder when a contract reach its expiration date\n* Add services, odometer values for all vehicles\n* Show all costs associated to a vehicle or to a type of service\n* Analysis graph for costs\n",
+  "license": "LGPL-3",
+  "name": "Fleet",
+  "sequence": 185,
+  "summary": "Manage your fleet and track car costs",
+  "version": "0.1",
+  "website": "https://www.odoo.com/app/fleet"
+}

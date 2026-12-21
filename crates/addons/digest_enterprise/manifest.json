@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/digest_data.xml"
+  ],
+  "depends": [
+    "web_enterprise",
+    "digest"
+  ],
+  "description": "\nEnterprise digest data\n    ",
+  "license": "OEEL-1",
+  "name": "Digest Enterprise"
+}

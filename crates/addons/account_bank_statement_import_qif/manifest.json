@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_journal_views.xml"
+  ],
+  "depends": [
+    "account_bank_statement_import"
+  ],
+  "description": "\nModule to import QIF bank statements.\n======================================\n\nThis module allows you to import the machine readable QIF Files in Odoo: they are parsed and stored in human readable format in\nAccounting \\ Bank and Cash \\ Bank Statements.\n\nImportant Note\n---------------------------------------------\nBecause of the QIF format limitation, we cannot ensure the same transactions aren't imported several times or handle multicurrency.\nWhenever possible, you should use a more appropriate file format like OFX.\n",
+  "license": "OEEL-1",
+  "name": "Import QIF Bank Statement"
+}

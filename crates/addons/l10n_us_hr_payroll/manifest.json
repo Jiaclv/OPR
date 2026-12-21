@@ -1,0 +1,49 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "us"
+  ],
+  "data": [
+    "data/res_country_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_employee_type_data.xml",
+    "views/hr_payroll_report.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_rule_parameters_data.xml",
+    "data/res_partner_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/report_payslip_templates.xml",
+    "views/hr_contract_template_views.xml",
+    "views/hr_employee_views.xml",
+    "views/hr_payslip_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/l10n_us_940_views.xml",
+    "views/l10n_us_941_views.xml",
+    "views/l10n_us_w2_views.xml",
+    "views/l10n_us_worker_compensation_views.xml",
+    "views/hr_work_entry_type_views.xml",
+    "views/hr_views.xml",
+    "data/menuitems.xml",
+    "data/hr_payroll_warning_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/l10n_us_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll",
+    "hr_holidays",
+    "l10n_us",
+    "hr_address_extended"
+  ],
+  "description": "\nUnited States Payroll Rules.\n============================\n\n    * Employee Details\n    * Employee Contracts\n    * Passport based Contract\n    * Allowances/Deductions\n    * Allow to configure Basic/Gross/Net Salary\n    * Employee Payslip\n    * Integrated with Leaves Management\n    ",
+  "license": "OEEL-1",
+  "name": "United States - Payroll",
+  "post_init_hook": "_l10n_us_hr_payroll_post_install"
+}

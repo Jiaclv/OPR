@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/menus.xml"
+  ],
+  "depends": [
+    "sale_renting",
+    "sale_pdf_quote_builder"
+  ],
+  "description": "Bridge between Rental & Sales PDF Quotation Builder",
+  "license": "OEEL-1",
+  "name": "Rental & Sales PDF Quotation Builder"
+}

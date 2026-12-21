@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_unit_tests": [
+      "planning_holidays/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "views/planning_slot_views.xml"
+  ],
+  "depends": [
+    "planning",
+    "hr_holidays_gantt"
+  ],
+  "description": "\nPlanning integration with time off\n",
+  "license": "OEEL-1",
+  "name": "Planning Time Off",
+  "sequence": 50,
+  "summary": "Planning integration with holidays"
+}

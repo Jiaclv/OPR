@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "payment_authorize/static/src/interactions/payment_form.js",
+      "payment_authorize/static/src/scss/payment_authorize.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment Providers",
+  "data": [
+    "views/payment_authorize_templates.xml",
+    "views/payment_provider_views.xml",
+    "views/payment_token_views.xml",
+    "data/payment_method_data.xml",
+    "data/payment_provider_data.xml"
+  ],
+  "depends": [
+    "payment"
+  ],
+  "description": " ",
+  "license": "LGPL-3",
+  "name": "Payment Provider: Authorize.Net",
+  "post_init_hook": "post_init_hook",
+  "sequence": 350,
+  "summary": "An payment provider covering the US, Australia, and Canada.",
+  "uninstall_hook": "uninstall_hook",
+  "version": "2.0"
+}

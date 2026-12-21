@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_accountant_payment_interco/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_bank_statement_views.xml"
+  ],
+  "depends": [
+    "account_payment_interco",
+    "account_accountant"
+  ],
+  "license": "OEEL-1",
+  "name": "Intercompany Payment - Accountant",
+  "summary": "Allow to have Inter company payment in the bank reconciliation widget"
+}

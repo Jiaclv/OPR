@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "my"
+  ],
+  "data": [
+    "views/report_invoice.xml",
+    "views/res_company_view.xml",
+    "views/res_partner_view.xml"
+  ],
+  "depends": [
+    "account_edi_ubl_cii"
+  ],
+  "description": "\n    The UBL PINT e-invoicing format for Malaysia is based on the Peppol International (PINT) model for Billing.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Malaysia - UBL PINT",
+  "uninstall_hook": "uninstall_hook"
+}

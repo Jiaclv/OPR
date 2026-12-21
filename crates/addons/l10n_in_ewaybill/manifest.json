@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "countries": [
+    "in"
+  ],
+  "data": [
+    "data/ewaybill_type_data.xml",
+    "views/l10n_in_ewaybill_views.xml",
+    "views/account_move_views.xml",
+    "views/edi_pdf_report.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/l10n_in_ewaybill_cancel_views.xml",
+    "report/ewaybill_report_views.xml",
+    "report/ewaybill_report.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_in"
+  ],
+  "description": "\nIndian - E-waybill\n====================================\nTo submit E-waybill through API to the government.\nWe use \"Tera Software Limited\" as GSP\n\nStep 1: First you need to create an API username and password in the E-waybill portal.\nStep 2: Switch to company related to that GST number\nStep 3: Set that username and password in Odoo (Goto: Invoicing/Accounting -> Configration -> Settings -> Indian Electronic WayBill or find \"E-waybill\" in search bar)\nStep 4: Repeat steps 1,2,3 for all GSTIN you have in odoo. If you have a multi-company with the same GST number then perform step 1 for the first company only.\n    ",
+  "iap_paid_service": true,
+  "license": "LGPL-3",
+  "name": "Indian - E-waybill",
+  "version": "2.0"
+}

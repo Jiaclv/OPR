@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Calendar",
+  "data": [
+    "data/sms_data.xml",
+    "views/calendar_alarm_views.xml",
+    "views/calendar_views.xml"
+  ],
+  "depends": [
+    "calendar",
+    "sms"
+  ],
+  "description": "Send text messages as event reminders",
+  "license": "LGPL-3",
+  "name": "Calendar - SMS",
+  "summary": "Send text messages as event reminders",
+  "version": "1.1"
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/accounting_assert_test_views.xml",
+    "report/accounting_assert_test_reports.xml",
+    "data/accounting_assert_test_data.xml",
+    "report/report_account_test_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nAsserts on accounting.\n======================\nWith this module you can manually check consistencies and inconsistencies of accounting module from menu Reporting/Accounting/Accounting Tests.\n\nYou can write a query in order to create Consistency Test and you will get the result of the test\nin PDF format which can be accessed by Menu Reporting -> Accounting Tests, then select the test\nand print the report from Print button in header area.\n",
+  "license": "LGPL-3",
+  "name": "Accounting Consistency Tests"
+}

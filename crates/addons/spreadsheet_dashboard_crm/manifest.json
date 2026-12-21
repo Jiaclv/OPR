@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "crm_enterprise"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "crm_enterprise"
+  ],
+  "description": "Spreadsheet",
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard for CRM",
+  "summary": "Spreadsheet"
+}

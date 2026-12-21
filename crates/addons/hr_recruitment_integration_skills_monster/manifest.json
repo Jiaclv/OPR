@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment/Integration",
+  "depends": [
+    "hr_recruitment_skills",
+    "hr_recruitment_integration_monster"
+  ],
+  "description": "\nModule for Monster integration with skills.\n===========================================\nThis module allows to automatically adds the skills from the job offers\nto the Monster job posts.\n",
+  "license": "OEEL-1",
+  "name": "Job Board - Monster.com (Skills)",
+  "summary": "Manage Monster Job board integrations with skills"
+}

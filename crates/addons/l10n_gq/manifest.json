@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "gq"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_syscohada",
+    "account"
+  ],
+  "description": "\nThis module implements the tax for Guinea Equatorial.\n=================================================================\n\nThe Chart of Accounts is from SYSCOHADA.\n\n    ",
+  "license": "LGPL-3",
+  "name": "Guinea Equatorial - Accounting"
+}

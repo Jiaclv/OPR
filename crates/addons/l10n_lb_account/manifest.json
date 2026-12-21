@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "lb"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Lebanon in Odoo.\n==============================================================================\nLebanon accounting basic charts,taxes and localization.\nActivates:\n* Chart of Accounts\n* Taxes\n* Fiscal Positions\n    ",
+  "license": "LGPL-3",
+  "name": "Lebanon - Accounting"
+}

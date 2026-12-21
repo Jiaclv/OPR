@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Website/Website",
+  "data": [
+    "views/google_map_templates.xml"
+  ],
+  "depends": [
+    "base_geolocalize",
+    "website_partner"
+  ],
+  "description": "\nShow your company address/partner address on Google Maps. Configure an API key in the Website settings.\n    ",
+  "license": "LGPL-3",
+  "name": "Google Maps",
+  "summary": "Show your company address on Google Maps"
+}

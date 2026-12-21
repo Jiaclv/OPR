@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "data/hr_contract_salary_benefit_data.xml",
+    "views/hr_employee_views.xml"
+  ],
+  "depends": [
+    "hr_contract_salary",
+    "l10n_sa_hr_payroll"
+  ],
+  "license": "OEEL-1",
+  "name": "Salary Configurator (Saudi Arabia)",
+  "summary": "Salary Package Configurator"
+}

@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "depends": [
+    "l10n_br_edi",
+    "account_invoice_extract"
+  ],
+  "description": "\nBrazil - NFS-e Bill OCR\n========================\nExtract NFS-e vendor bills using OCR to fill them automatically,\n",
+  "license": "OEEL-1",
+  "name": "Brazil - NFS-e Bill OCR",
+  "summary": "OCR support for NFS-e Vendor Bills for Brazil Localization"
+}

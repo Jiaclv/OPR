@@ -1,0 +1,25 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "delivery_starshipit/static/src/components/**/*.js",
+      "delivery_starshipit/static/src/components/**/*.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/ir_cron_data.xml",
+    "views/delivery_carrier_views.xml",
+    "views/stock_picking_views.xml",
+    "wizard/starshipit_shipping_wizard.xml",
+    "wizard/choose_delivery_carrier_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock_delivery"
+  ],
+  "description": "\nSend your shippings through Starshipit and track them online\n============================================================\n\nStarshipit is the leading provider of integrated shipping and tracking solutions for growing e-commerce businesses.\nSeamlessly integrating with a large range of couriers and platforms,\nyou can streamline every step of your fulfilment process,\nreduce handling time and improve customer experience.\n    ",
+  "license": "OEEL-1",
+  "name": "Starshipit Shipping"
+}

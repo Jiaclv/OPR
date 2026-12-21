@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Email Marketing",
+  "data": [
+    "data/ir_attachment_data.xml",
+    "views/mass_mailing_themes_templates.xml"
+  ],
+  "depends": [
+    "mass_mailing"
+  ],
+  "description": "\nDesign gorgeous mails\n    ",
+  "license": "LGPL-3",
+  "name": "Mass Mailing Themes",
+  "sequence": 110,
+  "summary": "Design gorgeous mails",
+  "version": "1.2",
+  "website": "https://www.odoo.com/app/email-marketing"
+}

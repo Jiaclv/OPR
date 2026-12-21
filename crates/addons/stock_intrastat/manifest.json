@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/stock_warehouse_view.xml"
+  ],
+  "depends": [
+    "stock_account",
+    "account_intrastat"
+  ],
+  "description": "\nA module that add the stock management in intrastat reports.\n============================================================\n\nThis module gives the details of the goods traded between the countries of\nEuropean Union.",
+  "license": "OEEL-1",
+  "name": "Stock Intrastat"
+}

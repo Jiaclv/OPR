@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "mrp_account",
+    "stock_accountant"
+  ],
+  "description": "\nAutomatic accounting for MRP\n    ",
+  "license": "OEEL-1",
+  "name": "Mrp Accounting",
+  "summary": "Bridge between Mrp and Accounting"
+}

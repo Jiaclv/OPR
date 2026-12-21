@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "website.website_builder_assets": [
+      "website_customer/static/src/website_builder/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Website/Website",
+  "data": [
+    "views/website_customer_templates.xml",
+    "views/res_partner_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/res_partner_demo.xml"
+  ],
+  "depends": [
+    "website_crm_partner_assign",
+    "website_partner",
+    "website_google_map"
+  ],
+  "description": "\nPublish your customers as business references on your website to attract new potential prospects.\n    ",
+  "license": "LGPL-3",
+  "name": "Customer References",
+  "summary": "Publish your customer references"
+}

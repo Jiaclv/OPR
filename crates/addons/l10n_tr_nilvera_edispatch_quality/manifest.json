@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "countries": [
+    "tr"
+  ],
+  "data": [
+    "security/ir.access.csv",
+    "data/quality_data.xml",
+    "data/ir_cron_data.xml",
+    "views/quality_views.xml",
+    "views/stock_picking_views.xml",
+    "wizard/quality_check_wizard_views.xml"
+  ],
+  "depends": [
+    "l10n_tr_nilvera_edispatch",
+    "quality_control"
+  ],
+  "description": "\nRecords what was received, accepted and rejected per product on a Unit Count quality check, and sends the answer to G\u0130B through Nilvera.\n    ",
+  "license": "OEEL-1",
+  "name": "T\u00fcrkiye - e-Irsaliye Receipt Response",
+  "summary": "Answer a received e-Dispatch with a Unit Count quality check"
+}

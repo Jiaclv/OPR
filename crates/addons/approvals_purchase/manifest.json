@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Approvals",
+  "data": [
+    "data/approval_category_data.xml",
+    "data/mail_templates.xml",
+    "views/approval_category_views.xml",
+    "views/approval_product_line_views.xml",
+    "views/approval_request_views.xml"
+  ],
+  "demo": [
+    "data/approval_demo.xml"
+  ],
+  "depends": [
+    "approvals",
+    "purchase"
+  ],
+  "description": "\nThis module adds to the approvals workflow the possibility to generate\nRFQ from an approval purchase request.\n    ",
+  "license": "OEEL-1",
+  "name": "Approvals - Purchase"
+}

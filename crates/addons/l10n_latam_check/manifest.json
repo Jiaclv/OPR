@@ -1,0 +1,20 @@
+{
+  "author": "ADHOC SA",
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/account_payment_method_data.xml",
+    "wizard/l10n_latam_payment_mass_transfer_views.xml",
+    "views/account_payment_view.xml",
+    "views/l10n_latam_check_view.xml",
+    "views/report_payment_receipt_templates.xml",
+    "wizard/account_payment_register_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nOwn Checks Management\n---------------------\n\nExtends 'Check Printing Base' module to manage own checks with more features:\n\n* allow using own checks that are not printed but filled manually by the user\n* allow to use deferred or electronic checks\n  * printing is disabled\n  * check number is set manually by the user\n* add an optional \"Check Cash-In Date\" for post-dated checks (deferred payments)\n* add a menu to track own checks\n\nThird Party Checks Management\n-----------------------------\n\nAdd new \"Third party check Management\" feature.\n\nThere are 2 main Payment Methods additions:\n\n* New Third Party Checks:\n\n  * Payments of this payment method represent the check you get from a customer when getting paid (from an invoice or a manual payment)\n\n* Existing Third Party check.\n\n  * Payments of this payment method are to track moves of the check, for eg:\n\n    * Use a check to pay a vendor\n    * Deposit the check on the bank\n    * Get the check back from the bank (rejection)\n    * Get the check back from the vendor (a rejection or return)\n    * Transfer the check from one third party check journal to the other (one shop to another)\n\n  * Those operations can be done with multiple checks at once\n",
+  "license": "LGPL-3",
+  "name": "Third Party and Deferred/Electronic Checks Management",
+  "summary": "Checks Management"
+}

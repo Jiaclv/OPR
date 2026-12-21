@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "timesheet_grid_hr_attendance/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "timesheet_grid_hr_attendance/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "timesheet_grid",
+    "hr_attendance"
+  ],
+  "description": "\nBridge module for Timesheets Grid and HR Attendance\n====================================================\nThis module modifies the timesheet systray behavior when the attendance module is installed,\nallowing for integrated attendance and timesheet tracking from a single interface.\n    ",
+  "license": "OEEL-1",
+  "name": "Timesheets Grid / Attendance",
+  "summary": "Bridge module between Timesheets Grid and Attendance"
+}

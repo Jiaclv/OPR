@@ -1,0 +1,32 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "jo"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_contract_template_views.xml",
+    "views/res_config_settings_view.xml",
+    "views/hr_employee_views.xml"
+  ],
+  "demo": [
+    "data/l10n_jo_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nJordanian Payroll and Tax Rules\n========================================\n\n- Overtime Computations.\n- End of Service benefit and remaining leaves compensation rules.\n- Provisions for End of service benefit and annual leaves.\n- Income tax withholding and exemptions.\n- Sick leaves deductions.\n    ",
+  "license": "OEEL-1",
+  "name": "Jordan - Payroll",
+  "post_init_hook": "_l10n_jo_hr_payroll_post_install"
+}

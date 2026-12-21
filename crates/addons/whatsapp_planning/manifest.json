@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "wizard/whatsapp_planning_template_configure_views.xml",
+    "data/whatsapp_template_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/hr_employee_public_views.xml",
+    "wizard/planning_send_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "planning",
+    "whatsapp"
+  ],
+  "description": "This module Integrates Planning with WhatsApp",
+  "license": "OEEL-1",
+  "name": "WhatsApp Planning",
+  "post_init_hook": "_post_init_hook"
+}

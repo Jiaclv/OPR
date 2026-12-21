@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "data/mail_template_data.xml"
+  ],
+  "depends": [
+    "documents_hr_payroll",
+    "l10n_mx_hr_payroll_account"
+  ],
+  "description": "\nIntegrates the Mexican payroll with the Documents app so that CFDI XML files\ncan be attached on payslips emails.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Mexican Payroll",
+  "summary": "Attach Mexican payroll CFDI XML to payslips emails"
+}

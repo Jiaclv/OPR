@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "data_cleaning"
+  ],
+  "license": "OEEL-1",
+  "name": "Test Data Cleaning",
+  "summary": "Test Suite for Data Cleaning"
+}

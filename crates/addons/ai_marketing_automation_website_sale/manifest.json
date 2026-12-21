@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ai_skill.xml"
+  ],
+  "depends": [
+    "ai_marketing_automation",
+    "marketing_automation_website_sale"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Marketing Automation Website Sale",
+  "summary": "Add eCommerce rules to the AI generator context"
+}

@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "obox_mrp/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Internet of Things (IoT)",
+  "depends": [
+    "mrp_workorder",
+    "obox_quality"
+  ],
+  "description": "\nThis module provides the link between manufacturing and Obox devices.\n",
+  "license": "OEEL-1",
+  "name": "Manufacturing & Obox",
+  "summary": "Extend Manufacturing operations using Obox devices"
+}

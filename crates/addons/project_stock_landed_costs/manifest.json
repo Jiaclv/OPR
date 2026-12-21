@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "depends": [
+    "project_stock_account",
+    "stock_landed_costs"
+  ],
+  "license": "LGPL-3",
+  "name": "Project Stock Landed Costs",
+  "summary": "Technical Bridge"
+}

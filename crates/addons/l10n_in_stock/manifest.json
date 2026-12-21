@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/report_stockpicking_operations.xml"
+  ],
+  "demo": [
+    "data/product_demo.xml",
+    "data/warehouse_demo.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "stock",
+    "stock_account"
+  ],
+  "description": "GST Stock Report",
+  "license": "LGPL-3",
+  "name": "Indian - Stock Report(GST)"
+}

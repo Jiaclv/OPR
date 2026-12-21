@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/whatsapp_template_data.xml"
+  ],
+  "depends": [
+    "account",
+    "whatsapp"
+  ],
+  "description": "This module Integrates Accounting with WhatsApp",
+  "license": "OEEL-1",
+  "name": "Whatsapp Accounting"
+}

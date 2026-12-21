@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "countries": [
+    "es"
+  ],
+  "depends": [
+    "l10n_es_reports",
+    "point_of_sale"
+  ],
+  "description": "\nPoint of Sale support for the Spanish VAT record books (Libros Registro de IVA).\n    ",
+  "license": "OEEL-1",
+  "name": "Spain - Accounting Reports Libro IVA PoS",
+  "website": "https://www.odoo.com/app/accounting"
+}

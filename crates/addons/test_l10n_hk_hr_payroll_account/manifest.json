@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources",
+  "depends": [
+    "l10n_hk_hr_payroll_account",
+    "documents_l10n_hk_hr_payroll",
+    "hr_payroll_attendance"
+  ],
+  "license": "OEEL-1",
+  "name": "Test Hong Kong Payroll",
+  "other_files": [
+    "data/expected_xmls/ir56b.xml",
+    "data/expected_xmls/ir56e.xml",
+    "data/expected_xmls/ir56f.xml",
+    "data/expected_xmls/ir56g.xml",
+    "data/expected_xmls/ir56m.xml",
+    "data/expected_xmls/ir56f_with_termination.xml"
+  ],
+  "post_init_hook": "generate_payslips",
+  "summary": "Test Hong Kong Payroll"
+}

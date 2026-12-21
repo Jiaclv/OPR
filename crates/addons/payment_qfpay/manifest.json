@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "payment_qfpay/static/src/qfpay_wallet_dialog/**/*",
+      "payment_qfpay/static/src/interactions/payment_form.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment Providers",
+  "data": [
+    "views/payment_provider_views.xml",
+    "data/payment_method_data.xml",
+    "data/payment_provider_data.xml"
+  ],
+  "depends": [
+    "payment"
+  ],
+  "description": " ",
+  "license": "LGPL-3",
+  "name": "Payment Provider: QFPay",
+  "post_init_hook": "post_init_hook",
+  "pre_init_hook": "pre_init_hook",
+  "sequence": 350,
+  "summary": "A payment provider covering the Hong Kong market.",
+  "uninstall_hook": "uninstall_hook"
+}

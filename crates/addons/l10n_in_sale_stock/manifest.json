@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Sale",
+  "depends": [
+    "l10n_in_sale",
+    "l10n_in_stock",
+    "sale_stock"
+  ],
+  "description": "\nGet the warehouse address if the invoice is created from the Sale Order\nIn Indian EDI we send shipping address details if available\n\nSo this module is to get the warehouse address if the invoice is created from Sale Order\n    ",
+  "license": "LGPL-3",
+  "name": "India Sales and Warehouse Management",
+  "summary": "Get warehouse address if the invoice is created from Sale Order"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "mysubscription/static/src/**/*.js",
+      "mysubscription/static/src/**/*.xml",
+      "mysubscription/static/src/**/*.scss"
+    ],
+    "web.assets_unit_tests": [
+      "mysubscription/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales",
+  "data": [
+    "data/ir_config_parameter_data.xml",
+    "views/menus.xml"
+  ],
+  "depends": [
+    "base",
+    "web"
+  ],
+  "license": "LGPL-3",
+  "name": "My Subscription",
+  "summary": "Backend Subscription App"
+}

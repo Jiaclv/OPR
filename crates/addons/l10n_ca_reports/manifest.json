@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml",
+    "data/gifi_report.xml",
+    "data/menuitems.xml"
+  ],
+  "depends": [
+    "l10n_ca",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Canada\n    ",
+  "license": "OEEL-1",
+  "name": "Canada - Accounting Reports"
+}

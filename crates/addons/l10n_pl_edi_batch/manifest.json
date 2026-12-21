@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_pl_edi"
+  ],
+  "category": "Accounting/Localizations",
+  "data": [
+    "security/ir.access.csv",
+    "data/ir_cron_data.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "l10n_pl_edi"
+  ],
+  "description": "\nDownloads the vendor bills received in KSeF in batches, one encrypted ZIP per\ntimeframe, instead of one by one: the single-invoice download is limited to 64\ninvoices an hour.\n",
+  "license": "LGPL-3",
+  "name": "Polish E-Invoicing Batch Download",
+  "summary": "Download the KSeF vendor bills in batches",
+  "uninstall_hook": "uninstall_hook"
+}

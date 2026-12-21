@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "website_studio/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "website_studio/static/tests/builder/**/*"
+    ],
+    "web_studio.studio_assets_minimal": [
+      "website_studio/static/src/editor_tabs.js"
+    ],
+    "website.website_builder_assets": [
+      "website_studio/static/src/plugins/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/templates.xml",
+    "views/views.xml"
+  ],
+  "depends": [
+    "web_studio",
+    "website"
+  ],
+  "description": "\nStudio - Customize Odoo\n=======================\n\nThis addon allows the user to display all the website forms linked to a certain\nmodel. Furthermore, you can create a new website form or edit an existing one.\n\n",
+  "license": "OEEL-1",
+  "name": "Website Studio",
+  "summary": "Display Website Elements in Studio"
+}

@@ -1,0 +1,21 @@
+{
+  "author": "XCLUDE",
+  "auto_install": [
+    "l10n_se"
+  ],
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/se.bban.clear.range.csv",
+    "views/account_payment_method_line_views.xml",
+    "views/se_bban_clear_range.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_iso20022",
+    "l10n_se"
+  ],
+  "description": "\n        This adds support for BBAN, Plusgiro & Bankgiro for swedish accounts.\n        It adapts the XML payment format for ISO20022 payments if the account number\n        is a BBAN, Plusgiro or Bankgiro account.\n        This module can be installed without installing the Swedish localization enabling\n        the use of those accounts for non swedish companies.\n    ",
+  "license": "OEEL-1",
+  "name": "BBAN Plusgiro Bankgiro",
+  "summary": "Implements BBAN Plusgiro Bankgiro"
+}

@@ -1,0 +1,10 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "description": "\nThis module is the implementation of the wkhtmltopdf and\nwlhtmltoimage rendering engine for Odoo.\n\nlearn more about it here:\nhttps://wkhtmltopdf.org/\n    ",
+  "license": "LGPL-3",
+  "name": "Report Engine: wkhtmltopdf/wkhtmltoimage",
+  "post_init_hook": "post_init_hook",
+  "summary": "wkhtmltopdf rendering engine"
+}

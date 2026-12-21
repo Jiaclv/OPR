@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/website_visitor_views.xml"
+  ],
+  "depends": [
+    "website",
+    "sms"
+  ],
+  "description": "Allows to send sms to website visitor if the visitor is linked to a partner.",
+  "license": "LGPL-3",
+  "name": "Send SMS to Visitor",
+  "sequence": 54,
+  "summary": "Allows to send sms to website visitor"
+}

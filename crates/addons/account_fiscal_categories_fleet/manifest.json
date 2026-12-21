@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_fiscal_categories_fleet/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/account_fiscal_report.xml",
+    "views/fleet_vehicle_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_accountant_fleet",
+    "account_fiscal_categories"
+  ],
+  "license": "OEEL-1",
+  "name": "Fiscal Categories on Fleets",
+  "summary": "Manage fiscal categories with fleets"
+}

@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "project_forecast/static/src/views/**/*"
+    ],
+    "web.assets_tests": [
+      "project_forecast/static/tests/tours/*"
+    ],
+    "web.assets_unit_tests": [
+      "project_forecast/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Services/Project",
+  "data": [
+    "security/project_forecast_security.xml",
+    "views/planning_slot_template_views.xml",
+    "views/planning_slot_templates.xml",
+    "views/planning_slot_views.xml",
+    "views/project_project_views.xml",
+    "views/project_task_views.xml",
+    "views/planning_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/planning_role_demo.xml",
+    "data/planning_slot_template_demo.xml",
+    "data/planning_slot_demo.xml"
+  ],
+  "depends": [
+    "project",
+    "planning",
+    "web_grid"
+  ],
+  "description": "\nSchedule your teams across projects and estimate deadlines more accurately.\n    ",
+  "license": "OEEL-1",
+  "name": "Project Planning",
+  "summary": "Plan your resources on project tasks",
+  "uninstall_hook": "_uninstall_hook"
+}

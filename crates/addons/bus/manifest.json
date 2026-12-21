@@ -1,0 +1,49 @@
+{
+  "assets": {
+    "bus.websocket_worker_assets": [
+      "web/static/src/module_loader.js",
+      "web/static/src/polyfills/promise.js",
+      "bus/static/src/workers/*"
+    ],
+    "web.assets_backend": [
+      "bus/static/src/*.js",
+      "bus/static/src/debug/**/*",
+      "bus/static/src/services/**/*.js",
+      "bus/static/src/workers/*",
+      [
+        "remove",
+        "bus/static/src/workers/bus_worker_script.js"
+      ]
+    ],
+    "web.assets_frontend": [
+      "bus/static/src/*.js",
+      "bus/static/src/services/**/*.js",
+      [
+        "remove",
+        "bus/static/src/services/assets_watchdog_plugin.js"
+      ],
+      [
+        "remove",
+        "bus/static/src/simple_notification_plugin.js"
+      ],
+      "bus/static/src/workers/*",
+      [
+        "remove",
+        "bus/static/src/workers/bus_worker_script.js"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "bus/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "base",
+    "web"
+  ],
+  "description": "Instant Messaging Bus allow you to send messages to users, in live.",
+  "license": "LGPL-3",
+  "name": "IM Bus"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "account",
+    "snailmail"
+  ],
+  "description": "\nAllows users to send invoices by post\n=====================================================\n        ",
+  "license": "LGPL-3",
+  "name": "Snail Mail - Account",
+  "version": "0.1"
+}

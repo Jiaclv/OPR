@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "/website_event_booth_exhibitor/static/src/interactions/booth_sponsor_details.js"
+    ],
+    "web.assets_tests": [
+      "website_event_booth_exhibitor/static/tests/tours/website_event_booth_exhibitor_steps.js",
+      "website_event_booth_exhibitor/static/tests/tours/website_event_booth_exhibitor.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "data/event_booth_category_data.xml",
+    "views/event_booth_category_views.xml",
+    "views/event_booth_views.xml",
+    "views/event_booth_registration_templates.xml",
+    "views/event_booth_templates.xml",
+    "views/mail_templates.xml"
+  ],
+  "depends": [
+    "website_event_exhibitor",
+    "website_event_booth"
+  ],
+  "description": "\nAutomatically create a sponsor when renting a booth.\n    ",
+  "license": "LGPL-3",
+  "name": "Booths/Exhibitors Bridge",
+  "summary": "Event Booths, automatically create a sponsor.",
+  "version": "1.1"
+}

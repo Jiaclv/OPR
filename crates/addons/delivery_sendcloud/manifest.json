@@ -1,0 +1,25 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "delivery_sendcloud/static/src/**/*.js",
+      "delivery_sendcloud/static/src/**/*.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/mail_templates.xml",
+    "views/delivery_carrier_views.xml",
+    "wizard/sendcloud_shipping_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Shipping Integration with Sendcloud platform",
+  "license": "OEEL-1",
+  "name": "Sendcloud Shipping",
+  "sequence": 316
+}

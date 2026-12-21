@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/production_views.xml",
+    "views/repair_views.xml"
+  ],
+  "depends": [
+    "repair",
+    "mrp"
+  ],
+  "license": "LGPL-3",
+  "name": "Mrp Repairs"
+}

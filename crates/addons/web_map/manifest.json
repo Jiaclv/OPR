@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "web_map/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "web_map/static/lib/**/*",
+      "web_map/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/res_partner_views.xml"
+  ],
+  "depends": [
+    "web_enterprise"
+  ],
+  "description": "Allows the viewing of records on a map",
+  "license": "OEEL-1",
+  "name": "Map View",
+  "summary": "Defines the map view for odoo enterprise"
+}

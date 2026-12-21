@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "esg_hr/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/esg_hr_report_template_data.xml",
+    "report/esg_employee_report_views.xml",
+    "views/esg_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "esg",
+    "hr"
+  ],
+  "license": "OEEL-1",
+  "name": "ESG HR",
+  "summary": "Use your employee data to measure important ESG metrics (e.g. employee commuting, sex parity)."
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_move_views.xml"
+  ],
+  "depends": [
+    "account_fleet",
+    "account_accountant"
+  ],
+  "license": "OEEL-1",
+  "name": "Accounting/Fleet bridge",
+  "summary": "Manage accounting with fleet features"
+}

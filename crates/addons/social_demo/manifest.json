@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "social_demo/static/src/js/social_youtube_upload_field.js",
+      "social_demo/static/src/js/stream_post_comment.js",
+      "social_demo/static/src/js/stream_post_comments_reply.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Marketing/Social Marketing",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/social_demo.xml",
+    "data/social_demo_facebook.xml",
+    "data/social_demo_linkedin.xml",
+    "data/social_demo_instagram.xml",
+    "data/social_demo_twitter.xml",
+    "data/social_demo_youtube.xml"
+  ],
+  "depends": [
+    "social",
+    "social_facebook",
+    "social_twitter",
+    "social_linkedin",
+    "social_youtube",
+    "social_instagram",
+    "product"
+  ],
+  "description": "Get demo data for the social module.\n    This module creates a social 'sandbox' where you can play around with the social app without publishing anything on actual social media.",
+  "license": "OEEL-1",
+  "name": "Social Demo Module",
+  "summary": "Get demo data for the social module"
+}

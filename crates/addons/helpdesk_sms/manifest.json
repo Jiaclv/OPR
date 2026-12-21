@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Helpdesk",
+  "data": [
+    "views/helpdesk_stage_views.xml",
+    "views/helpdesk_sms_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "helpdesk",
+    "sms"
+  ],
+  "description": "Send text messages when ticket stage move",
+  "license": "OEEL-1",
+  "name": "Helpdesk - SMS",
+  "summary": "Send text messages when ticket stage move"
+}

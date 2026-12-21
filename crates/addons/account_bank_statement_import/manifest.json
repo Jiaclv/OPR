@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_bank_statement_import/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_bank_statement_import_view.xml"
+  ],
+  "demo": [
+    "demo/partner_bank.xml"
+  ],
+  "depends": [
+    "account_accountant",
+    "base_import"
+  ],
+  "description": "Generic Wizard to Import Bank Statements.\n\n(This module does not include any type of import format.)\n\nOFX and QIF imports are available in Enterprise version.",
+  "license": "OEEL-1",
+  "name": "Account Bank Statement Import"
+}

@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_fiscal_categories/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/account_fiscal_report.xml",
+    "views/account_account_views.xml",
+    "views/account_fiscal_category_views.xml",
+    "views/account_fiscal_report_views.xml",
+    "data/account_return_check_template.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_reports"
+  ],
+  "description": "Account Fiscal Report",
+  "license": "OEEL-1",
+  "name": "Account Fiscal Report",
+  "summary": "Account Fiscal Report"
+}

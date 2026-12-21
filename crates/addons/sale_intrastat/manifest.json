@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "sale",
+    "account_intrastat"
+  ],
+  "description": "\nBridge module between sale and intrastat.\n    ",
+  "license": "OEEL-1",
+  "name": "Sale Intrastat"
+}

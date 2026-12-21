@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Shipping Connectors",
+  "data": [
+    "views/delivery_fedex_view.xml"
+  ],
+  "depends": [
+    "delivery_fedex",
+    "website_sale"
+  ],
+  "description": "This module allows ecommerce users to choose to deliver to Pick-Up points for the FEDEX connector.",
+  "license": "OEEL-1",
+  "name": "FEDEX Locations for Website Delivery",
+  "summary": "Allows website customers to choose delivery pick-up points"
+}

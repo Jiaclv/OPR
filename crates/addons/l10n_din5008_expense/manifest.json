@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "report/hr_expense_report.xml"
+  ],
+  "depends": [
+    "l10n_din5008",
+    "hr_expense"
+  ],
+  "license": "LGPL-3",
+  "name": "DIN 5008 - Expenses"
+}

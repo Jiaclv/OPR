@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_referral",
+    "hr_contract_salary"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "hr_referral",
+    "hr_contract_salary"
+  ],
+  "description": "Spreadsheet",
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard for recruitment",
+  "summary": "Spreadsheet"
+}

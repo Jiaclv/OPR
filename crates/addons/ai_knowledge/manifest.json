@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_knowledge/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "ai_knowledge/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ai_composer_data.xml",
+    "wizard/ai_add_knowledge_articles.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "ai",
+    "knowledge"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Text Draft - Knowledge",
+  "summary": "AI text draft integration with knowledge"
+}

@@ -1,0 +1,37 @@
+{
+  "author": "openerp-china",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "cn"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/res_city_data.xml",
+    "data/res_country_data.xml",
+    "views/account_move_view.xml",
+    "views/account_report.xml",
+    "views/report_voucher.xml",
+    "views/account_move_line_view.xml",
+    "views/res_config_settings_views.xml",
+    "views/balance_deduction_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/demo_company_asbe.xml"
+  ],
+  "depends": [
+    "base",
+    "account"
+  ],
+  "description": "\nIncludes the following data for the Chinese localization\n========================================================\n\nAccount Type/\u79d1\u76ee\u7c7b\u578b\n\nState Data/\u7701\u4efd\u6570\u636e\n\n    \u79d1\u76ee\u7c7b\u578b\\\u4f1a\u8ba1\u79d1\u76ee\u8868\u6a21\u677f\\\u589e\u503c\u7a0e\\\u8f85\u52a9\u6838\u7b97\u7c7b\u522b\\\u7ba1\u7406\u4f1a\u8ba1\u51ed\u8bc1\u7c3f\\\u8d22\u52a1\u4f1a\u8ba1\u51ed\u8bc1\u7c3f\n\n    \u6dfb\u52a0\u4e2d\u6587\u7701\u4efd\u6570\u636e\n\n    \u589e\u52a0\u5c0f\u4f01\u4e1a\u4f1a\u8ba1\u79d1\u76ee\u8868\n\n    \u4fee\u6539\u5c0f\u4f01\u4e1a\u4f1a\u8ba1\u79d1\u76ee\u8868\n\n    \u4fee\u6539\u5c0f\u4f01\u4e1a\u4f1a\u8ba1\u7a0e\u7387\n\n    \u589e\u52a0\u5927\u4f01\u4e1a\u4f1a\u8ba1\u79d1\u76ee\u8868\n\nWe added the option to print a voucher which will also\nprint the amount in words (special Chinese characters for numbers)\ncorrectly when the cn2an library is installed. (e.g. with pip3 install cn2an)\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "maintainer": "jeff@osbzr.com",
+  "name": "China - Accounting",
+  "version": "1.8",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

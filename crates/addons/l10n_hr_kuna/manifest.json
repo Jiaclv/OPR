@@ -1,0 +1,21 @@
+{
+  "author": "OpenERP Croatian Community",
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "hr"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nCroatian localisation.\n======================\n\nAuthor: Goran Kliska, Slobodni programi d.o.o., Zagreb\n        https://www.slobodni-programi.hr\n\nContributions:\n  Tomislav Bo\u0161njakovi\u0107, Storm Computers: tipovi konta\n  Ivan Va\u0111i\u0107, Slobodni programi: tipovi konta\n\nDescription:\n\nCroatian Chart of Accounts (RRIF ver.2012)\n\nRRIF-ov ra\u010dunski plan za poduzetnike za 2012.\nVrste konta\nKontni plan prema RRIF-u, dora\u0111en u smislu kra\u0107enja naziva i dodavanja analitika\nPorezne grupe prema poreznoj prijavi\nPorezi PDV obrasca\nOstali porezi\nOsnovne fiskalne pozicije\n\nIzvori podataka:\n https://www.rrif.hr/dok/preuzimanje/rrif-rp2011.rar\n https://www.rrif.hr/dok/preuzimanje/rrif-rp2012.rar\n\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Croatia - Accounting (Kuna)",
+  "version": "13.0"
+}

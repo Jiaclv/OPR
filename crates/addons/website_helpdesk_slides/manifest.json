@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Helpdesk",
+  "data": [
+    "views/helpdesk_views.xml",
+    "views/helpdesk_templates.xml",
+    "views/slide_channel_views.xml"
+  ],
+  "demo": [
+    "data/helpdesk_demo.xml"
+  ],
+  "depends": [
+    "website_helpdesk",
+    "website_slides"
+  ],
+  "description": "\nWebsite Slides integration for the helpdesk module\n==================================================\n\n    Add slide presentations to your team so customers seeking help can see them those before submitting new tickets.\n\n    ",
+  "license": "OEEL-1",
+  "name": "Website Slides Helpdesk",
+  "sequence": 58,
+  "summary": "Ticketing, Support, Slides"
+}

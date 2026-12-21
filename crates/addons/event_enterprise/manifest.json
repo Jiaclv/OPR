@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_event_views.xml",
+    "views/event_registration_views.xml"
+  ],
+  "depends": [
+    "event",
+    "web_cohort",
+    "web_gantt",
+    "web_map"
+  ],
+  "description": "This module helps for analyzing event registrations.\nFor that purposes it adds\n\n  * a cohort analysis on attendees;\n  * a gantt view on events;\n\n    ",
+  "license": "OEEL-1",
+  "name": "Events Organization Add-on",
+  "summary": "Add views and tweaks on event"
+}

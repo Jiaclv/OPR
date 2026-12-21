@@ -1,0 +1,33 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "lb"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "data/hr_time_rule_data.xml",
+    "data/hr_payroll_warning_data.xml",
+    "views/hr_employee_views.xml",
+    "views/hr_contract_template_views.xml"
+  ],
+  "demo": [
+    "data/l10n_lb_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nLebanon Payroll Rules\n=====================\n- National Social Security Fund: sickness and maternity (3% employee, 8% employer) and family allowances (6%\n  employer) within their monthly ceilings, end-of-service indemnity (8.5% employer, uncapped, until 64); NSSF\n  family allowances paid with the salary for the Fund\n- Income tax on salaries and wages (Title II of Legislative Decree No. 144/1959): cumulative withholding over the\n  calendar year, family deduction and bands prorated to the days of work, daily deduction of the daily and\n  hourly workers, rounded up to LBP 10,000\n- Salaries in LBP or in a foreign currency: the NSSF ceilings and allowances, the tax deductions and bands are\n  converted at the rate of the Lebanese pound of the company\n- Overtime paid by its time types (+50%, an extra day's pay on the public holidays), sick leave split into full\n  pay, half pay and unpaid by the years of service, end-of-service indemnity of the foreign employees outside the\n  NSSF branch, payroll warning of the wages below the official minimum wage\n    ",
+  "license": "OEEL-1",
+  "name": "Lebanon - Payroll",
+  "post_init_hook": "_l10n_lb_hr_payroll_post_install"
+}

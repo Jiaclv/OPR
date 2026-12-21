@@ -1,0 +1,48 @@
+{
+  "application": true,
+  "assets": {
+    "iot.assets_tests": [
+      "iot/static/tests/tours/**/*"
+    ],
+    "web.assets_backend": [
+      "iot/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      [
+        "include",
+        "iot.assets_tests"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "iot/static/src/network_utils/iot_websocket.js",
+      "iot/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Administration/IoT",
+  "data": [
+    "wizard/add_iot_box_views.xml",
+    "wizard/select_printers_wizard.xml",
+    "security/iot_security.xml",
+    "views/iot_menus.xml",
+    "views/iot_box_views.xml",
+    "views/iot_device_views.xml",
+    "views/ir_actions_report.xml",
+    "views/printer_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/iot_demo.xml"
+  ],
+  "depends": [
+    "printer",
+    "mail",
+    "web"
+  ],
+  "description": "\nThis module provides management of your IoT Boxes inside Odoo.\n",
+  "license": "OEEL-1",
+  "name": "Internet of Things",
+  "sequence": 250,
+  "summary": "Basic models and helpers to support Internet of Things.",
+  "website": "https://www.odoo.com/app/iot"
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/stock_pricer_configuration.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "pricer",
+    "stock"
+  ],
+  "license": "OEEL-1",
+  "name": "Pricer for Inventory",
+  "sequence": 6,
+  "summary": "Display and change your products information on electronic Pricer tags"
+}

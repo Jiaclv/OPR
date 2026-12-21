@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "depends": [
+    "l10n_us_reports",
+    "account_avatax"
+  ],
+  "description": "\nBridge between AvaTax and the US tax report.\n    ",
+  "license": "OEEL-1",
+  "name": "United States - Accounting Reports (AvaTax)",
+  "summary": "Report AvaTax exempt / non-taxable amounts into the US tax report columns",
+  "website": "https://www.odoo.com/app/accounting"
+}

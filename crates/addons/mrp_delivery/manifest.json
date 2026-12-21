@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Shipping Connectors",
+  "depends": [
+    "mrp",
+    "stock_delivery"
+  ],
+  "description": "Manage datas of carriers with kit products",
+  "license": "LGPL-3",
+  "name": "Delivery and MRP Management",
+  "summary": "Carrier with kits"
+}

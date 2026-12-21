@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "appointment_hr/static/src/views/appointment_calendar/appointment_calendar_model_patch.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Appointment",
+  "data": [
+    "views/appointment_type_views.xml"
+  ],
+  "depends": [
+    "appointment",
+    "hr"
+  ],
+  "description": "\nTake into account the working schedule (sick leaves, part time, ...) of employees when scheduling appointments\n--------------------------------------------------------------------------------------------------------------\n",
+  "license": "OEEL-1",
+  "name": "Employees on Appointments",
+  "sequence": 2140,
+  "summary": "Manage Appointments with Employees",
+  "website": "https://www.odoo.com/app/appointments"
+}

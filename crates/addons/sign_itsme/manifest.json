@@ -1,0 +1,33 @@
+{
+  "assets": {
+    "sign.assets_public_sign": [
+      "sign_itsme/static/src/**/*"
+    ],
+    "web.assets_backend": [
+      "sign_itsme/static/src/**/*"
+    ],
+    "web.assets_frontend": [
+      "sign_itsme/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "sign_itsme/static/tests/itsme_dialog.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Sign",
+  "data": [
+    "data/iap_service_data.xml",
+    "data/mail_template.xml",
+    "report/sign_itsme_log_reports.xml",
+    "views/sign_request_templates.xml"
+  ],
+  "depends": [
+    "sign",
+    "iap"
+  ],
+  "description": "Add support for itsme\u00ae identification when signing documents (Belgium and Netherlands only)",
+  "iap_paid_service": true,
+  "license": "OEEL-1",
+  "name": "Sign itsme",
+  "summary": "Sign documents with itsme\u00ae identification"
+}

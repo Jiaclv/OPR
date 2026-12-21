@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "mass_mailing.assets_builder": [
+      "website_sale_mass_mailing/static/src/builder/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/templates.xml"
+  ],
+  "depends": [
+    "website_sale",
+    "website_mass_mailing",
+    "mass_mailing_sale"
+  ],
+  "description": "\n        Allows anonymous shoppers of your eCommerce to sign up for a newsletter during the checkout\n        process.\n    ",
+  "license": "LGPL-3",
+  "name": "Checkout Newsletter",
+  "summary": "Let new customers sign up for a newsletter during checkout"
+}

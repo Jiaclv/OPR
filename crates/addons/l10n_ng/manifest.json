@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ng"
+  ],
+  "data": [
+    "data/tax_report.xml",
+    "data/withholding_vat_report.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nNigerian localization.\n=========================================================\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Nigeria - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

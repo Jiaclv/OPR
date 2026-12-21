@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_lead_rule_views.xml"
+  ],
+  "depends": [
+    "event_crm",
+    "event_sale"
+  ],
+  "description": "Add information of sale order linked to the registration for the creation of the lead.",
+  "license": "LGPL-3",
+  "name": "Event CRM Sale",
+  "website": "https://www.odoo.com/app/events"
+}

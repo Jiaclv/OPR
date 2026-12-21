@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_presence/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Human Resources",
+  "data": [
+    "views/hr_employee_views.xml",
+    "data/mail_template_data.xml",
+    "data/sms_data.xml",
+    "data/ir_cron.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "hr",
+    "hr_holidays",
+    "sms"
+  ],
+  "description": "\nControl Employees Presence\n==========================\n\nBased on:\n    * The IP Address\n    * The User's Session\n    * The Sent Emails\n\nAllows to contact directly the employee in case of unjustified absence.\n    ",
+  "license": "LGPL-3",
+  "name": "Employee Presence Control"
+}

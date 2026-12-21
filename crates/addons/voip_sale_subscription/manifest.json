@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "voip_sale_subscription/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "voip_sale_subscription/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "voip_sale_subscription/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "voip_sale_subscription/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Subscriptions",
+  "data": [
+    "views/voip_call_views.xml",
+    "wizards/mail_activity_schedule_views.xml"
+  ],
+  "depends": [
+    "voip",
+    "sale_subscription"
+  ],
+  "license": "OEEL-1",
+  "name": "Phone - Subscriptions",
+  "summary": "Phone integration with Subscriptions module."
+}

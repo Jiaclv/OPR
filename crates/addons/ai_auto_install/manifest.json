@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "mail"
+  ],
+  "description": "\n        This module is needed to conditionally auto install the AI module.\n        It checks if the pgvector extension is available in the server and\n        only then the AI module is auto-installed.\n    ",
+  "license": "OEEL-1",
+  "name": "AI Auto Install",
+  "post_init_hook": "_auto_install_ai",
+  "summary": "Auto install AI module if pgvector is available"
+}

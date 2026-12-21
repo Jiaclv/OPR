@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_stock_renting",
+    "sale_mrp"
+  ],
+  "description": "\nThis module serves as a bridge between Rental and Manufacturing, specifically in the case of renting kits.\n    ",
+  "license": "OEEL-1",
+  "name": "Rental Manufacturing Bridge",
+  "summary": "Kits rental"
+}

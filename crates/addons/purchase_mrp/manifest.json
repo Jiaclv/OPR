@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "views/mrp_bom_views.xml",
+    "views/purchase_order_views.xml",
+    "views/mrp_production_views.xml",
+    "views/stock_orderpoint_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/purchase_mrp_demo.xml"
+  ],
+  "depends": [
+    "mrp",
+    "purchase_stock"
+  ],
+  "description": "\nThis module provides facility to the user to install mrp and purchase modules at a time.\n========================================================================================\n\nIt is basically used when we want to keep track of production orders generated\nfrom purchase order.\n    ",
+  "license": "LGPL-3",
+  "name": "Purchase and MRP Management"
+}

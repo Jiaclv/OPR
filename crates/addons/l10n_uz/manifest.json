@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "uz"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "views/report_invoice.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nUzbekistan Accounting: Chart of Account.\n========================================\n\nUzbekistan accounting chart and localization.\n  ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Uzbekistan - Accounting"
+}

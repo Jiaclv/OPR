@@ -1,0 +1,39 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_discuss_full_enterprise/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "test_discuss_full_enterprise/static/tests/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "test_discuss_full",
+    "web_enterprise"
+  ],
+  "category": "Hidden",
+  "depends": [
+    "account_accountant",
+    "account_invoice_extract",
+    "ai_livechat",
+    "ai_website_livechat",
+    "ai",
+    "approvals",
+    "documents",
+    "knowledge",
+    "mail_enterprise",
+    "sign",
+    "social",
+    "test_discuss_full",
+    "voip_ai",
+    "voip",
+    "web_enterprise",
+    "web_studio",
+    "website_helpdesk_livechat",
+    "whatsapp"
+  ],
+  "license": "OEEL-1",
+  "name": "Test Discuss Full Enterprise",
+  "summary": "Test Suite for Discuss Enterprise"
+}

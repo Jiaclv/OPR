@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_kr_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/tax_report.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml"
+  ],
+  "depends": [
+    "l10n_kr",
+    "account_reports"
+  ],
+  "description": "\nBase module for the Republic of Korea reports\n    ",
+  "license": "OEEL-1",
+  "name": "Republic of Korea - Accounting Reports"
+}

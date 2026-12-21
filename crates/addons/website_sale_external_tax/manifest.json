@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/templates.xml"
+  ],
+  "depends": [
+    "sale_external_tax",
+    "website_sale"
+  ],
+  "license": "OEEL-1",
+  "name": "External calculation for Ecommerce"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_calendar/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "hr_calendar/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "views/calendar_views.xml",
+    "views/calendar_views_calendarApp.xml",
+    "views/res_partner_views.xml",
+    "wizard/homework_location_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "hr",
+    "calendar"
+  ],
+  "license": "LGPL-3",
+  "name": "Display Working Hours in Calendar"
+}

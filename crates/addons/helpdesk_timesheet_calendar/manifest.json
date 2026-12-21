@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Timesheets",
+  "depends": [
+    "timesheet_grid_calendar",
+    "helpdesk_timesheet"
+  ],
+  "license": "OEEL-1",
+  "name": "Timesheets Calendar Helpdesk",
+  "summary": "Assign calendar event suggestions linked to a Helpdesk ticket to its project"
+}

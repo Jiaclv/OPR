@@ -1,0 +1,18 @@
+{
+  "author": "Odoo SA",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "re"
+  ],
+  "depends": [
+    "l10n_fr_account",
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for R\u00e9union.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Reunion - Accounting"
+}

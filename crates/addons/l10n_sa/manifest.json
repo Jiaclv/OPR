@@ -1,0 +1,42 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "l10n_sa/static/src/scss/styles.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "sa"
+  ],
+  "data": [
+    "data/account_data.xml",
+    "data/account_tax_report_data.xml",
+    "data/account_tax_report_withholding_data.xml",
+    "data/report_paperformat_data.xml",
+    "views/account_move_views.xml",
+    "views/report_invoice.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/account_debit_note.xml",
+    "wizard/account_move_reversal_views.xml",
+    "views/report_templates_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_gcc_invoice",
+    "account",
+    "account_debit_note",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "\nSaudi Arabia Accounting Module\n===========================================================\nSaudi Arabia Accounting Basic Charts and Localization\n\nActivates:\n\n- Chart of Accounts\n- Taxes\n- VAT Return\n- Withholding Return\n- Fiscal Positions\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Saudi Arabia - Accounting",
+  "version": "2.3",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/saudi_arabia.html"
+}

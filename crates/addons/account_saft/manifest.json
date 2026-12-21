@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_saft/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/saft_report.xml"
+  ],
+  "depends": [
+    "account_reports"
+  ],
+  "description": "\nBase module for SAF-T reporting\n===============================\nThis is meant to be used with localization specific modules.\n    ",
+  "license": "OEEL-1",
+  "name": "Standard Audit File for Tax Base module"
+}

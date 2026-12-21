@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "project_enterprise_hr/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "project_enterprise_hr/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "depends": [
+    "project_enterprise",
+    "hr"
+  ],
+  "description": "\nBridge module for project_enterprise and hr\n    ",
+  "license": "OEEL-1",
+  "name": "Project Enterprise HR",
+  "summary": "Bridge module for project_enterprise and hr",
+  "version": "1.1"
+}

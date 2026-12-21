@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "purchase_accountant/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "views/purchase_order_line_views.xml",
+    "views/purchase_order_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "purchase",
+    "account_accountant"
+  ],
+  "description": "\nAdd accrued menus and specific filters on purchase order lines for an easier closing process.\n    ",
+  "license": "OEEL-1",
+  "name": "Purchase Accounting",
+  "summary": "Bridge between Purchase and Accounting"
+}

@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "bh"
+  ],
+  "data": [
+    "data/tax_report_full.xml",
+    "data/tax_report_simplified.xml",
+    "views/report_invoice_templates.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_gcc_invoice"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Bahrain in Odoo.\n===========================================================================\nBahrain accounting basic charts and localization.\n\nActivates:\n - Chart of Accounts\n - Taxes\n - Tax reports\n - Fiscal Positions\n - States\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Bahrain - Accounting"
+}

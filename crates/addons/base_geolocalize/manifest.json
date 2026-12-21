@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "views/geo_provider_view.xml",
+    "views/res_partner_views.xml",
+    "views/res_config_settings_views.xml",
+    "data/data.xml",
+    "data/ir_cron.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base_setup"
+  ],
+  "description": "\nPartners Geolocation\n========================\n    ",
+  "license": "LGPL-3",
+  "name": "Partners Geolocation",
+  "version": "2.1"
+}

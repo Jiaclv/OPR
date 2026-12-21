@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/loyalty_reward_views.xml"
+  ],
+  "depends": [
+    "sale_loyalty",
+    "delivery"
+  ],
+  "description": "Integrate free shipping in sales orders.",
+  "license": "LGPL-3",
+  "name": "Sale Loyalty - Delivery",
+  "summary": "Adds free shipping mechanism in sales orders"
+}

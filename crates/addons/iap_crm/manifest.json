@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "depends": [
+    "crm",
+    "iap_mail"
+  ],
+  "description": "Bridge between IAP and CRM",
+  "license": "LGPL-3",
+  "name": "IAP / CRM",
+  "summary": "Bridge between IAP and CRM"
+}

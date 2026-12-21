@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/profit_and_loss.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_mk"
+  ],
+  "description": "\nAccounting reports for North Macedonia\n============================================\n- Balance Sheet\n- Profit and Loss Statement\n    ",
+  "license": "OEEL-1",
+  "name": "North Macedonia - Accounting Reports"
+}

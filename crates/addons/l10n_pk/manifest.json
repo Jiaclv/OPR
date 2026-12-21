@@ -1,0 +1,32 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "pk"
+  ],
+  "data": [
+    "data/ir_actions_server_data.xml",
+    "data/ir_config_data.xml",
+    "data/res_country_data.xml",
+    "views/account_tax_views.xml"
+  ],
+  "demo": [
+    "demo/res_partner_demo.xml",
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_tax_python",
+    "l10n_account_withholding_tax",
+    "product"
+  ],
+  "description": "\nPakistan Accounting Module\n=======================================================\nPakistan accounting basic charts and localization.\n\nActivates:\n\n- Chart of Accounts\n- Taxes\n- Tax Report\n- Withholding Tax Report\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Pakistan - Accounting",
+  "version": "1.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

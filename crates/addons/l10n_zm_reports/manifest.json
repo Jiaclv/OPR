@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_loss.xml",
+    "data/balance_sheet.xml"
+  ],
+  "depends": [
+    "l10n_zm_account",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Zambia\n================================\n    - Financial Reports (Balance Sheet & Profit and Loss & Tax Report)\n    ",
+  "license": "OEEL-1",
+  "name": "Zambia - Accounting Reports"
+}

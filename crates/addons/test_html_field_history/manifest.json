@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "html_editor"
+  ],
+  "license": "LGPL-3",
+  "name": "Test - html_field_history"
+}

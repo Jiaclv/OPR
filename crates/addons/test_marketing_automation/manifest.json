@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "ai_marketing_automation",
+    "marketing_automation",
+    "marketing_automation_sms",
+    "marketing_automation_website",
+    "marketing_automation_whatsapp",
+    "test_mail",
+    "test_mail_enterprise",
+    "test_mail_full",
+    "test_mail_sms",
+    "test_mass_mailing"
+  ],
+  "license": "OEEL-1",
+  "name": "Marketing Automation Tests",
+  "summary": "Test Suite for Automated Marketing Campaigns",
+  "version": "1.1"
+}

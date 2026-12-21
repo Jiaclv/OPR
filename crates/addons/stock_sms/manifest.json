@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "data/sms_data.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/confirm_stock_sms_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock",
+    "sms"
+  ],
+  "description": "Send text messages when final stock move",
+  "license": "LGPL-3",
+  "name": "Stock - SMS",
+  "post_init_hook": "_assign_default_sms_template_picking_id",
+  "summary": "Send text messages when final stock move",
+  "uninstall_hook": "_reset_sms_text_confirmation"
+}

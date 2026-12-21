@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "data/hr_payroll_warning_data.xml",
+    "views/fleet_vehicle_model_views.xml"
+  ],
+  "depends": [
+    "hr_payroll",
+    "hr_fleet"
+  ],
+  "license": "OEEL-1",
+  "name": "Payroll - Fleet",
+  "summary": "Integration between Payroll and Fleet."
+}

@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sale_product_matrix/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "views/product_template_views.xml",
+    "views/sale_order_views.xml",
+    "report/sale_report_templates.xml"
+  ],
+  "demo": [
+    "data/product_matrix_demo.xml"
+  ],
+  "depends": [
+    "sale",
+    "product_matrix"
+  ],
+  "description": "\nThis module allows to fill Sales Order rapidly\nby choosing product variants quantity through a Grid Entry.\n    ",
+  "license": "LGPL-3",
+  "name": "Sale Matrix",
+  "summary": "Add variants to Sales Order through a grid entry."
+}

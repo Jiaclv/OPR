@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "views/discuss_channel_views.xml",
+    "views/im_livechat_channel_member_history_views.xml",
+    "views/im_livechat_report_channel_views.xml"
+  ],
+  "depends": [
+    "hr",
+    "im_livechat"
+  ],
+  "description": "\nBridge between HR and Livechat.",
+  "license": "LGPL-3",
+  "name": "HR - Livechat"
+}

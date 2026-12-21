@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Sale",
+  "data": [
+    "views/sale_order_views.xml"
+  ],
+  "demo": [
+    "data/product_demo.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "sale"
+  ],
+  "description": "GST Sale Report",
+  "license": "LGPL-3",
+  "name": "Indian - Sale Report(GST)"
+}

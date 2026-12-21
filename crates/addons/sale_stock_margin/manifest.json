@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_stock",
+    "sale_margin"
+  ],
+  "description": "Once the delivery is validated, update the cost on the SO to have an exact margin computation.",
+  "license": "LGPL-3",
+  "name": "Sale Stock Margin"
+}

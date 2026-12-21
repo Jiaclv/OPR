@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "base_import_module/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "base_import_module/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "views/base_import_module_view.xml",
+    "views/ir_module_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web"
+  ],
+  "description": "\nImport a custom data module\n===========================\n\nThis module allows authorized users to import a custom data module (.xml files and static assests)\nfor customization purpose.\n",
+  "license": "LGPL-3",
+  "name": "Base import module"
+}

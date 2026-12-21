@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Data Cleaning",
+  "depends": [
+    "data_cleaning",
+    "product"
+  ],
+  "description": "Find duplicate records and merge them",
+  "license": "OEEL-1",
+  "name": "Product Deduplication",
+  "summary": "Find duplicate records and merge them"
+}

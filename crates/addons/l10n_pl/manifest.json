@@ -1,0 +1,37 @@
+{
+  "author": "Odoo S.A., Grzegorz Grzelak (OpenGLOBE) (http://www.openglobe.pl)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "pl"
+  ],
+  "data": [
+    "data/l10n_pl.l10n_pl_tax_office.csv",
+    "data/account.account.tag.csv",
+    "data/account_tax_report_data.xml",
+    "data/cron.xml",
+    "views/account_move_views.xml",
+    "views/account_payment_view.xml",
+    "views/product_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml",
+    "wizard/account_payment_register_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the module to manage the accounting chart and taxes for Poland in Odoo.\n==================================================================================\n\nTo jest modu\u0142 do tworzenia wzorcowego planu kont, podatk\u00f3w, obszar\u00f3w podatkowych i\nrejestr\u00f3w podatkowych. Modu\u0142 ustawia te\u017c konta do kupna i sprzeda\u017cy towar\u00f3w\nzak\u0142adaj\u0105c, \u017ce wszystkie towary s\u0105 w obrocie hurtowym.\n\nNiniejszy modu\u0142 jest przeznaczony dla odoo 8.0.\nWewn\u0119trzny numer wersji OpenGLOBE 1.02\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Poland - Accounting",
+  "post_init_hook": "_preserve_tag_on_taxes",
+  "version": "2.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

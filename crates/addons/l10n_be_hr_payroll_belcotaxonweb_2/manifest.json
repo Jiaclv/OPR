@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "security/ir.access.csv",
+    "data/hr_payroll_warning_data.xml",
+    "views/l10n_be_281_xx_withholding_check_views.xml",
+    "views/l10n_be_281_xx_views.xml"
+  ],
+  "depends": [
+    "l10n_be_hr_payroll"
+  ],
+  "description": "\nFrom the income year 2026, Belcotax-on-web only accepts JSON Lines files: the beneficiaries, the debtor and\nthe contact of the sending are resources that the fiches reference by their key, the amounts are in euros\nand the totals are computed by Belcotax-on-web.\n\nLists, per 281 form and employee, the withholding taxes of the annual forms, the ones of each filed\n274/273S declaration of the year and the payslips that no filed declaration covers, with a hint at the\norigin of each difference.\n    ",
+  "license": "OEEL-1",
+  "name": "Belgian Payroll - Belcotax-on-web 2.0",
+  "summary": "Export the 281 forms as JSON Lines files and check their withholding taxes per employee"
+}

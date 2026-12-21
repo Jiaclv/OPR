@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ge_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/hr_salary_rule_data.xml"
+  ],
+  "depends": [
+    "hr_payroll_account",
+    "l10n_ge",
+    "l10n_ge_hr_payroll"
+  ],
+  "description": "\nAccounting Data for Georgia Payroll Rules\n=========================================\nSalary journal and default accounts of the Georgian chart of accounts: salaries and wages (720100), allowances and\nbonuses (720110), commissions (720200), termination and severance benefits (720700), other personnel costs\n(720900), pension contributions (721000), employer payroll taxes (721100) for the income tax and pension borne by\nthe employer, employee personal income tax accrued (331310), pension contribution accrued (332010), salaries\npayable (310310), payroll advances (150310), receivables from employees (140310), other short-term liabilities\n(310990).\n    ",
+  "license": "OEEL-1",
+  "name": "Georgia - Payroll with Accounting"
+}

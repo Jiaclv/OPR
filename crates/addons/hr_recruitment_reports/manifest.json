@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_recruitment_reports/static/src/components/**"
+    ],
+    "web.assets_backend_lazy": [
+      "hr_recruitment_reports/static/src/js/**"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "report/hr_recruitment_report_views.xml",
+    "report/hr_recruitment_stage_report_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/hr_recruitment_reports_demo.xml"
+  ],
+  "depends": [
+    "hr_recruitment",
+    "web_cohort"
+  ],
+  "description": "\nAdd a dynamic report about recruitment.\n    ",
+  "license": "OEEL-1",
+  "name": "Recruitment Reporting",
+  "website": "https://www.odoo.com/app/recruitment"
+}

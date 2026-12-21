@@ -1,0 +1,34 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "lt"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "views/hr_payroll_report.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_rule_parameters_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_version_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/report_payslip_templates.xml"
+  ],
+  "demo": [
+    "data/l10n_lt_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll",
+    "hr_holidays"
+  ],
+  "description": "\nLithuanian Payroll Rules.\n=========================\n\n    * Employee Details\n    * Employee Contracts\n    * Passport based Contract\n    * Allowances/Deductions\n    * Allow to configure Basic/Gross/Net Salary\n    * Employee Payslip\n    * Integrated with Leaves Management\n    ",
+  "license": "OEEL-1",
+  "name": "Lithuania - Payroll",
+  "post_init_hook": "_l10n_lt_hr_payroll_post_install"
+}

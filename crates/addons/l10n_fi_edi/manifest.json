@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_fi"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/account_edi_format_data.xml",
+    "data/finvoice_export.xml",
+    "views/account_move_views.xml"
+  ],
+  "depends": [
+    "account_edi",
+    "l10n_fi"
+  ],
+  "description": "Accounting EDI for Finland",
+  "license": "OEEL-1",
+  "name": "Finland - Accounting EDI"
+}

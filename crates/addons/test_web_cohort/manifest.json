@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web_cohort"
+  ],
+  "description": "This module contains tests related to web cohort. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "OEEL-1",
+  "name": "Web Cohort Tests",
+  "sequence": 9876,
+  "summary": "Web cohort Test"
+}

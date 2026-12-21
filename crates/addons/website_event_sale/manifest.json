@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_event_sale/static/src/scss/*.scss"
+    ],
+    "web.assets_tests": [
+      "website_event_sale/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/event_data.xml",
+    "report/event_sale_report_views.xml",
+    "views/event_event_views.xml",
+    "views/website_event_templates.xml",
+    "views/website_sale_templates.xml"
+  ],
+  "depends": [
+    "website_event",
+    "event_sale",
+    "website_sale"
+  ],
+  "description": "\nSell event tickets through eCommerce app.\n    ",
+  "license": "LGPL-3",
+  "name": "Online Event Ticketing",
+  "summary": "Sell event tickets online"
+}

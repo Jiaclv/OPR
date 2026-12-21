@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "views/hr_applicant_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "hr_recruitment",
+    "sms"
+  ],
+  "description": "Mass mailing sms to job applicants",
+  "license": "LGPL-3",
+  "name": "Recruitment - SMS",
+  "summary": "Mass mailing sms to job applicants"
+}

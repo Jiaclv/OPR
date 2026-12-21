@@ -1,0 +1,24 @@
+{
+  "author": "P. Christeas, Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "gr"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Greece.\n==================================================================\n\nGreek accounting chart and localization.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Greece - Accounting"
+}

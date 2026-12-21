@@ -1,0 +1,32 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "l10n_us_check_printing/static/src/scss/report_check_commons.scss",
+      "l10n_us_check_printing/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_us_account"
+  ],
+  "category": "Accounting/Localizations/Check",
+  "data": [
+    "data/us_check_printing.xml",
+    "report/print_blank_check_bottom.xml",
+    "report/print_blank_check_middle.xml",
+    "report/print_blank_check_top.xml",
+    "report/print_check.xml",
+    "report/print_check_top.xml",
+    "report/print_check_middle.xml",
+    "report/print_check_bottom.xml"
+  ],
+  "depends": [
+    "account_check_printing",
+    "l10n_us_account"
+  ],
+  "description": "\nThis module allows to print your payments on pre-printed check paper.\nYou can configure the output (layout, stubs information, etc.) in company settings, and manage the\nchecks numbering (if you use pre-printed checks without numbers) in journal settings.\n\nSupported formats\n-----------------\nThis module supports the three most common check formats and will work out of the box with the linked checks from checkdepot.net.\n\nView all checks at: https://www.checkdepot.net/checks/laser/Odoo.htm\n\nYou can choose between:\n\n- Check on top: Quicken / QuickBooks standard (https://www.checkdepot.net/checks/checkorder/laser_topcheck.htm)\n- Check on middle: Peachtree standard (https://www.checkdepot.net/checks/checkorder/laser_middlecheck.htm)\n- Check on bottom: ADP standard (https://www.checkdepot.net/checks/checkorder/laser_bottomcheck.htm)\n    ",
+  "license": "OEEL-1",
+  "name": "United States - Checks Layout",
+  "summary": "Print US Checks",
+  "website": "https://www.odoo.com/app/accounting"
+}

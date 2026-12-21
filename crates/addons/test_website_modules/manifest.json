@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_website_modules/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "depends": [
+    "theme_default",
+    "website",
+    "website_blog",
+    "website_event_sale",
+    "website_slides",
+    "website_livechat",
+    "website_crm_iap_reveal",
+    "website_sale"
+  ],
+  "description": "This module contains tests related to website modules.\nIt allows to test website business code when another website module is\ninstalled.",
+  "license": "LGPL-3",
+  "name": "Website Modules Test",
+  "sequence": 9876
+}

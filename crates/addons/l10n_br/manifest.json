@@ -1,0 +1,48 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "l10n_br/static/src/interactions/**/*"
+    ]
+  },
+  "author": "Akretion, Odoo Brasil",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "br"
+  ],
+  "data": [
+    "views/res_partner_views.xml",
+    "data/account_tax_report_data.xml",
+    "data/res_country_data.xml",
+    "data/res.city.csv",
+    "data/l10n_br.zip.range.csv",
+    "data/l10n_latam.document.type.csv",
+    "views/account_view.xml",
+    "views/account_fiscal_position_views.xml",
+    "views/ir_ui_menu_brazil.xml",
+    "views/portal_address_templates.xml",
+    "views/res_company_views.xml",
+    "views/account_journal_views.xml",
+    "views/res_bank_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_city_view.xml",
+    "views/report_invoice.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_qr_code_emv",
+    "l10n_latam_invoice_document"
+  ],
+  "description": "\nBase module for the Brazilian localization\n==========================================\n\nThis module consists of:\n\n- Generic Brazilian chart of accounts\n- Brazilian taxes such as:\n\n  - IPI\n  - ICMS\n  - PIS\n  - COFINS\n  - ISS\n  - IR\n  - CSLL\n\n- Document Types as NFC-e, NFS-e, etc.\n- Identification Documents as CNPJ and CPF\n\nIn addition to this module, the Brazilian Localizations is also\nextended and complemented with several additional modules.\n\nBrazil - Accounting Reports (l10n_br_reports)\n---------------------------------------------\nAdds a simple tax report that helps check the tax amount per tax group\nin a given period of time. Also adds the P&L and BS adapted for the\nBrazilian market.\n\nAvatax Brazil (l10n_br_avatax)\n------------------------------\nAdd Brazilian tax calculation via Avatax and all necessary fields needed to\nconfigure Odoo in order to properly use Avatax and send the needed fiscal\ninformation to retrieve the correct taxes.\n\nAvatax for SOs in Brazil (l10n_br_avatax_sale)\n----------------------------------------------\nSame as the l10n_br_avatax module with the extension to the sales order module.\n\nElectronic invoicing through Avatax (l10n_br_edi)\n-------------------------------------------------\nCreate electronic sales invoices with Avatax.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Brazilian - Accounting",
+  "version": "1.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/brazil.html"
+}

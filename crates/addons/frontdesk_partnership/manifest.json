@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "frontdesk_partnership.assets_frontdesk_partnership": [
+      [
+        "include",
+        "frontdesk.assets_frontdesk"
+      ],
+      "frontdesk_partnership/static/src/**/*",
+      "barcodes/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "frontdesk",
+    "partnership"
+  ],
+  "category": "Human Resources/Frontdesk",
+  "data": [
+    "views/frontdesk_frontdesk_views.xml",
+    "views/frontdesk_templates.xml"
+  ],
+  "demo": [
+    "demo/frontdesk_demo.xml"
+  ],
+  "depends": [
+    "frontdesk",
+    "barcodes",
+    "partnership"
+  ],
+  "description": "Use grades to filter the validity at a frontdesk",
+  "license": "OEEL-1",
+  "name": "Frontdesk Partnership",
+  "sequence": 60,
+  "summary": "Use grades to filter the validity at a frontdesk"
+}

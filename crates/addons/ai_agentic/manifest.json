@@ -1,0 +1,48 @@
+{
+  "application": true,
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "ai_agentic/static/src/discuss/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "ai_agentic/static/src/discuss/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "ai_agentic/static/src/discuss/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "ai_agentic/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "ai_agentic/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv",
+    "data/ir_actions_server_data.xml",
+    "data/ai_skill_data.xml",
+    "data/ai_agent_data.xml",
+    "views/base_automation_views.xml",
+    "views/ir_actions_server_views.xml",
+    "views/ai_agent_views.xml",
+    "views/ai_skill_views.xml",
+    "views/ai_composer_views.xml",
+    "views/ai_menus.xml",
+    "views/ai_prompt_button_views.xml"
+  ],
+  "demo": [
+    "data/ai_agent_demo.xml"
+  ],
+  "depends": [
+    "attachment_indexation",
+    "ai",
+    "base_automation"
+  ],
+  "description": "\n        * Create and manage AI agents for various business tasks\n        * Integrate with popular AI models and services\n        * Process documents and extract information automatically\n        * Enhance customer service with AI-powered responses\n        * Automate routine tasks with intelligent workflows\n    ",
+  "iap_paid_service": true,
+  "license": "OEEL-1",
+  "name": "AI",
+  "summary": "A powerful suite of AI tools and agents integrated directly into your Odoo environment"
+}

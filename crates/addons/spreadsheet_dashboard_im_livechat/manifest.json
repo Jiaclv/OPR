@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "im_livechat"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/livechat_ongoing_sessions_actions.xml",
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "im_livechat"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard for live chat",
+  "summary": "Spreadsheet"
+}

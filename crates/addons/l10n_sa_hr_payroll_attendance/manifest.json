@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_sa_hr_payroll_attendance/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "data/hr_salary_rule_saudi_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/hr_attendance_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "hr_payroll_attendance",
+    "l10n_sa_hr_payroll"
+  ],
+  "license": "OEEL-1",
+  "name": "Saudi Arabia Payroll - Attendance",
+  "summary": "Manage late attendance for your employees for saudi arabia payroll"
+}

@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "fr"
+  ],
+  "data": [
+    "views/account_move_views.xml",
+    "views/report_invoice.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii",
+    "l10n_fr_account"
+  ],
+  "description": "\nAdd support to fill three fields used when using Chorus Pro, especially when invoicing public services.\n",
+  "license": "LGPL-3",
+  "name": "France - BIS3 integration for Chorus Pro"
+}

@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "appointment_google_calendar/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity",
+  "data": [
+    "views/appointment_templates_validation.xml",
+    "views/appointment_type_views.xml"
+  ],
+  "depends": [
+    "google_calendar",
+    "appointment"
+  ],
+  "description": "Enable choosing a Google Calendar videoconference link to give to your clients for an appointment.",
+  "license": "OEEL-1",
+  "name": "Appointment Google Calendar"
+}

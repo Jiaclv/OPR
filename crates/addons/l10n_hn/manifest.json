@@ -1,0 +1,23 @@
+{
+  "author": "Salvatore Josue Trimarchi Pinto",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "hn"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "base",
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Honduras.\n====================================================================\n\nAgrega una nomenclatura contable para Honduras. Tambi\u00e9n incluye impuestos y la\nmoneda Lempira. -- Adds accounting chart for Honduras. It also includes taxes\nand the Lempira currency.",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Honduras - Accounting",
+  "version": "0.2",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

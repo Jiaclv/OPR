@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/account_journal_dashboard_view.xml",
+    "views/account_move_views.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/soda_import_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "accountant",
+    "l10n_be"
+  ],
+  "description": "\nModule to import SODA files.\n======================================\n",
+  "license": "OEEL-1",
+  "name": "Belgium - Import SODA files",
+  "website": "https://www.odoo.com/app/accounting"
+}

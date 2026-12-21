@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "quality_iot/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Internet of Things (IoT)",
+  "data": [
+    "views/iot_device_views.xml",
+    "views/quality_views.xml"
+  ],
+  "depends": [
+    "iot",
+    "quality"
+  ],
+  "description": "\nBase module for quality checks/points using IoT devices.\nThis module is required for IoT integrations in both Manufacturing\nand Quality Control apps.\n",
+  "license": "OEEL-1",
+  "name": "Quality Steps with IoT",
+  "summary": "Quality steps and IoT devices"
+}

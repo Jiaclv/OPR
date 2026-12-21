@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "depends": [
+    "event_social",
+    "test_event_full",
+    "whatsapp_event"
+  ],
+  "description": "\nThis module will test the main event flows of Odoo, both frontend and backend.\nIt installs sale capabilities, front-end flow, eCommerce, questions and\nautomatic lead generation, full Online support, sms and whatsapp support, ...\n",
+  "license": "OEEL-1",
+  "name": "Event Test (all modules)"
+}

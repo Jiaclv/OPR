@@ -1,0 +1,28 @@
+{
+  "author": "Blanco Martin y Asociados",
+  "auto_install": [
+    "l10n_cl_edi"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "cl"
+  ],
+  "data": [
+    "template/aec_template.xml",
+    "views/account_move_view.xml",
+    "views/res_config_settings_view.xml",
+    "views/res_partner_view.xml",
+    "wizard/l10n_cl_aec_generator_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/partner_demo.xml"
+  ],
+  "depends": [
+    "l10n_cl_edi"
+  ],
+  "description": "\nE-Invoice Factoring\n===================\nThis module is an extension for chilean electronic invoicing.\nIt creates the electronic file (Archivo Electr\u00f3nico de Cesi\u00f3n de cr\u00e9ditos - AEC), in order to yield the credit of\nthe invoices to a factoring company.\nIt also creates an account entry to have the invoice paid-off and translate the credit to the factoring company.\nAdditionally, it marks the invoice as 'yielded' in the payment state.\n    ",
+  "license": "OEEL-1",
+  "name": "Chile - Localization: Factoring Extension",
+  "website": "https://www.bmya.cl"
+}

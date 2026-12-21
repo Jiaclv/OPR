@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/intrastat_export.xml",
+    "data/code_region_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_lt",
+    "account_intrastat"
+  ],
+  "description": "\n        Generates Intrastat XML report for declaration.\n        Adds the possibility to specify the origin country of goods and the partner VAT in the Intrastat XML report.\n    ",
+  "license": "OEEL-1",
+  "name": "Lithuanian Intrastat Declaration"
+}

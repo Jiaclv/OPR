@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_de",
+    "account_intrastat"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/code_region_data.xml",
+    "data/intrastat_export.xml",
+    "views/res_company_settings_view.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_de",
+    "account_intrastat"
+  ],
+  "description": "Generates Intrastat XML report for declaration.",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "German Intrastat Declaration"
+}

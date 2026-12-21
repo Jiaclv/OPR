@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_sale_subscription/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_sale_subscription/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Point of Sale",
+  "depends": [
+    "pos_sale",
+    "sale_subscription"
+  ],
+  "license": "OEEL-1",
+  "name": "Point of Sale Subscription",
+  "sequence": 15,
+  "summary": "Link between PoS and Sale Subscription."
+}

@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "resource_mail/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "resource_mail/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "resource_mail/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "resource_mail/static/src/core/common/**/*",
+      "resource_mail/static/src/core/web/**/*",
+      "resource_mail/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "resource_mail/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "resource",
+    "mail"
+  ],
+  "description": "Integrate features developped in Mail in use case involving resources instead of users",
+  "license": "LGPL-3",
+  "name": "Resource Mail"
+}

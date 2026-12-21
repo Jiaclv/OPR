@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "base_setup/static/src/views/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/base_setup_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml"
+  ],
+  "depends": [
+    "base",
+    "web"
+  ],
+  "description": "\nThis module helps to configure the system at the installation of a new database.\n================================================================================\n\nShows you a list of applications features to install from.\n\n    ",
+  "license": "LGPL-3",
+  "name": "Initial Setup Tools"
+}

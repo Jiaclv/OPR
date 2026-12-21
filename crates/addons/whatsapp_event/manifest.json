@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "whatsapp_event/static/src/template_reference_field/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "data/whatsapp_template_data.xml"
+  ],
+  "demo": [
+    "data/event_mail_demo.xml"
+  ],
+  "depends": [
+    "event",
+    "whatsapp"
+  ],
+  "description": "This module integrates website event with WhatsApp",
+  "license": "OEEL-1",
+  "name": "WhatsApp-Website-Events"
+}

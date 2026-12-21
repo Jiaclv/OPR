@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "sale_project",
+    "project_stock_account"
+  ],
+  "license": "LGPL-3",
+  "name": "Sale Project Stock Account",
+  "summary": "Technical Bridge"
+}

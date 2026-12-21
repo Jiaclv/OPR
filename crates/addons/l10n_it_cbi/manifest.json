@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/account_payment_method.xml",
+    "data/cbi_payment_request.xml",
+    "views/account_batch_payment_views.xml"
+  ],
+  "depends": [
+    "l10n_it",
+    "account_batch_payment"
+  ],
+  "description": "\n        Generates CBI XML files for SEPA Credit Transfers in Italy.\n    ",
+  "license": "OEEL-1",
+  "name": "Italy - CBI Credit Transfer"
+}

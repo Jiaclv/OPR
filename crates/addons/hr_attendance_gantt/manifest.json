@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_attendance_gantt/static/src/correct_employee_button/*"
+    ],
+    "web.assets_backend_lazy": [
+      "hr_attendance_gantt/static/src/**/*",
+      [
+        "remove",
+        "hr_attendance_gantt/static/src/correct_employee_button/*"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "hr_attendance_gantt/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Attendances",
+  "data": [
+    "views/hr_attendance_gantt.xml"
+  ],
+  "depends": [
+    "hr_attendance",
+    "hr_gantt"
+  ],
+  "description": "\n    Gantt view for Attendance\n    ",
+  "license": "OEEL-1",
+  "name": "Attendance Gantt",
+  "summary": "Gantt view for Attendance"
+}

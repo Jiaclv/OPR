@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "account_base_import",
+    "account_reports",
+    "l10n_se"
+  ],
+  "description": "\n        Module for the export of accounting data to SIE 4 standard files.\n        Official website: https://sie.se/\n        XSD and documentation: https://sie.se/format/\n    ",
+  "license": "OEEL-1",
+  "name": "Sweden - SIE 4 Export",
+  "summary": "Export Accounting Data to SIE 4 files"
+}

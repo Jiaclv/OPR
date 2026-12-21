@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_recruitment_extract/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "hr_recruitment_extract/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "data/ir_cron_data.xml",
+    "data/ir_actions_server_data.xml",
+    "views/hr_applicant_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "data/hr_recruitment_demo.xml"
+  ],
+  "depends": [
+    "hr_recruitment",
+    "iap_extract",
+    "iap_mail",
+    "mail_enterprise"
+  ],
+  "license": "OEEL-1",
+  "name": "Hr Recruitment Extract",
+  "summary": "Extract data from CV scans to fill applicant forms automatically"
+}

@@ -1,0 +1,38 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "ai_livechat/static/src/discuss/core/common/**/*",
+      "ai_livechat/static/src/discuss/embed/common/**/*"
+    ],
+    "im_livechat.assets_embed_cors": [
+      "ai_livechat/static/src/discuss/embed/cors/**/*"
+    ],
+    "mail.assets_public": [
+      "ai_livechat/static/src/discuss/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "ai_livechat/static/src/discuss/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "ai_livechat/static/src/discuss/core/common/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "AI",
+  "data": [
+    "data/ai_agent_data.xml",
+    "views/im_livechat_channel_rule_views.xml",
+    "views/discuss_channel_views.xml"
+  ],
+  "demo": [
+    "data/im_livechat_channel_rule_demo.xml"
+  ],
+  "depends": [
+    "ai",
+    "im_livechat"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Livechat",
+  "summary": "Augment Livechat with AI Agents."
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Attendances",
+  "data": [
+    "report/hr_timesheet_attendance_report_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "hr_timesheet",
+    "hr_attendance"
+  ],
+  "description": "\n    Module linking the attendance module to the timesheet app.\n    ",
+  "license": "LGPL-3",
+  "name": "Timesheets/attendances reporting",
+  "version": "1.1"
+}

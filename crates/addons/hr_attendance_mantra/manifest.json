@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Attendances",
+  "data": [
+    "views/biometric_event_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "hr_attendance_biometric_integration"
+  ],
+  "license": "OEEL-1",
+  "name": "Biometric Attendances - Mantra",
+  "summary": "Mantra biometric attendances"
+}

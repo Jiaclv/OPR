@@ -1,0 +1,22 @@
+{
+  "author": "ADHOC SA",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "uy"
+  ],
+  "data": [
+    "data/ir_cron.xml",
+    "data/l10n_latam.document.type.csv",
+    "views/cfe_template.xml",
+    "views/stock_picking_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_uy_edi",
+    "stock_account",
+    "sale_stock"
+  ],
+  "description": "Enhances stock picking operations with compliant electronic delivery guides (e-Remitos) for Uruguay. This module integrates with the EDI system to generate e-Remitos according to Uruguayan fiscal requirements.",
+  "license": "OEEL-1",
+  "name": "Uruguay - E-Remitos"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/account_loan_views.xml"
+  ],
+  "depends": [
+    "account_loans",
+    "l10n_fr_account"
+  ],
+  "description": "\nFrance specific features for managing loans.\n    ",
+  "license": "OEEL-1",
+  "name": "France - Loans Management"
+}

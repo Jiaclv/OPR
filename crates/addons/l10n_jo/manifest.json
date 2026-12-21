@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "jo"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/demo_partner.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Jordan in Odoo.\n==============================================================================\n\nJordan accounting basic charts and localization.\n\nActivates:\n\n- Chart of accounts\n\n- Taxes\n\n- Tax report\n\n- Fiscal positions\n    ",
+  "license": "LGPL-3",
+  "name": "Jordan - Accounting"
+}

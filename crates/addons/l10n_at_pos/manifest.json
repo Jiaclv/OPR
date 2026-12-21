@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_at_pos/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_at_pos/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "data": [
+    "views/res_company_view.xml",
+    "views/pos_session_view.xml",
+    "views/pos_order_view.xml",
+    "views/res_config_settings_views.xml",
+    "views/pos_fiskaly_reports_template.xml",
+    "wizard/pos_fiskaly_details.xml",
+    "receipt/pos_order_receipt.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_at",
+    "iap",
+    "point_of_sale"
+  ],
+  "description": "\nThe Austrian Cash Security Regulation (RKSV - Registrierkassensicherheitsverordnung 2017).\n==========================================================================================\n* Creating the basis for a tamper-proof operation of cash registers in Austria.\n* Complying with the legal regulations of RKSV.\n* receipts issued in Austria must at least include the following data:\n\n    * till identification number\n    * date and time of receipt issuing\n    * amount of cash payment per tax rate\n    * this data must be included in the QR code\n    * content of the machine-readable code\n\n* DEP7 Data collection protocol (Datenerfassungsprotokoll). Each cash individual cash transaction is to be recorded and saved.\n\n    * you can be able to export session's DEP7 reports\n\nWe have implemented all this using Fiskaly.\n",
+  "license": "OEEL-1",
+  "name": "Austria - Security Regulation for Point of Sale",
+  "summary": "The Austrian Cash Security Regulation"
+}

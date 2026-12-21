@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ug"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the basic Ugandian localisation necessary to run Odoo in UG:\n================================================================================\n    - Chart of accounts\n    - Taxes\n    - Fiscal positions\n    - Default settings\n    - Tax report\n    ",
+  "license": "LGPL-3",
+  "name": "Uganda - Accounting"
+}

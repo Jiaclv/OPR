@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "data/mrp_subcontracting_dropshipping_data.xml",
+    "views/purchase_order_views.xml"
+  ],
+  "depends": [
+    "mrp_subcontracting",
+    "stock_dropshipping"
+  ],
+  "description": "\nThis bridge module allows to manage subcontracting with the dropshipping module.\n    ",
+  "license": "LGPL-3",
+  "name": "Dropship and Subcontracting Management",
+  "version": "0.1"
+}

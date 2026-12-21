@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_asset_fleet/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_asset_views.xml",
+    "views/account_move_views.xml",
+    "views/fleet_vehicle_views.xml"
+  ],
+  "depends": [
+    "account_fleet",
+    "account_asset"
+  ],
+  "license": "OEEL-1",
+  "name": "Assets/Fleet bridge",
+  "summary": "Manage assets with fleets"
+}

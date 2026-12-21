@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/maintenance_views.xml",
+    "views/stock_location.xml"
+  ],
+  "depends": [
+    "stock",
+    "maintenance"
+  ],
+  "description": "\nStock in Maintenance\n====================\nOpen the record of the serial number from an equipment form\n",
+  "license": "LGPL-3",
+  "name": "Stock - Maintenance",
+  "summary": "See lots used in maintenance"
+}

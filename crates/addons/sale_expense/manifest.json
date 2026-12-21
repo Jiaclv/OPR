@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sale_expense/static/src/views/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "data/sale_expense_data.xml",
+    "views/product_view.xml",
+    "views/hr_expense_views.xml",
+    "views/sale_order_views.xml",
+    "wizard/expense_attachment_selection_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale_management",
+    "hr_expense"
+  ],
+  "description": "\nReinvoice Employee Expense\n==========================\n\nCreate some products for which you can re-invoice the costs.\nThis module allow to reinvoice employee expense, by setting the SO directly on the expense.\n",
+  "license": "LGPL-3",
+  "name": "Sales Expense",
+  "summary": "Quotation, Sales Orders, Delivery & Invoicing Control"
+}

@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_quality_mrp/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "stock_barcode_quality_mrp/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "depends": [
+    "stock_barcode_mrp",
+    "quality_mrp"
+  ],
+  "license": "OEEL-1",
+  "name": "Barcode Quality MRP module"
+}

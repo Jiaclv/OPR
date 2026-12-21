@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "depends": [
+    "sale_project",
+    "sale_expense",
+    "project_hr_expense"
+  ],
+  "description": "Adds a full traceability of reinvoice expenses on the profitability report.",
+  "license": "LGPL-3",
+  "name": "Project - Sale - Expense"
+}

@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_mail_full/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "test_mail_full/static/tests/**/*",
+      [
+        "remove",
+        "test_mail_full/static/tests/tours/**/*"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "data/mail_message_subtype_data.xml",
+    "views/test_portal_template.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail",
+    "mail_bot",
+    "mail_tracking_mass_mailing",
+    "mass_mailing",
+    "mass_mailing_sms",
+    "phone_validation",
+    "portal",
+    "rating",
+    "sms",
+    "test_mail",
+    "test_mail_sms",
+    "test_mass_mailing"
+  ],
+  "description": "This module contains tests related to various mail features\nand mail-related sub modules. Those tests are present in a separate module as it\ncontains models used only to perform tests independently to functional aspects of\nreal applications. ",
+  "license": "LGPL-3",
+  "name": "Mail Tests (Full)",
+  "sequence": 9876,
+  "summary": "Mail Tests: performances and tests specific to mail with all sub-modules"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_fedex.xml",
+    "views/delivery_fedex.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Send your shippings through Fedex and track them online. This version of the FedEx connector iscompatible with the FedEx REST API available at https://developer.fedex.com/. It is no longercompatible with the older FedEx SOAP APIs (which have their own credentials).",
+  "license": "OEEL-1",
+  "name": "Fedex Shipping"
+}

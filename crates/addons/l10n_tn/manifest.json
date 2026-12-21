@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "tn"
+  ],
+  "data": [
+    "data/tax_report.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the module to manage the accounting chart for Tunisia in Odoo.\n=======================================================================\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Tunisia - Accounting"
+}

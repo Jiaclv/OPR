@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "utm/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Marketing",
+  "data": [
+    "data/utm_medium_data.xml",
+    "data/utm_source_data.xml",
+    "data/utm_stage_data.xml",
+    "data/utm_tag_data.xml",
+    "views/utm_campaign_views.xml",
+    "views/utm_medium_views.xml",
+    "views/utm_source_views.xml",
+    "views/utm_stage_views.xml",
+    "views/utm_tag_views.xml",
+    "views/utm_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/utm_campaign_demo.xml",
+    "data/utm_stage_demo.xml"
+  ],
+  "depends": [
+    "base",
+    "web"
+  ],
+  "description": "\nEnable management of UTM trackers: campaign, medium, source.\n",
+  "license": "LGPL-3",
+  "name": "UTM Trackers",
+  "version": "1.2"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_intrastat",
+    "l10n_bg"
+  ],
+  "description": "\n        Bulgaria - Intrastat Report\n    ",
+  "license": "OEEL-1",
+  "name": "Bulgarian Intrastat Declaration"
+}

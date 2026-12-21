@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "views/res_company_view.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_nl_reports",
+    "account_intrastat"
+  ],
+  "description": "\nGenerates Netherlands Intrastat report for declaration based on invoices\nand submit your Intracommunity Services to the Dutch tax authorities.\n    ",
+  "license": "OEEL-1",
+  "name": "Netherlands Intrastat Declaration"
+}

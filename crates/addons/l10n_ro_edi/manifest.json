@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_ro_edi/static/src/components/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/ir_cron.xml",
+    "data/l10n_ro.cpv.code.csv",
+    "views/account_move_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/product_views.xml",
+    "wizard/account_move_fetch_invoices_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_edi_ubl_cii",
+    "l10n_ro"
+  ],
+  "description": "\nE-invoice implementation for Romania\n    ",
+  "license": "LGPL-3",
+  "name": "Romania - E-invoicing",
+  "summary": "E-Invoice implementation for Romania",
+  "uninstall_hook": "uninstall_hook"
+}

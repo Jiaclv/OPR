@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_fields/static/src/model/**/*",
+      "ai_fields/static/src/views/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "ai_fields/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ir_cron_data.xml",
+    "views/ir_model_views.xml"
+  ],
+  "depends": [
+    "ai"
+  ],
+  "description": "\nThe purpose of this module is to implement AI computed fields, i.e. fields that are computed\nusing an AI model and a system prompt.\n    ",
+  "license": "OEEL-1",
+  "name": "ai_fields",
+  "summary": "Implementation of AI computed fields",
+  "version": "0.1"
+}

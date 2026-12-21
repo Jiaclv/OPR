@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "security/equipment.xml",
+    "views/maintenance_views.xml",
+    "views/hr_views.xml"
+  ],
+  "depends": [
+    "hr",
+    "maintenance"
+  ],
+  "description": "\nBridge between HR and Maintenance.",
+  "license": "LGPL-3",
+  "name": "Maintenance - HR",
+  "sequence": 125,
+  "summary": "Equipment, Assets, Internal Hardware, Allocation Tracking"
+}

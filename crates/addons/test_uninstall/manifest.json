@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "data": [
+    "ir.access.csv"
+  ],
+  "depends": [
+    "base"
+  ],
+  "description": "A module to test the uninstall feature.",
+  "license": "LGPL-3",
+  "name": "test-uninstall",
+  "version": "0.1"
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_se_reports",
+    "account_intrastat"
+  ],
+  "description": "\nIntrastat for Sweden\n=====================\n    ",
+  "license": "OEEL-1",
+  "name": "Sweden - Intrastat"
+}

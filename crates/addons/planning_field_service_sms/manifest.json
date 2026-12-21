@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "data/planning_field_service_sms_data.xml",
+    "views/planning_slot_views.xml"
+  ],
+  "depends": [
+    "planning_field_service",
+    "sms"
+  ],
+  "license": "OEEL-1",
+  "name": "Field Service - SMS",
+  "summary": "Send text messages to notify the status of the intervention"
+}

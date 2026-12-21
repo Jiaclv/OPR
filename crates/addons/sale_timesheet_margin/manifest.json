@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_margin",
+    "sale_timesheet"
+  ],
+  "description": "\nAllows to compute accurate margin for Service sales.\n======================================================\n",
+  "license": "LGPL-3",
+  "name": "Service Margins in Sales Orders",
+  "summary": "Bridge module between Sales Margin and Sales Timesheet"
+}

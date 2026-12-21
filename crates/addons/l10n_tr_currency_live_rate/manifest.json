@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "countries": [
+    "tr"
+  ],
+  "data": [
+    "views/res_currency_views.xml",
+    "views/account_move_views.xml",
+    "views/account_payment_views.xml",
+    "views/res_partner_views.xml",
+    "wizard/account_payment_register_views.xml"
+  ],
+  "depends": [
+    "l10n_tr",
+    "currency_rate_live"
+  ],
+  "description": "\nThe TCMB publishes a separate buying and selling exchange rate per currency,\nwhile Odoo only keeps a single rate. Turkish accounting needs the buying or\nselling rate applied explicitly, instead of a single averaged one.\n\nThis module fetches both rates from the TCMB feed and lets the buying or the\nselling one be picked on invoices, bills and payments.\n",
+  "license": "OEEL-1",
+  "name": "T\u00fcrkiye - Live Currency Exchange Rate (Buying/Selling)",
+  "pre_init_hook": "_pre_init_hook",
+  "summary": "Fetch and apply the buying/selling exchange rates published by the TCMB"
+}

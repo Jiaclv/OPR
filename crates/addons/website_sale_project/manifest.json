@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "website.website_builder_assets": [
+      "website_sale_project/static/src/website_builder/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/website_sale_project_data.xml"
+  ],
+  "depends": [
+    "website_sale",
+    "project"
+  ],
+  "description": "\nBridge module between website_sale and project.\n    ",
+  "license": "LGPL-3",
+  "name": "Website Sale - Project",
+  "summary": "Bridge module between website_sale and project"
+}

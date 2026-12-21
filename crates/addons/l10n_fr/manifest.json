@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "fr"
+  ],
+  "data": [
+    "data/res_country_data.xml",
+    "views/res_company_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "base"
+  ],
+  "description": "\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "France - Localizations",
+  "version": "2.1"
+}

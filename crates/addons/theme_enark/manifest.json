@@ -1,0 +1,85 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_enark/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Corporate",
+  "configurator_snippets": {
+    "homepage": [
+      "s_freegrid",
+      "s_features_wall",
+      "s_numbers_list",
+      "s_title",
+      "s_images_wall",
+      "s_references",
+      "s_cta_box"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_freegrid"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/image_library.xml",
+    "views/snippets/s_cta_box.xml",
+    "views/snippets/s_title.xml",
+    "views/snippets/s_freegrid.xml",
+    "views/snippets/s_numbers_list.xml",
+    "views/snippets/s_image_gallery.xml",
+    "views/snippets/s_features_wall.xml",
+    "views/snippets/s_references.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Free-grid hero opens an asymmetric, portfolio-like layout flowing into a features wall, numbered KPIs, and a full image wall before referenced work, with airy floating and connection motifs accenting the early sections. Balances structured authority with image-led project showcase / suited for architecture firms, finance and corporate practices, and high-trust business services",
+  "images": [
+    "static/description/enark_description.webp",
+    "static/description/enark_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Enark Theme",
+  "sequence": 50,
+  "summary": "Architect, Corporate, Business, Finance, Services",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pb48",
+        "pt88",
+        {
+          "s_dynamic_snippet_title": "d-none"
+        }
+      ],
+      "background": {
+        "shape": {
+          "data-oe-shape-data": "{\"shape\":\"web_editor/Connections/20\",\"flip\":[\"y\"],\"colors\":{\"c5\":\"o-color-5\"}}",
+          "element": "<div class=\"o_we_shape o_web_editor_Connections_20\" style=\"background-image: url('/web_editor/shape/web_editor/Connections/20.svg?c5=o-color-5'); background-position: 50% 0%;"
+        }
+      },
+      "data_attributes": {
+        "gap": "3",
+        "rounded": "0",
+        "size": "small"
+      },
+      "remove_classes": [
+        "pb64",
+        "pt64",
+        {
+          "s_dynamic_snippet_title": "d-flex"
+        }
+      ]
+    }
+  },
+  "version": "2.0.0"
+}

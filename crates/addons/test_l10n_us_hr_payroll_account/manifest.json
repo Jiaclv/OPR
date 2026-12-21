@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources",
+  "depends": [
+    "l10n_us_hr_payroll",
+    "l10n_us_hr_payroll_account"
+  ],
+  "license": "OEEL-1",
+  "name": "United States - Test Payroll",
+  "post_init_hook": "generate_payslips",
+  "summary": "Test US Payroll"
+}

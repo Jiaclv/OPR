@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_us_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_payslip_run_views.xml",
+    "wizard/hr_payroll_payment_report_wizard.xml"
+  ],
+  "demo": [
+    "data/l10n_us_hr_payroll_account_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll_account",
+    "l10n_us_hr_payroll",
+    "l10n_us_payment_nacha"
+  ],
+  "description": "\nAccounting Data for United States Payroll Rules\n===============================================\n    ",
+  "license": "OEEL-1",
+  "name": "United States - Payroll with Accounting",
+  "uninstall_hook": "_l10n_us_hr_payroll_uninstall_hook"
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml"
+  ],
+  "depends": [
+    "l10n_kz",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Kazakhstan\nContains Balance sheet, Profit and Loss reports\n    ",
+  "license": "OEEL-1",
+  "name": "Kazakhstan - Accounting Reports"
+}

@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/report_export_templates.xml",
+    "views/res_company_views.xml",
+    "views/product_views.xml",
+    "data/account_reports.xml",
+    "data/account_return_data.xml",
+    "wizard/return_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_eu_oss"
+  ],
+  "description": "\nEU One Stop Shop (OSS) VAT Reports\n=============================================================================================\n\nProvides Reports for OSS with export files for available EU countries.\n\n    ",
+  "license": "OEEL-1",
+  "name": "EU One Stop Shop (OSS) Reports"
+}

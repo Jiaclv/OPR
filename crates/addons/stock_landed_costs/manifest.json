@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "data/stock_landed_cost_data.xml",
+    "views/account_move_views.xml",
+    "views/product_views.xml",
+    "views/stock_landed_cost_views.xml",
+    "views/res_config_settings_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock_account",
+    "purchase_stock"
+  ],
+  "description": "\nLanded Costs Management\n=======================\nThis module allows you to easily add extra costs on pickings and decide the split of these costs among their stock moves in order to take them into account in your stock valuation.\n    ",
+  "license": "LGPL-3",
+  "name": "WMS Landed Costs",
+  "sequence": 16,
+  "summary": "Landed Costs",
+  "version": "1.1"
+}

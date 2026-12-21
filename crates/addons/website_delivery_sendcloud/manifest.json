@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Shipping Connectors",
+  "data": [
+    "views/delivery_sendcloud_view.xml"
+  ],
+  "depends": [
+    "delivery_sendcloud",
+    "website_sale_stock"
+  ],
+  "description": "This module allows ecommerce users to choose to deliver to Pick-Up points for the Sendcloud connector.",
+  "license": "OEEL-1",
+  "name": "Sendcloud Locations for Website Delivery",
+  "summary": "Allows website customers to choose delivery pick-up points"
+}

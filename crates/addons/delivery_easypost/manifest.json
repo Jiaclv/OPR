@@ -1,0 +1,26 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "delivery_easypost/static/src/components/**/*"
+    ],
+    "web.assets_tests": [
+      "delivery_easypost/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "views/delivery_carrier_views.xml",
+    "wizard/carrier_type_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Send your parcels through Easypost and track them online",
+  "license": "OEEL-1",
+  "name": "Easypost Shipping",
+  "sequence": 315
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_recruitment",
+    "ai"
+  ],
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "wizard/applicant_refuse_reason_views.xml"
+  ],
+  "depends": [
+    "hr_recruitment",
+    "ai"
+  ],
+  "license": "OEEL-1",
+  "name": "Recruitment With AI"
+}

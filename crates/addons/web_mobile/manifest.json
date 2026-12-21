@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "web_mobile/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "web_mobile/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/views.xml"
+  ],
+  "depends": [
+    "web_enterprise"
+  ],
+  "description": "\nThis module provides the core of the Odoo Mobile App.\n        ",
+  "license": "OEEL-1",
+  "name": "Mobile",
+  "summary": "Odoo Mobile Core module"
+}

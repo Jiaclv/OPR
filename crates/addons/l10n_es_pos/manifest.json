@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_es_pos/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_es_pos/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/pos_order_views.xml",
+    "receipt/pos_order_receipt.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "l10n_es"
+  ],
+  "license": "LGPL-3",
+  "name": "[Deprecated] Spain - Point of Sale",
+  "summary": "Spanish localization for Point of Sale"
+}

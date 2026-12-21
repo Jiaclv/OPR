@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "crm_enterprise/static/src/**/*",
+      [
+        "remove",
+        "crm_enterprise/static/src/views/**"
+      ]
+    ],
+    "web.assets_backend_lazy": [
+      "crm_enterprise/static/src/views/**"
+    ],
+    "web.assets_unit_tests": [
+      "crm_enterprise/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "crm"
+  ],
+  "category": "Sales/CRM",
+  "data": [
+    "views/crm_lead_views.xml"
+  ],
+  "depends": [
+    "crm",
+    "web_cohort",
+    "web_map"
+  ],
+  "description": "\nContains advanced features for CRM such as new views and scanning\nbusiness cards to generate new leads from them\n    ",
+  "license": "OEEL-1",
+  "name": "CRM enterprise",
+  "summary": "Advanced features for CRM"
+}

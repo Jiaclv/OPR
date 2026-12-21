@@ -1,0 +1,41 @@
+{
+  "author": "ADHOC SA",
+  "auto_install": [
+    "l10n_ar"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "wizards/l10n_ar_afip_ws_consult_view.xml",
+    "wizards/account_move_reversal_view.xml",
+    "views/l10n_ar_afipws_connection_view.xml",
+    "views/res_config_settings_view.xml",
+    "views/account_move_view.xml",
+    "views/account_journal_view.xml",
+    "views/product_template_view.xml",
+    "views/report_invoice.xml",
+    "data/ir_actions_act_url_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/res_company_demo.xml",
+    "demo/res_config_settings_demo_view.xml"
+  ],
+  "depends": [
+    "l10n_ar",
+    "certificate",
+    "currency_rate_live"
+  ],
+  "description": "\nFunctional\n----------\n\nBe able to create journals in Odoo to create electronic customer invoices and report then to ARCA (via webservices).\nThe options available are:\n\n    * Electronic Invoice - Web Service\n    * Export Voucher - Web Service\n    * Electronic Fiscal Bond - Web Service\n\nIn the electronic journals if you validate an invoice this one will be validated in both Odoo and ARCA. This validation is\nmade at the instant and we recieve and \"approved/approved with observation/rejected\" state from ARCA. If the invoice has\nbeen rejected by ARCA will not be post in the system and a pop up message will be shown with both the error detail (reject reasons)\nwe recieve and a HINT about what the problem could be.\n\nFor auditing and troubleshooting purposes we also add a menu \"Consulit Invoice in ARCA\" that let us to consult invoices previously\nsent to ARCA and last number used as support for any possible issues on the sequences synchronization between Odoo and ARCA.\n\n    NOTE: From the Journal's form view we are able to force a sync between the odoo sequences to each of the document types in\n    with the last numbers registered in ARCA.\n\nFrom vendor bills, we have added a functionality that can be configured in the accounting settings to be able to verify\nvendor bills in ARCA to check if the vendor bills are real (more information please review the setting description).\n\nConfiguration:\n\n1. Go to the Accounting Settings > Argentinean Localization section\n\n    1.1. Configure the ARCA Web Services mode:\n\n    * Testing environment in order to use demo certificates that will be use to test the instance and to make NOT\n      real invoices to ARCA. is just for testing. For demo instaces is already pre-defined you will not need to configure\n      it (commonly named in ARCA as Homologation environment).\n    * Production environment in order to generate real certificates and legal invoices to ARCA,\n\n    1.2. Configure your ARCA Certificate: If you are in a demo instance this one will be have been set by default. If you\n         are in production instance just need to go to upload your ARCA Certificate\n\n    1.3. Optionally you can define if you like to be eable to verify vendor bills in ARCA.\n\n2. Create Sales journals that will represent each one of your ARCA POS (Available in ARCA Portal) you want to use in Odoo.\n\n    2.1. Use Documents field is set by default please dont change\n    2.2. Set ARCA POS System for one of the electronic ones.\n\n        * Electronic Invoice - Web Service'\n        * Electronic Fiscal Bond - Web Service'\n        * Export Voucher - Web Service'\n\n    2.3. Set the ARCA POS Number and ARCA POS Address taking into account what you have configured in your ARCA Portal.\n\n    NOTE: You can use the \"Check Available ARCA POS\" button in Journal's form to corroborate the to use to create the journals.\n\nFor more information about Argentinean Electronic invoicing please go to http://www.afip.gob.ar/fe/ayuda.asp\n\nTechnical\n---------\n\nThe web services that are implemented are the ones that are the most common:\n\n* wsfev1 - \"Factura Electr\u00f3nica\" (Electronic Invoice)\n* wsbfev1 - \"Bono Fiscal Electr\u00f3nico\" (Electronic Fiscal Bond)\n* wsfexv1 - \"Factura de Exportaci\u00f3n Electr\u00f3nica\" (Electronic Exportation Invoice - same as Export Voucher)\n* wscdc - \"Constataci\u00f3n de Comprobantes\" (Invoices Verification)\n\nFor Development information go to http://www.afip.gob.ar/fe/documentos/WSBFEv1%20-%20Manual%20para%20el%20desarrollador.pdf\n\n",
+  "external_dependencies": {
+    "apt": {
+      "zeep": "python3-zeep"
+    },
+    "python": [
+      "zeep"
+    ]
+  },
+  "license": "OEEL-1",
+  "name": "Argentinean Electronic Invoicing",
+  "sequence": 14,
+  "version": "1.1"
+}

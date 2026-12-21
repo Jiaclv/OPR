@@ -1,0 +1,43 @@
+{
+  "author": "Vauxoo",
+  "auto_install": [
+    "l10n_pe"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/iap_service_data.xml",
+    "data/ubl_pe_21_templates.xml",
+    "data/uom_data.xml",
+    "data/ir_sequence_data.xml",
+    "wizards/account_invoice_refund_views.xml",
+    "wizards/account_debit_note_views.xml",
+    "wizards/account_cancel_wizard_views.xml",
+    "views/res_company_views.xml",
+    "views/uom_uom_views.xml",
+    "views/account_move_views.xml",
+    "views/account_tax_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/report_invoice.xml",
+    "views/account_menuitem.xml",
+    "views/product_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/l10n_pe_edi_demo.xml",
+    "demo/product_product_demo.xml"
+  ],
+  "depends": [
+    "iap",
+    "l10n_pe",
+    "product_unspsc",
+    "account_edi_ubl_cii",
+    "certificate"
+  ],
+  "description": "\nEDI Peru Localization\n======================\nAllow the user to generate the EDI document for Peruvian invoicing.\n\nBy default, the system uses the IAP proxy.  This has the advantage that you\ncan use the system immediately the moment you choose Digiflow as your OSE\nin the SUNAT portal.\n\nYou can also directly send it to Digiflow if you bought an account from them\nand even to SUNAT in case of contingency.\n\nWe support sending and cancelling of customer invoices.\n    ",
+  "iap_paid_service": true,
+  "license": "OEEL-1",
+  "name": "EDI for Peru",
+  "post_init_hook": "post_init_hook",
+  "summary": "Electronic Invoicing for Peru (OSE method) and UBL 2.1",
+  "version": "0.2"
+}

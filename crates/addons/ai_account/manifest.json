@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "wizard/account_move_send_wizard.xml",
+    "data/ai_prompt_button_data.xml"
+  ],
+  "depends": [
+    "ai",
+    "account"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Text Draft - Accounting",
+  "summary": "AI text draft integration with accounting"
+}

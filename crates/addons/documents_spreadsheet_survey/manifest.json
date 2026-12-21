@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet_core": [
+      "documents_spreadsheet_survey/static/src/spreadsheet/*.js"
+    ],
+    "web.assets_unit_tests": [
+      "documents_spreadsheet_survey/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "views/survey_templates_statistics.xml",
+    "views/survey_survey_views.xml"
+  ],
+  "depends": [
+    "documents_spreadsheet",
+    "survey"
+  ],
+  "description": "Spreadsheet for Survey results",
+  "license": "OEEL-1",
+  "name": "Spreadsheet Survey",
+  "summary": "Spreadsheet for Survey results"
+}

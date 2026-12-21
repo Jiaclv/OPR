@@ -1,0 +1,38 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "rating/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "rating/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "rating/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "rating/static/src/core/common/**/*",
+      "rating/static/src/core/web/**/*"
+    ],
+    "web.assets_frontend": [
+      "rating/static/src/scss/rating_templates.scss"
+    ],
+    "web.assets_unit_tests": [
+      "rating/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Productivity",
+  "data": [
+    "views/rating_rating_views.xml",
+    "views/rating_templates.xml",
+    "views/mail_message_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail"
+  ],
+  "description": "\nThis module allows a customer to give rating.\n",
+  "license": "LGPL-3",
+  "name": "Customer Rating",
+  "version": "1.1"
+}

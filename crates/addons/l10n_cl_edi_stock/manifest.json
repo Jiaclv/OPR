@@ -1,0 +1,26 @@
+{
+  "author": "Blanco Mart\u00edn & Asociados",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "template/dte_template.xml",
+    "template/dd_template.xml",
+    "data/mail_template_data.xml",
+    "views/dte_caf_view.xml",
+    "views/res_partner_view.xml",
+    "views/stock_picking_views.xml",
+    "views/report_delivery_guide.xml",
+    "views/menuitems.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale_stock",
+    "l10n_cl_edi",
+    "stock_account"
+  ],
+  "description": "\nThe delivery guide (guia de despacho) is needed as a proof\nthat you are sending goods between A and B.\n\nIt is configurable on the partner if prices are needed on the\ndelivery guide and if they need to come from the sale order\nor the product itself.\n\nIt is only when a delivery order is validated that you can create the delivery\nguide.  Then it will follow the same flow as for the invoices, sending it to\nthe SII.\n    ",
+  "license": "OEEL-1",
+  "name": "Chile - E-Invoicing Delivery Guide",
+  "sequence": 12,
+  "website": "https://www.bmya.cl"
+}

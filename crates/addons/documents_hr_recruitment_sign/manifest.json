@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/ir_actions_server_data.xml"
+  ],
+  "depends": [
+    "documents_hr_recruitment",
+    "documents_sign"
+  ],
+  "description": "Integrates Sign with the Recruitment folder from Documents HR Recruitment.",
+  "license": "OEEL-1",
+  "name": "Documents HR Recruitment Sign",
+  "summary": "Sign documents attached to Recruitment folders"
+}

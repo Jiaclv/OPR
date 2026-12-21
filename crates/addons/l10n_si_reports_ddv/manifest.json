@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "security/ir.access.csv",
+    "data/tax_report.xml",
+    "wizard/ddv_reports_wizard_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "l10n_si_reports"
+  ],
+  "description": " Extra module for Slovenian reports ",
+  "license": "OEEL-1",
+  "name": "Slovenia - DDV-O and DDV-KIR-KPR Reports"
+}

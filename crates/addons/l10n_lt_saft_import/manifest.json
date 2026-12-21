@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "depends": [
+    "account_saft_import",
+    "l10n_lt"
+  ],
+  "description": "\nModule for the import of SAF-T files for Lithuania, useful for importing accounting history.\nAdds specificities for the Lithuanian SAF-T\n\n    ",
+  "license": "OEEL-1",
+  "name": "Lithuania - SAF-T Import",
+  "summary": "Import Accounting Data from SAF-T files"
+}

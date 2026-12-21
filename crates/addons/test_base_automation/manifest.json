@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_base_automation/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base_automation"
+  ],
+  "description": "This module contains tests related to base automation. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models.",
+  "license": "LGPL-3",
+  "name": "Test - Base Automation",
+  "sequence": 9877,
+  "summary": "Base Automation Tests: Ensure Flow Robustness"
+}

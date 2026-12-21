@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_product/static/src/modules/mail/**/*",
+      "ai_product/static/src/modules/html_editor/**/*",
+      "ai_product/static/src/modules/web/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "AI",
+  "data": [
+    "data/product_views.xml",
+    "data/ai_composer_data.xml"
+  ],
+  "depends": [
+    "ai",
+    "product"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Product",
+  "summary": "AI Product"
+}

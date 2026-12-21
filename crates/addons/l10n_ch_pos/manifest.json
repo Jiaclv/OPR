@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "depends": [
+    "l10n_ch",
+    "point_of_sale"
+  ],
+  "description": "\nSwiss POS Localization\n=======================================================\n    ",
+  "license": "LGPL-3",
+  "name": "Swiss - Point of Sale"
+}

@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "auth_totp_portal/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "auth_totp_portal/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/templates.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "portal",
+    "auth_totp"
+  ],
+  "license": "LGPL-3",
+  "name": "TOTPortal"
+}

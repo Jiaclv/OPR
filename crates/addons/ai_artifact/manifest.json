@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv",
+    "data/ir_config_parameter_data.xml",
+    "data/ir_actions_server_data.xml"
+  ],
+  "depends": [
+    "ai"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Artifacts",
+  "summary": "Keep large AI payloads outside conversation history"
+}

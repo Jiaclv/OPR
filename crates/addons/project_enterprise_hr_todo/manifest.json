@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "data/digest_data.xml",
+    "data/todo_mail_alias.xml",
+    "data/todo_template.xml"
+  ],
+  "depends": [
+    "project_enterprise_hr",
+    "project_todo"
+  ],
+  "description": "\nBridge module for project_enterprise_hr and project_todo\n    ",
+  "license": "OEEL-1",
+  "name": "Project Enterprise HR To-Do",
+  "summary": "Bridge module for project_enterprise_hr and project_todo"
+}

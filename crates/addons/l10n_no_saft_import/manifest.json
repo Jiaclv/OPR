@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "depends": [
+    "l10n_no",
+    "account_saft_import"
+  ],
+  "description": "\nNorwegian SAF-T is standard file format for exporting various types of accounting transactional data using the XML format.\nThis module allow to import data.\n    ",
+  "license": "OEEL-1",
+  "name": "Norway SAF-T Import"
+}

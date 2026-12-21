@@ -1,0 +1,28 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "kr"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/res_country_data.xml",
+    "data/general_tax_report.xml",
+    "data/simplified_tax_report.xml",
+    "views/res_partner_views.xml",
+    "views/account_move_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nAccounting Module for the Republic of Korea\n===========================================\nThis provides a base chart of accounts and taxes template for use in Odoo.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Republic of Korea - Accounting"
+}

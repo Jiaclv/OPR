@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "l10n_cl_edi_website_sale/static/src/interactions/**/*"
+    ]
+  },
+  "author": "Blanco Mart\u00edn & Asociados",
+  "category": "Accounting/Localizations/Website",
+  "data": [
+    "data/data.xml",
+    "views/templates.xml"
+  ],
+  "depends": [
+    "website_sale",
+    "l10n_cl_edi"
+  ],
+  "license": "OEEL-1",
+  "name": "Chilean eCommerce",
+  "post_init_hook": "_post_init_hook",
+  "sequence": 14,
+  "version": "0.0.1"
+}

@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_unit_tests": [
+      "social_test_full/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "depends": [
+    "ai_social",
+    "social_facebook",
+    "social_instagram",
+    "social_linkedin",
+    "social_push_notifications",
+    "social_twitter",
+    "social_youtube",
+    "social_crm"
+  ],
+  "description": "This module contains tests related to various social features\nand social-related sub modules. It will test interactions between all those modules.",
+  "license": "OEEL-1",
+  "name": "Social Tests (Full)",
+  "sequence": 9878,
+  "summary": "Social Tests: tests specific to social with all sub-modules"
+}

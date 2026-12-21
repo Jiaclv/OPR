@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "depends": [
+    "voip",
+    "cloud_storage_google"
+  ],
+  "description": "Allows to test voip cloud specyfic behaviour",
+  "license": "OEEL-1",
+  "name": "VoIP Cloud Storage",
+  "summary": "Bridge between VoIP and Cloud Storage"
+}

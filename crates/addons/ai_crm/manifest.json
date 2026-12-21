@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ir_actions_server_tools.xml",
+    "data/ai_skill.xml"
+  ],
+  "depends": [
+    "ai",
+    "crm"
+  ],
+  "description": "Automatically create leads.",
+  "license": "OEEL-1",
+  "name": "AI crm",
+  "summary": "Automatically create leads."
+}

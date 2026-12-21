@@ -1,0 +1,24 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "delivery_shipstation/static/src/components/**/*.js",
+      "delivery_shipstation/static/src/components/**/*.xml"
+    ],
+    "web.assets_unit_tests": [
+      "delivery_shipstation/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_shipstation.xml",
+    "views/delivery_carrier_views.xml"
+  ],
+  "depends": [
+    "stock_delivery"
+  ],
+  "description": "Send your parcels through ShipStation and track them online",
+  "license": "OEEL-1",
+  "name": "ShipStation Shipping"
+}

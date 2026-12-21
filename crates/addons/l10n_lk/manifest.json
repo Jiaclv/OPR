@@ -1,0 +1,31 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "lk"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/form_vat001.xml",
+    "data/form_wht001.xml",
+    "views/report_invoice.xml",
+    "views/res_partner_views.xml",
+    "views/res_company_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "\nSri Lankan Accounting module\n============================\n- Chart of Accounts\n- Fiscal Position\n- Taxes & Tax Groups\n\nForms\n=====\n- VAT001\n- WHT001\n\nTax Invoice\n===========\n- Custom tax invoice sequence format: YYMMM_QQQQ_XXXXX\n- Tax Invoice / Supply Date / Mode of Payment in PDF report\n- VAT registration tracking for companies and partners\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Sri Lanka - Accounting",
+  "summary": "Provides accounting localizations for Sri Lanka.",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

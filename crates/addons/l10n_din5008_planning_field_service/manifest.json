@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "l10n_din5008_planning_field_service/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "report/worksheet_custom_report_templates.xml"
+  ],
+  "depends": [
+    "l10n_din5008",
+    "planning_field_service"
+  ],
+  "license": "OEEL-1",
+  "name": "DIN 5008 - Field Service"
+}

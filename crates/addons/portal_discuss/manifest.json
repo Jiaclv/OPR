@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services",
+  "data": [
+    "data/portal_entry_data.xml",
+    "views/portal_templates.xml"
+  ],
+  "depends": [
+    "mail",
+    "portal"
+  ],
+  "description": "Bridge module adding Discuss access from portal.",
+  "license": "LGPL-3",
+  "name": "Portal Discuss"
+}

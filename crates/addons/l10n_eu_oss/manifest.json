@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/account_account_tag.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nEU One Stop Shop (OSS) VAT\n==========================\n\nFrom July 1st 2021, EU businesses that are selling goods within the EU above EUR 10 000 to buyers located in another EU Member State need to register and pay VAT in the buyers\u2019 Member State.\nBelow this new EU-wide threshold you can continue to apply the domestic rules for VAT on your cross-border sales. In order to simplify the application of this EU directive, the One Stop Shop (OSS) registration scheme allows businesses to make a unique tax declaration.\n\nThis module makes it possible by helping with the creation of the required EU fiscal positions and taxes in order to automatically apply and record the required taxes.\n\nAll you have to do is check that the proposed mapping is suitable for the products and services you sell.\n\nReferences\n++++++++++\nCouncil Directive (EU) 2017/2455 Council Directive (EU) 2019/1995\nCouncil Implementing Regulation (EU) 2019/2026\n\n    ",
+  "license": "LGPL-3",
+  "name": "EU One Stop Shop (OSS)",
+  "uninstall_hook": "l10n_eu_oss_uninstall"
+}

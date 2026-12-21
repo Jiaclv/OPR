@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website Sale/Localizations/EDI",
+  "data": [
+    "views/sale_order_views.xml"
+  ],
+  "depends": [
+    "sale",
+    "l10n_tw_edi_ecpay"
+  ],
+  "description": "\n        This bridge module allows the user to input ECPay information in Sales for sending their invoices to the ECPay system\n    ",
+  "license": "LGPL-3",
+  "name": "Taiwan - E-invoicing Sales",
+  "summary": "ECPay E-invoice bridge module for Sales"
+}

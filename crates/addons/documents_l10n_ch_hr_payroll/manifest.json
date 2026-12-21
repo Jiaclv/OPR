@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/l10n_ch_individual_account_views.xml"
+  ],
+  "depends": [
+    "documents_hr_payroll",
+    "l10n_ch_hr_payroll"
+  ],
+  "description": "\nEmployees' individual account forms are automatically integrated to the Document app.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "Documents - Swiss Payroll",
+  "summary": "Store individual accounts in Documents application"
+}

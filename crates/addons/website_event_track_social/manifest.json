@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_track_views.xml"
+  ],
+  "depends": [
+    "website_event_social",
+    "website_event_track"
+  ],
+  "license": "OEEL-1",
+  "name": "Push notification to track listeners",
+  "post_init_hook": "post_init",
+  "sequence": 1021,
+  "summary": "Send reminder push notifications to event attendees based on favorites tracks.",
+  "version": "1.1",
+  "website": "https://www.odoo.com/app/events"
+}

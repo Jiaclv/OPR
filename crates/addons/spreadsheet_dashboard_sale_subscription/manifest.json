@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "sale_subscription"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml",
+    "views/sale_subscription_report_views.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "sale_subscription"
+  ],
+  "description": "Spreadsheet",
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard for subscriptions",
+  "summary": "Spreadsheet"
+}

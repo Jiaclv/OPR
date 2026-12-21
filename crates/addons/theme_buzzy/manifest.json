@@ -1,0 +1,72 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_buzzy/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Corporate",
+  "configurator_snippets": {
+    "homepage": [
+      "s_banner",
+      "s_discovery",
+      "s_showcase",
+      "s_key_benefits",
+      "s_accordion_image",
+      "s_cta_box"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_banner"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images_library.xml",
+    "views/snippets/s_cta_box.xml",
+    "views/snippets/s_discovery.xml",
+    "views/snippets/s_banner.xml",
+    "views/snippets/s_showcase.xml",
+    "views/snippets/s_accordion_image.xml",
+    "views/snippets/s_key_benefits.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Illustrative banner opens onto a discovery exploration block, product showcase, key-benefit grids, and accordion-with-image FAQ, with shaped containers and organic blob motifs throughout and recurring scribble-and-marker highlights on key heading words. Content-heavy and benefit-driven, leaning illustrative rather than photo-led / suited for corporate services, technology companies, and SaaS-style product marketing sites",
+  "images": [
+    "static/description/buzzy_cover.webp",
+    "static/description/buzzy_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Buzzy Theme",
+  "sequence": 140,
+  "summary": "Corporate, Services, Technology, Shapes, Illustrations",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        {
+          "s_dynamic_snippet_title": "d-none"
+        }
+      ],
+      "data_attributes": {
+        "gap": "3",
+        "rounded": "3"
+      },
+      "remove_classes": [
+        {
+          "s_dynamic_snippet_title": "d-flex"
+        }
+      ]
+    }
+  },
+  "version": "1.0.0"
+}

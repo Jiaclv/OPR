@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/cron.xml",
+    "views/res_partner_views.xml",
+    "wizard/peppol_registration.xml"
+  ],
+  "depends": [
+    "l10n_sk",
+    "account_peppol"
+  ],
+  "description": "\nPeppol is mandatory for Slovak businesses from January 1, 2027.\nThis module extends the generic Peppol integration with Slovakia-specific features, primarily the generation and\nprocessing of Tax Data Documents (TDD).\nIt also allows to register a company in the Peppol Directory via the Slovak KYC system.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Slovak - E-Invoicing (Peppol)"
+}

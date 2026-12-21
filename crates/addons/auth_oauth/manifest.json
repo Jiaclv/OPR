@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "auth_oauth/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "data/auth_oauth_data.xml",
+    "views/auth_oauth_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/auth_oauth_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base",
+    "web",
+    "base_setup",
+    "auth_signup"
+  ],
+  "description": "\nAllow users to login through OAuth2 Provider.\n=============================================\n",
+  "license": "LGPL-3",
+  "name": "OAuth2 Authentication"
+}

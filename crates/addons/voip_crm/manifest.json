@@ -1,0 +1,39 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "voip_crm/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "voip_crm/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "voip_crm/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "voip_crm/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "voip_crm/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/CRM",
+  "data": [
+    "views/crm_lead_views.xml",
+    "views/voip_call_views.xml",
+    "wizards/mail_activity_schedule_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/voip_call.xml"
+  ],
+  "depends": [
+    "crm",
+    "voip"
+  ],
+  "description": "Add CRM leads to your activity queue.",
+  "license": "OEEL-1",
+  "name": "Phone - CRM",
+  "summary": "Phone integration with CRM module."
+}

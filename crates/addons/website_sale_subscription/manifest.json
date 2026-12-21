@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "sale_subscription/static/src/js/combo_configurator_dialog/*",
+      "sale_subscription/static/src/js/product/*",
+      "sale_subscription/static/src/js/product_configurator_dialog/*",
+      "website_sale_subscription/static/src/interactions/*",
+      "website_sale_subscription/static/src/js/cart_service.js",
+      "website_sale_subscription/static/src/xml/donation_snippet.xml",
+      "website_sale_subscription/static/src/xml/pricing_view.xml"
+    ],
+    "web.assets_tests": [
+      "website_sale_subscription/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/donation_data.xml",
+    "views/templates.xml",
+    "views/sale_order_views.xml"
+  ],
+  "demo": [
+    "data/demo.xml"
+  ],
+  "depends": [
+    "website_sale",
+    "sale_subscription"
+  ],
+  "description": "\nThis module allows you to sell subscription products in your eCommerce with\nappropriate views and selling choices.\n    ",
+  "license": "OEEL-1",
+  "name": "eCommerce Subscription",
+  "summary": "Sell subscription products on your eCommerce"
+}

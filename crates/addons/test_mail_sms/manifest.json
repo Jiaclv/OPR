@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail",
+    "mail_tracking_sms",
+    "sms",
+    "sms_twilio",
+    "test_base"
+  ],
+  "description": "This module contains tests related to SMS. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "LGPL-3",
+  "name": "SMS Tests",
+  "sequence": 9876,
+  "summary": "SMS Tests: performances and tests specific to SMS"
+}

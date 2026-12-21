@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/account_payment_method_data.xml",
+    "views/account_batch_payment_views.xml",
+    "views/account_journal_views.xml",
+    "views/res_partner_bank_views.xml"
+  ],
+  "depends": [
+    "l10n_jp",
+    "account_batch_payment",
+    "account_bank_statement_import"
+  ],
+  "description": "\nThis module enables the generation of Zengin-compliant files to send to your bank in order to\npush a set of payments.\n    ",
+  "license": "OEEL-1",
+  "name": "Japan - Zengin Payment"
+}

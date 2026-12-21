@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Expenses",
+  "depends": [
+    "hr_expense"
+  ],
+  "license": "OEEL-1",
+  "name": "Hr Expense Predict product",
+  "summary": "predict the product from the expense description based on old ones"
+}

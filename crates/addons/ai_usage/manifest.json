@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_usage/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv",
+    "views/ai_usage_views.xml",
+    "views/iap_account_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "ai"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Usage",
+  "summary": "Track the cost of the AI features"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/knowledge_article_template_fr_data.xml"
+  ],
+  "depends": [
+    "l10n_fr_reports",
+    "accountant_knowledge"
+  ],
+  "description": "\nAdds the \"Annual Template FR\" Knowledge template, built on the models of documents\nde synth\u00e8se defined in Livre III of the PCG (r\u00e8glement ANC n\u00b0 2014-03) :\n\n- the French balance sheet and income statement models (Titre VIII, Chapitre II) ;\n- the full content of the annex to the annual accounts (Titre VIII, Chapitre III) ;\n- the financing table (Titre IX).\n    ",
+  "license": "OEEL-1",
+  "name": "France - Accountant Knowledge",
+  "summary": "French Annual Report template for the Knowledge app"
+}

@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale.payment_terminals": [
+      "pos_self_order_bancontact_pay/static/src/app/bancontact_pay/**/*"
+    ],
+    "pos_self_order.assets": [
+      "pos_self_order_bancontact_pay/static/src/app/self_order/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_self_order_bancontact_pay/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point of Sale",
+  "depends": [
+    "pos_self_order",
+    "pos_bancontact_pay"
+  ],
+  "license": "LGPL-3",
+  "name": "POS Self Order Bancontact Pay & Wero",
+  "sequence": 101,
+  "summary": "Accept Bancontact Pay and Wero QR code payments in a kiosk (Payconiq)."
+}

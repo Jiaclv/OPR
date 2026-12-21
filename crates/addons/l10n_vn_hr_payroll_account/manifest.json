@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_vn_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/hr_salary_rule_data.xml"
+  ],
+  "demo": [
+    "data/l10n_vn_hr_payroll_account_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll_account",
+    "l10n_vn",
+    "l10n_vn_hr_payroll"
+  ],
+  "description": "\nAccounting Data for Vietnamese Payroll Rules\n============================================\nSalary journal and default accounts of the Vietnamese chart of accounts (Circular 200/2014/TT-BTC):\nstaff costs (6421), employees payable (334), social, health and unemployment insurance (3383, 3384, 3386),\ntrade union fees (3382), personal income tax (3335), advances (141) and other payables (3388).\n    ",
+  "license": "OEEL-1",
+  "name": "Vietnam - Payroll with Accounting"
+}

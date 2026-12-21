@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "data/product_data.xml",
+    "data/delivery_carrier_data.xml",
+    "data/mail_template_data.xml",
+    "views/delivery_carrier_views.xml",
+    "views/product_document_views.xml",
+    "views/product_product_views.xml",
+    "views/product_template_views.xml",
+    "wizards/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "sale",
+    "delivery"
+  ],
+  "license": "LGPL-3",
+  "name": "Gelato",
+  "summary": "Place orders through Gelato's print-on-demand service"
+}

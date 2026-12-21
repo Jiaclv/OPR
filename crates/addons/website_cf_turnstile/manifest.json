@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_cf_turnstile/static/src/interactions/**/*.js",
+      "website_cf_turnstile/static/src/interactions/**/*.xml"
+    ],
+    "web.assets_unit_tests": [
+      "website_cf_turnstile/static/tests/**/*"
+    ],
+    "web.assets_unit_tests_setup": [
+      "website_cf_turnstile/static/src/interactions/**/*.js",
+      "website_cf_turnstile/static/src/interactions/**/*.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Website/Website",
+  "data": [
+    "views/res_config_settings_view.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "\nThis module implements Cloudflare Turnstile so that you can prevent bot spam on your forms.\n    ",
+  "license": "LGPL-3",
+  "name": "Cloudflare Turnstile"
+}

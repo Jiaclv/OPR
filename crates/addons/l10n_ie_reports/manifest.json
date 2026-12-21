@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ie",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/profit_and_loss-ie.xml",
+    "data/profit_and_loss_tags-ie.xml",
+    "data/balance_sheet-ie.xml",
+    "data/balance_sheet_tags-ie.xml",
+    "data/ec_sales_list_report-ie.xml",
+    "data/tax_report-ie.xml",
+    "data/vat3_template.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_ie",
+    "account_reports"
+  ],
+  "license": "OEEL-1",
+  "name": "Ireland - Accounting Reports"
+}

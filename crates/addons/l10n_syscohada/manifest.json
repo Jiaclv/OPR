@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Account Charts",
+  "data": [
+    "data/menuitem_data.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis module implements the accounting chart for OHADA area.\n===========================================================\n\nIt allows any company or association to manage its financial accounting.\n\nCountries that use OHADA are the following:\n-------------------------------------------\n    Benin, Burkina Faso, Cameroon, Central African Republic, Comoros, Congo,\n\n    Ivory Coast, Gabon, Guinea, Guinea Bissau, Equatorial Guinea, Mali, Niger,\n\n    Democratic Republic of the Congo, Senegal, Chad, Togo.\n    ",
+  "icon": "/l10n_syscohada/static/description/icon.jpeg",
+  "license": "LGPL-3",
+  "name": "OHADA - Accounting",
+  "website": "https://biblio.ohada.org/pmb/opac_css/doc_num.php?explnum_id=2063"
+}

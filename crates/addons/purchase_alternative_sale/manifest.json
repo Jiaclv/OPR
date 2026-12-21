@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "depends": [
+    "purchase_alternative",
+    "sale_purchase"
+  ],
+  "description": "Bridge module for Purchase Alternative and Sales.",
+  "license": "LGPL-3",
+  "name": "Purchase Alternative Sale",
+  "sequence": 70
+}

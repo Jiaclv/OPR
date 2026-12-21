@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/l10n_ph_hr_payroll_2316_views.xml"
+  ],
+  "depends": [
+    "documents_hr_payroll",
+    "l10n_ph_hr_payroll"
+  ],
+  "description": "\nEmployee declarations will be automatically integrated to the Document app.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Philippines Payroll",
+  "summary": "Store payroll declarations in the Document app"
+}

@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_it_pos/static/src/**/*"
+    ],
+    "web.assets_frontend": [
+      "l10n_it_pos/static/src/app/overrides/helpers/account_tax.js"
+    ],
+    "web.assets_tests": [
+      "l10n_it_pos/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_it_pos/static/src/app/utils/html_to_xml.js",
+      "l10n_it_pos/static/tests/unit/**/*"
+    ],
+    "web.assets_unit_tests_setup": [
+      "l10n_it_pos/static/src/app/documents/fiscal_document/body/body.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/pos_payment_view.xml",
+    "views/pos_printer_views.xml"
+  ],
+  "depends": [
+    "l10n_it",
+    "point_of_sale"
+  ],
+  "description": "Integration of Odoo PoS with the Italian Fiscal Printer",
+  "license": "OEEL-1",
+  "name": "Italy - Point of Sale"
+}

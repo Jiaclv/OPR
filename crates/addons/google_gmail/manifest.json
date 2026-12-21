@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/fetchmail_server_views.xml",
+    "views/ir_mail_server_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/templates.xml"
+  ],
+  "depends": [
+    "mail"
+  ],
+  "description": "Gmail support for incoming / outgoing mail servers",
+  "license": "LGPL-3",
+  "name": "Google Gmail",
+  "version": "1.2"
+}

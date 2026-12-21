@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "purchase_product_matrix/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "purchase_product_matrix/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "views/purchase_views.xml",
+    "report/purchase_quotation_templates.xml",
+    "report/purchase_order_templates.xml"
+  ],
+  "depends": [
+    "purchase",
+    "product_matrix"
+  ],
+  "description": "\nThis module allows to fill Purchase Orders rapidly\nby choosing product variants quantity through a Grid Entry.\n    ",
+  "license": "LGPL-3",
+  "name": "Purchase Matrix",
+  "summary": "Add variants to your purchase orders through an Order Grid Entry."
+}

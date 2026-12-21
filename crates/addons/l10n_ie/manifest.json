@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ie"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/tax_report-ie.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Republic of Ireland in Odoo.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Ireland - Accounting",
+  "version": "2.1"
+}

@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "voip_sale/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "voip_sale/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "voip_sale/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "voip_sale/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Sales",
+  "data": [
+    "views/voip_call_views.xml",
+    "wizards/mail_activity_schedule_views.xml"
+  ],
+  "depends": [
+    "voip",
+    "sale"
+  ],
+  "license": "OEEL-1",
+  "name": "Phone - Sales",
+  "summary": "Phone integration with Sales module."
+}

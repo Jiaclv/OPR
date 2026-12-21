@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "pos_self_order.assets": [
+      "pos_qfpay/static/src/app/qfpay.js",
+      "pos_self_order_qfpay/static/src/**/*"
+    ],
+    "pos_self_order.assets_tests": [
+      "pos_qfpay/static/src/app/qfpay.js",
+      "pos_qfpay/static/tests/tours/utils/common.js",
+      "pos_self_order_qfpay/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point Of Sale",
+  "depends": [
+    "pos_qfpay",
+    "pos_self_order"
+  ],
+  "license": "LGPL-3",
+  "name": "POS Self Order QFPay",
+  "summary": "Addon for the Self Order App that allows customers to pay by QFPay."
+}

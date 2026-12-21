@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/service_cron_data.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "Import exchange rates from the Internet.\n",
+  "license": "OEEL-1",
+  "name": "Live Currency Exchange Rate"
+}

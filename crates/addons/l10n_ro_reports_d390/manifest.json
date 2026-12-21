@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_report_data.xml",
+    "data/account_report_ro_ec_sales_d390_report.xml",
+    "data/account_return_data.xml",
+    "wizard/ec_sales_list_submission_wizard.xml",
+    "wizard/generate_ec_sales_report_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_ro_reports_d300"
+  ],
+  "description": "\nThis module supports the generation of Declara\u021bia 390 Report for Romanian EC Sales List.\n    ",
+  "license": "OEEL-1",
+  "name": "Romania - EC Sales List D390 Report"
+}

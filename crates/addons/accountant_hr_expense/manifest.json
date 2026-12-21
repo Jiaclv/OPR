@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_return_check_template.xml"
+  ],
+  "depends": [
+    "accountant",
+    "hr_expense"
+  ],
+  "description": "\nAccounting Expense Bridge\n",
+  "license": "OEEL-1",
+  "name": "Accounting - Expense",
+  "website": "https://www.odoo.com/app/accounting"
+}

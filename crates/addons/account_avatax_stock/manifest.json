@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "account_avatax_sale",
+    "stock"
+  ],
+  "description": "\nInventory management for Avatax\n=======================================\nThis module allows for line-level addresses when getting taxes from avatax.\n\nA current limitation is a single order line with more than one stock move (i.e. 10 units of\nproduct A, 2 shipped from warehouse #1 and 8 from warehouse #2). In this case the sale orders should be\nsplit per delivery.\n    ",
+  "license": "OEEL-1",
+  "name": "Avatax for Inventory"
+}

@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_payroll_expense/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/hr_expense_views.xml",
+    "views/hr_payslip_views.xml",
+    "views/product_product_views.xml",
+    "wizard/account_payment_register_views.xml"
+  ],
+  "demo": [
+    "data/hr_payroll_expense_demo.xml"
+  ],
+  "depends": [
+    "hr_expense",
+    "hr_payroll_account"
+  ],
+  "description": "\nReimbursement of expenses in Payslips\n=====================================\n\nThis application allows you to reimburse expenses in payslips.\n    ",
+  "license": "OEEL-1",
+  "name": "Expenses in Payslips",
+  "sequence": 95,
+  "summary": "Submit, validate and reinvoice employee expenses"
+}

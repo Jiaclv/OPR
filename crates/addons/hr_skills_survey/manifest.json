@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "data/hr_resume_data.xml",
+    "views/hr_templates.xml",
+    "views/survey_survey_views.xml"
+  ],
+  "demo": [
+    "data/hr_resume_demo.xml"
+  ],
+  "depends": [
+    "hr_skills",
+    "survey"
+  ],
+  "description": "\nCertification and Skills for HR\n===============================\n\nThis module adds certification to resume for employees.\n        ",
+  "license": "LGPL-3",
+  "name": "Skills Certification",
+  "summary": "Add certification to resume of your employees"
+}

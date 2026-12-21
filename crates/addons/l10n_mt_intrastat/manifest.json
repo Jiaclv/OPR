@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_mt_reports",
+    "account_intrastat"
+  ],
+  "description": "Intrastat for Malta",
+  "license": "OEEL-1",
+  "name": "Malta Intrastat Declaration"
+}

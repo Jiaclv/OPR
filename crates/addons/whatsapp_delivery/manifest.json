@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/whatsapp_template_data.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "whatsapp"
+  ],
+  "description": "This module integrates Delivery with WhatsApp",
+  "license": "OEEL-1",
+  "name": "WhatsApp-Delivery"
+}

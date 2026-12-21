@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_it_pos_fiskaly_loyalty/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "depends": [
+    "l10n_it_pos_fiskaly",
+    "pos_loyalty"
+  ],
+  "description": "\nBridge between the Italian Point of Sale fiscalization (fiskaly SIGN IT) and the Point of Sale loyalty programs.\nGift cards and eWallets are declared as multi-purpose vouchers and loyalty rewards as discounts or gifts.\n",
+  "license": "OEEL-1",
+  "name": "Italy - Point of Sale Sign IT - Loyalty",
+  "summary": "Gift cards, eWallets and loyalty rewards with fiskaly SIGN IT"
+}

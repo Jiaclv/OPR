@@ -1,0 +1,27 @@
+{
+  "author": "Focusate",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "lt"
+  ],
+  "data": [
+    "data/account_account_tag_data.xml",
+    "data/tax_report_data.xml",
+    "views/account_tax.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nChart of Accounts (COA) Template for Lithuania's Accounting.\n\nThis module also includes:\n\n* List of available banks in Lithuania.\n* Tax groups.\n* Most common Lithuanian Taxes.\n* Fiscal positions.\n* Account Tags.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Lithuania - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

@@ -1,0 +1,32 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "data/amazon_data.xml",
+    "data/amazon_cron.xml",
+    "data/mail_template_data.xml",
+    "views/amazon_account_views.xml",
+    "views/amazon_marketplace_views.xml",
+    "views/amazon_offer_views.xml",
+    "views/amazon_templates.xml",
+    "views/product_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/sale_order_views.xml",
+    "views/stock_picking_views.xml",
+    "views/menus.xml",
+    "wizards/recover_order_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale_management",
+    "stock_delivery"
+  ],
+  "description": "\nImport your Amazon orders in Odoo and synchronize deliveries\n============================================================\n\nKey Features\n------------\n* Import orders from multiple accounts and marketplaces.\n* Orders are matched with Odoo products based on their internal reference (SKU in Amazon).\n* Deliveries confirmed in Odoo are synchronized in Amazon.\n* Support for both Fulfilment by Amazon (FBA) and Fulfilment by Merchant (FBM):\n    * FBA: A stock location and stock moves allow to monitor your stock in Amazon Fulfilment\n      Centers.\n    * FBM: Delivery notifications are sent to Amazon for each confirmed picking (partial delivery\n      friendly).\n",
+  "license": "OEEL-1",
+  "name": "Amazon Connector",
+  "sequence": 320,
+  "summary": "Import Amazon orders and sync deliveries",
+  "version": "2.0",
+  "website": "https://www.odoo.com/app/amazon-connector"
+}

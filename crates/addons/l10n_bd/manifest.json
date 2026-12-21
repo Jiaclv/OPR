@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "bd"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "views/menu_items.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Bangladesh in Odoo\n==============================================================================\n\nBangladesh accounting basic charts and localization.\n\nActivates:\n\n- Chart of accounts\n- Taxes\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Bangladesh - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

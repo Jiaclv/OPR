@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nElectronic ordering module\n===========================\n\nAllows to import formats: UBL Bis 3.\nWhen uploading or pasting Files in order list view with order related data inside XML file or PDF\nFile with embedded xml data will allow seller to retrieve Order data from Files.\n    ",
+  "license": "LGPL-3",
+  "name": "Import electronic orders with UBL"
+}

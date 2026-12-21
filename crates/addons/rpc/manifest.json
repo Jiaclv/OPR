@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Extra Tools",
+  "depends": [
+    "base"
+  ],
+  "description": "Standard Odoo RPC endpoints to models\n=====================================\n\nThis module provides the /xmlrpc and /jsonrpc endpoints used to\nprogrammatically access models.\n",
+  "license": "LGPL-3",
+  "name": "RPC endpoints"
+}

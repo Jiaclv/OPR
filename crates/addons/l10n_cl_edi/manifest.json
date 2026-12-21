@@ -1,0 +1,53 @@
+{
+  "author": "Blanco Mart\u00edn & Asociados",
+  "auto_install": [
+    "l10n_cl"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "views/account_journal_view.xml",
+    "views/l10n_latam_document_type_view.xml",
+    "views/dte_caf_view.xml",
+    "views/fetchmail_server.xml",
+    "views/account_report.xml",
+    "views/report_invoice.xml",
+    "views/account_move_view.xml",
+    "views/account_payment_term_view.xml",
+    "views/l10n_cl_certificate_view.xml",
+    "views/res_config_settings_view.xml",
+    "views/company_activities_view.xml",
+    "views/res_company_view.xml",
+    "views/res_partner_view.xml",
+    "wizard/account_move_debit_note_view.xml",
+    "wizard/account_move_reversal_view.xml",
+    "template/ack_template.xml",
+    "template/dd_template.xml",
+    "template/dte_template.xml",
+    "template/envio_dte_template.xml",
+    "template/response_dte_template.xml",
+    "template/signature_template.xml",
+    "template/ted_template.xml",
+    "template/token_template.xml",
+    "data/mail_template_data.xml",
+    "data/cron.xml",
+    "data/l10n_cl.company.activities.csv",
+    "data/sequence.xml",
+    "data/product_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/partner_demo.xml",
+    "demo/edi_demo.xml"
+  ],
+  "depends": [
+    "l10n_cl",
+    "account_debit_note",
+    "certificate"
+  ],
+  "description": "\nEDI Chilean Localization\n========================\nThis module facilitates the generation of DTE (Electronic Taxable Document) for Chilean invoicing. Key features include:\n- DTE Format in XML: The document is structured in XML format for standardized electronic transactions.\n- Direct Communication with SII: Enables direct interaction with the Servicio de Impuestos Internos (SII) to send invoices and other tax documents related to sales.\n- Customer Communication: Sends sales DTEs to customers.\n- Supplier Communication: Accepts DTEs from suppliers (vendors).\n- SII Notifications: Informs SII about the acceptance or rejection of vendor bills or other DTEs.\n\nNote: To display barcodes on invoices, the `pdf417gen` library is required.\n\nElectronic Receipts Compliance\n==============================\n\nAs per SII requirements, starting March 2021, all boletas transactions must be sent to SII using a different web service than the one used for electronic invoices. Previously, only a daily report was required.\n\nRecent Changes\n==============\n\n- Elimination of Daily Sales Book Requirement: As of August 1st, 2022, the daily sales book (\"Libro de ventas diarias\") is no longer required by the authorities and has been removed from this version of Odoo.\n\nDifferences between Electronic Boletas and Electronic Invoicing Workflows\n=========================================================================\n\n1. Dedicated Servers for Boletas:\n- Production environment: `palena.sii.cl`\n- Test environment: `maullin.sii.cl`\n\n2. Different Authentication and Status Services:\n- Authentication services and methods for querying delivery and document status differ between electronic boletas and electronic invoices.\n\n3. Authentication Token:\n- The process for obtaining authentication tokens varies.\n\n4. Updated XML Schema:\n- New tags have been incorporated into the XML schema for electronic boletas.\n\n5. Validation Diagnosis:\n- Electronic boletas receive validation diagnoses through a REST web service using the delivery track-id.\n- Electronic invoices continue to receive diagnoses via email.\n\n6. Track-ID Length:\n- Electronic boletas: 15 digits\n- Electronic invoices: 10 digits\n\nFor detailed guidance, refer to the [SII Guide](https://www.sii.cl/factura_electronica/factura_mercado/Instructivo_Emision_Boleta_Elect.pdf).\n\n    ",
+  "license": "OEEL-1",
+  "name": "Chile - E-invoicing",
+  "sequence": 12,
+  "version": "1.2",
+  "website": "https://www.bmya.cl"
+}

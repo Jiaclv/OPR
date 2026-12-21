@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_mm_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/hr_salary_rule_data.xml"
+  ],
+  "demo": [
+    "data/l10n_mm_hr_payroll_account_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll_account",
+    "l10n_mm",
+    "l10n_mm_hr_payroll"
+  ],
+  "description": "\nAccounting Data for Myanmar Payroll Rules\n=========================================\nSalary journal and default accounts of the Myanmar chart of accounts: staff costs (6005),\namounts due to the employees (2120), income tax withheld at source (2025), social security\ncontributions and other payroll liabilities (2230) and advances to employees (1470).\n    ",
+  "license": "OEEL-1",
+  "name": "Myanmar - Payroll with Accounting"
+}

@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "payment_razorpay/static/src/interactions/payment_form.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment Providers",
+  "data": [
+    "views/payment_provider_views.xml",
+    "views/payment_razorpay_templates.xml",
+    "data/payment_method_data.xml",
+    "data/payment_provider_data.xml"
+  ],
+  "depends": [
+    "payment"
+  ],
+  "description": " ",
+  "license": "LGPL-3",
+  "name": "Payment Provider: Razorpay",
+  "post_init_hook": "post_init_hook",
+  "sequence": 350,
+  "summary": "A payment provider covering India.",
+  "uninstall_hook": "uninstall_hook"
+}

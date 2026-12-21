@@ -1,0 +1,32 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "planning_field_service_sale_stock/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "planning_field_service_sale_stock/static/tests/product_catalog.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "views/planning_slot_views.xml",
+    "views/stock_move_views.xml",
+    "wizard/field_service_stock_tracking_views.xml",
+    "views/product_product_views.xml",
+    "security/ir.access.csv",
+    "views/planning_vehicle_warehouse_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_users_views.xml"
+  ],
+  "depends": [
+    "planning_field_service_sale_timesheet",
+    "planning_field_service_stock",
+    "sale_stock"
+  ],
+  "description": "\nValidate stock moves for Field Service\n======================================\n",
+  "license": "OEEL-1",
+  "name": "Field Service Stock",
+  "summary": "Validate stock moves for product added on sales orders through an intervention planned"
+}

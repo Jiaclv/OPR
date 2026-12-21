@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "mu"
+  ],
+  "data": [
+    "data/tax_report-mu.xml",
+    "views/report_invoice.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for the Republic of Mauritius in Odoo.\n==============================================================================================\n    - Chart of accounts\n    - Taxes\n    - Fiscal positions\n    - Default settings\n    ",
+  "license": "LGPL-3",
+  "name": "Mauritius - Accounting"
+}

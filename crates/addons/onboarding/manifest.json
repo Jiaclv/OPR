@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "web._assets_primary_variables": [
+      "onboarding/static/src/scss/onboarding.variables.scss"
+    ],
+    "web.assets_backend": [
+      "onboarding/static/src/**/*",
+      [
+        "remove",
+        "onboarding/static/src/scss/onboarding.variables.dark.scss"
+      ]
+    ],
+    "web.dark_mode_variables": [
+      [
+        "before",
+        "onboarding/static/src/scss/onboarding.variables.scss",
+        "onboarding/static/src/scss/onboarding.variables.dark.scss"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "views/onboarding_templates.xml",
+    "views/onboarding_views.xml",
+    "views/onboarding_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web"
+  ],
+  "description": "\nThis module allows to manage onboardings and their progress\n================================================================================\n    ",
+  "license": "LGPL-3",
+  "name": "Onboarding Toolbox",
+  "sequence": 9001,
+  "version": "1.2"
+}

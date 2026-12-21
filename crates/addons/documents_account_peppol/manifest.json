@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "account_peppol",
+    "documents"
+  ],
+  "description": "\nBridge module between the Documents and Peppol apps.\nIt allows importing of received Peppol documents\nwithin the Documents app.\n    ",
+  "license": "OEEL-1",
+  "name": "Documents - Import from Peppol",
+  "summary": "Documents from Peppol"
+}

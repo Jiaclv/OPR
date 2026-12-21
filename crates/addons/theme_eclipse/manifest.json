@@ -1,0 +1,69 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_eclipse/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Creative",
+  "configurator_snippets": {
+    "homepage": [
+      "s_discovery",
+      "s_references",
+      "s_hr",
+      "s_features",
+      "s_text_chart",
+      "s_quotes_carousel_compact",
+      "s_chart_text",
+      "s_hr",
+      "s_key_images",
+      "s_hr",
+      "s_cta_mobile",
+      "s_announcement_scroll"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_features"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images.xml",
+    "views/global_customizations.xml",
+    "views/homepage_customizations.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "A full-height discovery hero with large call-to-action buttons over a blurry gradient shape opens onto a client logo strip, a two-row feature grid with bordered icons, a text block paired with a doughnut chart metric, a compact quotes carousel, a line chart set against a second blurry shape, key visuals and a mobile app call-to-action, closing on a scrolling announcement ribbon backed by a third blurry shape \u2014 with dark near-black palettes, off-white type and thin rules separating every section. Product-led and metric-driven / suited for SaaS products, startups, mobile apps, and technology companies",
+  "images": [
+    "static/description/eclipse_cover.webp",
+    "static/description/eclipse_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Eclipse Theme",
+  "sequence": 169,
+  "summary": "Eclipse, Startup, Saas, Dark, Design, Technology, Modern, Clean, Elegant",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pb80"
+      ],
+      "data_attributes": {
+        "gap": "3"
+      },
+      "remove_classes": [
+        "pb64"
+      ]
+    }
+  },
+  "version": "1.0.0"
+}

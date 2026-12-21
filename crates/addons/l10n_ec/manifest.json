@@ -1,0 +1,39 @@
+{
+  "author": "TRESCLOUD (https://trescloud.com)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ec"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/res_partner_data.xml",
+    "data/l10n_latam.document.type.csv",
+    "data/l10n_ec.sri.payment.csv",
+    "views/root_sri_menu.xml",
+    "views/account_tax_view.xml",
+    "views/l10n_latam_document_type_view.xml",
+    "views/l10n_ec_sri_payment.xml",
+    "views/account_journal_view.xml",
+    "views/res_partner_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "base",
+    "account_debit_note",
+    "l10n_latam_invoice_document",
+    "account"
+  ],
+  "description": "\nFunctional\n----------\n\nThis module adds accounting features for Ecuadorian localization, which\nrepresent the minimum requirements to operate a business in Ecuador in compliance\nwith local regulation bodies such as the ecuadorian tax authority -SRI- and the\nSuperintendency of Companies -Super Intendencia de Compa\u00f1\u00edas-\n\nFollow the next configuration steps:\n1. Go to your company and configure your country as Ecuador\n2. Install the invoicing or accounting module, everything will be handled automatically\n\nHighlights:\n* Ecuadorian chart of accounts will be automatically installed, based on example provided by Super Intendencia de Compa\u00f1\u00edas\n* List of taxes (including withholds) will also be installed, you can switch off the ones your company doesn't use\n* Fiscal position, document types, list of local banks, list of local states, etc, will also be installed\n\nTechnical\n---------\nMaster Data:\n* Chart of Accounts, based on recomendation by Super C\u00edas\n* Ecuadorian Taxes, Tax Tags, and Tax Groups\n* Ecuadorian Fiscal Positions\n* Document types (there are about 41 purchase documents types in Ecuador)\n* Identification types\n* Ecuador banks\n* Partners: Consumidor Final, SRI, IESS, and also basic VAT validation\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "maintainer": "TRESCLOUD",
+  "name": "Ecuadorian Accounting",
+  "version": "3.9",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/ecuador.html"
+}

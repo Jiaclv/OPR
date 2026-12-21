@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_tax_report_data.xml",
+    "wizard/d300_submission_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_ro_reports"
+  ],
+  "description": "\n        D300 VAT declaration export for Romania (ANAF).\n    ",
+  "license": "OEEL-1",
+  "name": "Romania - D300 VAT Report",
+  "post_init_hook": "_post_init_hook"
+}

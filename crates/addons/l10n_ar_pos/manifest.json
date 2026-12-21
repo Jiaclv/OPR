@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_ar_pos/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_ar_pos/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/res_partner_views.xml",
+    "views/templates.xml"
+  ],
+  "depends": [
+    "l10n_ar",
+    "point_of_sale"
+  ],
+  "description": "\nThis module brings the technical requirement for the Argentinean regulation.\nInstall this if you are using the Point of Sale app in Argentina.\n    ",
+  "license": "LGPL-3",
+  "name": "Argentinean - Point of Sale with AR Doc"
+}

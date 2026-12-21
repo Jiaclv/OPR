@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_enterprise/static/src/client_actions/*/*"
+    ],
+    "website.assets_editor": [
+      "website_enterprise/static/src/js/systray_items/*.js",
+      "website_enterprise/static/src/components/navbar/*",
+      "website_enterprise/static/src/systray_items/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/website_data.xml",
+    "views/snippets/snippets.xml",
+    "views/website_enterprise_templates.xml"
+  ],
+  "depends": [
+    "web_enterprise",
+    "website"
+  ],
+  "description": "\nThis module overrides community website features and introduces enterprise look and feel.\n    ",
+  "license": "OEEL-1",
+  "name": "Website Enterprise",
+  "summary": "Get the enterprise look and feel"
+}

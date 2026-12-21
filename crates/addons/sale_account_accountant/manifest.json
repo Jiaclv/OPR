@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sale_account_accountant/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/sale_order_line_views.xml",
+    "views/sale_order_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "sale",
+    "account_accountant"
+  ],
+  "description": "\nNotify that a matching sale order exists in the reconciliation widget.\n    ",
+  "license": "OEEL-1",
+  "name": "Sale Accounting",
+  "summary": "Bridge between Sale and Accounting"
+}

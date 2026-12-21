@@ -1,0 +1,27 @@
+{
+  "author": "Odoo S.A., Richard deMeester - Willow IT",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "nz"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/res_currency_data.xml",
+    "views/report_invoice.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nNew Zealand Accounting Module\n=============================\n\nNew Zealand accounting basic charts and localizations.\n\nAlso:\n    - activates a number of regional currencies.\n    - sets up New Zealand taxes.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "New Zealand - Accounting",
+  "version": "1.2",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

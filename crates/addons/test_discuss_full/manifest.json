@@ -1,0 +1,36 @@
+{
+  "assets": {
+    "im_livechat.embed_assets_unit_tests": [
+      "test_discuss_full/static/tests/embed/**/*"
+    ],
+    "im_livechat.embed_assets_unit_tests_setup": [
+      "test_discuss_full/static/tests/test_discuss_full_test_helpers.js"
+    ],
+    "web.assets_tests": [
+      "test_discuss_full/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Productivity/Discuss",
+  "depends": [
+    "calendar",
+    "crm",
+    "crm_livechat",
+    "hr_attendance",
+    "hr_fleet",
+    "hr_holidays",
+    "im_livechat",
+    "mail",
+    "mail_bot",
+    "microsoft_calendar",
+    "project_todo",
+    "website_livechat",
+    "website_sale",
+    "website_slides"
+  ],
+  "description": "Test of Discuss with all possible overrides installed, including feature and performance tests.",
+  "license": "LGPL-3",
+  "name": "Test Discuss (full)",
+  "sequence": 9877,
+  "summary": "Test of Discuss with all possible overrides installed."
+}

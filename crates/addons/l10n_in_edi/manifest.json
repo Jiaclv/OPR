@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "in"
+  ],
+  "data": [
+    "views/account_move_views.xml",
+    "views/edi_pdf_report.xml",
+    "views/res_config_settings_views.xml",
+    "views/account_journal_dashboard_views.xml",
+    "wizard/l10n_in_edi_cancel_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_in"
+  ],
+  "description": "\nIndian - E-invoicing\n====================\nTo submit invoicing through API to the government.\nWe use \"Tera Software Limited\" as GSP\nStep 1: First you need to create an API username and password in the E-invoice portal.\nStep 2: Switch to company related to that GST number\nStep 3: Set that username and password in Odoo (Goto: Invoicing/Accounting -> Configuration -> Settings -> Customer Invoices or find \"E-invoice\" in search bar)\nStep 4: Repeat steps 1,2,3 for all GSTIN you have in odoo. If you have a multi-company with the same GST number then perform step 1 for the first company only.\nFor the creation of API username and password please ref this document: <https://service.odoo.co.in/einvoice_create_api_user>\n    ",
+  "license": "LGPL-3",
+  "name": "Indian - E-invoicing",
+  "version": "1.03.00"
+}

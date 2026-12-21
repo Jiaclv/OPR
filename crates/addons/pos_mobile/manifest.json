@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "web_mobile/static/src/js/**/*",
+      "web_mobile/static/src/views/**/*",
+      "pos_mobile/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_mobile/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "pos_enterprise",
+    "web_mobile"
+  ],
+  "description": "\nThis module provides the point of sale function of the Odoo Mobile App.\n        ",
+  "license": "OEEL-1",
+  "name": "Point of Sale Mobile",
+  "summary": "Odoo Mobile Point of Sale module"
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "report/rental_order_report_templates.xml"
+  ],
+  "depends": [
+    "l10n_din5008",
+    "sale_renting"
+  ],
+  "license": "OEEL-1",
+  "name": "DIN 5008 - Rental"
+}

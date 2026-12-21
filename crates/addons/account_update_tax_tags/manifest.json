@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "wizard/account_update_tax_tags_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\n    This module allows updating tax grids on existing accounting entries.\n    In debug mode a button to update your entries' tax grids will be available\n    in Accounting settings.\n    This is typically useful after some legal changes were done on the tax report,\n    requiring a new tax configuration.\n    ",
+  "license": "LGPL-3",
+  "name": "Account - Allow updating tax grids",
+  "summary": "Allow updating tax grids on existing entries"
+}

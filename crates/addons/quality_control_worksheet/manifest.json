@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "quality_control_worksheet/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Quality",
+  "data": [
+    "data/quality_control_data.xml",
+    "views/quality_views.xml",
+    "views/worksheet_template_views.xml",
+    "report/worksheet_custom_report_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/quality_worksheet_demo.xml"
+  ],
+  "depends": [
+    "quality_control",
+    "worksheet"
+  ],
+  "description": "\nCreate customizable worksheet for Quality Control.\n",
+  "license": "OEEL-1",
+  "name": "Worksheet for Quality Control",
+  "summary": "Create custom worksheet for quality control"
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_timesheet_enterprise",
+    "project_timesheet_holidays"
+  ],
+  "description": "\n        This bridge module is auto-installed when the modules sale_timesheet_enterprise and project_timesheet_holidays are installed.\n    ",
+  "license": "OEEL-1",
+  "name": "Sales Timesheet: Time Off",
+  "summary": "Exclude the timeoff timesheet entries from the rank calculation in the Timesheets Leaderboard.",
+  "version": "0.1"
+}

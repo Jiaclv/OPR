@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "views/batch_gantt.xml",
+    "views/stock_picking_view.xml",
+    "views/stock_picking_batch.xml"
+  ],
+  "depends": [
+    "stock_fleet",
+    "web_gantt",
+    "web_map"
+  ],
+  "description": "\n    Bridge module for stock_fleet and enterprise",
+  "license": "OEEL-1",
+  "name": "Stock Transport Enterprise",
+  "summary": "Bridge module for stock_fleet and enterprise",
+  "uninstall_hook": "uninstall_hook"
+}

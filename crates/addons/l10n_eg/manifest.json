@@ -1,0 +1,28 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "eg"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/ir_actions_server_data.xml",
+    "views/account_tax.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/demo_partner.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "\nEgypt Accounting Module\n==============================================================================\nEgypt Accounting Basic Charts and Localization.\n\nActivates:\n\n- Chart of Accounts\n- Taxes\n- VAT Return\n- Withholding Tax Report\n- Schedule Tax Report\n- Other Taxes Report\n- Fiscal Positions\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Egypt - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/egypt.html"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/planning_slot_views.xml"
+  ],
+  "depends": [
+    "sale_planning",
+    "sale_project",
+    "project_forecast"
+  ],
+  "description": "\nThis module allows you to schedule your Sales Order based on the product configuration.\n\nFor products on which the \"Plan Services\" option is enabled, you will have the opportunity\nto automatically forecast the shifts for employees whom are able to take the shift\n(i.e. employees who have the same role as the one configured on the product).\n\nForecast shifts and keep an eye on the hours consumed on your plannable products.\n    ",
+  "license": "OEEL-1",
+  "name": "Sale Project Forecast"
+}

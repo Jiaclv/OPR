@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Subscriptions",
+  "depends": [
+    "partnership",
+    "sale_subscription"
+  ],
+  "license": "OEEL-1",
+  "name": "Subscriptions of membership / partnership "
+}

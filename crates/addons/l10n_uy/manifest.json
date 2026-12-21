@@ -1,0 +1,34 @@
+{
+  "author": "Uruguay l10n Team, Guillem Barba, ADHOC",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "uy"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/l10n_latam.document.type.csv",
+    "data/res_partner_data.xml",
+    "data/res_currency_data.xml",
+    "views/account_tax_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/res_partner_demo.xml",
+    "demo/res_currency_rate_demo.xml",
+    "demo/account_customer_refund_demo.xml",
+    "demo/account_supplier_refund_demo.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_latam_invoice_document"
+  ],
+  "description": "\nGeneral Chart of Accounts.\n==========================\n\nThis module adds accounting functionalities for the Uruguayan localization, representing the minimum required configuration for a company to operate in Uruguay under the regulations and guidelines provided by the DGI (Direcci\u00f3n General Impositiva).\n\nAmong the functionalities are:\n\n* Uruguayan Generic Chart of Account\n* Pre-configured VAT Taxes and Tax Groups.\n* Legal document types in Uruguay.\n* Valid contact identification types in Uruguay.\n* Configuration and activation of Uruguayan Currencies  (UYU, UYI - Unidad Indexada Uruguaya).\n* Frequently used default contacts already configured: DGI, Consumidor Final Uruguayo.\n\nConfiguration\n-------------\n\nDemo data for testing:\n\n* Uruguayan company named \"UY Company\" with the Uruguayan chart of accounts already installed, pre configured taxes, document types and identification types.\n* Uruguayan contacts for testing:\n\n   * IEB Internacional\n   * Consumidor Final An\u00f3nimo Uruguayo.\n\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Uruguay - Accounting",
+  "version": "0.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/uruguay.html"
+}

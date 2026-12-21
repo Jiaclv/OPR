@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "helpdesk"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "helpdesk"
+  ],
+  "description": "Spreadsheet",
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard for helpdesk",
+  "summary": "Spreadsheet"
+}

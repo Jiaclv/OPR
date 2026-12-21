@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "AI",
+  "data": [
+    "data/ai_prompt_button_data.xml"
+  ],
+  "depends": [
+    "ai",
+    "purchase"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Purchase",
+  "summary": "Augment Purchase with AI Agents."
+}

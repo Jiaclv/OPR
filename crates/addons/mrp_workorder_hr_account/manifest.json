@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "report/mrp_report_views.xml"
+  ],
+  "depends": [
+    "mrp_workorder",
+    "mrp_account_enterprise"
+  ],
+  "description": " ",
+  "license": "OEEL-1",
+  "name": "Employees cost registration on production",
+  "other_files": [
+    "report/mrp_report_views.xml"
+  ],
+  "summary": "Analytic cost of employee work in manufacturing"
+}

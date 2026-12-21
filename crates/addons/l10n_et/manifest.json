@@ -1,0 +1,25 @@
+{
+  "author": "Michael Telahun Makonnen <mmakonnen@gmail.com>",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "et"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nBase Module for Ethiopian Localization\n======================================\n\nThis is the latest Ethiopian Odoo localization and consists of:\n    - Chart of Accounts\n    - VAT tax structure\n    - Withholding tax structure\n    - Regional State listings\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Ethiopia - Accounting",
+  "version": "2.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

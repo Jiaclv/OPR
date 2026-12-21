@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "depends": [
+    "test_data_module"
+  ],
+  "description": "Test data module (see test_data_module) installation",
+  "license": "LGPL-3",
+  "name": "test installation of data module",
+  "sequence": 10,
+  "version": "0.0.1"
+}

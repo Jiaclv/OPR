@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_de_pos_res_cert/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_de_pos_res_cert/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_de_pos_res_cert/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "depends": [
+    "pos_restaurant",
+    "l10n_de_pos_cert"
+  ],
+  "description": "\nThis module brings the technical requirements for the new Germany regulation regarding the restaurant.\nInstall this if you are using the Point of Sale app with restaurant in Germany.\n",
+  "license": "OEEL-1",
+  "name": "Germany - Certification for Point of Sale of type restaurant",
+  "summary": "Germany TSS Regulation for restaurant",
+  "version": "0.1"
+}

@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "data/ir_actions_server_data.xml",
+    "data/ir_cron_data.xml",
+    "data/mail_template_data.xml",
+    "views/stock_picking_type_views.xml",
+    "views/stock_picking_views.xml",
+    "views/stock_picking_batch_views.xml",
+    "views/report_delivery_guide.xml"
+  ],
+  "depends": [
+    "l10n_ar",
+    "stock_account"
+  ],
+  "description": "Argentinean - Stock",
+  "license": "LGPL-3",
+  "name": "Argentinean - Stock"
+}

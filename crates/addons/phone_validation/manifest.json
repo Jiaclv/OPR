@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/phone_blacklist_views.xml",
+    "views/res_partner_views.xml",
+    "wizard/mail_activity_schedule_views.xml",
+    "wizard/phone_blacklist_remove_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base",
+    "mail"
+  ],
+  "description": "\nPhone Numbers Validation\n========================\n\nThis module adds the feature of validation and formatting phone numbers\naccording to a destination country.\n\nIt also adds phone blacklist management through a specific model storing\nblacklisted phone numbers.\n\nIt adds mail.thread.phone mixin that handles sanitation and blacklist of\nrecords numbers. ",
+  "license": "LGPL-3",
+  "name": "Phone Numbers Validation",
+  "sequence": 9999,
+  "summary": "Validate and format phone numbers",
+  "version": "2.1"
+}

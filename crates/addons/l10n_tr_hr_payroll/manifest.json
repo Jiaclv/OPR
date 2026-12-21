@@ -1,0 +1,45 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "tr"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "data/hr_salary_rule_advance_pay_data.xml",
+    "data/hr_payroll_warning_data.xml",
+    "views/hr_employee_views.xml",
+    "views/res_config_settings.xml",
+    "views/l10n_tr_sgk_hiring_notice_template.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/l10n_tr_sgk_hiring_wizard_views.xml",
+    "views/menuitems.xml",
+    "report/report_hr_employee_employment_certificate.xml",
+    "report/report_hr_employee_employment_certificate_template.xml",
+    "data/muhsgk_v2_template.xml",
+    "views/hr_payroll_structure_views.xml",
+    "views/hr_payslip_views.xml",
+    "wizard/hr_payroll_report_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/l10n_tr_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nT\u00fcrkiye Payroll and Tax Rules\n=============================\n- Social Security Premium/Insurance calculations for employment and unemployment\n- Income tax calculations\n- Stamp tax deductions\n    ",
+  "license": "OEEL-1",
+  "name": "T\u00fcrkiye - Payroll",
+  "post_init_hook": "_l10n_tr_hr_payroll_post_install",
+  "uninstall_hook": "_l10n_tr_hr_payroll_uninstall_hook"
+}

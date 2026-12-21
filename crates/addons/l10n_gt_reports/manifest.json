@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "account_reports.assets_pdf_export": [
+      "l10n_gt_reports/static/src/scss/pdf_l10n_gt_libro.scss"
+    ],
+    "web.assets_backend": [
+      "l10n_gt_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_libro_report.xml",
+    "report/l10n_gt_libro_pdf.xml"
+  ],
+  "depends": [
+    "l10n_gt_edi",
+    "account_reports"
+  ],
+  "description": "\nGuatemala VAT books (SAT)\n=========================\n\nAdds the two legally required VAT books as Tax Report variants:\n\n- **Libro de Ventas** (Sales Book)\n- **Libro de Compras y Servicios Recibidos** (Purchase Book)\n\nReviewable by period and exportable to PDF (legal output) and CSV.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "Guatemala - Accounting Reports",
+  "summary": "Libro de Ventas and Libro de Compras (VAT books) for Guatemala",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

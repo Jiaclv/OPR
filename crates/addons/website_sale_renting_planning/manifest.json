@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_sale_renting_planning/static/src/interactions/**/*"
+    ],
+    "web.assets_tests": [
+      "website_sale_renting_planning/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "depends": [
+    "website_sale_renting",
+    "sale_renting_planning"
+  ],
+  "description": "\nThis module allows you to sell rental products in your eCommerce with\nappropriate views and selling choices.\n    ",
+  "license": "OEEL-1",
+  "name": "eCommerce Rental with Planning",
+  "summary": "Sell rental products on your eCommerce and plan your material resources"
+}

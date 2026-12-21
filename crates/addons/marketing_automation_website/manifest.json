@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "marketing_automation_website/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Marketing Automation",
+  "data": [
+    "views/marketing_campaign_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "marketing_automation",
+    "website"
+  ],
+  "license": "OEEL-1",
+  "name": "Website Marketing Automation",
+  "summary": "Marketing Automation Overrides for Website"
+}

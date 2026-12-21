@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "views/purchase_views.xml"
+  ],
+  "depends": [
+    "purchase_alternative",
+    "purchase_stock"
+  ],
+  "license": "LGPL-3",
+  "name": "Purchase Alternative Stock",
+  "sequence": 70,
+  "version": "1.2"
+}

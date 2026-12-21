@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "depends": [
+    "base_setup"
+  ],
+  "description": "\nThis module is the implementation of the odoo's\nin house rendering engine called Paper Muncher.\n\nlearn more about it here:\nhttps://odoo.github.io/paper-muncher/\n    ",
+  "license": "LGPL-3",
+  "name": "Report Engine: Paper Muncher",
+  "summary": "Paper Muncher Engine"
+}

@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/balance_sheet_lk.xml",
+    "data/profit_and_loss_lk.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_lk",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Sri Lanka\n    ",
+  "license": "OEEL-1",
+  "name": "Sri Lanka - Accounting Reports"
+}

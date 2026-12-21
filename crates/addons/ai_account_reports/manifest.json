@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_account_reports/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ir_actions_server_tools.xml",
+    "data/ai_skill_data.xml",
+    "data/ai_audit_agents.xml"
+  ],
+  "depends": [
+    "ai",
+    "account_reports"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Accounting Reports",
+  "summary": "AI-assisted accounting report analysis and audit review"
+}

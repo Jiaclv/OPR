@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "depends": [
+    "l10n_in_reports",
+    "point_of_sale"
+  ],
+  "description": "\nGSTR-1 return data set as per point of sale orders\n    ",
+  "license": "OEEL-1",
+  "name": "Indian - GSTR India eFiling with POS"
+}

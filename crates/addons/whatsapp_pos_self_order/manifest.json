@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "pos_self_order.assets": [
+      "whatsapp_pos_self_order/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/preset_data.xml",
+    "views/pos_preset_views.xml"
+  ],
+  "depends": [
+    "pos_self_order",
+    "whatsapp_pos"
+  ],
+  "description": "Integrates POS Self Order with WhatsApp to send customers order confirmation and receipt.",
+  "license": "OEEL-1",
+  "name": "WhatsApp PoS Self Order"
+}

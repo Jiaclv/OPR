@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "depends": [
+    "appointment_crm",
+    "appointment_hr",
+    "google_calendar",
+    "microsoft_calendar",
+    "website_appointment"
+  ],
+  "description": "\nTake into account the working schedule (sick leaves, part time, ...) of employees when scheduling appointments\n--------------------------------------------------------------------------------------------------------------\n",
+  "license": "OEEL-1",
+  "name": "Appointment Testing Module",
+  "sequence": 9999,
+  "summary": "Appointment Testing Module",
+  "website": "https://www.odoo.com/app/appointments"
+}

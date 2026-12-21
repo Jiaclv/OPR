@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_ae_reports/static/src/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ae",
+    "account_reports",
+    "account_fiscal_categories"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/corporate_tax_report.xml",
+    "data/account_return_data.xml",
+    "data/actions.xml",
+    "data/menuitems.xml",
+    "data/account.account.tag.csv",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "l10n_ae",
+    "account_reports",
+    "account_fiscal_categories"
+  ],
+  "description": "\n        Accounting reports:\n        - Corporate Tax Report\n    ",
+  "license": "OEEL-1",
+  "name": "United Arab Emirates - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

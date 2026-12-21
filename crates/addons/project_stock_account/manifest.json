@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "views/stock_picking_type_views.xml"
+  ],
+  "depends": [
+    "stock_account",
+    "project_stock"
+  ],
+  "license": "LGPL-3",
+  "name": "Project Stock Account",
+  "summary": "Handle analytics in Stock pickings with Project"
+}

@@ -1,0 +1,78 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_yes/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Personal",
+  "configurator_snippets": {
+    "homepage": [
+      "s_kickoff",
+      "s_title",
+      "s_company_team",
+      "s_image_text_overlap",
+      "s_features",
+      "s_freegrid",
+      "s_quotes_carousel",
+      "s_call_to_action"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_features"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images.xml",
+    "views/snippets/s_call_to_action.xml",
+    "views/snippets/s_company_team.xml",
+    "views/snippets/s_freegrid.xml",
+    "views/snippets/s_quotes_carousel.xml",
+    "views/snippets/s_title.xml",
+    "views/snippets/s_kickoff.xml",
+    "views/snippets/s_image_text_overlap.xml",
+    "views/snippets/s_features.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Kickoff hero leads into a title block, a featured team, an image-text-overlap layout, a feature highlight, and a freegrid before a testimonial carousel and call-to-action, accented by connection and floating motifs. Image-forward and emotion-driven / suited for wedding planners, love-themed services, photographers, and personal celebration sites",
+  "images": [
+    "static/description/yes_description.png",
+    "static/description/yes_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Yes Theme",
+  "sequence": 330,
+  "summary": "Wedding, Love, Photography, Services",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pt32"
+      ],
+      "background": {
+        "color": "o_cc2"
+      },
+      "data_attributes": {
+        "alignment": "left",
+        "columns": "2",
+        "gap": "3",
+        "size": "small"
+      },
+      "remove_classes": [
+        "pb64",
+        "pt64"
+      ]
+    }
+  },
+  "version": "2.0.0"
+}

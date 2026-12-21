@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web_gantt"
+  ],
+  "description": "This module contains tests related to the web gantt view. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "OEEL-1",
+  "name": "Web Gantt Tests",
+  "summary": "Web Gantt Tests: Tests specific to the gantt view"
+}

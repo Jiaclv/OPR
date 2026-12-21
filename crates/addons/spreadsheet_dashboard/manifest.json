@@ -1,0 +1,41 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "spreadsheet_dashboard/static/src/bundle/**/*.js",
+      "spreadsheet_dashboard/static/src/bundle/**/*.xml"
+    ],
+    "spreadsheet.public_spreadsheet": [
+      "spreadsheet_dashboard/static/src/public/**/*.js",
+      "spreadsheet_dashboard/static/src/public/**/*.xml",
+      "spreadsheet_dashboard/static/src/public/**/*.scss"
+    ],
+    "web.assets_backend": [
+      "spreadsheet_dashboard/static/src/assets/**/*.js",
+      "spreadsheet_dashboard/static/src/**/*.scss"
+    ],
+    "web.assets_tests": [
+      "spreadsheet_dashboard/static/tests/tours/*"
+    ],
+    "web.assets_unit_tests": [
+      "spreadsheet_dashboard/static/src/public/**/*.js",
+      "spreadsheet_dashboard/static/src/public/**/*.xml",
+      "spreadsheet_dashboard/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Productivity/Dashboard",
+  "data": [
+    "security/security.xml",
+    "views/spreadsheet_dashboard_views.xml",
+    "views/menu_views.xml",
+    "data/dashboard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "spreadsheet"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard",
+  "summary": "Spreadsheet"
+}

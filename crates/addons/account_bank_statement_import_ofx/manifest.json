@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "account_bank_statement_import"
+  ],
+  "description": "\nModule to import OFX bank statements.\n======================================\n\nThis module allows you to import the machine readable OFX Files in Odoo: they are parsed and stored in human readable format in\nAccounting \\ Bank and Cash \\ Bank Statements.\n\nBank Statements may be generated containing a subset of the OFX information (only those transaction lines that are required for the\ncreation of the Financial Accounting records).\n    ",
+  "license": "OEEL-1",
+  "name": "Import OFX Bank Statement"
+}

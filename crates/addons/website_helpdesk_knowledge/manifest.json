@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "website_helpdesk_knowledge/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/helpdesk_templates.xml",
+    "views/helpdesk_views.xml",
+    "data/knowledge_data.xml"
+  ],
+  "demo": [
+    "data/website_helpdesk_knowledge_demo.xml"
+  ],
+  "depends": [
+    "website_helpdesk",
+    "knowledge"
+  ],
+  "description": "\nHelpdesk integration with knowledge\n",
+  "license": "OEEL-1",
+  "name": "Helpdesk Knowledge",
+  "summary": "Helpdesk integration with knowledge"
+}

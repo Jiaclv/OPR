@@ -1,0 +1,41 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "eg"
+  ],
+  "data": [
+    "data/hr_payroll_warning_data.xml",
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "wizard/hr_payslip_eg_ytd_adjustment_wizard_views.xml",
+    "wizard/l10n_eg_nosi_export_wizard_views.xml",
+    "wizard/l10n_eg_nosi_form1_export_wizard_views.xml",
+    "wizard/l10n_eg_nosi_form2_export_wizard_views.xml",
+    "wizard/l10n_eg_nosi_form6_export_wizard_views.xml",
+    "views/hr_contract_template_views.xml",
+    "views/hr_employee_views.xml",
+    "views/res_config_settings.xml",
+    "views/hr_payslip_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/l10n_eg_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nEgypt Payroll and End of Service rules.\n=======================================\n- Basic calculation\n- End of service calculation\n- Other inputs (overtime, salary attachments, etc.)\n- Social insurance calculation\n- End of service provisions\n- Tax break calculations and deductions\n- Master payroll export\n    ",
+  "license": "OEEL-1",
+  "name": "Egypt - Payroll",
+  "post_init_hook": "_l10n_eg_hr_payroll_post_install",
+  "uninstall_hook": "_l10n_eg_hr_payroll_uninstall_hook"
+}

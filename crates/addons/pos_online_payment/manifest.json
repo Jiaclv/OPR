@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "point_of_sale.assets_prod": [
+      "pos_online_payment/static/src/app/**/*",
+      "pos_online_payment/static/src/overrides/pos_overrides/**/*"
+    ],
+    "web.assets_frontend": [
+      "pos_online_payment/static/src/portal/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_online_payment/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_online_payment/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "security/ir.access.csv",
+    "views/res_config_settings_views.xml",
+    "views/payment_transaction_views.xml",
+    "views/pos_payment_views.xml",
+    "views/pos_payment_method_views.xml",
+    "views/payment_portal_templates.xml",
+    "views/account_payment_views.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "account_payment"
+  ],
+  "license": "LGPL-3",
+  "name": "Point of Sale online payment",
+  "post_init_hook": "_pos_online_payment_post_init"
+}

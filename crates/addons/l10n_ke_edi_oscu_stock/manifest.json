@@ -1,0 +1,29 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "ke"
+  ],
+  "data": [
+    "data/ir_cron_data.xml",
+    "data/ir_config_parameter.xml",
+    "views/product_views.xml",
+    "views/stock_picking_views.xml",
+    "views/stock_move_views.xml",
+    "views/l10n_ke_edi_customs_import_views.xml",
+    "views/account_move_views.xml",
+    "views/purchase_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_ke_edi_oscu",
+    "sale_management",
+    "purchase_stock",
+    "sale_stock"
+  ],
+  "description": "\n       This module integrates with the Kenyan eTIMS device. (OSCU)\n    ",
+  "license": "OEEL-1",
+  "name": "Kenya ETIMS EDI Stock Integration",
+  "summary": "Kenya eTIMS Device EDI Stock Integration"
+}

@@ -1,0 +1,35 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources",
+  "data": [
+    "wizard/update_goal.xml",
+    "wizard/grant_badge.xml",
+    "views/res_users_views.xml",
+    "views/gamification_karma_rank_views.xml",
+    "views/gamification_karma_tracking_views.xml",
+    "views/gamification_badge_views.xml",
+    "views/gamification_badge_user_views.xml",
+    "views/gamification_goal_views.xml",
+    "views/gamification_goal_definition_views.xml",
+    "views/gamification_challenge_views.xml",
+    "views/gamification_challenge_line_views.xml",
+    "views/gamification_menus.xml",
+    "data/ir_cron_data.xml",
+    "data/mail_template_data.xml",
+    "data/gamification_badge_data.xml",
+    "data/gamification_challenge_data.xml",
+    "data/gamification_karma_rank_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/gamification_karma_rank_demo.xml",
+    "data/gamification_karma_tracking_demo.xml"
+  ],
+  "depends": [
+    "mail"
+  ],
+  "description": "\nGamification process\n====================\nThe Gamification module provides ways to evaluate and motivate the users of Odoo.\n\nThe users can be evaluated using goals and numerical objectives to reach.\n**Goals** are assigned through **challenges** to evaluate and compare members of a team with each others and through time.\n\nFor non-numerical achievements, **badges** can be granted to users. From a simple \"thank you\" to an exceptional achievement, a badge is an easy way to exprimate gratitude to a user for their good work.\n\nBoth goals and badges are flexibles and can be adapted to a large range of modules and actions. When installed, this module creates easy goals to help new users to discover Odoo and configure their user profile.\n",
+  "license": "LGPL-3",
+  "name": "Gamification",
+  "sequence": 160
+}

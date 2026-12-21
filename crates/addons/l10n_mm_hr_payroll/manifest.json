@@ -1,0 +1,33 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "mm"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_employee_views.xml",
+    "views/hr_contract_template_views.xml",
+    "views/payroll_config_settings_views.xml",
+    "views/report_payslip_templates.xml"
+  ],
+  "demo": [
+    "data/l10n_mm_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nMyanmar Payroll Rules\n=====================\n- Social Security Board contributions: employee contribution (Health and Social Care insurance) and employer\n  contribution (Health and Social Care and Employment Injury insurance), higher rates for the insured persons\n  first registered after 60, minimum wage floor and monthly wage ceiling\n- Personal income tax on salary (PAYE): annual estimate over the income year (1 April - 31 March),\n  MMK 4.8 million exemption threshold, basic, spouse, children and parents reliefs, progressive\n  schedule of the Union Taxation Law, non-resident foreigners and non-resident citizens\n- Minimum wage top-up and additional daily allowance (National Committee Notification 1/2025), archived by default\n- Skills Development Fund (employer, optional)\n- Working schedules of 40 and 48 hours a week\n    ",
+  "license": "OEEL-1",
+  "name": "Myanmar - Payroll",
+  "post_init_hook": "_l10n_mm_hr_payroll_post_install"
+}

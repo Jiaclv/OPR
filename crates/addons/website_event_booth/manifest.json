@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "/website_event_booth/static/src/interactions/*",
+      "/website_event_booth/static/src/scss/website_event_booth.scss",
+      "/website_event_booth/static/src/xml/event_booth_registration_templates.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_type_views.xml",
+    "views/event_event_views.xml",
+    "views/event_booth_registration_templates.xml",
+    "views/event_booth_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/event_demo.xml"
+  ],
+  "depends": [
+    "website_event",
+    "event_booth"
+  ],
+  "description": "\nDisplay your booths on your website for the users to register.\n    ",
+  "license": "LGPL-3",
+  "name": "Online Event Booths",
+  "summary": "Events, display your booths on your website"
+}

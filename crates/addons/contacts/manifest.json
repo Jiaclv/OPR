@@ -1,0 +1,29 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "contacts/static/src/views/contacts_hierarchy/contacts_hierarchy_card.scss"
+    ],
+    "web.assets_tests": [
+      "contacts/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/CRM",
+  "data": [
+    "views/contact_views.xml"
+  ],
+  "demo": [
+    "data/mail_demo.xml"
+  ],
+  "depends": [
+    "base_address_extended",
+    "mail",
+    "web_hierarchy"
+  ],
+  "description": "\nThis module gives you a quick view of your contacts directory, accessible from your home page.\nYou can track your vendors, customers and other contacts.\n",
+  "license": "LGPL-3",
+  "name": "Contacts",
+  "sequence": 150,
+  "summary": "Centralize your address book"
+}

@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_dhl_data.xml",
+    "views/delivery_dhl_view.xml"
+  ],
+  "demo": [
+    "demo/demo.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "This is the legacy integration with DHL Express that is no longer supported.         Please install the new \"DHL Express Shipping\" module and uninstall this one as soon as possible.",
+  "license": "OEEL-1",
+  "name": "DHL Express Shipping (Legacy)",
+  "sequence": 285
+}

@@ -1,0 +1,71 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_bewise/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Education",
+  "configurator_snippets": {
+    "homepage": [
+      "s_intro_spotlight",
+      "s_title",
+      "s_color_blocks_2",
+      "s_faq_collapse",
+      "s_masonry_block_default_template",
+      "s_company_team_shapes"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_color_blocks_2"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/image_content.xml",
+    "views/customizations.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Spotlight intro hero with oversized heading leads into color-blocked information, a collapsible FAQ, and shape-cropped team cards, with bold geometric shape motifs accenting the team block. Information-driven / suited for universities, schools, kids education programs, and learning platforms",
+  "images": [
+    "static/description/bewise_description.webp",
+    "static/description/bewise_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Be Wise Theme",
+  "sequence": 240,
+  "summary": "University, Education, Schools, Young, Play, Kids",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pt96",
+        "pb96",
+        {
+          "s_dynamic_snippet_title": "d-none"
+        }
+      ],
+      "data_attributes": {
+        "rounded": "3",
+        "size": "small"
+      },
+      "remove_classes": [
+        "pt64",
+        "pb64",
+        {
+          "s_dynamic_snippet_title": "d-flex"
+        }
+      ]
+    }
+  },
+  "version": "3.0.0"
+}

@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "depends": [
+    "stock_intrastat",
+    "sale_stock"
+  ],
+  "description": "A bridge module that add the sale stock management in intrastat reports.",
+  "license": "OEEL-1",
+  "name": "Stock Intrastat Sale Stock"
+}

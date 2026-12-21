@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "l10n_tr_nilvera_einvoice",
+    "sale_subscription"
+  ],
+  "description": "\nFor handling subscription products on invoices in Nilvera E-Invoicing flow.\n    ",
+  "license": "OEEL-1",
+  "name": "T\u00fcrkiye - Nilvera E-Invoice Subscriptions"
+}

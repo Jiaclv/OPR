@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "report/l10n_it_ddt_report.xml",
+    "report/report_invoice.xml",
+    "views/stock_picking_views.xml",
+    "views/account_invoice_views.xml",
+    "data/l10n_it_ddt_template.xml"
+  ],
+  "depends": [
+    "l10n_it_edi",
+    "stock_delivery",
+    "stock_account"
+  ],
+  "description": "\nDocumento di Trasporto (DDT)\n\nWhenever goods are transferred between A and B, the DDT serves\nas a legitimation e.g. when the police would stop you.\n\nWhen you want to print an outgoing picking in an Italian company,\nit will print you the DDT instead.  It is like the delivery\nslip, but it also contains the value of the product,\nthe transportation reason, the carrier, ... which make it a DDT.\n\nWe also use a separate sequence for the DDT as the number should not\nhave any gaps and should only be applied at the moment the goods are sent.\n\nWhen invoices are related to their sale order and the sale order with the\ndelivery, the system will automatically calculate the linked DDTs for every\ninvoice line to export in the FatturaPA XML.\n    ",
+  "license": "LGPL-3",
+  "name": "Italy - Stock DDT",
+  "post_init_hook": "_create_picking_seq",
+  "version": "0.1"
+}

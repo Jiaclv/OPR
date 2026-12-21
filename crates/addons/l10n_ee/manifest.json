@@ -1,0 +1,27 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ee"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "views/account_tax_form.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Estonia in Odoo.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Estonia - Accounting",
+  "version": "1.3",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

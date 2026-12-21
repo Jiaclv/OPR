@@ -1,0 +1,31 @@
+{
+  "author": "openbig.org (http://www.openbig.org)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "de"
+  ],
+  "data": [
+    "data/account_account_tags_data.xml",
+    "views/account_view.xml",
+    "views/res_company_views.xml",
+    "wizard/account_secure_entries_wizard.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_din5008",
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nDieses  Modul beinhaltet einen deutschen Kontenrahmen basierend auf dem SKR03 oder SKR04.\n=========================================================================================\n\nGerman accounting chart and localization.\nBy default, the audit trail is enabled for GoBD compliance.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Germany - Accounting",
+  "post_init_hook": "_post_init_hook",
+  "version": "3.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/germany.html"
+}

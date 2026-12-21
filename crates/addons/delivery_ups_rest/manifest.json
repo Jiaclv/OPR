@@ -1,0 +1,19 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/ups_package_data.xml",
+    "views/delivery_ups.xml",
+    "views/sale_order_views.xml",
+    "views/res_partner.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "license": "OEEL-1",
+  "name": "UPS Shipping",
+  "summary": "Send your shippings through UPS and track them online. This new version of the UPS connector is compatiblewith the newest version of the UPS REST APIs available at https://developer.ups.com/",
+  "version": "0.1"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/whatsapp_template_data.xml",
+    "wizard/payment_link_wizard.xml"
+  ],
+  "depends": [
+    "payment",
+    "whatsapp"
+  ],
+  "description": "This module Integrates Payment with WhatsApp",
+  "license": "OEEL-1",
+  "name": "Whatsapp-Payment"
+}

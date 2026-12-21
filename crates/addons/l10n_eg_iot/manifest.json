@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Administration/IoT",
+  "data": [
+    "views/iot_box_views.xml"
+  ],
+  "depends": [
+    "l10n_eg",
+    "iot"
+  ],
+  "license": "OEEL-1",
+  "name": "Egypt - Internet Of Things"
+}

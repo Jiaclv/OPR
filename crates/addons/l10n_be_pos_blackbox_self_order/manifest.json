@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_be_pos_blackbox_self_order/static/src/overrides/**/*"
+    ],
+    "pos_self_order.assets": [
+      "l10n_be_pos_blackbox/static/src/common/**/*",
+      "l10n_be_pos_blackbox_self_order/static/src/app/**/*",
+      "point_of_sale/static/src/app/hooks/pos_hook.js"
+    ],
+    "pos_self_order.assets_tests": [
+      "l10n_be_pos_blackbox_self_order/static/tests/tours/tour_self_order_blackbox.js",
+      "l10n_be_pos_blackbox/static/tests/tours/blackbox_oracle.js"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_be_pos_blackbox_self_order/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "l10n_be_pos_blackbox",
+    "pos_self_order",
+    "obox_pos_self_order"
+  ],
+  "description": "Belgian Registered Cash Register Self-Order Extension for certified cash registers.",
+  "license": "OEEL-1",
+  "name": "Belgian Registered Cash Register Self-Order Extension",
+  "sequence": 6,
+  "summary": "Implements the registered cash system self-order extension, adhering to guidelines by FPS Finance."
+}

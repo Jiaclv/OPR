@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "survey_crm/static/src/components/lead_generation_dropdown/crm_lead_gen_element.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Surveys",
+  "data": [
+    "views/survey_question_views.xml",
+    "views/survey_survey_views.xml",
+    "views/survey_user_views.xml"
+  ],
+  "demo": [
+    "demo/lead_qualification_survey_demo.xml",
+    "demo/lead_qualification_answer_demo.xml"
+  ],
+  "depends": [
+    "survey",
+    "crm"
+  ],
+  "description": "\n    Bridge module between Survey and CRM.\n    Enables the creation of a lead from a survey when the participant selects lead-generating answers.\n    An option on the suggested answers can be activated to make them lead-generating.\n    ",
+  "license": "LGPL-3",
+  "name": "Survey CRM",
+  "summary": "Generate leads from surveys"
+}

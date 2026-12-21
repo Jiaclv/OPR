@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "html_builder.assets": [
+      "theme_test_custo/static/src/builder/**/*"
+    ],
+    "web.assets_tests": [
+      "theme_test_custo/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Hidden",
+  "data": [
+    "data/images.xml",
+    "data/ir_asset.xml",
+    "data/menu.xml",
+    "data/pages.xml",
+    "data/shapes.xml",
+    "views/footer.xml",
+    "views/header.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "license": "LGPL-3",
+  "name": "Custom Theme (Testing suite)"
+}

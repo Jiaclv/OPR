@@ -1,0 +1,23 @@
+{
+  "author": "ADHOC SA",
+  "category": "Accounting/Localizations",
+  "countries": [
+    "ar"
+  ],
+  "data": [
+    "data/earnings_table_data.xml",
+    "security/ir.access.csv",
+    "views/account_tax_views.xml",
+    "views/res_partner_view.xml",
+    "views/l10n_ar_earnings_scale_view.xml",
+    "wizards/account_payment_register_views.xml"
+  ],
+  "depends": [
+    "l10n_ar",
+    "l10n_latam_check",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "Allows to register withholdings during the payment of an invoice.",
+  "license": "LGPL-3",
+  "name": "Argentina - Payment Withholdings"
+}

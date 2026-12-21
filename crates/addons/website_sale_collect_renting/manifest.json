@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_sale_collect_renting/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/delivery_form_templates.xml"
+  ],
+  "depends": [
+    "website_sale_stock_renting",
+    "website_sale_collect"
+  ],
+  "description": "Allows customers to check in-store stock for rental products",
+  "license": "OEEL-1",
+  "name": "eCommerce Rental with Click and Collect",
+  "summary": "Click and Collect for rental products on the eCommerce website."
+}

@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Field Service",
+  "depends": [
+    "planning_field_service_sale_timesheet",
+    "project_sale_subscription"
+  ],
+  "license": "OEEL-1",
+  "name": "Field Service - Sale Subscription",
+  "summary": "Technical Bridge"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/delivery_carrier_data.xml",
+    "views/address_templates.xml"
+  ],
+  "depends": [
+    "sale_gelato",
+    "website_sale"
+  ],
+  "license": "LGPL-3",
+  "name": "eCommerce/Gelato bridge"
+}

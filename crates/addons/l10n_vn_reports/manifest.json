@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_vn_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/general_ledger.xml",
+    "data/general_journal.xml",
+    "data/profit_and_loss.xml",
+    "report/form_01_gtgt_xml_template.xml",
+    "wizard/tax_report_xml_export_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_vn",
+    "account_reports"
+  ],
+  "license": "OEEL-1",
+  "name": "Vietnam - Accounting Reports",
+  "summary": "Accounting reports for the Vietnam"
+}

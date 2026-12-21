@@ -1,0 +1,28 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_booth_category_views.xml",
+    "views/event_type_booth_views.xml",
+    "views/event_booth_views.xml",
+    "views/event_type_views.xml",
+    "views/event_event_views.xml",
+    "views/event_menus.xml",
+    "data/event_booth_category_data.xml",
+    "data/mail_message_subtype_data.xml",
+    "data/mail_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/event_booth_demo.xml",
+    "data/event_type_demo.xml"
+  ],
+  "depends": [
+    "event"
+  ],
+  "description": "\nCreate booths for your favorite event.\n    ",
+  "license": "LGPL-3",
+  "name": "Events Booths",
+  "summary": "Manage event booths",
+  "version": "1.1"
+}

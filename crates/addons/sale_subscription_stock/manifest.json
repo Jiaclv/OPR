@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sale_subscription_stock/static/src/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Subscriptions",
+  "data": [
+    "views/sale_order_views.xml",
+    "data/sale_subscription_stock_data.xml"
+  ],
+  "demo": [
+    "data/sale_subscription_stock_demo.xml"
+  ],
+  "depends": [
+    "sale_subscription",
+    "sale_stock"
+  ],
+  "description": "Sale Subscriptions Stock\n\nSale Subscription Stock is a bridge module between sale_subscription and\nsale_stock. The purpose of this module is to allow the user to create\nsubscription sale order with storable product which will result in\nrecurring delivery order and invoicing of those products.\nFeatures:\n- Allow the creation of recurring storable product\n- Automaticaly create delivery order for the recurring storable product\n- Invoice delivered recurring product at the end of invoicing period\n- Report planned delivery for active subscriptions\n",
+  "license": "OEEL-1",
+  "name": "Sale Subscriptions Stock",
+  "summary": "Allow to create recurring order on storable product",
+  "website": "https://www.odoo.com/app/subscriptions"
+}

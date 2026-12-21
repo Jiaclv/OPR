@@ -1,0 +1,28 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ae"
+  ],
+  "data": [
+    "data/l10n_ae_data.xml",
+    "data/account_tax_report_data.xml",
+    "views/report_invoice_templates.xml",
+    "views/account_move.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_gcc_invoice"
+  ],
+  "description": "\nUnited Arab Emirates Accounting Module\n=======================================================\nUnited Arab Emirates accounting basic charts and localization.\n\nActivates:\n\n- Chart of Accounts\n- Taxes\n- Tax Report\n- Fiscal Positions\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "United Arab Emirates - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/united_arab_emirates.html"
+}

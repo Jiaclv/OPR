@@ -1,0 +1,39 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_fr_fec_import/static/src/components/**/*",
+      "l10n_fr_fec_import/static/src/hooks/**/*",
+      "l10n_fr_fec_import/static/src/views/**/*",
+      "l10n_fr_fec_import/static/src/xml/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_fr_fec_import/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_fr_fec_import/static/tests/**/*",
+      [
+        "remove",
+        "l10n_fr_fec_import/static/tests/tours/**/*"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "countries": [
+    "fr"
+  ],
+  "data": [
+    "views/views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_accountant",
+    "l10n_fr_account",
+    "l10n_fr_reports",
+    "account_base_import"
+  ],
+  "description": "\nModule for the import of FEC standard files, useful for importing accounting history.\n\nFEC files (fichier des \u00e9critures comptables) are the standard accounting reports that French businesses have to submit to the tax authorities.\nThis module allows the import of accounts, journals, partners and moves from these files.\n\nOnly the CSV format of FEC is implemented.\n'utf-8', 'utf-8-sig' and 'iso8859_15' are the only allowed encodings.\nSeveral delimiters are allowed: ';' or '|' or ',' or '\t'.\n\nOfficial Technical Specification (fr)\nhttps://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027804775/\n\nFEC Testing tool from the tax authorities\nhttps://github.com/DGFiP/Test-Compta-Demat\n\n    ",
+  "license": "OEEL-1",
+  "name": "France - FEC Import",
+  "summary": "Import Accounting Data from FEC files"
+}

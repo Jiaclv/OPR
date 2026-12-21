@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "mrp_maintenance/static/src/**/*.xml"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "data/mrp_maintenance_data.xml",
+    "views/maintenance_views.xml",
+    "views/mrp_views.xml"
+  ],
+  "demo": [
+    "data/mrp_maintenance_demo.xml"
+  ],
+  "depends": [
+    "mrp_workorder",
+    "stock_maintenance",
+    "maintenance_enterprise"
+  ],
+  "description": "\nMaintenance in MRP\n==================\n* Preventive vs corrective maintenance\n* Define different stages for your maintenance requests\n* Plan maintenance requests (also recurring preventive)\n* Equipment related to workcenters\n* MTBF, MTTR, ...\n",
+  "license": "OEEL-1",
+  "name": "Maintenance - MRP",
+  "summary": "Schedule and manage maintenance on machine and tools.",
+  "uninstall_hook": "uninstall_hook",
+  "website": "https://www.odoo.com/app/maintenance"
+}

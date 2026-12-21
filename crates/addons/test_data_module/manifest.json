@@ -1,0 +1,9 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "description": "Fake module to test data module installation without __init__.py",
+  "license": "LGPL-3",
+  "name": "test module to test data only modules",
+  "sequence": 0,
+  "version": "0.0.1"
+}

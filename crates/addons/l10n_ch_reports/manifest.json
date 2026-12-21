@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ch",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_financial_html_report_data.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_ch",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Switzerland\n    ",
+  "license": "OEEL-1",
+  "name": "Switzerland - Accounting Reports",
+  "version": "1.1",
+  "website": "https://www.odoo.com/app/accounting"
+}

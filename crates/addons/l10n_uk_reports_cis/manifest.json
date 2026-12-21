@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_uk_reports_cis/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/UK/CIS",
+  "data": [
+    "data/cis_report.xml",
+    "data/account_return_data.xml",
+    "data/ir_cron.xml",
+    "data/mail_template_data.xml",
+    "views/res_partner_views.xml",
+    "views/account_move_views.xml",
+    "wizard/monthly_return_wizard.xml",
+    "security/ir.access.csv",
+    "views/account_return_views.xml"
+  ],
+  "depends": [
+    "l10n_uk_reports",
+    "l10n_uk_hmrc"
+  ],
+  "description": "\nConstruction Industry Scheme for United Kingdom\n================================================\n    ",
+  "license": "OEEL-1",
+  "name": "UK - Construction Industry Scheme",
+  "other_files": [
+    "templates/hmrc_transaction_body_cis.xml"
+  ]
+}

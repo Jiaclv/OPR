@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_product_expiry/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "stock_barcode_product_expiry/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "stock_barcode_product_expiry/static/tests/**/*",
+      [
+        "remove",
+        "stock_barcode_product_expiry/static/tests/tours/**/*"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "security/ir.access.csv",
+    "views/stock_move_line_views.xml"
+  ],
+  "depends": [
+    "stock_barcode",
+    "product_expiry"
+  ],
+  "license": "OEEL-1",
+  "name": "Barcode Expiry"
+}

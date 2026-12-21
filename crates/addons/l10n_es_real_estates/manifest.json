@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "countries": [
+    "es"
+  ],
+  "data": [
+    "views/account_invoice_views.xml",
+    "views/real_estates_data_views.xml",
+    "wizard/aeat_boe_export_wizards.xml",
+    "data/mod347.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_es_reports"
+  ],
+  "description": "\nThis module allows the user to add real estate related data to the Spanish localization and generates a mod 347 report.\n    ",
+  "license": "OEEL-1",
+  "name": "Spain - Real Estates",
+  "version": "0.1"
+}

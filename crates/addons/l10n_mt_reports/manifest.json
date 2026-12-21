@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_mt",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml",
+    "data/account_report_ec_sales_list_report.xml",
+    "wizard/ec_sales_list_submission_wizard.xml",
+    "wizard/tax_return_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_mt",
+    "account_reports"
+  ],
+  "description": "\nMalta accounting reports.\n====================================================\n-Profit and Loss\n-Balance Sheet\n",
+  "license": "OEEL-1",
+  "name": "Malta - Accounting Reports"
+}

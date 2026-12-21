@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "wizard/vat_return_submission_wizard.xml"
+  ],
+  "depends": [
+    "l10n_be_reports"
+  ],
+  "description": "\nExtension for accounting returns in Belgium\n    ",
+  "license": "OEEL-1",
+  "name": "Belgium - Accounting Reports VAT Comment",
+  "website": "https://www.odoo.com/app/accounting"
+}

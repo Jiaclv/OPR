@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_analytic_account_views.xml",
+    "views/budget_analytic_views.xml",
+    "views/budget_line_view.xml",
+    "views/purchase_views.xml",
+    "reports/budget_report_view.xml"
+  ],
+  "demo": [
+    "demo/account_budget_demo.xml"
+  ],
+  "depends": [
+    "account_budget",
+    "purchase"
+  ],
+  "description": "\nUse budgets to compare actual with expected revenues and costs\n--------------------------------------------------------------\n",
+  "license": "OEEL-1",
+  "name": "Budget Management"
+}

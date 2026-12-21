@@ -1,0 +1,29 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "tw"
+  ],
+  "data": [
+    "data/res_currency_data.xml",
+    "data/res_country_data.xml",
+    "data/res.city.csv",
+    "data/tax_report_401.xml",
+    "data/tax_report_403.xml",
+    "data/tax_report_404.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Taiwan in Odoo.\n==============================================================================\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Taiwan - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

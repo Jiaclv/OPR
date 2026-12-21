@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "pos_self_order.assets": [
+      "web_mobile/static/src/js/services/core.js",
+      "pos_mobile_android/static/src/app/utils/native.js",
+      "pos_mobile_android/static/src/app/utils/lna_fetch.js",
+      "pos_self_order_mobile/static/src/app/**/*"
+    ],
+    "web.assets_backend": [
+      "pos_self_order_mobile/static/src/backend/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/point_of_sale_dashboard.xml"
+  ],
+  "depends": [
+    "pos_self_order",
+    "pos_mobile_android"
+  ],
+  "description": "\nThis module provides the POS Self Order function of the Odoo Mobile App.\n        ",
+  "license": "OEEL-1",
+  "name": "POS Self Order Mobile",
+  "summary": "Odoo Mobile POS Self Order module"
+}

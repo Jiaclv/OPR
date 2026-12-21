@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_documents_source/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "ai_documents_source/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "ai",
+    "documents"
+  ],
+  "description": "Add documents to AI agents as sources.",
+  "license": "OEEL-1",
+  "name": "AI Documents Source",
+  "summary": "Add documents to AI agents as sources."
+}

@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "l10n_gcc_invoice/static/src/scss/styles.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/report_invoice.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nAdds Arabic as a secondary language on your invoice, credit note, debit note, vendor bill, and refund bill\n",
+  "license": "LGPL-3",
+  "name": "Gulf Cooperation Council - Invoice",
+  "post_init_hook": "_l10n_gcc_invoice_post_init",
+  "version": "1.0.1"
+}

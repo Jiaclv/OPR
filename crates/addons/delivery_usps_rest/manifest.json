@@ -1,0 +1,17 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_usps_data.xml",
+    "views/delivery_usps_view.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Send your shippings through USPS and track them online.  This version of the USPS connector iscompatible with the new USPS REST API available at https://developers.usps.com/.",
+  "license": "OEEL-1",
+  "name": "United States Postal Service (USPS) Shipping",
+  "sequence": 305
+}

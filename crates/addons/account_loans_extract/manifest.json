@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_loans_extract/static/src/js/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/account_loan_views.xml"
+  ],
+  "depends": [
+    "account_loans",
+    "account_extract"
+  ],
+  "license": "OEEL-1",
+  "name": "Account Loans Extract",
+  "summary": "Extract data from loan scans to fill them automatically"
+}

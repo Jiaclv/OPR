@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      [
+        "after",
+        "spreadsheet/static/src/o_spreadsheet/o_spreadsheet.js",
+        "spreadsheet_dashboard_documents/static/src/bundle/**/*.js"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "spreadsheet_dashboard_documents/static/tests/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "wizard/documents_to_dashboard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "spreadsheet_dashboard_edition",
+    "documents_spreadsheet"
+  ],
+  "description": "Spreadsheet Documents",
+  "license": "OEEL-1",
+  "name": "Spreadsheet Documents",
+  "summary": "Spreadsheet Documents"
+}

@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "report/planning_attendance_analysis_report_views.xml",
+    "views/planning_attendance_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "planning",
+    "hr_attendance"
+  ],
+  "description": "\nCompare plannings and attendances\n=================================\nAllow users to compare planned hours vs. the hours effectively done in attendance.\n",
+  "license": "OEEL-1",
+  "name": "Planning and Attendances",
+  "sequence": 50,
+  "summary": "Compare plannings and attendances"
+}

@@ -1,0 +1,33 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "partner_autocomplete/static/src/scss/*",
+      "partner_autocomplete/static/src/js/*",
+      "partner_autocomplete/static/src/xml/*"
+    ],
+    "web.assets_unit_tests": [
+      "partner_autocomplete/static/tests/**/*"
+    ],
+    "web.jsvat_lib": [
+      "partner_autocomplete/static/lib/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "views/res_company_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml",
+    "data/iap_service_data.xml"
+  ],
+  "depends": [
+    "iap_mail"
+  ],
+  "description": "\nAuto-complete partner companies' data\n    ",
+  "iap_paid_service": true,
+  "license": "LGPL-3",
+  "name": "Partner Autocomplete",
+  "summary": "Auto-complete partner companies' data",
+  "version": "1.1"
+}

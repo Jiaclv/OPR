@@ -1,0 +1,32 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "voip_hr_recruitment/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "voip_hr_recruitment/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "voip_hr_recruitment/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "voip_hr_recruitment/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "voip_hr_recruitment/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "views/voip_call_views.xml"
+  ],
+  "depends": [
+    "hr_recruitment",
+    "voip"
+  ],
+  "license": "OEEL-1",
+  "name": "Phone - Recruitement",
+  "summary": "Phone integration with Recruitment module."
+}

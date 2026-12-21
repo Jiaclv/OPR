@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "views/certificate_views.xml",
+    "views/key_views.xml",
+    "views/action_menus.xml",
+    "views/res_config_settings_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base_setup"
+  ],
+  "license": "LGPL-3",
+  "name": "Certificate",
+  "summary": "Manage certificate",
+  "version": "0.1"
+}

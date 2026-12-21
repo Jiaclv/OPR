@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "AI",
+  "data": [
+    "data/ai_prompt_button_data.xml"
+  ],
+  "depends": [
+    "ai",
+    "project"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Project",
+  "summary": "Augment Project with AI Agents."
+}

@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/documents_folder_data.xml",
+    "data/documents_tag_data.xml",
+    "data/ir_actions_server_data.xml",
+    "data/res_company_data.xml",
+    "views/fleet_vehicle_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "documents",
+    "fleet"
+  ],
+  "description": "\nAdds fleet data to documents\n",
+  "license": "OEEL-1",
+  "name": "Documents - Fleet",
+  "post_init_hook": "_documents_fleet_post_init",
+  "summary": "Fleet from documents"
+}

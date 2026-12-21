@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "depends": [
+    "website",
+    "hr_timesheet"
+  ],
+  "description": "\nWhen hiding the timesheets in the portal, this module allows also hiding timesheet information on other records.\n    ",
+  "license": "LGPL-3",
+  "name": "Hide Portal Timesheet Information",
+  "summary": "Allow hiding timesheet information in the portal"
+}

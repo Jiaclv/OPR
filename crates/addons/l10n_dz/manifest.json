@@ -1,0 +1,24 @@
+{
+  "author": "Osis",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "dz"
+  ],
+  "data": [
+    "data/tax_report.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the module to manage the accounting chart for Algeria in Odoo.\n======================================================================\nThis module applies to companies based in Algeria.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Algeria - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

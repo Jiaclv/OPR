@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "sale_external_tax",
+    "sale_subscription"
+  ],
+  "license": "OEEL-1",
+  "name": "External Tax Calculation for Subscriptions"
+}

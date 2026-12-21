@@ -1,0 +1,23 @@
+{
+  "author": "CubicERP, Blanco Martin y Asociados",
+  "auto_install": [
+    "l10n_cl",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "views/res_config_settings_view.xml",
+    "data/eightcolumns_report.xml",
+    "data/f29_report.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_cl",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Chile\n    ",
+  "license": "OEEL-1",
+  "name": "Chile - Accounting Reports",
+  "version": "1.1",
+  "website": "https://cubicERP.com"
+}

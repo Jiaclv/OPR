@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_fr_pos_cert/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_fr_pos_cert/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_fr_pos_cert/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/pos_views.xml",
+    "views/account_sale_closure.xml",
+    "views/pos_inalterability_menuitem.xml",
+    "views/res_config_settings_views.xml",
+    "report/pos_hash_integrity.xml",
+    "data/account_sale_closure_cron.xml",
+    "receipt/pos_order_receipt.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_fr_account",
+    "point_of_sale"
+  ],
+  "description": "\nThis add-on brings the technical requirements of the French regulation CGI art. 286, I. 3\u00b0 bis that stipulates certain criteria concerning the inalterability, security, storage and archiving of data related to sales to private individuals (B2C).\n-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\n\nInstall it if you use the Point of Sale app to sell to individuals.\n\nThe module adds following features:\n\n    Inalterability: deactivation of all the ways to cancel or modify key data of POS orders, invoices and journal entries\n\n    Security: chaining algorithm to verify the inalterability\n\n    Storage: automatic sales closings with computation of both period and cumulative totals (daily, monthly, annually)\n\n    Access to download the mandatory Certificate of Conformity delivered by Odoo SA (only for Odoo Enterprise users)\n",
+  "license": "LGPL-3",
+  "name": "France - VAT Anti-Fraud Certification for Point of Sale (CGI 286 I-3 bis)",
+  "post_init_hook": "_setup_inalterability",
+  "version": "1.1"
+}

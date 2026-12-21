@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "depends": [
+    "test_base"
+  ],
+  "description": "A module to verify the inheritance using _inherits in non-original modules.",
+  "license": "LGPL-3",
+  "name": "test-inherits-depends",
+  "version": "0.1"
+}

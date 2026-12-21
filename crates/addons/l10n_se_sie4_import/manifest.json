@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_se_sie4_import/static/src/xml/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "countries": [
+    "se"
+  ],
+  "data": [
+    "wizard/import_wizard_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_base_import",
+    "l10n_se"
+  ],
+  "description": "\n        Module for the import of SIE 4 standard files.\n        Official website: https://sie.se/\n        XSD and documentation: https://sie.se/format/\n    ",
+  "license": "OEEL-1",
+  "name": "Sweden - SIE 4 Import",
+  "summary": "Import Accounting Data from SIE 4 files"
+}

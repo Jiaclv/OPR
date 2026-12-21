@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Email Marketing",
+  "data": [
+    "views/event_views.xml"
+  ],
+  "depends": [
+    "event",
+    "mass_mailing"
+  ],
+  "description": "\nMass mail event attendees\n=========================\n\nBridge module adding UX requirements to ease mass mailing of event attendees.\n        ",
+  "license": "LGPL-3",
+  "name": "Mass mailing on attendees"
+}

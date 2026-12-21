@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "data/microsoft_account_data.xml"
+  ],
+  "depends": [
+    "base_setup"
+  ],
+  "description": "\nThe module adds Microsoft user in res user.\n===========================================\n",
+  "license": "LGPL-3",
+  "name": "Microsoft Users"
+}

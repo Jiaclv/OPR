@@ -1,0 +1,42 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_sale_stock/static/src/js/location_selector/**/*",
+      "website_sale_stock/static/src/js/pickup_location_many2one/**/*"
+    ],
+    "web.assets_frontend": [
+      "website_sale_stock/static/src/interactions/**/*",
+      "website_sale_stock/static/src/js/combo_configurator_dialog/*",
+      "website_sale_stock/static/src/js/models/*",
+      "website_sale_stock/static/src/js/product_card/*",
+      "website_sale_stock/static/src/js/location_selector/**/*"
+    ],
+    "web.assets_tests": [
+      "website_sale_stock/static/tests/tours/*",
+      "website_sale_stock/static/src/js/tours/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/checkout_templates.xml",
+    "views/delivery_form.xml",
+    "views/res_config_settings_views.xml",
+    "views/sale_order_views.xml",
+    "views/stock_picking_views.xml",
+    "wizard/choose_delivery_carrier_views.xml"
+  ],
+  "demo": [
+    "data/website_sale_stock_demo.xml"
+  ],
+  "depends": [
+    "website_sale",
+    "sale_stock",
+    "stock_delivery"
+  ],
+  "description": "\nManage the inventory of your products and display their availability status in your eCommerce store.\nIn case of stockout, you can decide to block further sales or to keep selling.\nA default behavior can be selected in the Website settings.\nThen it can be made specific at the product level.\n    ",
+  "license": "LGPL-3",
+  "name": "Product Availability",
+  "summary": "Manage product inventory & availability"
+}

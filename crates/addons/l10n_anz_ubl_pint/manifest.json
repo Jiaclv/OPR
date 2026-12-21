@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "au",
+    "nz"
+  ],
+  "depends": [
+    "account_edi_ubl_cii"
+  ],
+  "description": "\n    The UBL PINT e-invoicing format for Australia & New Zealand is based on the Peppol International (PINT) model for Billing.\n    ",
+  "license": "LGPL-3",
+  "name": "Australia & New Zealand - UBL PINT",
+  "uninstall_hook": "uninstall_hook"
+}

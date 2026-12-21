@@ -1,0 +1,36 @@
+{
+  "author": "Quartile Limited (https://www.quartile.co/)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "jp"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/account_report_jct_accumulation_form.xml",
+    "data/account_report_jct_accumulation_schedule_1_3.xml",
+    "data/account_report_jct_accumulation_schedule_2_3.xml",
+    "data/account_report_jct_accumulation_schedule_4_3.xml",
+    "data/account_report_jct_accumulation_schedule_5_3.xml",
+    "data/account_report_jct_deduction_form.xml",
+    "data/account_report_jct_deduction_schedule_1_3.xml",
+    "data/account_report_jct_deduction_schedule_2_3.xml",
+    "data/account_report_jct_deduction_schedule_4_3.xml",
+    "data/account_report_jct_deduction_schedule_5_3.xml",
+    "data/account_report_jct_return.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\n\nOverview:\n---------\n\n* Chart of Accounts and Taxes template for companies in Japan.\n* This probably does not cover all the necessary accounts for a company. You are expected to add/delete/modify accounts based on this template.\n\nNote:\n-----\n\n* Fiscal positions '\u5185\u7a0e' and '\u5916\u7a0e' have been added to handle special requirements which might arise from POS implementation. [1]  Under normal circumstances, you might not need to use those at all.\n\n[1] See https://github.com/odoo/odoo/pull/6470 for detail.\n\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Japan - Accounting",
+  "version": "2.3",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

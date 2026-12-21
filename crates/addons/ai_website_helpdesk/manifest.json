@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "ai_website_helpdesk/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/helpdesk_templates.xml"
+  ],
+  "depends": [
+    "ai_website_livechat",
+    "website_helpdesk_forum"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Website Helpdesk",
+  "summary": "AI website helpdesk"
+}

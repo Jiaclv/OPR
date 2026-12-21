@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "iap_extract/static/src/components/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "iap_extract/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "data/config_parameter_endpoint.xml",
+    "data/iap_service_data.xml",
+    "data/mail_template_data.xml"
+  ],
+  "depends": [
+    "base",
+    "iap",
+    "mail",
+    "iap_mail"
+  ],
+  "iap_paid_service": true,
+  "license": "OEEL-1",
+  "name": "Iap Extract",
+  "summary": "Common module for requesting data from the extract server"
+}

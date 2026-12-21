@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "es"
+  ],
+  "data": [
+    "views/account_move_views.xml",
+    "views/account_journal_dashboard_views.xml",
+    "views/l10n_es_edi_sii_certificate_views.xml",
+    "views/res_config_settings_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_certificate.xml",
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "certificate",
+    "l10n_es"
+  ],
+  "description": "\nThis module sends the taxes information (mostly VAT) of the\nvendor bills and customer invoices to the SII.  It is called\nProcedimiento G417 - IVA. Llevanza de libros registro.  It is\nrequired for every company with a turnover of +6M\u20ac and others can\nalready make use of it.  The invoices are automatically\nsent after validation.\n\nHow the information is sent to the SII depends on the\nconfiguration that is put in the taxes.  The taxes\nthat were in the chart template (l10n_es) are automatically\nconfigured to have the right type.  It is possible however\nthat extra taxes need to be created for certain exempt/no sujeta reasons.\n\nYou need to configure your certificate and the tax agency.\n    ",
+  "license": "LGPL-3",
+  "name": "Spain - SII EDI Suministro de Libros",
+  "version": "1.1"
+}

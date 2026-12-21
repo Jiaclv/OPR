@@ -1,0 +1,25 @@
+{
+  "author": "Paradigm Digital (https://www.paradigmdigital.co.za)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "za"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the latest basic South African localisation necessary to run Odoo in ZA:\n================================================================================\n    - a generic chart of accounts\n    - SARS VAT Ready Structure",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "South Africa - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

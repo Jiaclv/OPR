@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "data/project_mrp_account_data.xml",
+    "views/stock_picking_type_views.xml"
+  ],
+  "demo": [
+    "data/project_mrp_account_demo.xml"
+  ],
+  "depends": [
+    "mrp_account",
+    "project_mrp",
+    "project_stock_account"
+  ],
+  "license": "LGPL-3",
+  "name": "MRP Account Project",
+  "summary": "Monitor MRP account using project"
+}

@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Field Service",
+  "data": [
+    "views/product_template_views.xml"
+  ],
+  "demo": [
+    "data/product_product_demo.xml"
+  ],
+  "depends": [
+    "planning_field_service_sale_timesheet",
+    "planning_field_service_worksheet"
+  ],
+  "license": "OEEL-1",
+  "name": "Field Service Reports - Sale",
+  "post_init_hook": "post_init",
+  "summary": "Create Reports for Field service technicians"
+}

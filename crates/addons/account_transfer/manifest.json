@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/cron.xml",
+    "views/transfer_model_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_accountant"
+  ],
+  "description": "\nAccount Transfers\n===========================\nA helper model for managing transfers between accounts.\n    ",
+  "license": "OEEL-1",
+  "name": "Account Transfers"
+}

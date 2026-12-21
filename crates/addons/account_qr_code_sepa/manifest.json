@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Payment",
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis module adds support for SEPA Credit Transfer QR-code generation.\n    ",
+  "license": "LGPL-3",
+  "name": "Account SEPA QR Code",
+  "version": "0.1"
+}

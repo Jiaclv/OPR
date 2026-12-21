@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "timer/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "timer/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Services/Timesheets",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web",
+    "mail"
+  ],
+  "description": "\nThis module implements a timer.\n==========================================\n\nIt adds a timer to a view for time recording purpose\n    ",
+  "license": "OEEL-1",
+  "name": "Timer",
+  "sequence": 24,
+  "summary": "Record time"
+}

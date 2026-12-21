@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Appointment",
+  "data": [
+    "views/appointment_templates_appointments.xml",
+    "views/appointment_templates_payment.xml",
+    "views/calendar_booking_templates.xml"
+  ],
+  "demo": [
+    "data/appointment_demo.xml"
+  ],
+  "depends": [
+    "appointment_account_payment",
+    "website_enterprise",
+    "website_appointment"
+  ],
+  "description": "Add a payment step at the end of appointment and resource bookings, on website",
+  "license": "OEEL-1",
+  "name": "Pay to Book on Website",
+  "summary": "Up-front payment on bookings on website"
+}

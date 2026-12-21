@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "AI",
+  "data": [
+    "data/ai_composer_data.xml",
+    "data/ai_prompt_button_data.xml",
+    "views/helpdesk_ticket_views.xml",
+    "views/helpdesk_team_views.xml"
+  ],
+  "depends": [
+    "ai",
+    "helpdesk"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Helpdesk",
+  "summary": "Augment Helpdesk with AI Agents."
+}

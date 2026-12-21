@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "marketing_automation_loyalty/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Loyalty in Marketing Automation",
+  "data": [
+    "security/ir.access.csv",
+    "views/marketing_activity_views.xml",
+    "views/marketing_campaign_views.xml"
+  ],
+  "depends": [
+    "marketing_automation",
+    "loyalty"
+  ],
+  "license": "OEEL-1",
+  "name": "Coupons & Loyalty",
+  "summary": "Use discounts, gift cards, eWallets and loyalty programs in your sales channels"
+}

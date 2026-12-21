@@ -1,0 +1,19 @@
+{
+  "author": "Modoolar, Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_and_loss.xml",
+    "data/balance_sheet.xml",
+    "wizard/tax_return_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_rs",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Serbia.\nThis module is based on the official document \"Pravilnik o kontnom okviru i sadr\u017eini ra\u010duna u kontnom okviru za privredna dru\u0161tva, zadruge i preduzetnike (\"Sl. glasnik RS\", br. 89/2020)\"\nSource: https://www.paragraf.rs/propisi/pravilnik-o-kontnom-okviru-sadrzini-racuna-za-privredna-drustva-zadruge.html\n    ",
+  "license": "OEEL-1",
+  "name": "Serbia - Accounting Reports"
+}

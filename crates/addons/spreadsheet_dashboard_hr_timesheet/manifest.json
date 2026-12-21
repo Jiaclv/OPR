@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_timesheet"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "hr_timesheet"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard for time sheets",
+  "summary": "Spreadsheet"
+}

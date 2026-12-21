@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/event_lead_rule_views.xml"
+  ],
+  "demo": [
+    "data/event_crm_demo.xml"
+  ],
+  "depends": [
+    "event_crm",
+    "website_event"
+  ],
+  "description": "Allow per-order lead creation mode",
+  "license": "LGPL-3",
+  "name": "Website Events CRM",
+  "website": "https://www.odoo.com/app/events"
+}

@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_mobile/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "hr_mobile/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "depends": [
+    "hr",
+    "web_mobile"
+  ],
+  "description": " ",
+  "license": "OEEL-1",
+  "name": "Employees in Mobile",
+  "summary": "Employees in Mobile"
+}

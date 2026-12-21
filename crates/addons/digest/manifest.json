@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Marketing",
+  "data": [
+    "data/digest_data.xml",
+    "data/digest_tips_data.xml",
+    "data/ir_cron_data.xml",
+    "data/res_config_settings_data.xml",
+    "views/digest_views.xml",
+    "views/digest_templates.xml",
+    "views/res_config_settings_views.xml",
+    "wizard/digest_test_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail",
+    "portal",
+    "resource"
+  ],
+  "description": "\nSend KPI Digests periodically\n=============================\n",
+  "license": "LGPL-3",
+  "name": "KPI Digests",
+  "version": "1.1"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/appointment_templates_appointments.xml"
+  ],
+  "depends": [
+    "ai_website_sale",
+    "website_appointment_sale"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Website Appointment Sale",
+  "summary": "AI Website Appointment Sale"
+}

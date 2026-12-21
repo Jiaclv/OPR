@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Quality",
+  "data": [
+    "views/purchase_order_views.xml"
+  ],
+  "depends": [
+    "purchase",
+    "quality_control"
+  ],
+  "description": "\nBridge module between Purchase and Quality\n    ",
+  "license": "OEEL-1",
+  "name": "Purchase Quality"
+}

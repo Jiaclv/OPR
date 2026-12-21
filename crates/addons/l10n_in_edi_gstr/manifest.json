@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "views/account_return.xml"
+  ],
+  "depends": [
+    "l10n_in_edi",
+    "l10n_in_reports"
+  ],
+  "description": "\nIndian - GSTR with E-invoice\n====================================\nThis bridge module allows to manage Indian GSTR with E-invoice module.\n    ",
+  "license": "OEEL-1",
+  "name": "Indian - GSTR with E-invoice"
+}

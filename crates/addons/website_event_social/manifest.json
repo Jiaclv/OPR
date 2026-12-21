@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_event_social/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_event_views.xml",
+    "views/event_templates_registration.xml"
+  ],
+  "depends": [
+    "website_event",
+    "social_push_notifications"
+  ],
+  "license": "OEEL-1",
+  "name": "Schedule push notifications on attendees",
+  "sequence": 1020,
+  "summary": "Bridge module to push notifications to event attendees",
+  "version": "1.1",
+  "website": "https://www.odoo.com/app/events"
+}

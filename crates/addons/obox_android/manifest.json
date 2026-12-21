@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "obox_android/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/obox_views.xml",
+    "wizards/kiosk_pin_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "obox"
+  ],
+  "description": "Support of the Obox running in the Odoo Android app.",
+  "license": "OEEL-1",
+  "name": "Obox - Android"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/saft_report.xml"
+  ],
+  "depends": [
+    "l10n_be",
+    "account_saft"
+  ],
+  "description": "\nBelgian SAF-T is a standard file format for exporting various types of accounting transactional data using the XML format.\nThe SAF-T Financial is limited to the general ledger level including customer and supplier transactions.\nNecessary master data is also included.\n    ",
+  "license": "OEEL-1",
+  "name": "Belgian Standard Audit File for Tax",
+  "website": "https://www.odoo.com/app/accounting"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/fleet_vehicle_views.xml"
+  ],
+  "depends": [
+    "account_fiscal_categories_fleet",
+    "l10n_be_fiscal_categories",
+    "l10n_be_hr_payroll"
+  ],
+  "description": "\nDisallowed Expenses Fleet Data for Belgium\n    ",
+  "license": "OEEL-1",
+  "name": "Belgium - Disallowed Expenses Fleet",
+  "website": "https://www.odoo.com/app/accounting"
+}

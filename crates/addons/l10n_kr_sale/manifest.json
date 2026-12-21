@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Sale",
+  "countries": [
+    "kr"
+  ],
+  "data": [
+    "views/sale_order_views.xml"
+  ],
+  "depends": [
+    "sale",
+    "l10n_kr"
+  ],
+  "description": "\nBridge module between the Korean localization and Sales, exposing the proof of issuance\n(\ubc1c\ud589 \uc99d\ube59) on sales orders and propagating it to the invoices created from them.\n    ",
+  "license": "LGPL-3",
+  "name": "Republic of Korea - Sales"
+}

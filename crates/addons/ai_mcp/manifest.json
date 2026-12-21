@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_mcp/static/src/scss/res_config_settings.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Technical",
+  "data": [
+    "security/ir.access.csv",
+    "data/ir_config_parameter_data.xml",
+    "views/ir_actions_server_views.xml",
+    "views/res_users_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/oauth_client_views.xml",
+    "views/oauth_consent_templates.xml",
+    "data/ir_actions_server_data.xml"
+  ],
+  "depends": [
+    "ai"
+  ],
+  "description": "\n    - To connect to your Odoo MCP Server:\n        1. Set the URL of the MCP server as the Odoo URL with the suffix /mcp. For example if the Odoo URL 'https://example.odoo.com', the MCP Server URL would be 'https://example.odoo.com/mcp'.\n        2. Generate an API Key to use it as the authentication token with your favourite MCP client:\n            a. Login into Odoo.\n            b. Click on the user avatar.\n            c. Go to the security tab.\n            d. Generate an API key. Set the scope as MCP.\n    - Important:\n        1. NEVER share your token. Anyone who gets access to your token can use the MCP server as if it was you.\n        2. NEVER add your token in a text field on your MCP client. ALWAYS use fields of type Credential or Password as they are encrypted.\n    ",
+  "license": "OEEL-1",
+  "name": "AI MCP Server",
+  "summary": "Connect Odoo to any external server via the MCP"
+}

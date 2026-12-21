@@ -1,0 +1,22 @@
+{
+  "author": "BumanIT LLC, Odoo S.A",
+  "auto_install": [
+    "l10n_mn",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/balancesheet_report.xml",
+    "data/cashflow_report.xml",
+    "data/profit_and_loss_reports.xml",
+    "data/tax_report.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_mn",
+    "account_reports"
+  ],
+  "description": "\nMongolian accounting reports.\n====================================================\n-Profit and Loss\n-Balance Sheet\n-Cash Flow Statement\n-VAT Repayment Report\n-Corporate Revenue Tax Report\n\nFinancial requirement contributor: Baskhuu Lodoikhuu. BumanIT LLC\n",
+  "license": "OEEL-1",
+  "name": "Mongolia - Accounting Reports"
+}

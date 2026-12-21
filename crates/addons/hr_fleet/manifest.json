@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_fleet/static/src/views/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "views/hr_employee_views.xml",
+    "views/fleet_vehicle_views.xml",
+    "views/fleet_vehicle_cost_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/hr_fleet_demo.xml"
+  ],
+  "depends": [
+    "hr",
+    "fleet"
+  ],
+  "license": "LGPL-3",
+  "name": "Fleet History",
+  "summary": "Get history of driven cars by employees"
+}

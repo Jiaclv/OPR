@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/corporate_tax_report.xml",
+    "views/account_report_menu_view.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_bd"
+  ],
+  "description": "\nAccounting reports for Bangladesh\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "Bangladesh - Accounting Reports"
+}

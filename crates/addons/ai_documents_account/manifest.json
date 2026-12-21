@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "demo": [
+    "demo/ai_documents_sort.xml",
+    "demo/documents_tag.xml"
+  ],
+  "depends": [
+    "ai_documents",
+    "documents_account"
+  ],
+  "description": "AI Documents Account",
+  "license": "OEEL-1",
+  "name": "AI Documents Account",
+  "summary": "AI Documents Account"
+}

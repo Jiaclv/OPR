@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_documents/static/src/views/**/*",
+      "website_documents/static/src/backend/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "views/documents_document_views.xml"
+  ],
+  "depends": [
+    "documents",
+    "website"
+  ],
+  "description": "\nWhen sharing documents/folder, the domain of the shared URL can be chosen by selecting a target website.\n",
+  "license": "OEEL-1",
+  "name": "Website Documents",
+  "sequence": 8010,
+  "summary": "Choose the website on which documents/folder are shared",
+  "website": "https://www.odoo.com/app/documents"
+}

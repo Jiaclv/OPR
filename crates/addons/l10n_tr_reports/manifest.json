@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_tr_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_report_tr_balance_sheet_data.xml",
+    "data/account_report_tr_pnl_data.xml",
+    "data/account_return_data.xml",
+    "data/mail_template_data.xml",
+    "views/account_journal_views.xml",
+    "views/product_view.xml",
+    "views/customer_statement_reconciliation_letter.xml"
+  ],
+  "depends": [
+    "l10n_tr",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for T\u00fcrkiye\n\n- Balance Sheet\n- Profit and Loss\n    ",
+  "license": "OEEL-1",
+  "name": "T\u00fcrkiye - Accounting Reports"
+}

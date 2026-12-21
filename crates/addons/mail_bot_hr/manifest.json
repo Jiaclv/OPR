@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Discuss",
+  "data": [
+    "views/res_users_views.xml"
+  ],
+  "depends": [
+    "mail_bot",
+    "hr"
+  ],
+  "description": "This module adds the OdooBot state and notifications in the user form modified by hr.",
+  "license": "LGPL-3",
+  "name": "OdooBot - HR",
+  "summary": "Bridge module between hr and mailbot.",
+  "website": "https://www.odoo.com/app/discuss"
+}

@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Data Cleaning",
+  "depends": [
+    "data_cleaning",
+    "stock_account"
+  ],
+  "description": "Warn user in case of products merging",
+  "license": "OEEL-1",
+  "name": "WMS Accounting Merge",
+  "summary": "Warn user in case of products merging"
+}

@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "account_payment"
+  ],
+  "license": "LGPL-3",
+  "name": "Intercompany Payment - Account",
+  "summary": "Enable Intercompany payments to reconcile with their invoices on post."
+}

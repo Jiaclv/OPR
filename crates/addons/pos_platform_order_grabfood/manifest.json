@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_platform_order_grabfood/static/src/app/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "data/platform_order_provider_data.xml",
+    "views/platform_order_provider_views.xml"
+  ],
+  "depends": [
+    "pos_platform_order"
+  ],
+  "description": "\nThis module integrates with GrabFood to receive and manage orders.\n    ",
+  "external_dependencies": {
+    "apt": {
+      "pyjwt": "python3-jwt"
+    },
+    "python": [
+      "pyjwt"
+    ]
+  },
+  "license": "OEEL-1",
+  "name": "Platform Order Provider: GrabFood",
+  "post_init_hook": "post_init_hook",
+  "uninstall_hook": "uninstall_hook"
+}

@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "data/stock_data.xml",
+    "views/sale_order_views.xml",
+    "views/stock_picking_views.xml",
+    "views/purchase_order_views.xml"
+  ],
+  "demo": [
+    "data/stock_dropshipping_demo.xml"
+  ],
+  "depends": [
+    "sale_purchase_stock"
+  ],
+  "description": "\nManage drop shipping orders\n===========================\n\nThis module adds a pre-configured Drop Shipping operation type\nas well as a procurement route that allow configuring Drop\nShipping products and orders.\n\nWhen drop shipping is used the goods are directly transferred\nfrom vendors to customers (direct delivery) without\ngoing through the retailer's warehouse. In this case no\ninternal transfer document is needed.\n\n",
+  "license": "LGPL-3",
+  "name": "Drop Shipping",
+  "summary": "Drop Shipping",
+  "uninstall_hook": "uninstall_hook"
+}

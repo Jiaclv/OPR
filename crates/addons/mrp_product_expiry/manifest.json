@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "wizard/confirm_expiry_view.xml"
+  ],
+  "depends": [
+    "mrp",
+    "product_expiry"
+  ],
+  "description": "\nTechnical module.\n    ",
+  "license": "LGPL-3",
+  "name": "Manufacturing Expiry",
+  "summary": "Manufacturing Expiry"
+}

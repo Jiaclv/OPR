@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ai_skill.xml"
+  ],
+  "depends": [
+    "ai_marketing_automation",
+    "marketing_automation_whatsapp"
+  ],
+  "license": "OEEL-1",
+  "name": "AI Marketing Automation WhatsApp",
+  "summary": "Add WhatsApp rules to the AI generator context"
+}

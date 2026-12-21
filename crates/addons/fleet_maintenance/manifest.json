@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "security/fleet_maintenance_security.xml",
+    "views/maintenance_equipment_views.xml",
+    "views/fleet_vehicle_views.xml"
+  ],
+  "depends": [
+    "fleet",
+    "maintenance"
+  ],
+  "description": "Bridge between Fleet and Maintenance.",
+  "license": "LGPL-3",
+  "name": "Maintenance - Fleet",
+  "sequence": 125,
+  "summary": "Integrates Fleet and Maintenance"
+}

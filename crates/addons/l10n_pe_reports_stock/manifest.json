@@ -1,0 +1,23 @@
+{
+  "author": "Vauxoo, Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "countries": [
+    "pe"
+  ],
+  "data": [
+    "views/product_views.xml",
+    "views/stock_picking_views.xml",
+    "views/stock_warehouse_views.xml",
+    "wizard/stock_move_ple_report.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_pe_edi",
+    "purchase",
+    "sale_stock"
+  ],
+  "description": "\nElectronic stock reports\n    - PLE 12.1: Permanent Inventory Record in Physical Units\n    - PLE 13.1: Permanent Valued Inventory Record\n    ",
+  "license": "OEEL-1",
+  "name": "Peru - Stock Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

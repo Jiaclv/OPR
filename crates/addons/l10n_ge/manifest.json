@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "GE"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/res_partner_demo.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis module provides the basic accounting configuration required to use Odoo Accounting in Georgia, including:\n==================================================================================================================\n* Georgian chart of accounts\n* Tax groups and taxes\n* Fiscal Positions\n* Georgian VAT report\n\nThe module is designed to provide a standard accounting setup for companies operating in Georgia and can be extended further based on specific business or legal requirements.\n    ",
+  "license": "LGPL-3",
+  "name": "Georgia - Accounting",
+  "summary": "Georgian accounting localization package"
+}

@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_ae_pos/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "receipt/pos_order_receipt.xml"
+  ],
+  "depends": [
+    "l10n_gcc_pos",
+    "l10n_ae"
+  ],
+  "description": "\nUnited Arab Emirates POS Localization\n===========================================================\n    ",
+  "license": "LGPL-3",
+  "name": "United Arab Emirates - Point of Sale"
+}

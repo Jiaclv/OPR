@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Commission",
+  "depends": [
+    "sale_commission",
+    "pos_sale"
+  ],
+  "description": "\n    ",
+  "license": "OEEL-1",
+  "name": "Sale Commission: Point of Sale",
+  "sequence": 106,
+  "summary": "Manage your salespersons' commissions"
+}

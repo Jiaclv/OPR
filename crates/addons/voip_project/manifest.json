@@ -1,0 +1,33 @@
+{
+  "assets": {
+    "im_livechat.assets_embed_core": [
+      "voip_project/static/src/core/common/**/*"
+    ],
+    "mail.assets_public": [
+      "voip_project/static/src/core/common/**/*"
+    ],
+    "portal.assets_chatter_helpers": [
+      "voip_project/static/src/core/common/**/*"
+    ],
+    "web.assets_backend": [
+      "voip_project/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "views/voip_call_views.xml",
+    "wizards/mail_activity_schedule_views.xml"
+  ],
+  "demo": [
+    "demo/voip_call.xml"
+  ],
+  "depends": [
+    "voip",
+    "project"
+  ],
+  "license": "OEEL-1",
+  "name": "Phone - Project",
+  "summary": "Phone integration with Project module."
+}

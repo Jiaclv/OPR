@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_generator/static/src/client_actions/configurator/*",
+      "website_generator/static/src/client_actions/generator_wait/*",
+      "website_generator/static/src/client_actions/import_form/*"
+    ],
+    "website.website_builder_assets": [
+      "website_generator/static/src/builder/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/cron.xml",
+    "views/website_generator_views.xml",
+    "views/res_config_settings_views.xml",
+    "data/mail_template.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "website",
+    "website_enterprise"
+  ],
+  "description": "\n        Generates a new website in Odoo, with the goal of recreating an external website as close as possible.\n    ",
+  "license": "OEEL-1",
+  "name": "Website Generator",
+  "summary": "Import a pre-existing website"
+}

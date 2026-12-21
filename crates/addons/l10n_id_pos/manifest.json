@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_id_pos/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_id_pos/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "depends": [
+    "l10n_id",
+    "point_of_sale"
+  ],
+  "description": "Indonesian Point of Sale",
+  "license": "LGPL-3",
+  "name": "Indonesia - Point of Sale"
+}

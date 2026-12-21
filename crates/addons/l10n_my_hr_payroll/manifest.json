@@ -1,0 +1,30 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "my"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameter_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_employee_views.xml"
+  ],
+  "demo": [
+    "data/l10n_my_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nMalaysian Payroll and Tax Rules\n===============================\n- Social Security Premium/Insurance calculations for employment and unemployment\n- Income tax calculations\n- Stamp tax deductions\n    ",
+  "license": "OEEL-1",
+  "name": "Malaysia - Payroll",
+  "post_init_hook": "_l10n_my_hr_payroll_post_install"
+}

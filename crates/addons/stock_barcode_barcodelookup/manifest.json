@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_barcodelookup/static/src/**/*.js",
+      "stock_barcode_barcodelookup/static/src/**/*.xml"
+    ],
+    "web.assets_tests": [
+      "stock_barcode_barcodelookup/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "stock_barcode_barcodelookup/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "views/product_views.xml"
+  ],
+  "depends": [
+    "product_barcodelookup",
+    "stock_barcode"
+  ],
+  "description": "\n        This module allows you to create products from barcode using Barcode Lookup API Key\n        if the product doesn't exists, inside barcode application.\n    ",
+  "license": "OEEL-1",
+  "name": "Stock Barcode - Barcode Lookup"
+}

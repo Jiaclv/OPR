@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_intrastat",
+    "l10n_gr_reports"
+  ],
+  "description": "\nGenerates Intrastat PDF report for declaration based on invoices for Greece.\n    ",
+  "license": "OEEL-1",
+  "name": "Greece Intrastat Declaration"
+}

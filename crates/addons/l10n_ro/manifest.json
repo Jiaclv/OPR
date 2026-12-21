@@ -1,0 +1,27 @@
+{
+  "author": "Fekete Mihai (NextERP Romania SRL), Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ro"
+  ],
+  "data": [
+    "views/res_partner_view.xml",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the module to manage the Accounting Chart, VAT structure, Fiscal Position and Tax Mapping.\nIt also adds the Registration Number for Romania in Odoo.\n================================================================================================================\n\nRomanian accounting chart and localization.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Romania - Accounting",
+  "version": "1.2",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/romania.html"
+}

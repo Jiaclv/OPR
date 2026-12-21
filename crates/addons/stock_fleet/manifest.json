@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "stock_fleet/static/src/scss/report_picking_cmr.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "data": [
+    "views/fleet_vehicle_model.xml",
+    "views/stock_picking_batch.xml",
+    "views/stock_picking_type.xml",
+    "views/stock_picking_view.xml",
+    "report/report_picking_batch.xml",
+    "report/report_picking_cmr.xml",
+    "report/stock_fleet_reports.xml",
+    "views/stock_location.xml"
+  ],
+  "demo": [
+    "data/stock_fleet_demo.xml"
+  ],
+  "depends": [
+    "stock",
+    "fleet"
+  ],
+  "description": "Allows organizing deliveries by dock, assigning drivers and vehicles, and printing the associated consignment notes.",
+  "license": "LGPL-3",
+  "name": "Stock Transport",
+  "post_init_hook": "_enable_dispatch_management",
+  "summary": "Stock Transport Management"
+}

@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Helpdesk",
+  "depends": [
+    "helpdesk",
+    "mail_plugin"
+  ],
+  "description": "Integrate helpdesk with your mailbox.\n                   Turn emails received in your mailbox into Tickets and log their content as internal notes.",
+  "license": "OEEL-1",
+  "name": "Helpdesk Mail Plugin",
+  "summary": "Convert emails to Helpdesk Tickets."
+}

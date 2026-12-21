@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_sa_edi/static/src/scss/*"
+    ],
+    "web.assets_frontend": [
+      "l10n_sa_edi/static/src/interactions/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "sa"
+  ],
+  "data": [
+    "data/ubl_21_zatca.xml",
+    "data/res_country_data.xml",
+    "data/transaction_type_data.xml",
+    "wizard/l10n_sa_edi_otp_wizard.xml",
+    "views/account_tax_views.xml",
+    "views/account_journal_views.xml",
+    "views/res_company_views.xml",
+    "views/res_config_settings_view.xml",
+    "views/report_invoice.xml",
+    "views/account_move_views.xml",
+    "views/portal_address_templates.xml",
+    "views/report_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_edi_ubl_cii",
+    "l10n_sa",
+    "certificate"
+  ],
+  "description": "\nE-invoice implementation for Saudi Arabia; Integration with ZATCA\n    ",
+  "license": "LGPL-3",
+  "name": "Saudi Arabia - E-invoicing",
+  "summary": "E-Invoicing, Universal Business Language",
+  "version": "0.3"
+}

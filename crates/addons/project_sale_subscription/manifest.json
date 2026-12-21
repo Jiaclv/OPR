@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/sales/subscriptions",
+  "data": [
+    "views/account_analytic_account_views.xml",
+    "views/sale_order_line_views.xml",
+    "views/sale_order_views.xml"
+  ],
+  "demo": [
+    "demo/product_product_demo.xml",
+    "demo/project_task_demo.xml",
+    "demo/sale_order_demo.xml"
+  ],
+  "depends": [
+    "sale_project",
+    "sale_subscription"
+  ],
+  "description": "Bridge created to add the number of subscriptions linked to an AA to a project form",
+  "license": "OEEL-1",
+  "name": "Project Sales Subscription",
+  "summary": "Project sales subscriptions"
+}

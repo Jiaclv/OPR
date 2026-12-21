@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A. / Cubic ERP",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "bo"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nBolivian accounting chart and tax localization.\n\nPlan contable boliviano e impuestos de acuerdo a disposiciones vigentes\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Bolivia - Accounting",
+  "version": "2.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "iq"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Iraq in Odoo.\n==============================================================================\nIraq accounting basic charts and localization.\nActivates:\n- Chart of accounts\n- Taxes\n    ",
+  "license": "LGPL-3",
+  "name": "Iraq - Accounting"
+}

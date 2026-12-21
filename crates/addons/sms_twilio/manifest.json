@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sms_twilio/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/sms_sms_views.xml",
+    "wizard/sms_twilio_account_manage_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sms"
+  ],
+  "description": "\nThis module allows using Twilio as a provider for SMS messaging.\nThe user has to create an account on twilio.com and top\nup their account to start sending SMS messages.\n",
+  "license": "LGPL-3",
+  "name": "Twilio SMS",
+  "summary": "Send SMS messages using Twilio"
+}

@@ -1,0 +1,33 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "fr"
+  ],
+  "data": [
+    "data/account_chart_template_data.xml",
+    "data/account_data.xml",
+    "data/tax_report_data.xml",
+    "views/report_invoice.xml",
+    "wizard/account_fr_fec_export_wizard_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/l10n_fr_account_demo.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii",
+    "l10n_fr"
+  ],
+  "description": "\nThis is the module to manage the accounting chart for France in Odoo.\n========================================================================\n\nThis module applies to companies based in France mainland. It doesn't apply to\ncompanies based in the DOM-TOMs (Guadeloupe, Martinique, Guyane, R\u00e9union, Mayotte).\n\nThis localisation module creates the VAT taxes of type 'tax included' for purchases\n(it is notably required when you use the module 'hr_expense'). Beware that these\n'tax included' VAT taxes are not managed by the fiscal positions provided by this\nmodule (because it is complex to manage both 'tax excluded' and 'tax included'\nscenarios in fiscal positions).\n\nThis localisation module doesn't properly handle the scenario when a France-mainland\ncompany sells services to a company based in the DOMs. We could manage it in the\nfiscal positions, but it would require to differentiate between 'product' VAT taxes\nand 'service' VAT taxes. We consider that it is too 'heavy' to have this by default\nin l10n_fr_account; companies that sell services to DOM-based companies should update the\nconfiguration of their taxes and fiscal positions manually.\n\n**Credits:** Sistheo, Zeekom, CrysaLEAD, Akretion and Camptocamp.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "France - Accounting",
+  "post_init_hook": "_l10n_fr_post_init_hook",
+  "version": "2.2",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/france.html"
+}

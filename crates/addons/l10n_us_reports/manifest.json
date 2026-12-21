@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_us_account",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/tax_report.xml",
+    "data/balance_sheet.xml",
+    "data/profit_and_loss.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "account_reports_cash_basis",
+    "l10n_us_account"
+  ],
+  "description": "\nAccounting reports for US\n    ",
+  "license": "OEEL-1",
+  "name": "United States - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

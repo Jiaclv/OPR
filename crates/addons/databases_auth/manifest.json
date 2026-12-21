@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Services/Databases",
+  "depends": [
+    "databases"
+  ],
+  "description": "\nAutoconnect to your SaaS client databases\n============================================\n\nThe Databases SaaS autoconnect module will help you to save time by allowing you\nto be directly authenticated into your SaaS client databases\n",
+  "license": "OEEL-1",
+  "name": "Databases SaaS autoconnect",
+  "summary": "Allow your user to be automatically connected to a SaaS database"
+}

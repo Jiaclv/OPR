@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "views/ldap_installer_views.xml",
+    "views/res_config_settings_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base",
+    "base_setup"
+  ],
+  "external_dependencies": {
+    "apt": {
+      "python-ldap": "python3-ldap"
+    },
+    "python": [
+      "python-ldap"
+    ]
+  },
+  "license": "LGPL-3",
+  "name": "Authentication via LDAP"
+}

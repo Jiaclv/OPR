@@ -1,0 +1,62 @@
+{
+  "author": "ADHOC SA",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ar"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/l10n_ar_afip_responsibility_type_data.xml",
+    "data/l10n_ar.arca.activity.csv",
+    "data/account_chart_template_data2.xml",
+    "data/uom_uom_data.xml",
+    "data/l10n_latam.document.type.csv",
+    "data/l10n_latam.document.type.xml",
+    "data/res_partner_data.xml",
+    "data/res.currency.csv",
+    "data/res.country.csv",
+    "views/account_move_view.xml",
+    "views/account_account_view.xml",
+    "views/res_partner_view.xml",
+    "views/res_company_view.xml",
+    "views/res_country_view.xml",
+    "views/afip_menuitem.xml",
+    "views/l10n_ar_afip_responsibility_type_view.xml",
+    "views/l10n_ar_arca_activity_view.xml",
+    "views/res_currency_view.xml",
+    "views/account_fiscal_position_view.xml",
+    "views/uom_uom_view.xml",
+    "views/account_journal_view.xml",
+    "views/l10n_latam_document_type_view.xml",
+    "views/portal_address_templates.xml",
+    "views/report_invoice.xml",
+    "views/res_config_settings_view.xml",
+    "report/invoice_report_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/exento_demo.xml",
+    "demo/mono_demo.xml",
+    "demo/res_partner_demo.xml",
+    "demo/respinsc_demo.xml",
+    "demo/product_product_demo.xml",
+    "demo/account_tax_demo.xml",
+    "demo/account_customer_invoice_demo.xml",
+    "demo/account_customer_refund_demo.xml",
+    "demo/account_supplier_invoice_demo.xml",
+    "demo/account_supplier_refund_demo.xml"
+  ],
+  "depends": [
+    "l10n_latam_invoice_document",
+    "account"
+  ],
+  "description": "\nFunctional\n----------\n\nThis module add accounting features for the Argentinean localization, which represent the minimal configuration needed for a company  to operate in Argentina and under the ARCA (Administraci\u00f3n Federal de Ingresos P\u00fablicos) regulations and guidelines.\n\nFollow the next configuration steps for Production:\n\n1. Go to your company and configure your VAT number and ARCA Responsibility Type\n2. Go to Accounting / Settings and set the Chart of Account that you will like to use.\n3. Create your Sale journals taking into account ARCA POS info.\n\nDemo data for testing:\n\n* 3 companies were created, one for each ARCA responsibility type with the respective Chart of Account installed. Choose the company that fix you in order to make tests:\n\n  * (AR) Responsable Inscripto\n  * (AR) Exento\n  * (AR) Monotributo\n\n* Journal sales configured to Pre printed and Expo invoices in all companies\n* Invoices and other documents examples already validated in \u201c(AR) Responsable Inscripto\u201d company\n* Partners example for the different responsibility types:\n\n  * ADHOC (IVA Responsable Inscripto)\n  * Servicios Globales (IVA Sujeto Exento)\n  * Gritti (Monotributo)\n  * Montana Sur. IVA Liberado in Zona Franca\n  * Barcelona food (Cliente del Exterior)\n  * Odoo (Proveedor del Exterior)\n\nHighlights:\n\n* Chart of account will not be automatically installed, each CoA Template depends on the ARCA Responsibility of the company, you will need to install the CoA for your needs.\n* No sales journals will be generated when installing a CoA, you will need to configure your journals manually.\n* The Document type will be properly pre selected when creating an invoice depending on the fiscal responsibility of the issuer and receiver of the document and the related journal.\n* A CBU account type has been added and also CBU Validation\n\n\nTechnical\n---------\n\nThis module adds both models and fields that will be eventually used for the electronic invoice module. Here is a summary of the main features:\n\nMaster Data:\n\n* Chart of Account: one for each ARCA responsibility that is related to a legal entity:\n\n  * Responsable Inscripto (RI)\n  * Exento (EX)\n  * Monotributo (Mono)\n\n* Argentinean Taxes and Account Tax Groups (VAT taxes with the existing aliquots and other types)\n* ARCA Responsibility Types\n* Fiscal Positions (in order to map taxes)\n* Legal Documents Types in Argentina\n* Identification Types valid in Argentina.\n* Country ARCA codes and Country VAT codes for legal entities, natural persons and others\n* Currency ARCA codes\n* Unit of measures ARCA codes\n* Partners: Consumidor Final and ARCA\n",
+  "icon": "/base/static/img/country_flags/ar.png",
+  "license": "LGPL-3",
+  "name": "Argentina - Accounting",
+  "version": "3.7",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/argentina.html"
+}

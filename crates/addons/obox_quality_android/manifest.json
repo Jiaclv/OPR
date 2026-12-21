@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "obox_quality",
+    "obox_android"
+  ],
+  "description": "Quality steps using devices connected to the Obox running in the Odoo Android app",
+  "license": "OEEL-1",
+  "name": "Quality Steps & Obox Android"
+}

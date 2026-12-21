@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_td"
+  ],
+  "description": "\nAccounting reports for Tchad\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "Tchad - Accounting Reports"
+}

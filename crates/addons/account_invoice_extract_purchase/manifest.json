@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting",
+  "depends": [
+    "account_invoice_extract",
+    "purchase"
+  ],
+  "license": "OEEL-1",
+  "name": "Account Invoice Extract Purchase",
+  "summary": "Automatically finds the purchase order linked to a vendor bill when using invoice extraction"
+}

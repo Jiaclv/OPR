@@ -1,0 +1,25 @@
+{
+  "author": "WT-IO-IT GmbH, Wolfgang Taferner",
+  "auto_install": [
+    "l10n_at",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_financial_html_report_profit_loss.xml",
+    "data/account_financial_html_report_balance.xml",
+    "data/account_report_ec_sales_list_report.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_at",
+    "account_reports",
+    "account_accountant"
+  ],
+  "description": "\n\nAccounting reports for Austria.\n================================\n\n    * Defines the following reports:\n        * Profit/Loss (\u00a7 231 UGB Gesamtkostenverfahren)\n        * Balance Sheet (\u00a7 224 UGB)\n\n    ",
+  "license": "OEEL-1",
+  "name": "Austria - Accounting Reports",
+  "summary": "Austrian Financial Reports",
+  "version": "2.0",
+  "website": "https://www.wt-io-it.at"
+}

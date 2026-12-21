@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "cloud_storage_google/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Technical Settings",
+  "data": [
+    "views/settings.xml"
+  ],
+  "depends": [
+    "cloud_storage"
+  ],
+  "external_dependencies": {
+    "apt": {
+      "google-auth": "python3-google-auth"
+    },
+    "python": [
+      "google-auth"
+    ]
+  },
+  "license": "LGPL-3",
+  "name": "Cloud Storage Google",
+  "summary": "Store chatter attachments in the Google cloud",
+  "uninstall_hook": "uninstall_hook"
+}

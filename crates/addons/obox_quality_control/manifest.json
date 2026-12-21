@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "obox_quality_control/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Obox",
+  "data": [
+    "wizard/quality_check_wizard_views.xml"
+  ],
+  "depends": [
+    "obox_quality",
+    "quality_control"
+  ],
+  "description": "\nUse devices connected to an Obox to control the quality of your products.\n",
+  "license": "OEEL-1",
+  "name": "Quality Control & Obox",
+  "summary": "Control the quality of your products with Obox devices"
+}

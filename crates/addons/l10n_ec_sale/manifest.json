@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Sale",
+  "data": [
+    "views/payment_method_views.xml",
+    "views/sale_order_views.xml"
+  ],
+  "depends": [
+    "l10n_ec",
+    "sale"
+  ],
+  "description": "Ecuador Sale",
+  "license": "LGPL-3",
+  "name": "Ecuador - Sale"
+}

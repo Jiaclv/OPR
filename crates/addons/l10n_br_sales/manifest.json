@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/sale_portal_templates.xml",
+    "report/sale_order_templates.xml",
+    "report/report_invoice_templates.xml"
+  ],
+  "depends": [
+    "l10n_br",
+    "sale"
+  ],
+  "description": "Sale modifications for Brazil",
+  "license": "LGPL-3",
+  "name": "Brazil - Sale"
+}

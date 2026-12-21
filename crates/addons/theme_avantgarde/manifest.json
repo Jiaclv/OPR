@@ -1,0 +1,67 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_avantgarde/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Creative",
+  "configurator_snippets": {
+    "homepage": [
+      "s_sidegrid",
+      "s_features_wall",
+      "s_carousel",
+      "s_timeline",
+      "s_quadrant"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_carousel"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images_library.xml",
+    "views/customizations.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Editorial side-grid layout under a hamburger nav, flowing into a dense features wall, carousel showcase, and chronological timeline before a quadrant block. Feature-heavy with editorial pacing rather than long-form passages / suited for design studios, art and culture magazines, creative agencies, and trend-driven blogs",
+  "images": [
+    "static/description/poster.webp",
+    "static/description/avantgarde_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Avantgarde Theme",
+  "sequence": 150,
+  "summary": "Design, Fine Art, Artwork, Creative, Creativity, Galleries, Trends, Shows, Magazines, Blogs",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pt88",
+        "pb88",
+        {
+          "s_dynamic_snippet_title": "s_dynamic_snippet_title_aside col-lg-3 flex-lg-column justify-content-lg-start"
+        }
+      ],
+      "data_attributes": {
+        "alignment": "right",
+        "columns": "2"
+      },
+      "remove_classes": [
+        "pt64",
+        "pb64"
+      ]
+    }
+  },
+  "version": "2.0.0"
+}

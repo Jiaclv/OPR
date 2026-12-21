@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/CRM",
+  "data": [
+    "data/digest_tips.xml",
+    "views/mail_plugin_login.xml"
+  ],
+  "depends": [
+    "digest",
+    "web",
+    "contacts"
+  ],
+  "description": "Integrate Odoo with your mailbox, get information about contacts directly inside your mailbox, log content of emails as internal notes",
+  "iap_paid_service": true,
+  "license": "LGPL-3",
+  "name": "Mail Plugin",
+  "sequence": 5,
+  "summary": "Allows integration with mail plugins."
+}

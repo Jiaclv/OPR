@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "depends": [
+    "mrp_subcontracting"
+  ],
+  "description": "Bridge module for MRP subcontracting and enterprise",
+  "license": "OEEL-1",
+  "name": "MRP Subcontracting Enterprise",
+  "summary": "Bridge module for MRP subcontracting and enterprise to avoid some conflicts with studio"
+}

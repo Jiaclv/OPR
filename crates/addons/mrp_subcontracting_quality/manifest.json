@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Quality",
+  "depends": [
+    "mrp_subcontracting",
+    "quality_control"
+  ],
+  "description": "\nBridge module between MRP subcontracting and Quality\n    ",
+  "license": "OEEL-1",
+  "name": "MRP Subcontracting Quality"
+}

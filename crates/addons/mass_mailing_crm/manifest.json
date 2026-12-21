@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "mass_mailing_crm/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Email Marketing",
+  "data": [
+    "views/mailing_mailing_views.xml"
+  ],
+  "depends": [
+    "crm",
+    "mass_mailing"
+  ],
+  "description": "UTM and mass mailing on lead / opportunities",
+  "license": "LGPL-3",
+  "name": "Mass mailing on lead / opportunities",
+  "summary": "Add lead / opportunities UTM info on mass mailing"
+}

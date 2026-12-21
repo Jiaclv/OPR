@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Data Cleaning",
+  "data": [
+    "data/ir_model_data.xml"
+  ],
+  "depends": [
+    "data_cleaning",
+    "project"
+  ],
+  "description": "Add Merge action in contextual menu of project task and tag models.",
+  "license": "OEEL-1",
+  "name": "Project Merge action",
+  "summary": "Add Merge action in contextual menu of project task and tag models."
+}

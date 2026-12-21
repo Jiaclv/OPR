@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "sg"
+  ],
+  "depends": [
+    "l10n_sg"
+  ],
+  "description": "\n    The UBL PINT e-invoicing format for Singapore is based on the Peppol International (PINT) model for Billing.\n    ",
+  "license": "LGPL-3",
+  "name": "Singapore - UBL PINT",
+  "post_init_hook": "post_init_hook",
+  "uninstall_hook": "uninstall_hook"
+}

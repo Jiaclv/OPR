@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet_short.xml",
+    "data/balance_sheet_internat.xml",
+    "data/profit_loss_micro.xml",
+    "data/profit_loss_smle.xml",
+    "data/profit_loss_internat.xml",
+    "data/trial_balance.xml",
+    "data/account_report_ec_sales_list_report.xml"
+  ],
+  "depends": [
+    "l10n_ro",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Romania\n    ",
+  "license": "OEEL-1",
+  "name": "Romania - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

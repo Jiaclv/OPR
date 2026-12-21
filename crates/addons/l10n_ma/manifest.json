@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ma"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "views/portal_address_templates.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "base",
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Morocco.\n\nThis module has been built with the help of Caudigef.\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Morocco - Accounting"
+}

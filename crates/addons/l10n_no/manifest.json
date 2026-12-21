@@ -1,0 +1,28 @@
+{
+  "author": "Rolv R\u00e5en",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "no"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "views/account_tax.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "This is the module to manage the accounting chart for Norway in Odoo.\n\nUpdated for Odoo 9 by Bringsvor Consulting AS <www.bringsvor.com>\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Norway - Accounting",
+  "post_init_hook": "_preserve_tag_on_taxes",
+  "version": "2.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

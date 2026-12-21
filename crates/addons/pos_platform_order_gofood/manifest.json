@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_platform_order_gofood/static/src/app/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "data/platform_order_provider_data.xml",
+    "views/platform_order_provider_views.xml"
+  ],
+  "depends": [
+    "pos_platform_order"
+  ],
+  "description": "\nThis module integrates with GoFood to receive and manage orders.\n    ",
+  "license": "OEEL-1",
+  "name": "Platform Order Provider: GoFood",
+  "post_init_hook": "post_init_hook",
+  "uninstall_hook": "uninstall_hook"
+}

@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Time Off",
+  "countries": [
+    "fr"
+  ],
+  "data": [
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "data/l10n_fr_hr_holidays_demo.xml"
+  ],
+  "depends": [
+    "hr_holidays"
+  ],
+  "license": "LGPL-3",
+  "name": "France - Time Off",
+  "summary": "Management of leaves for part-time workers in France"
+}

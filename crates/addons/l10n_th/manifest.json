@@ -1,0 +1,41 @@
+{
+  "author": "Almacom (http://almacom.co.th/)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "th"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "data/res_country_data.xml",
+    "data/account_tax_tags_data.xml",
+    "data/report_paperformat_data.xml",
+    "views/account_move_views.xml",
+    "views/account_payment_views.xml",
+    "views/account_tax_views.xml",
+    "views/report_invoice.xml",
+    "views/res_partner_view.xml",
+    "views/res_company_view.xml",
+    "views/res_config_settings_views.xml",
+    "wizards/account_payment_register_views.xml",
+    "report/report_tawi.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account_qr_code_emv",
+    "account",
+    "l10n_account_withholding_tax"
+  ],
+  "description": "\nChart of Accounts for Thailand.\n===============================\n\nThai accounting chart and localization.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Thailand - Accounting",
+  "post_init_hook": "_preserve_tag_on_taxes",
+  "version": "2.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/thailand.html"
+}

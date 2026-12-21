@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_cn",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_and_loss_asbe.xml",
+    "data/profit_and_loss_assbe.xml",
+    "data/balance_sheet_asbe.xml",
+    "data/balance_sheet_assbe.xml"
+  ],
+  "depends": [
+    "l10n_cn",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for China\n============================\n    ",
+  "license": "OEEL-1",
+  "name": "China - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

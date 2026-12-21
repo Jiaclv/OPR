@@ -1,0 +1,41 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "l10n_mx_edi_extended/static/src/js/address.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "mx"
+  ],
+  "data": [
+    "data/4.0/cfdi.xml",
+    "data/l10n_mx_edi.res.locality.csv",
+    "data/l10n_mx_edi.tariff.fraction.csv",
+    "data/res.city.csv",
+    "data/uom_uom_data.xml",
+    "views/l10n_mx_edi_tariff_fraction_view.xml",
+    "views/account_journal_view.xml",
+    "views/account_move_view.xml",
+    "views/product_template_view.xml",
+    "views/uom_uom_view.xml",
+    "views/res_city_view.xml",
+    "views/res_company_view.xml",
+    "views/res_config_settings_view.xml",
+    "views/res_partner_views.xml",
+    "views/report_invoice.xml",
+    "views/templates.xml",
+    "data/country.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_cfdi.xml"
+  ],
+  "depends": [
+    "l10n_mx_edi"
+  ],
+  "license": "OEEL-1",
+  "name": "EDI for Mexico (Advanced Features)",
+  "version": "0.1"
+}

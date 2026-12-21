@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Technical Settings",
+  "data": [
+    "data/data.xml",
+    "data/ir_cron.xml",
+    "views/cloud_storage_migration_report_views.xml",
+    "views/res_config_settings.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "cloud_storage"
+  ],
+  "license": "LGPL-3",
+  "name": "Cloud Storage Migration",
+  "summary": "Migrate local attachments to cloud storage"
+}

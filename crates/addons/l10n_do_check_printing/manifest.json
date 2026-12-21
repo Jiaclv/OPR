@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.report_assets_common": [
+      "l10n_do_check_printing/static/src/scss/report_check_commons.scss",
+      "l10n_do_check_printing/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_do"
+  ],
+  "category": "Accounting/Localizations/Check",
+  "data": [
+    "data/do_check_printing.xml",
+    "report/print_check.xml",
+    "report/print_check_templates.xml"
+  ],
+  "depends": [
+    "account_check_printing",
+    "l10n_do"
+  ],
+  "description": "\nThis module allows to print your payments on pre-printed check paper.\nYou can configure the output (layout, stubs information, etc.) in company settings, and manage the\nchecks numbering (if you use pre-printed checks without numbers) in journal settings.\n\nSupported formats\n-----------------\nThree layouts copied from the US check printing module, adjusted for DO\n    ",
+  "license": "OEEL-1",
+  "name": "Dominican Republic - Checks Layout",
+  "summary": "Print Dominican Republic Checks",
+  "website": "https://www.odoo.com/app/accounting"
+}

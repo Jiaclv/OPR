@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/documents_tag_data.xml",
+    "data/res_company_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/hr_employee_views.xml",
+    "views/hr_employee_public_views.xml"
+  ],
+  "depends": [
+    "documents",
+    "hr"
+  ],
+  "description": "\nEasily access your documents from your employee profile.\n",
+  "license": "OEEL-1",
+  "name": "Documents - HR",
+  "post_init_hook": "_documents_hr_post_init",
+  "summary": "Access documents from the employee profile"
+}

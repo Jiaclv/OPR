@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "barcodes_gs1_nomenclature/static/src/js/barcode_parser.js",
+      "barcodes_gs1_nomenclature/static/src/js/barcode_plugin.js",
+      "barcodes_gs1_nomenclature/static/src/js/epc_model.js",
+      "barcodes_gs1_nomenclature/static/src/js/epc_utils.js"
+    ],
+    "web.assets_unit_tests": [
+      "barcodes_gs1_nomenclature/static/src/js/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "data/barcodes_gs1_rules.xml",
+    "views/barcodes_view.xml"
+  ],
+  "depends": [
+    "barcodes",
+    "uom"
+  ],
+  "license": "LGPL-3",
+  "name": "Barcode - GS1 Nomenclature",
+  "summary": "Parse barcodes according to the GS1-128 specifications"
+}

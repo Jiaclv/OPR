@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/hr_expense_views.xml"
+  ],
+  "depends": [
+    "l10n_be_hr_payroll",
+    "hr_payroll_expense"
+  ],
+  "description": "\nBridge module between l10n_be_hr_payroll and hr_payroll_expense for mobility budget management.\n\nFeatures:\n- Mobility budget period tracking on hr.version\n- Configuration of mobility expense categories on company\n- Budget tracking banner on mobility expenses\n    ",
+  "license": "OEEL-1",
+  "name": "Belgian Payroll - Mobility Budget Expenses",
+  "summary": "Mobility budget management for Belgian payroll expenses"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/report_invoice.xml"
+  ],
+  "depends": [
+    "l10n_gcc_invoice",
+    "stock_account"
+  ],
+  "description": "\nAdds Arabic as a secondary language for the lots and serial numbers\n    ",
+  "license": "LGPL-3",
+  "name": "Gulf Cooperation Council WMS Accounting"
+}

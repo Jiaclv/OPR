@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "data/mail_templates.xml",
+    "views/product_views.xml",
+    "views/sale_order_views.xml",
+    "views/purchase_order_views.xml"
+  ],
+  "depends": [
+    "sale",
+    "purchase"
+  ],
+  "description": "\nAllows the outsourcing of services. This module allows one to sell services provided\nby external providers and will automatically generate purchase orders directed to the service seller.\n    ",
+  "license": "LGPL-3",
+  "name": "Sale Purchase",
+  "summary": "Sale based on service outsourcing."
+}

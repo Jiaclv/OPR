@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_imin/static/lib/**/*",
+      "pos_imin/static/src/**/*",
+      [
+        "remove",
+        "pos_imin/static/src/backend/**/*"
+      ]
+    ],
+    "web.assets_backend": [
+      "pos_imin/static/lib/**/*",
+      "pos_imin/static/src/backend/test_imin/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/pos_printer_views.xml"
+  ],
+  "depends": [
+    "point_of_sale"
+  ],
+  "description": "\n\nUse iMin ePOS Printers without the IoT Box in the Point of Sale\n",
+  "license": "LGPL-3",
+  "name": "POS iMin",
+  "sequence": 6,
+  "summary": "iMin ePOS Printers in PoS"
+}

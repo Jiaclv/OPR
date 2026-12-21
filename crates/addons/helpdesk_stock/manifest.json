@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Services/Helpdesk",
+  "data": [
+    "wizard/stock_picking_return_views.xml",
+    "views/stock_picking_views.xml",
+    "views/helpdesk_ticket_views.xml",
+    "data/mail_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/helpdesk_stock_demo.xml"
+  ],
+  "depends": [
+    "helpdesk_sale",
+    "sale_stock"
+  ],
+  "description": "\nManage Product returns from helpdesk tickets\n    ",
+  "license": "OEEL-1",
+  "name": "Helpdesk Stock",
+  "summary": "Project, Tasks, Stock"
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_sn"
+  ],
+  "description": "\nAccounting reports for S\u00e9n\u00e9gal\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "S\u00e9n\u00e9gal - Accounting Reports"
+}

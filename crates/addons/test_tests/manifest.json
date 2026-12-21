@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "data": [
+    "views/menu.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base",
+    "web"
+  ],
+  "description": "Tests the Tests utilities.",
+  "license": "LGPL-3",
+  "name": "Test Tests"
+}

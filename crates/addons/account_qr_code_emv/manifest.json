@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment",
+  "data": [
+    "views/res_bank_views.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nBridge module addings support for EMV Merchant-Presented QR-code generation for Payment System.\n    ",
+  "license": "LGPL-3",
+  "name": "account_qr_code_emv"
+}

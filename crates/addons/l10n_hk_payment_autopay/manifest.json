@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_hk",
+    "l10n_hk_autopay"
+  ],
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/l10n_hk_payment_autopay.xml",
+    "views/account_journal_views.xml",
+    "views/account_payment_views.xml"
+  ],
+  "depends": [
+    "account_batch_payment",
+    "l10n_hk",
+    "l10n_hk_autopay"
+  ],
+  "description": "\nExport payments file for AutoPay file upload in Hong Kong.\n    ",
+  "license": "OEEL-1",
+  "name": "AutoPay Payments",
+  "summary": "Export payments as AutoPay files"
+}

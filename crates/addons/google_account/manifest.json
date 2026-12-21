@@ -1,0 +1,10 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "depends": [
+    "base_setup"
+  ],
+  "description": "\nThe module adds google user in res user.\n========================================\n",
+  "license": "LGPL-3",
+  "name": "Google Users"
+}

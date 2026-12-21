@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/CRM",
+  "data": [
+    "views/contact_views.xml"
+  ],
+  "depends": [
+    "contacts",
+    "web_map"
+  ],
+  "description": "Adds notably the map view of contact",
+  "license": "OEEL-1",
+  "name": "Contacts Enterprise",
+  "summary": "Enterprise features on contacts"
+}

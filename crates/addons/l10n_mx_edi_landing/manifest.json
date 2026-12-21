@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "mx"
+  ],
+  "data": [
+    "views/stock_landed_cost.xml",
+    "views/stock_lot_views.xml",
+    "views/stock_move_line_views.xml",
+    "views/stock_quant_views.xml",
+    "views/account_move_views.xml",
+    "views/product_template_views.xml"
+  ],
+  "depends": [
+    "stock_landed_costs",
+    "sale_management",
+    "sale_stock",
+    "l10n_mx_edi_extended"
+  ],
+  "license": "OEEL-1",
+  "name": "Odoo Mexico Localization for Stock/Landing",
+  "summary": "Generate Electronic Invoice with custom numbers"
+}

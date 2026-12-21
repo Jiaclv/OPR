@@ -1,0 +1,16 @@
+{
+  "assets": {
+    "iot_drivers.assets": [
+      "iot_drivers/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "description": "\nHardware Poxy\n=============\n\nThis module allows you to remotely use peripherals connected to this server.\n\nThis modules only contains the enabling framework. The actual devices drivers\nare found in other modules that must be installed separately.\n\n",
+  "installable": false,
+  "license": "LGPL-3",
+  "name": "Hardware Proxy",
+  "sequence": 6,
+  "summary": "Connect the Web Client to Hardware Peripherals",
+  "website": "https://www.odoo.com/app/iot"
+}

@@ -1,0 +1,19 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/data.xml",
+    "views/delivery_carrier_views.xml",
+    "views/stock_picking.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Send your parcels through shiprocket and track them online",
+  "license": "OEEL-1",
+  "name": "Shiprocket Shipping",
+  "sequence": 317
+}

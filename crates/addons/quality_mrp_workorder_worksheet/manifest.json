@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "quality_mrp_workorder_worksheet/static/src/**/*.js"
+    ],
+    "web.assets_tests": [
+      "quality_mrp_workorder_worksheet/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Quality",
+  "demo": [
+    "data/mrp_workorder_demo.xml"
+  ],
+  "depends": [
+    "quality_control_worksheet",
+    "quality_mrp_workorder"
+  ],
+  "description": "\nCreate customizable quality worksheet for workorder.\n",
+  "license": "OEEL-1",
+  "name": "Quality Worksheet for Workorder",
+  "summary": "Quality Worksheet for Workorder"
+}

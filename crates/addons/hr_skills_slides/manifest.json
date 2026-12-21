@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_skills_slides/static/src/scss/**/*",
+      "hr_skills_slides/static/src/fields/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "views/hr_employee_views.xml",
+    "views/hr_employee_public_views.xml",
+    "views/hr_resume_line_views.xml",
+    "views/slide_channel_views.xml",
+    "views/hr_views.xml"
+  ],
+  "demo": [
+    "data/hr_resume_line_demo.xml"
+  ],
+  "depends": [
+    "hr_skills",
+    "website_slides"
+  ],
+  "description": "\nE-learning and Skills for HR\n============================\n\nThis module add completed courses to resume for employees.\n        ",
+  "license": "LGPL-3",
+  "name": "Skills e-learning",
+  "summary": "Add completed courses to resume of your employees"
+}

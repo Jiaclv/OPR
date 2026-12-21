@@ -1,0 +1,48 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "sale_management/static/src/components/**/*",
+      "sale_management/static/src/fields/**/*",
+      "sale_management/static/src/views/**/*"
+    ],
+    "web.assets_frontend": [
+      "sale_management/static/src/interactions/**/*"
+    ],
+    "web.assets_tests": [
+      "sale_management/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "sale_management/static/tests/mock_server/**/*",
+      "sale_management/static/tests/sale_management_test_helpers.js",
+      "sale_management/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "data/digest_data.xml",
+    "views/sale_order_template_views.xml",
+    "views/digest_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/sale_order_views.xml",
+    "views/sale_portal_templates.xml",
+    "views/sale_management_menus.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/sale_order_template_demo.xml"
+  ],
+  "depends": [
+    "sale",
+    "digest"
+  ],
+  "description": "\nManage sales quotations and orders\n==================================\n\nThis application allows you to manage your sales goals in an effective and efficient manner by\nkeeping track of all sales orders and history.\n\nIt handles the full sales workflow:\n\n* **Quotation** -> **Sales order** -> **Invoice**\n\nPreferences (only with Warehouse Management installed)\n------------------------------------------------------\n\nIf you also installed the Warehouse Management, you can deal with the following preferences:\n\n* Shipping: Choice of delivery at once or partial delivery\n* Invoicing: choose how invoices will be paid\n* Incoterms: International Commercial terms\n\n\nWith this module you can personnalize the sales order and invoice report with\ncategories, subtotals or page-breaks.\n\nThe Dashboard for the Sales Manager will include\n------------------------------------------------\n* My Quotations\n* Monthly Turnover (Graph)\n    ",
+  "license": "LGPL-3",
+  "name": "Sales",
+  "post_init_hook": "post_init_hook",
+  "sequence": 5,
+  "summary": "From quotations to invoices",
+  "uninstall_hook": "uninstall_hook",
+  "website": "https://www.odoo.com/app/sales"
+}

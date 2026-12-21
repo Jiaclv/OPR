@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Field Service",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "planning_field_service_sale_stock",
+    "repair"
+  ],
+  "description": "Allow user without repair right to access field service stock.picking",
+  "license": "OEEL-1",
+  "name": "Field Service Repair",
+  "summary": "Allow user without repair right to access field serivce stock.picking"
+}

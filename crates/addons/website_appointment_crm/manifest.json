@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Appointment",
+  "depends": [
+    "appointment_crm",
+    "website_crm"
+  ],
+  "description": "\nEnrich lead created automatically through an appointment with gathered website visitor information such as language,\ncountry and detailed information like pages browsed by the lead (through a link to website visitor).\n",
+  "license": "OEEL-1",
+  "name": "Website Appointment Lead Enrichment",
+  "sequence": 2160,
+  "summary": "Enrich lead created automatically through an appointment with gathered website visitor information",
+  "website": "https://www.odoo.com/app/appointments"
+}

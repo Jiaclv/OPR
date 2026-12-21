@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "sale_timesheet_enterprise"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard_sale_timesheet",
+    "sale_timesheet_enterprise"
+  ],
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard for timesheets",
+  "summary": "Analyze billing targets vs actual billable time in timesheets (Spreadsheet) dashboard"
+}

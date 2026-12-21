@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web",
+    "base_import",
+    "website",
+    "test_base"
+  ],
+  "description": "This module contains tests related to base import and export.",
+  "license": "LGPL-3",
+  "name": "Test - Import & Export",
+  "sequence": 3843,
+  "summary": "Base Import & Export Tests: Ensure Flow Robustness"
+}

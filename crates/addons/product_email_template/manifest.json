@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/product_views.xml",
+    "views/mail_template_views.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nAdd email templates to products to be sent on invoice confirmation\n==================================================================\n\nWith this module, link your products to a template to send complete information and tools to your customer.\nFor instance when invoicing a training, the training agenda and materials will automatically be sent to your customers.'\n    ",
+  "license": "LGPL-3",
+  "name": "Product Email Template"
+}

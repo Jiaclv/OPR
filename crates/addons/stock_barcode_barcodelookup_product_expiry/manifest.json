@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_barcodelookup_product_expiry/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Inventory/Inventory",
+  "data": [
+    "views/product_views.xml"
+  ],
+  "depends": [
+    "stock_barcode_barcodelookup",
+    "product_expiry"
+  ],
+  "license": "OEEL-1",
+  "name": "Barcode Expiry - Barcode Lookup"
+}

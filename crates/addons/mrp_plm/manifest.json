@@ -1,0 +1,40 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "mrp_plm/static/src/**/*.js",
+      "mrp_plm/static/src/**/*.scss",
+      "mrp_plm/static/src/**/*.xml"
+    ],
+    "web.report_assets_common": [
+      "mrp_plm/static/src/scss/mrp_eco_changes_report.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Product Lifecycle Management (PLM)",
+  "data": [
+    "security/mrp_plm.xml",
+    "data/mrp_data.xml",
+    "views/mrp_bom_views.xml",
+    "views/mrp_document_views.xml",
+    "views/mrp_eco_views.xml",
+    "views/product_views.xml",
+    "views/mrp_production_views.xml",
+    "wizard/mrp_eco_update_product_version_views.xml",
+    "report/mrp_report_bom_structure.xml",
+    "report/mrp_eco_changes_report.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/mrp_demo.xml"
+  ],
+  "depends": [
+    "mrp"
+  ],
+  "description": "\nProduct Life Management\n=======================\n\n* Versioning of Bill of Materials and Products\n* Different approval flows possible depending on the type of change order\n\n",
+  "license": "OEEL-1",
+  "name": "Product Lifecycle Management (PLM)",
+  "sequence": 155,
+  "summary": "Manage engineering change orders on products, bills of material",
+  "website": "https://www.odoo.com/app/plm"
+}

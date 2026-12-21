@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "project_purchase/static/src/product_catalog/kanban_record.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Project",
+  "data": [
+    "views/project_project.xml",
+    "views/purchase_order.xml"
+  ],
+  "demo": [
+    "data/project_purchase_demo.xml"
+  ],
+  "depends": [
+    "purchase",
+    "project_account"
+  ],
+  "license": "LGPL-3",
+  "name": "Project Purchase",
+  "summary": "Monitor purchase in project"
+}

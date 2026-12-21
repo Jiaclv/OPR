@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_eu_iot_scale_cert/static/src/app/**/*",
+      "l10n_eu_iot_scale_cert/static/src/pos_overrides/**/*"
+    ],
+    "point_of_sale.customer_display_assets": [
+      "l10n_eu_iot_scale_cert/static/src/customer_display_overrides/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_eu_iot_scale_cert/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "receipt/pos_order_receipt.xml"
+  ],
+  "depends": [
+    "pos_iot"
+  ],
+  "description": "\nThis module certifies the Point of Sale with the LNE (Laboratoire national de m\u00e9trologie et d'essais),\na legal requirement in certain EU countries. It enforces certain settings and provides a checksum that\ncan be verified to make sure the code has not been tampered with.\n",
+  "license": "OEEL-1",
+  "name": "LNE electronic scale certification for PoS",
+  "summary": "Ensure scale measurements conform to EU certification standards."
+}

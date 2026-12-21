@@ -1,0 +1,27 @@
+{
+  "author": "Odoo S.A.,Inspired Software Pty Limited",
+  "category": "Accounting",
+  "contributors": [
+    "Michael Villamar",
+    "Jacob Oldfield"
+  ],
+  "countries": [
+    "au",
+    "nz",
+    "gb",
+    "sg",
+    "my"
+  ],
+  "data": [
+    "data/ir_cron_data.xml",
+    "views/account_views.xml",
+    "views/res_config_settings.xml"
+  ],
+  "depends": [
+    "account_accountant"
+  ],
+  "description": "\nEmployment Hero Payroll Integration\nThis Module will synchronise all payrun journals from Employment Hero to Odoo.\n    ",
+  "license": "OEEL-1",
+  "name": "Employment Hero Payroll",
+  "website": "https://www.inspiredsoftware.com.au"
+}

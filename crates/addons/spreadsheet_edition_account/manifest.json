@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "spreadsheet_edition_account/static/src/bundle/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Dashboard",
+  "depends": [
+    "spreadsheet_edition",
+    "spreadsheet_account"
+  ],
+  "description": "Enable fiscal year global filter in spreadsheet edition",
+  "license": "OEEL-1",
+  "name": "Spreadsheet edition account",
+  "summary": "Enable fiscal year global filter in spreadsheet edition"
+}

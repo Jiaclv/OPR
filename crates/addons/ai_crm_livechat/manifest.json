@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ai_agent.xml"
+  ],
+  "depends": [
+    "ai_crm",
+    "ai_livechat"
+  ],
+  "description": "Automatically create leads from livechat.",
+  "license": "OEEL-1",
+  "name": "AI crm livechat",
+  "summary": "Automatically create leads from livechat."
+}

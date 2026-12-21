@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "mail_mobile/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "web_mobile",
+    "mail_enterprise"
+  ],
+  "category": "Hidden/Tools",
+  "data": [
+    "data/mail_mobile_data.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "iap_mail",
+    "mail_enterprise",
+    "web_mobile",
+    "base_setup"
+  ],
+  "description": "\nMail Mobile\n===========\nThis module modifies the mail addon to provide:\n\n* Push notifications to registered devices for direct messages, chatter messages and channel.\n* Redirection to the Android/iOS mobile app when you click on an Odoo URL.\n    ",
+  "license": "OEEL-1",
+  "name": "Mail Mobile",
+  "summary": "Provides push notification and redirection to the mobile app.",
+  "version": "1.1"
+}

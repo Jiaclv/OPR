@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_web_studio/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web_studio",
+    "website",
+    "sale"
+  ],
+  "description": "This module contains tests related to web studio. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "OEEL-1",
+  "name": "Web Studio Tests",
+  "sequence": 9876,
+  "summary": "Web studio Test"
+}

@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Tools",
+  "data": [
+    "views/templates.xml"
+  ],
+  "depends": [
+    "auth_password_policy",
+    "portal"
+  ],
+  "license": "LGPL-3",
+  "name": "Password Policy support for Signup"
+}

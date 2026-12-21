@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_mrp",
+    "sale_stock_margin"
+  ],
+  "description": "Handle BoM prices to compute sale margin.",
+  "license": "LGPL-3",
+  "name": "Sale Mrp Margin"
+}

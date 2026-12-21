@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/saft_report.xml"
+  ],
+  "depends": [
+    "l10n_no",
+    "account_saft"
+  ],
+  "description": "\nNorwegian SAF-T is standard file format for exporting various types of accounting transactional data using the XML format.\nThe first version of the SAF-T Financial is limited to the general ledger level including customer and supplier transactions.\nNecessary master data is also included.\n    ",
+  "license": "OEEL-1",
+  "name": "Norwegian Standard Audit File for Tax",
+  "version": "1.2"
+}

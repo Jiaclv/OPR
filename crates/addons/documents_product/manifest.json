@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/documents_folder_data.xml",
+    "data/documents_tag_data.xml",
+    "data/res_company_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/documents_document_views.xml"
+  ],
+  "depends": [
+    "documents",
+    "product"
+  ],
+  "description": "\nAdds the ability to create products from the document module and adds the\noption to send products' attachments to the documents app.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Product",
+  "summary": "Products from Documents"
+}

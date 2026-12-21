@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "google_address_autocomplete/static/src/google_places_session.js",
+      "website_address_autocomplete/static/src/interactions/address_form.js",
+      "website_address_autocomplete/static/src/xml/autocomplete.xml"
+    ],
+    "web.assets_tests": [
+      "website_address_autocomplete/static/tests/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/templates.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "website",
+    "google_address_autocomplete"
+  ],
+  "description": "Assist your users with automatic completion & suggestions when filling their address",
+  "license": "LGPL-3",
+  "name": "Website Address Autocomplete",
+  "summary": "Assist your users with automatic completion & suggestions when filling their address"
+}

@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "views/res_config_settings_view.xml",
+    "data/account_return_data.xml",
+    "data/intrastat_export.xml",
+    "data/code_region_data.xml",
+    "wizard/export_wizard.xml",
+    "wizard/intrastat_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_fr_account",
+    "account_intrastat"
+  ],
+  "description": "\nGenerates Intrastat XML report (DEBWEB2) for declaration based on invoices for France.\n    ",
+  "license": "OEEL-1",
+  "name": "French Intrastat Declaration"
+}

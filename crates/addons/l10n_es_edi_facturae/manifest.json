@@ -1,0 +1,30 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/uom.uom.csv",
+    "data/facturae_templates.xml",
+    "data/l10n_es_edi_facturae.ac_role_type.csv",
+    "data/signature_templates.xml",
+    "views/l10n_es_edi_facturae_views.xml",
+    "views/res_partner_views.xml",
+    "views/account_tax_views.xml",
+    "views/account_move_views.xml",
+    "views/uom_uom_views.xml",
+    "views/account_menuitem.xml",
+    "wizard/account_move_reversal_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/l10n_es_edi_facturae_demo.xml"
+  ],
+  "depends": [
+    "certificate",
+    "l10n_es"
+  ],
+  "description": "\nThis module create the Facturae file required to send the invoices information to the General State Administrations.\nIt allows the export and signature of the signing of Facturae files.\nThe current version of Facturae supported is the 3.2.2\n\nfor more informations, see https://www.facturae.gob.es/face/Paginas/FACE.aspx\n    ",
+  "license": "LGPL-3",
+  "name": "Spain - Facturae EDI",
+  "uninstall_hook": "uninstall_hook",
+  "website": "https://www.facturae.gob.es/face/Paginas/FACE.aspx"
+}

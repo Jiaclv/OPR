@@ -1,0 +1,30 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ma",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_and_loss.xml",
+    "data/balance_sheet.xml",
+    "data/tax_report.xml",
+    "data/l10n_ma_tax_report_template.xml",
+    "views/account_payment_views.xml",
+    "views/res_partner_views.xml",
+    "views/account_move_views.xml",
+    "wizard/account_payment_register_views.xml",
+    "wizard/vat_listing_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_ma",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Morocco.\n\nThis module has been built with the help of Caudigef.\n    ",
+  "license": "OEEL-1",
+  "name": "Morocco - Accounting Reports",
+  "version": "1.1",
+  "website": "https://www.odoo.com/app/accounting"
+}

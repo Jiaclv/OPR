@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale",
+    "sms"
+  ],
+  "description": "Ease SMS integration with sales capabilities",
+  "license": "LGPL-3",
+  "name": "Sale - SMS",
+  "summary": "Ease SMS integration with sales capabilities"
+}

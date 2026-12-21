@@ -1,0 +1,24 @@
+{
+  "author": "Tech Receptives",
+  "auto_install": [
+    "l10n_sg",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/balance_sheet.xml",
+    "data/profit_and_loss.xml",
+    "data/account_return_data.xml",
+    "data/account_iras_audit_file_data.xml",
+    "views/iaf_template.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_sg",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Singapore\n================================\nThis module allow to generate the IRAS Audit File.\n - To generate the IRAS Audit File, go to Accounting -> Reporting -> IRAS Audit File\n    ",
+  "license": "OEEL-1",
+  "name": "Singapore - Accounting Reports",
+  "version": "1.1"
+}

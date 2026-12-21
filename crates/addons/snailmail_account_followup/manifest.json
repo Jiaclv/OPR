@@ -1,0 +1,33 @@
+{
+  "assets": {
+    "snailmail_account_followup.followup_report_assets_snailmail": [
+      [
+        "include",
+        "web._assets_helpers"
+      ],
+      "web/static/src/scss/pre_variables.scss",
+      "web/static/lib/bootstrap/scss/_variables.scss",
+      "web/static/lib/bootstrap/scss/_variables-dark.scss",
+      "web/static/lib/bootstrap/scss/_maps.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/account_followup_data.xml",
+    "views/account_followup_views.xml",
+    "views/assets.xml"
+  ],
+  "demo": [
+    "data/account_followup_demo.xml"
+  ],
+  "depends": [
+    "snailmail_account",
+    "account_followup"
+  ],
+  "description": "\nExtension to send follow-up documents by post\n    ",
+  "license": "OEEL-1",
+  "name": "Snail Mail Follow-Up",
+  "summary": "Extension to send follow-up documents by post"
+}

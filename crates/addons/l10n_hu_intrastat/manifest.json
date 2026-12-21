@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "views/res_company_views.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "wizard/intrastat_goods_contact_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_intrastat",
+    "l10n_hu_reports"
+  ],
+  "description": "\n        Hungary - Intrastat report\n    ",
+  "license": "OEEL-1",
+  "name": "Hungarian Intrastat Declaration"
+}

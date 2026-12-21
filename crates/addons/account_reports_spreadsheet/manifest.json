@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "account_reports_spreadsheet/static/src/bundle/**/*.js",
+      "account_reports_spreadsheet/static/src/bundle/**/*.xml"
+    ],
+    "web.assets_backend": [
+      "account_reports_spreadsheet/static/src/**/*",
+      [
+        "remove",
+        "account_reports_spreadsheet/static/src/bundle/**/*"
+      ],
+      "account_reports_spreadsheet/static/src/spreadsheet_action_loader.js"
+    ],
+    "web.assets_tests": [
+      "account_reports_spreadsheet/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting",
+  "data": [
+    "security/ir.access.csv",
+    "views/account_audit_views.xml"
+  ],
+  "depends": [
+    "spreadsheet",
+    "account_reports"
+  ],
+  "description": "Adds integrations with accounting reports and working files.",
+  "license": "OEEL-1",
+  "name": "Spreadsheet Accounting Reports",
+  "summary": "Spreadsheet integration with Accounting Reports"
+}

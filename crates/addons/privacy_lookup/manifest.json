@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "wizard/privacy_lookup_wizard_views.xml",
+    "views/privacy_log_views.xml",
+    "data/ir_actions_server_data.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail"
+  ],
+  "license": "LGPL-3",
+  "name": "Privacy"
+}

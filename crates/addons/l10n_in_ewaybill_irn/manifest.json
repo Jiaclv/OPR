@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/l10n_in_ewaybill_views.xml",
+    "report/ewaybill_report.xml"
+  ],
+  "depends": [
+    "l10n_in_ewaybill",
+    "l10n_in_edi"
+  ],
+  "description": "\nIndian - E-waybill thru IRN\n====================================\nThis module enables to generate E-waybill through IRN.\n    ",
+  "license": "LGPL-3",
+  "name": "Indian - E-waybill thru IRN"
+}

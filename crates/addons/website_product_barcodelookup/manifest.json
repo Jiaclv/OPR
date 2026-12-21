@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "website_product_barcodelookup/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "data/product_data.xml"
+  ],
+  "depends": [
+    "product_barcodelookup",
+    "website_sale"
+  ],
+  "description": "This module allows you to display data get from barcode lookup API in the eCommerce",
+  "license": "OEEL-1",
+  "name": "Product Barcode Lookup for eCommerce"
+}

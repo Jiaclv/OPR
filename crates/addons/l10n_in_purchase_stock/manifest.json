@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Purchase",
+  "depends": [
+    "l10n_in_stock",
+    "purchase_stock"
+  ],
+  "description": "\nGet the warehouse address if the bill is created from the Purchase Order\n\nSo this module is to get the warehouse address if the bill is created from Purchase Order\n    ",
+  "license": "LGPL-3",
+  "name": "India Purchase and Warehouse Management",
+  "summary": "Get warehouse address if the bill is created from Purchase Order"
+}

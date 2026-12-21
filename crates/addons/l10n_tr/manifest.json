@@ -1,0 +1,36 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_tr/static/src/js/dynamic_list.js"
+    ]
+  },
+  "author": "Odoo S.A., Drysharks Consulting and Trading Ltd.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "tr"
+  ],
+  "data": [
+    "security/ir.access.csv",
+    "data/account_tax_report_data.xml",
+    "data/account_tax_report_stamp_tax.xml",
+    "data/l10n_tr.tax.office.csv",
+    "views/l10n_tr_tax_office_views.xml",
+    "views/res_company_views.xml",
+    "views/res_partner_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "contacts"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for T\u00fcrkiye in Odoo\n==========================================================================\n\nT\u00fcrkiye accounting basic charts and localizations\n-------------------------------------------------\nActivates:\n\n- Chart of Accounts\n- Taxes\n- Tax Report\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "T\u00fcrkiye - Accounting",
+  "version": "1.3"
+}

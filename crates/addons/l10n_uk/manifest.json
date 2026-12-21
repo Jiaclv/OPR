@@ -1,0 +1,28 @@
+{
+  "author": "SmartMode LTD",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "gb"
+  ],
+  "data": [
+    "data/country_group.xml",
+    "data/l10n_uk_chart_data.xml",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/l10n_uk_demo.xml",
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the latest UK Odoo localisation necessary to run Odoo accounting for UK SME's with:\n=================================================================================================\n    - a CT600-ready chart of accounts\n    - VAT100-ready tax structure\n    - InfoLogic UK counties listing\n    - a few other adaptations",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "United Kingdom - Accounting",
+  "version": "1.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/united_kingdom.html"
+}

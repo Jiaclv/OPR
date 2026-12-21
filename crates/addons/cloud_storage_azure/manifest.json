@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Technical Settings",
+  "data": [
+    "views/settings.xml"
+  ],
+  "depends": [
+    "cloud_storage"
+  ],
+  "license": "LGPL-3",
+  "name": "Cloud Storage Azure",
+  "summary": "Store chatter attachments in the Azure cloud",
+  "uninstall_hook": "uninstall_hook"
+}

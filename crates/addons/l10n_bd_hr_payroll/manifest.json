@@ -1,0 +1,29 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll"
+  ],
+  "category": "Human Resources/Payroll",
+  "countries": [
+    "bd"
+  ],
+  "data": [
+    "data/resource_calendar_data.xml",
+    "data/hr_rule_parameters_data.xml",
+    "data/hr_payroll_structure_type_data.xml",
+    "data/hr_work_entry_type_data.xml",
+    "data/hr_payroll_structure_data.xml",
+    "data/hr_salary_rule_category_data.xml",
+    "data/hr_salary_rule_data.xml"
+  ],
+  "demo": [
+    "data/l10n_bd_hr_payroll_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll"
+  ],
+  "description": "\nBangladesh Payroll Rules.\n=========================\n- Salary rules calculation\n- Income tax credits handling\n- Introduced the income tax slabs calculations\n    ",
+  "license": "OEEL-1",
+  "name": "Bangladesh - Payroll",
+  "post_init_hook": "_l10n_bd_hr_payroll_post_install"
+}

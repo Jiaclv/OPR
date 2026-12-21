@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_usps_data.xml",
+    "views/delivery_usps_view.xml",
+    "views/delivery_usps_template.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "This is the legacy integration with USPS. Please install the new \"United States Postal Service (USPS) Shipping\" module and uninstall this one as soon as possible.",
+  "license": "OEEL-1",
+  "name": "United States Postal Service (USPS) Shipping (Legacy)",
+  "sequence": 305
+}

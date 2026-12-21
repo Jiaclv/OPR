@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/tax_report_f29.xml",
+    "data/account_return_data.xml",
+    "wizard/f29_submission_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_cl_reports"
+  ],
+  "description": "\nF29 Accounting reports for Chile\n    ",
+  "license": "OEEL-1",
+  "name": "Chile - Accounting Reports - F29"
+}

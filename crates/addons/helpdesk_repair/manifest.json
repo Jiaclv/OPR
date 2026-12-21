@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Services/Helpdesk",
+  "data": [
+    "views/repair_views.xml",
+    "views/helpdesk_ticket_views.xml"
+  ],
+  "demo": [
+    "data/helpdesk_repair_demo.xml"
+  ],
+  "depends": [
+    "helpdesk_stock",
+    "repair"
+  ],
+  "description": "\nRepair Products from helpdesk tickets\n    ",
+  "license": "OEEL-1",
+  "name": "Helpdesk Repair",
+  "summary": "Project, Tasks, Repair"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "website_sale"
+  ],
+  "category": "Website/Website",
+  "data": [
+    "views/dashboard_view.xml"
+  ],
+  "depends": [
+    "website_sale"
+  ],
+  "description": "\nThis module adds a new dashboard view in the Website application.\nThis new type of view contains some basic statistics, a graph, and a pivot subview that allow you to get a quick overview of your online sales.\nIt also provides new tools to analyse your data.\n    ",
+  "license": "OEEL-1",
+  "name": "Website Sales Dashboard",
+  "sequence": 55,
+  "summary": "Get a new dashboard view in the Website App"
+}

@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Maintenance",
+  "data": [
+    "views/maintenance_views.xml",
+    "views/maintenance_worksheet_views.xml",
+    "report/maintenance_custom_report.xml",
+    "report/maintenance_custom_report_templates.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/maintenance_worksheet_demo.xml"
+  ],
+  "depends": [
+    "maintenance",
+    "worksheet"
+  ],
+  "description": "\nCreate customizable worksheet templates for Maintenance\n=======================================================\n\n",
+  "license": "OEEL-1",
+  "name": "Worksheet for Maintenance",
+  "summary": "Create custom worksheets for Maintenance"
+}

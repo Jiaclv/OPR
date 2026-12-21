@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "base"
+  ],
+  "description": "Generate synthetic data for an Odoo database, following a predefined blueprint. Used for performance testing.",
+  "license": "LGPL-3",
+  "name": "Populate",
+  "summary": "Generate synthetic data for an Odoo database",
+  "version": "0.1"
+}

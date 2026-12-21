@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "report/sale_order_templates.xml",
+    "views/sale_order_view.xml"
+  ],
+  "depends": [
+    "sale",
+    "l10n_mx_edi"
+  ],
+  "license": "OEEL-1",
+  "name": "CFDI 4.0 fields for sale orders"
+}

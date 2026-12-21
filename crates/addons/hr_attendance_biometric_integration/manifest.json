@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Attendances",
+  "data": [
+    "security/ir.access.csv",
+    "views/biometric_event_views.xml",
+    "views/hr_attendance_views.xml"
+  ],
+  "depends": [
+    "hr_attendance"
+  ],
+  "license": "OEEL-1",
+  "name": "Biometric Attendances",
+  "summary": "Shared biometric attendance inbox and processor"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "spreadsheet_dashboard_account/static/src/bundle/**/*.js"
+    ],
+    "web.assets_unit_tests": [
+      "spreadsheet_dashboard_account/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "spreadsheet_account"
+  ],
+  "category": "Productivity/Dashboard",
+  "data": [
+    "data/dashboards.xml"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "spreadsheet_account"
+  ],
+  "description": "Spreadsheet",
+  "license": "LGPL-3",
+  "name": "Spreadsheet dashboard for accounting",
+  "summary": "Spreadsheet"
+}

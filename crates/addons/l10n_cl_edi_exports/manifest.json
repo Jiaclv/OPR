@@ -1,0 +1,24 @@
+{
+  "author": "Blanco Martin y Asociados",
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "cl"
+  ],
+  "data": [
+    "views/account_move_view.xml",
+    "views/l10n_cl_customs_port_view.xml",
+    "views/report_invoice.xml",
+    "template/dte_template.xml",
+    "data/account_incoterm_data.xml",
+    "data/l10n_cl.customs_port.csv",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_cl_edi"
+  ],
+  "description": "\nEven when the quantity of packages is apparently only inherent to stock application, we need a field for this\nin the invoice, because that info could also depend on the DUS declaration.\nWe should also consider that there may be users without the inventory application installed and keep a less\ncomplex logic.\n",
+  "license": "OEEL-1",
+  "name": "Electronic Exports of Goods for Chile",
+  "sequence": 12,
+  "website": "https://www.bmya.cl"
+}

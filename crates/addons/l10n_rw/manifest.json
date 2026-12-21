@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "rw"
+  ],
+  "data": [
+    "data/l10n_rw_chart_data.xml",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\n    Rwandan localisation containing:\n    - COA\n    - Taxes\n    - Tax report\n    - Fiscal position\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Rwanda - Accounting"
+}

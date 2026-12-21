@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mrp_subcontracting",
+    "mrp_account"
+  ],
+  "description": "\nThis bridge module allows to manage subcontracting with valuation.\n    ",
+  "license": "LGPL-3",
+  "name": "Subcontracting Management with Stock Valuation",
+  "version": "0.1"
+}

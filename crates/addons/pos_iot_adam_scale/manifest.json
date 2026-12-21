@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Point of Sale",
+  "depends": [
+    "pos_iot"
+  ],
+  "description": "\nThis module adds support to the IoT box for Adam Equipment electronic scales\nconnected via serial. This driver is not installed on the IoT box by default\ndue to conflicts with other serial devices - only install it if you need it.\n    ",
+  "license": "OEEL-1",
+  "name": "PoS IoT Adam Equipment Scales",
+  "summary": "Adds an IoT driver for Adam Equipment Scales"
+}

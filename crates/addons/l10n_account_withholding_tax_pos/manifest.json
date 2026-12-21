@@ -1,0 +1,17 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_account_withholding_tax/static/src/helpers/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "depends": [
+    "l10n_account_withholding_tax",
+    "point_of_sale"
+  ],
+  "description": "Add support for the withholding tax module in the PoS.",
+  "license": "LGPL-3",
+  "name": "Withholding Tax on Payment - PoS"
+}

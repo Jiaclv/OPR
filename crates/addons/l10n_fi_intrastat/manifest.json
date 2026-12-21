@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "wizard/intrastat_goods_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_intrastat",
+    "l10n_fi_reports"
+  ],
+  "description": "\nGenerates Intrastat CSV report for declaration based on invoices for Finland.\n    ",
+  "license": "OEEL-1",
+  "name": "Finnish Intrastat Declaration"
+}

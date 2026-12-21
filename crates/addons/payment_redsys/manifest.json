@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Payment Providers",
+  "data": [
+    "views/payment_provider_views.xml",
+    "data/payment_method_data.xml",
+    "data/payment_provider_data.xml"
+  ],
+  "depends": [
+    "payment"
+  ],
+  "description": " ",
+  "license": "LGPL-3",
+  "name": "Payment Provider: Redsys",
+  "post_init_hook": "post_init_hook",
+  "sequence": 350,
+  "summary": "A payment provider covering the Spanish market.",
+  "uninstall_hook": "uninstall_hook"
+}

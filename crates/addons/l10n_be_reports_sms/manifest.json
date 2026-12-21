@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "views/res_partner_views.xml"
+  ],
+  "depends": [
+    "l10n_be_reports",
+    "sms"
+  ],
+  "description": "\nBridge module between belgian accounting and SMS\n    ",
+  "license": "OEEL-1",
+  "name": "Belgium - Accounting Reports - SMS"
+}

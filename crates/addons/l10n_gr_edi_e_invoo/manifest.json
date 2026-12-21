@@ -1,0 +1,17 @@
+{
+  "author": "Odoo",
+  "auto_install": [
+    "l10n_gr_edi"
+  ],
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "views/account_move_views.xml",
+    "views/report_invoice.xml"
+  ],
+  "depends": [
+    "account_edi_proxy_client",
+    "l10n_gr_edi"
+  ],
+  "license": "LGPL-3",
+  "name": "Greece - myDATA E-invoicing through e-invoo"
+}

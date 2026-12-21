@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_be_hr_payroll_account/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_be_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/l10n_be_hr_payroll_account_data.xml",
+    "data/hr_salary_rule_data.xml",
+    "views/hr_payroll_warning_views.xml",
+    "data/hr_payroll_warning_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/l10n_be_274_XX_views.xml"
+  ],
+  "depends": [
+    "l10n_be_hr_payroll",
+    "hr_payroll_account",
+    "l10n_be"
+  ],
+  "description": "\nAccounting Data for Belgian Payroll Rules.\n==========================================\n    ",
+  "license": "OEEL-1",
+  "name": "Belgium - Payroll with Accounting"
+}

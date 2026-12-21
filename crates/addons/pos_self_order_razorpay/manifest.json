@@ -1,0 +1,17 @@
+{
+  "assets": {
+    "pos_self_order.assets": [
+      "pos_self_order_razorpay/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point Of Sale",
+  "depends": [
+    "pos_razorpay",
+    "pos_self_order"
+  ],
+  "license": "LGPL-3",
+  "name": "POS Self Order Razorpay",
+  "summary": "Addon for the Self Order App that allows customers to pay by Razorpay POS Terminal."
+}

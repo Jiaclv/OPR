@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_in_tally_import/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations",
+  "data": [
+    "security/ir.access.csv",
+    "views/tally_import_wizard_views.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "account_base_import"
+  ],
+  "description": "\nImport the accounting history of a company from the XML exports of Tally (TallyPrime or Tally.ERP 9).\n\nThe masters create the accounts, with the groups of Tally as parent accounts, the partners (ledgers under Sundry\nDebtors and Sundry Creditors), the bank and cash journals, the products (stock items), the analytic accounts\n(cost centres) and the opening balances.\nThe transactions create one entry per accounting voucher, in one journal per voucher type. The sales, purchases,\ncredit notes and debit notes are invoices and bills with the GST taxes of the Indian localization, in the company\nor the branch of their GST registration.\nThe bill-wise details reconcile the receivables and payables. The bills on both accounts are transferred by the\nentries of a Tally Import journal.\n\nThe files are read and split in the browser, so they can be larger than the upload limit of the server.\n    ",
+  "license": "OEEL-1",
+  "name": "India - Tally Import",
+  "summary": "Import Accounting Data from Tally"
+}

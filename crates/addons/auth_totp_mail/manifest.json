@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "auth_totp_mail/static/src/services/check_identity/*"
+    ],
+    "web.assets_frontend": [
+      "auth_totp_mail/static/src/services/check_identity/*"
+    ],
+    "web.assets_tests": [
+      "auth_totp_mail/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Extra Tools",
+  "data": [
+    "data/ir_action_data.xml",
+    "data/mail_template_data.xml",
+    "data/security_notifications_template.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_users_views.xml",
+    "views/templates.xml"
+  ],
+  "depends": [
+    "auth_totp",
+    "mail"
+  ],
+  "description": "\n2FA Invite mail\n===============\nAllow the users to invite another user to use Two-Factor authentication\nby sending an email to the target user. This email redirects them to:\n- the users security settings if the user is internal.\n- the portal security settings page if the user is not internal.\n    ",
+  "license": "LGPL-3",
+  "name": "2FA Invite mail"
+}

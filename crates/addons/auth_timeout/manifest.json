@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "auth_timeout/static/src/services/check_identity/*"
+    ],
+    "web.assets_frontend": [
+      "auth_timeout/static/src/services/check_identity/*"
+    ],
+    "web.assets_tests": [
+      "auth_timeout/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "auth_timeout/static/tests/**/*",
+      [
+        "remove",
+        "auth_timeout/static/tests/tours/**/*"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "data": [
+    "views/res_groups_views.xml"
+  ],
+  "depends": [
+    "auth_totp",
+    "auth_totp_mail",
+    "auth_passkey",
+    "bus"
+  ],
+  "license": "LGPL-3",
+  "name": "Auth Timeout",
+  "summary": "Ask for authentication after user inactivity"
+}

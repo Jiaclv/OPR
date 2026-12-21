@@ -1,0 +1,65 @@
+{
+  "application": true,
+  "assets": {
+    "web._assets_primary_variables": [
+      "marketing_automation/static/src/scss/variables.scss"
+    ],
+    "web.assets_backend": [
+      "marketing_automation/static/src/js/**/*",
+      "marketing_automation/static/src/scss/*.scss",
+      "marketing_automation/static/src/plugins/**/*",
+      "marketing_automation/static/src/components/**/*",
+      "marketing_automation/static/src/controllers/**/*",
+      "marketing_automation/static/src/views/**/*",
+      [
+        "remove",
+        "marketing_automation/static/src/scss/*.dark.scss"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "marketing_automation/static/tests/**/*"
+    ],
+    "web.assets_web_dark": [
+      "marketing_automation/static/src/scss/*.dark.scss"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Marketing/Marketing Automation",
+  "data": [
+    "security/marketing_automation_security.xml",
+    "views/ir_actions_server_views.xml",
+    "views/ir_actions_views.xml",
+    "views/ir_model_views.xml",
+    "views/mailing_mailing_views.xml",
+    "wizard/marketing_campaign_test_views.xml",
+    "views/link_tracker_views.xml",
+    "views/mailing_trace_views.xml",
+    "views/marketing_activity_views.xml",
+    "views/marketing_participant_views.xml",
+    "views/marketing_trace_views.xml",
+    "views/marketing_campaign_views.xml",
+    "views/marketing_automation_menus.xml",
+    "data/ir_cron_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/res_groups_demo.xml"
+  ],
+  "depends": [
+    "mass_mailing",
+    "resource"
+  ],
+  "license": "OEEL-1",
+  "name": "Marketing Automation",
+  "other_files": [
+    "data/templates/mail_template_body_confirmation_template.xml",
+    "data/templates/mail_template_body_free_trial_template.xml",
+    "data/templates/mail_template_body_join_partnership_template.xml",
+    "data/templates/mail_template_body_welcome_template.xml",
+    "data/templates/mail_template_body_yellow_discount_template.xml"
+  ],
+  "sequence": 195,
+  "summary": "Build automated mailing campaigns",
+  "uninstall_hook": "uninstall_hook",
+  "website": "https://www.odoo.com/app/marketing-automation"
+}

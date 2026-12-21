@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Marketing/Email Marketing",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail_tracking_mass_mailing",
+    "mass_mailing",
+    "mass_mailing_sms",
+    "sms_twilio",
+    "test_mail",
+    "test_mail_sms"
+  ],
+  "description": "This module contains tests related to mass mailing. Those\nare present in a separate module to use specific test models defined in\ntest_mail. ",
+  "license": "LGPL-3",
+  "name": "Mass Mail Tests",
+  "sequence": 8765,
+  "summary": "Mass Mail Tests: feature and performance tests for mass mailing"
+}

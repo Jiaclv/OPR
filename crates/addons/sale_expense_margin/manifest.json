@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_expense",
+    "sale_margin"
+  ],
+  "description": "When re-invoicing the expense on the SO, set the cost to the total untaxed amount of the expense.",
+  "license": "LGPL-3",
+  "name": "Sales Expense Margin"
+}

@@ -1,0 +1,47 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "analytic/static/src/components/**/*",
+      "analytic/static/src/services/**/*",
+      "analytic/static/src/views/**/*",
+      [
+        "remove",
+        "analytic/static/src/views/graph/**"
+      ],
+      [
+        "remove",
+        "analytic/static/src/views/pivot/**"
+      ]
+    ],
+    "web.assets_backend_lazy": [
+      "analytic/static/src/views/graph/**",
+      "analytic/static/src/views/pivot/**"
+    ],
+    "web.assets_unit_tests": [
+      "analytic/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "security/analytic_security.xml",
+    "views/analytic_line_views.xml",
+    "views/analytic_account_views.xml",
+    "views/analytic_plan_views.xml",
+    "views/analytic_distribution_model_views.xml",
+    "data/analytic_data.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/analytic_account_demo.xml"
+  ],
+  "depends": [
+    "base",
+    "mail",
+    "uom"
+  ],
+  "description": "\nModule for defining analytic accounting object.\n===============================================\n\nIn Odoo, analytic accounts are linked to general accounts but are treated\ntotally independently. So, you can enter various different analytic operations\nthat have no counterpart in the general financial accounts.\n    ",
+  "license": "LGPL-3",
+  "name": "Analytic Accounting",
+  "version": "1.2"
+}

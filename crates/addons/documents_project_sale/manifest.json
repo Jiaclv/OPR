@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "demo": [
+    "data/documents_demo.xml",
+    "data/project_sale_demo.xml",
+    "data/res_users_settings_embedded_action_demo.xml"
+  ],
+  "depends": [
+    "documents_project",
+    "sale_project"
+  ],
+  "description": "\nAdds the ability to set folder templates on products.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Project - Sale",
+  "summary": "Products Folder Templates"
+}

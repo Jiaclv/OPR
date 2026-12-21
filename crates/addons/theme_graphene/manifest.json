@@ -1,0 +1,74 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_graphene/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Corporate",
+  "configurator_snippets": {
+    "homepage": [
+      "s_hero_minimalist",
+      "s_text_block_split",
+      "s_services_grid",
+      "s_showcase_square",
+      "s_references_tiles",
+      "s_parallax",
+      "s_faq_collapse_centered"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_showcase_square"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images_library.xml",
+    "views/global_customizations.xml",
+    "views/homepage_customizations.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "A minimalist hero opens onto a split text block, a three-column services grid, a square feature showcase, client reference tiles, a full-width parallax image and a centered FAQ \u2014 with an acid-lime, off-white and near-black palette and a geometric, technical type pairing. Structured and product-led with credibility cues / suited for technology companies, robotics, IT services, and corporate sites",
+  "images": [
+    "static/description/graphene_poster.webp",
+    "static/description/graphene_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Graphene Theme",
+  "sequence": 110,
+  "summary": "Service, Corporate, Design, Technology, Robotics, Computers, IT, Blogs",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pt96",
+        "pb96",
+        {
+          "s_dynamic_snippet_title": "d-none"
+        }
+      ],
+      "data_attributes": {
+        "alignment": "left"
+      },
+      "remove_classes": [
+        "s_dynamic_category_clickable_items",
+        "pt64",
+        "pb64",
+        {
+          "s_dynamic_snippet_title": "d-flex"
+        }
+      ],
+      "template_key": "website_sale.dynamic_filter_template_product_public_category_default"
+    }
+  },
+  "version": "2.0.0"
+}

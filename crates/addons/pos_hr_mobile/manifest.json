@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "barcodes/static/src/components/barcode_scanner.scss",
+      "pos_hr_mobile/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Barcode",
+  "depends": [
+    "pos_hr",
+    "web_mobile"
+  ],
+  "description": " ",
+  "license": "OEEL-1",
+  "name": "POS Barcode in Mobile",
+  "summary": "POS Barcode scan in Mobile"
+}

@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "auth_password_policy_signup/static/src/public/**/*",
+      "auth_password_policy/static/src/password_meter.js",
+      "auth_password_policy/static/src/password_policy.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "views/signup_templates.xml"
+  ],
+  "depends": [
+    "auth_password_policy",
+    "auth_signup"
+  ],
+  "license": "LGPL-3",
+  "name": "Password Policy support for Signup"
+}

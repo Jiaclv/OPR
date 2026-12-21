@@ -1,0 +1,37 @@
+{
+  "assets": {
+    "web._assets_primary_variables": [
+      "web_gantt/static/src/gantt_view.variables.scss"
+    ],
+    "web.assets_backend_lazy": [
+      "web_gantt/static/src/**/*",
+      [
+        "remove",
+        "web_gantt/static/src/**/*.dark.scss"
+      ]
+    ],
+    "web.assets_backend_lazy_dark": [
+      "web_gantt/static/src/**/*.dark.scss"
+    ],
+    "web.assets_unit_tests": [
+      "web_gantt/static/tests/**/*"
+    ],
+    "web.dark_mode_variables": [
+      [
+        "before",
+        "web_enterprise/static/src/**/*.variables.scss",
+        "web_gantt/static/src/**/*.variables.dark.scss"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "web"
+  ],
+  "description": "\nOdoo Web Gantt chart view.\n=============================\n\n    ",
+  "license": "OEEL-1",
+  "name": "Web Gantt",
+  "version": "2.0"
+}

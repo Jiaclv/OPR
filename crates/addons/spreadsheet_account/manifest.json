@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet_core": [
+      [
+        "after",
+        "spreadsheet/static/src/o_spreadsheet/o_spreadsheet.js",
+        "spreadsheet_account/static/src/**/*.js"
+      ]
+    ],
+    "web.assets_unit_tests": [
+      "spreadsheet_account/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting",
+  "depends": [
+    "spreadsheet",
+    "account"
+  ],
+  "description": "Spreadsheet Accounting formulas",
+  "license": "LGPL-3",
+  "name": "Spreadsheet Accounting Formulas",
+  "summary": "Spreadsheet Accounting formulas"
+}

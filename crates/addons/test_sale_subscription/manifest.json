@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_sale_subscription/static/tests/tours/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Subscriptions",
+  "demo": [
+    "data/sale_subscription_demo.xml"
+  ],
+  "depends": [
+    "sale_subscription",
+    "payment_demo"
+  ],
+  "license": "OEEL-1",
+  "name": "Test Sale Subscription",
+  "website": "https://www.odoo.com/app/accounting"
+}

@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "google_recaptcha/static/src/scss/recaptcha.scss",
+      "google_recaptcha/static/src/js/recaptcha.js",
+      "google_recaptcha/static/src/interactions/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "views/res_config_settings_view.xml"
+  ],
+  "depends": [
+    "base_setup"
+  ],
+  "description": "\nThis module implements reCaptchaV3 so that you can prevent bot spam on your public modules.\n    ",
+  "license": "LGPL-3",
+  "name": "Google reCAPTCHA integration"
+}

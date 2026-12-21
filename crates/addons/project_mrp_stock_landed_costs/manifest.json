@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "depends": [
+    "project_mrp_account",
+    "mrp_landed_costs"
+  ],
+  "license": "LGPL-3",
+  "name": "Project MRP Landed Costs",
+  "summary": "Technical Bridge"
+}

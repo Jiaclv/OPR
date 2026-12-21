@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "security/account_budget_security.xml",
+    "wizards/budget_split_wizard_view.xml",
+    "views/budget_analytic_views.xml",
+    "views/budget_line_view.xml",
+    "views/account_analytic_account_views.xml",
+    "views/account_move_views.xml",
+    "reports/budget_report_view.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/account_budget_demo.xml"
+  ],
+  "depends": [
+    "accountant"
+  ],
+  "description": "\nUse budgets to compare actual with expected revenues and costs\n--------------------------------------------------------------\n",
+  "license": "OEEL-1",
+  "name": "Budget Management",
+  "post_init_hook": "post_init_hook"
+}

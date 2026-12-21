@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_ng_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ng",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/tax_report.xml"
+  ],
+  "depends": [
+    "l10n_ng",
+    "account_reports"
+  ],
+  "description": "\nAccounting Reports for Nigeria\n    ",
+  "license": "OEEL-1",
+  "name": "Nigeria - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

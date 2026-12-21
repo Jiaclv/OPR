@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "views/website_crm_lead_views.xml"
+  ],
+  "depends": [
+    "website_crm",
+    "website_livechat",
+    "crm_livechat"
+  ],
+  "description": " Adds a stat button on lead form view to access their livechat sessions.",
+  "license": "LGPL-3",
+  "name": "Lead Livechat Sessions",
+  "summary": "View livechat sessions for leads"
+}

@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/templates.xml"
+  ],
+  "depends": [
+    "l10n_br",
+    "website_sale"
+  ],
+  "description": "Bridge Website Sale for Brazil",
+  "license": "LGPL-3",
+  "name": "Brazil - Website Sale"
+}

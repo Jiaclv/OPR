@@ -1,0 +1,32 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "quality_mrp_workorder/static/src/**/*.xml",
+      "quality_mrp_workorder/static/src/**/*.js"
+    ],
+    "web.assets_tests": [
+      "quality_mrp_workorder/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Quality",
+  "data": [
+    "views/quality_views.xml",
+    "views/mrp_workorder_views.xml",
+    "report/worksheet_custom_report_templates.xml"
+  ],
+  "demo": [
+    "data/mrp_workorder_demo.xml"
+  ],
+  "depends": [
+    "quality_mrp",
+    "mrp_workorder",
+    "barcodes"
+  ],
+  "description": "\nAdds Quality Control to workorders.\n",
+  "license": "OEEL-1",
+  "name": "MRP features for Quality Control",
+  "sequence": 50,
+  "summary": "Quality Management with MRP"
+}

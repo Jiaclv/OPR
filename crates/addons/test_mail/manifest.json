@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_mail/static/tests/tours/*"
+    ],
+    "web.assets_unit_tests": [
+      "test_mail/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "data/data.xml",
+    "data/mail_template_data.xml",
+    "data/subtype_data.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "mail",
+    "test_base",
+    "phone_validation",
+    "mail_tracking"
+  ],
+  "description": "This module contains tests related to mail. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "LGPL-3",
+  "name": "Mail Tests",
+  "sequence": 9876,
+  "summary": "Mail Tests: performances and tests specific to mail"
+}

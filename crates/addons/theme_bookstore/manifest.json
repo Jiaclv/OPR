@@ -1,0 +1,66 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_bookstore/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Retail",
+  "configurator_snippets": {
+    "homepage": [
+      "s_banner",
+      "s_key_images",
+      "s_title",
+      "s_accordion_image",
+      "s_cta_box"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_banner"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images.xml",
+    "views/snippets/s_cta_box.xml",
+    "views/snippets/s_title.xml",
+    "views/snippets/s_key_images.xml",
+    "views/snippets/s_banner.xml",
+    "views/snippets/s_accordion_image.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Search-led header above a banner hero, curated key images, a title block, and accordion-with-image collapsible chapters, with heavily-rounded containers, circular image accents, and connection line motifs throughout. Catalog-discovery driven, balancing image presentation with browseable text / suited for bookstores, libraries, magazine archives, and music or media retailers",
+  "images": [
+    "static/description/bookstore_description.webp",
+    "static/description/bookstore_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Bookstore Theme",
+  "sequence": 250,
+  "summary": "Library, Books, Magazines, Literature, Musics, Media, Store",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "background": {
+        "color": "o_cc2"
+      },
+      "data_attributes": {
+        "gap": "4"
+      },
+      "remove_classes": [
+        "s_dynamic_category_clickable_items"
+      ],
+      "template_key": "website_sale.dynamic_filter_template_product_public_category_default"
+    }
+  },
+  "version": "2.1.0"
+}

@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "depends": [
+    "sale_amazon",
+    "account_avatax"
+  ],
+  "license": "OEEL-1",
+  "name": "Amazon/Avatax Bridge",
+  "summary": "Bridge module between Amazon Connector and Avatax"
+}

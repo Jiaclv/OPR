@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "product_barcodelookup/static/src/widgets/**/*",
+      "pos_barcodelookup/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_barcodelookup/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/product_view.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "product_barcodelookup"
+  ],
+  "license": "OEEL-1",
+  "name": "POS - Barcode Lookup",
+  "summary": "This module enables product creation by scanning barcodes with a camera, utilizing the Barcode Lookup API Key."
+}

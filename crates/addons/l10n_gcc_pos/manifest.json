@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_gcc_pos/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_gcc_pos/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "receipt/pos_order_receipt.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "l10n_gcc_invoice"
+  ],
+  "description": "\nAdds Arabic as a secondary language on your receipt\n    ",
+  "license": "LGPL-3",
+  "name": "Gulf Cooperation Council - Point of Sale"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "data": [
+    "data.xml",
+    "views.xml",
+    "ir.access.csv"
+  ],
+  "depends": [
+    "web",
+    "web_tour",
+    "mail",
+    "rpc"
+  ],
+  "description": "A module to test HTTP",
+  "license": "LGPL-3",
+  "name": "Test HTTP"
+}

@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/CRM",
+  "data": [
+    "data/ir_cron.xml",
+    "data/ir_action.xml",
+    "data/mail_templates.xml",
+    "views/crm_lead_views.xml",
+    "views/res_config_settings_view.xml"
+  ],
+  "depends": [
+    "iap_crm",
+    "iap_mail"
+  ],
+  "iap_paid_service": true,
+  "license": "LGPL-3",
+  "name": "Lead Enrichment",
+  "post_init_hook": "_synchronize_cron",
+  "summary": "Enrich Leads/Opportunities using email address domain",
+  "version": "1.1"
+}

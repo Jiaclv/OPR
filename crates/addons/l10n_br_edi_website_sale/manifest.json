@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/delivery_data.xml",
+    "views/delivery_carrier_views.xml",
+    "views/product_template_views.xml"
+  ],
+  "demo": [
+    "data/delivery_demo.xml"
+  ],
+  "depends": [
+    "l10n_br_edi_sale",
+    "website_sale_external_tax"
+  ],
+  "description": "\nBrazilian Accounting EDI for eCommerce\n======================================\nAllows tax calculation and EDI for eCommerce users.\n",
+  "license": "OEEL-1",
+  "name": "Brazilian Accounting EDI for eCommerce"
+}

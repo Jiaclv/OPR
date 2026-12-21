@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "views/stock_landed_cost_views.xml"
+  ],
+  "depends": [
+    "stock_landed_costs",
+    "mrp"
+  ],
+  "description": "\nThis module allows you to easily add extra costs on manufacturing order\nand decide the split of these costs among their stock moves in order to\ntake them into account in your stock valuation.\n    ",
+  "license": "LGPL-3",
+  "name": "Landed Costs On MO",
+  "summary": "Landed Costs on Manufacturing Order"
+}

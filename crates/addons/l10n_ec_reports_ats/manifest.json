@@ -1,0 +1,15 @@
+{
+  "author": "TRESCLOUD",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/ats_report.xml"
+  ],
+  "depends": [
+    "l10n_ec_edi",
+    "l10n_ec_reports"
+  ],
+  "description": "\n        ATS Report for Ecuador\n    ",
+  "license": "OEEL-1",
+  "name": "Ecuador - ATS Report"
+}

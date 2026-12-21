@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/documents_tag_data.xml"
+  ],
+  "depends": [
+    "documents_hr",
+    "hr_sign",
+    "documents_sign"
+  ],
+  "description": "\nThis module extends the Documents app to manage employee documents requiring signature.\nIt integrates with the HR Sign module to facilitate the signing process of employee contracts and other HR-related documents.\n    ",
+  "license": "OEEL-1",
+  "name": "Documents - Contract - Signature",
+  "post_init_hook": "_embed_sign_post_init",
+  "summary": "Manage employee documents requiring signature"
+}

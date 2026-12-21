@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "zm"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml",
+    "views/report_invoice.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the basic Zambian localization necessary to run Odoo in ZM:\n================================================================================\n    - Chart of Accounts\n    - Taxes\n    - Fiscal Positions\n    - Default Settings\n    ",
+  "license": "LGPL-3",
+  "name": "Zambia - Accounting",
+  "version": "1.0.0"
+}

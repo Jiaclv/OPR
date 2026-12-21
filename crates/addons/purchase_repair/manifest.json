@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "views/purchase_views.xml",
+    "views/repair_views.xml"
+  ],
+  "depends": [
+    "repair",
+    "purchase_stock"
+  ],
+  "license": "LGPL-3",
+  "name": "Purchase Repair",
+  "summary": "Keep track of linked purchase and repair orders"
+}

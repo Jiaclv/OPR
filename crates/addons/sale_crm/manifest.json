@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "data/crm_lead_merge_template.xml",
+    "views/sale_order_views.xml",
+    "views/crm_lead_views.xml",
+    "views/crm_team_views.xml",
+    "wizard/crm_opportunity_to_quotation_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "sale",
+    "crm"
+  ],
+  "description": "\nThis module adds a shortcut on one or several opportunity cases in the CRM.\n===========================================================================\n\nThis shortcut allows you to generate a sales order based on the selected case.\nIf different cases are open (a list), it generates one sales order by case.\nThe case is then closed and linked to the generated sales order.\n\nWe suggest you to install this module, if you installed both the sale and the crm\nmodules.\n    ",
+  "license": "LGPL-3",
+  "name": "Opportunity to Quotation",
+  "uninstall_hook": "uninstall_hook"
+}

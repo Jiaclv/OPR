@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Recruitment/Integration",
+  "data": [
+    "data/hr_recruitment_platform_data.xml",
+    "data/res_currency_data.xml",
+    "data/res_partner_industry_data.xml",
+    "views/res_currency_views.xml",
+    "views/res_partner_industry_views.xml",
+    "views/hr_version_views.xml",
+    "views/res_config_settings.xml"
+  ],
+  "depends": [
+    "hr_recruitment_integration_base",
+    "hr_recruitment_extract"
+  ],
+  "description": "\nModule for monster integration\n==============================\nThis module provides a base for the integration of recruitment with the external\napi from Monster.\n",
+  "license": "OEEL-1",
+  "name": "Job Board - Monster.com",
+  "summary": "Allow user to share job positions on Monster Job board"
+}

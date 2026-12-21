@@ -1,0 +1,27 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Sales/Commissions",
+  "data": [
+    "data/data.xml",
+    "security/purchase_security.xml",
+    "views/account_move_views.xml",
+    "views/commission_views.xml",
+    "views/purchase_order_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml",
+    "views/sale_order_views.xml",
+    "report/sale_order_log_report_view.xml",
+    "report/sale_subscription_report_view.xml",
+    "report/sale_report_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "purchase",
+    "sale_subscription_partnership",
+    "website_crm_partner_assign"
+  ],
+  "description": "\nThis module allows to configure commissions for resellers.\n    ",
+  "license": "OEEL-1",
+  "name": "Resellers Commissions For Subscription",
+  "summary": "Configure resellers commissions on subscription sale"
+}

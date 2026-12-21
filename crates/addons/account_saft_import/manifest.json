@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_saft_import/static/src/xml/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "data": [
+    "wizard/import_wizard_view.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account_saft",
+    "account_base_import"
+  ],
+  "description": "\nModule for the import of SAF-T files, useful for importing accounting history.\n\nSAF-T files are the standard accounting reports that businesses in some countries have to submit to the tax authorities.\nThis module allows the import of accounts, journals, partners, taxes and moves from these files.\n    ",
+  "license": "OEEL-1",
+  "name": "SAF-T Import",
+  "summary": "Import Accounting Data from SAF-T files"
+}

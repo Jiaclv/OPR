@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_mobile_android/static/src/app/**/*"
+    ],
+    "web.assets_backend": [
+      "pos_mobile_android/static/src/app/utils/native.js",
+      "pos_mobile_android/static/src/app/utils/lna_fetch.js"
+    ],
+    "web.assets_unit_tests": [
+      "pos_mobile_android/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "depends": [
+    "pos_mobile"
+  ],
+  "description": "\nPoint of Sale features of the Odoo Android app: native bridge, local network\nrequests and home screen shortcuts.\n        ",
+  "license": "OEEL-1",
+  "name": "Point of Sale Mobile Android",
+  "summary": "Odoo Android app features for the Point of Sale"
+}

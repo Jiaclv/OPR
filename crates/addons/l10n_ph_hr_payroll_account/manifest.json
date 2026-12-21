@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_ph_hr_payroll",
+    "hr_payroll_account"
+  ],
+  "category": "Human Resources",
+  "data": [
+    "data/account_chart_template_data.xml"
+  ],
+  "demo": [
+    "demo/res_company_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll_account",
+    "l10n_ph",
+    "l10n_ph_hr_payroll"
+  ],
+  "description": "\nAccounting Data for Philippines Payroll Rules\n=============================================\n    ",
+  "license": "OEEL-1",
+  "name": "Philippines - Payroll with Accounting"
+}

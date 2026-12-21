@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "om"
+  ],
+  "data": [
+    "data/tax_report.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_gcc_invoice"
+  ],
+  "description": "\nOman Accounting Module\n=================================================================\nOman accounting basic charts and localization.\nActivates:\n- Chart of Accounts\n- Taxes\n- VAT Return\n- Fiscal Positions\n- States\n",
+  "license": "LGPL-3",
+  "name": "Oman - Accounting"
+}

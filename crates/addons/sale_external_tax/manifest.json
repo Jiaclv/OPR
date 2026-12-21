@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "sale_external_tax/static/tests/tours/sale_external_optional_products.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/sale_order_views.xml"
+  ],
+  "depends": [
+    "account_external_tax",
+    "sale"
+  ],
+  "description": "\n3rd Party Tax Calculation for Sale\n==================================\n\nProvides a common interface to be used when implementing apps to outsource tax calculation.\n    ",
+  "license": "OEEL-1",
+  "name": "3rd Party Tax Calculation for Sale"
+}

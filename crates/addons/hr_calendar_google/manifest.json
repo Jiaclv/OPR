@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Remote Work",
+  "data": [
+    "data/ir_cron_data.xml"
+  ],
+  "depends": [
+    "hr_calendar",
+    "google_calendar"
+  ],
+  "license": "LGPL-3",
+  "name": "HR Calendar with Google Calendar"
+}

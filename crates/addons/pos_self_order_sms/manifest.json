@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "pos_self_order.assets": [
+      "pos_self_order_sms/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Point Of Sale",
+  "data": [
+    "data/preset_data.xml",
+    "views/pos_preset_views.xml"
+  ],
+  "depends": [
+    "pos_self_order",
+    "pos_sms"
+  ],
+  "description": "Integrates POS Self Order with SMS to send customers order confirmation via SMS.",
+  "license": "LGPL-3",
+  "name": "POS Self Order SMS"
+}

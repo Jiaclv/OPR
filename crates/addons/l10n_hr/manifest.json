@@ -1,0 +1,26 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "hr"
+  ],
+  "data": [
+    "data/l10n_hr_chart_data.xml",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nCroatian Chart of Accounts updated (RRIF ver.2021)\n\nSources:\nhttps://www.rrif.hr/dok/preuzimanje/Bilanca-2016.pdf\nhttps://www.rrif.hr/dok/preuzimanje/RRIF-RP2021.PDF\nhttps://www.rrif.hr/dok/preuzimanje/RRIF-RP2021-ENG.PDF\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Croatia - Accounting (Euro)",
+  "version": "13.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

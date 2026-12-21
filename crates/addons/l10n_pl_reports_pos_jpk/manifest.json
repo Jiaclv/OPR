@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "depends": [
+    "l10n_pl_reports",
+    "point_of_sale"
+  ],
+  "description": "\nThis module provides the information from PoS for the JPK of Poland\n    ",
+  "license": "OEEL-1",
+  "name": "Poland - JPK_VAT PoS Enterprise"
+}

@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "event_booth_sale/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "data/product_data.xml",
+    "data/event_booth_category_data.xml",
+    "views/sale_order_views.xml",
+    "views/event_type_booth_views.xml",
+    "views/event_booth_category_views.xml",
+    "views/event_booth_registration_views.xml",
+    "views/event_booth_views.xml",
+    "wizard/event_booth_configurator_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "event_booth",
+    "event_sale"
+  ],
+  "description": "\nSell your event booths and track payments on sale orders.\n    ",
+  "license": "LGPL-3",
+  "name": "Events Booths Sales",
+  "summary": "Manage event booths sale",
+  "version": "1.2"
+}

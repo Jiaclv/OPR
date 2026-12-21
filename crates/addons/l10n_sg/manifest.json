@@ -1,0 +1,37 @@
+{
+  "author": "Tech Receptives",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "sg"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/l10n_sg_chart_data.xml",
+    "data/account_tax_report_data.xml",
+    "views/account_invoice_view.xml",
+    "views/report_invoice.xml",
+    "views/report_templates.xml",
+    "views/res_bank_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account_qr_code_emv",
+    "account",
+    "account_edi_ubl_cii",
+    "account_peppol"
+  ],
+  "description": "\nSingapore accounting chart and localization.\n=======================================================\n\nThis module add, for accounting:\n - The Chart of Accounts of Singapore\n - Field UEN (Unique Entity Number) on company and partner\n - Field PermitNo and PermitNoDate on invoice\n\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Singapore - Accounting",
+  "post_init_hook": "_l10n_sg_post_init",
+  "uninstall_hook": "_l10n_sg_uninstall",
+  "version": "2.3",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/singapore.html"
+}

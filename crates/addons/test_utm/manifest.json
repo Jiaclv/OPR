@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "utm"
+  ],
+  "description": "This module contains tests related to UTMs. Those are\npresent in a separate module as it contains models used only to perform\ntests independently to functional aspects of other models. ",
+  "license": "LGPL-3",
+  "name": "UTM Tests",
+  "sequence": 9879,
+  "summary": "UTM Tests: tests specific to the UTM module"
+}

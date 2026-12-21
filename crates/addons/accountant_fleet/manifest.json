@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/accountant_fleet_menuitem.xml",
+    "data/account_return_check_template.xml"
+  ],
+  "depends": [
+    "accountant",
+    "fleet"
+  ],
+  "description": "\nAccounting Fleet Bridge\n",
+  "license": "OEEL-1",
+  "name": "Accounting - Fleet",
+  "website": "https://www.odoo.com/app/accounting"
+}

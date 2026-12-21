@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/sign_request_whatsapp_templates.xml",
+    "wizard/sign_send_request_views.xml",
+    "views/res_config_settings_views.xml",
+    "report/sign_log_reports.xml"
+  ],
+  "depends": [
+    "sign",
+    "whatsapp"
+  ],
+  "description": "This module allows users to send signature requests via WhatsApp using Odoo Sign",
+  "license": "OEEL-1",
+  "name": "WhatsApp-Sign",
+  "summary": "This module enables users to send signature requests via WhatsApp in Odoo Sign"
+}

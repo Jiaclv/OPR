@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "countries": [
+    "vn"
+  ],
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/stock_warehouse_views.xml",
+    "views/stock_picking_views.xml",
+    "wizard/wizard_send_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_vn_edi_viettel",
+    "stock"
+  ],
+  "description": "\nVietnam - Delivery E-invoicing\n==============================\nUsing SInvoice by Viettel\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Vietnam - Delivery E-invoicing",
+  "summary": "Delivery E-invoicing using SInvoice by Viettel",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/vietnam.html"
+}

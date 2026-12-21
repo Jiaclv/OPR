@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Frontdesk",
+  "data": [
+    "views/frontdesk_frontdesk_views.xml",
+    "data/sms_template_data.xml"
+  ],
+  "depends": [
+    "frontdesk",
+    "sms"
+  ],
+  "description": "Enable SMS alerts to hosts when visitors check in, or when hosts are unavailable. This bridge module extends Frontdesk with SMS delivery options, using host phone numbers and configurable templates.",
+  "license": "OEEL-1",
+  "name": "Frontdesk - SMS",
+  "summary": "Send SMS notifications for visitor check-ins"
+}

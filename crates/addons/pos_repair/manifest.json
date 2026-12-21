@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_repair/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_repair/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Technical",
+  "depends": [
+    "pos_stock",
+    "repair"
+  ],
+  "license": "LGPL-3",
+  "name": "POS - Repair",
+  "summary": "Link module between Point of Sale and Repair"
+}

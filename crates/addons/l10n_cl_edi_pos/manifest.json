@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "l10n_cl_edi_pos/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "l10n_cl_edi_pos/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "l10n_cl_edi_pos/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Point of Sale",
+  "data": [
+    "views/pos_order_views.xml",
+    "views/res_partner_views.xml",
+    "receipt/pos_order_receipt.xml"
+  ],
+  "depends": [
+    "l10n_cl_edi",
+    "point_of_sale"
+  ],
+  "description": "\nThis module brings the technical requirement for the Chilean regulation.\nInstall this if you are using the Point of Sale app in Chile.\n\n",
+  "license": "OEEL-1",
+  "name": "Chilean module for Point of Sale",
+  "summary": "Chilean module for Point of Sale"
+}

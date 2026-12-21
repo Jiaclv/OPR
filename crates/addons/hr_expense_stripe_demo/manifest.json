@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_expense_stripe_demo/static/src/components/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Human Resources/Expenses",
+  "data": [
+    "views/hr_expense_stripe_card_views.xml",
+    "views/res_config_settings.xml",
+    "wizard/hr_expense_stripe_topup_wizard.xml",
+    "wizard/hr_expense_stripe_test_purchase_wizard.xml",
+    "wizard/hr_expense_stripe_test_shipping_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "hr_expense_stripe"
+  ],
+  "description": "Stripe Issuing integration for expenses: Demo module for testing and demonstration purposes",
+  "license": "OEEL-1",
+  "name": "Expense cards: Demo",
+  "post_init_hook": "_post_init_hook_setup_issuing_demo",
+  "sequence": 75,
+  "summary": "Create and manage company expense cards via Stripe: Demo",
+  "website": "https://www.odoo.com/app/expenses"
+}

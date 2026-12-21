@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_in",
+    "account_asset"
+  ],
+  "category": "Accounting/Localizations/Assets",
+  "data": [
+    "views/account_asset_view.xml",
+    "views/account_modify_views.xml"
+  ],
+  "depends": [
+    "l10n_in",
+    "account_asset"
+  ],
+  "description": "\nAccounting Asset for India\n==========================\n    ",
+  "license": "OEEL-1",
+  "name": "India - Accounting Assets"
+}

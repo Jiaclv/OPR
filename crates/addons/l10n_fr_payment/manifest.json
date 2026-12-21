@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "countries": [
+    "fr"
+  ],
+  "depends": [
+    "l10n_fr",
+    "payment"
+  ],
+  "license": "LGPL-3",
+  "name": "France - Worldline Payment Branding",
+  "post_init_hook": "post_init_hook",
+  "summary": "Applies CAWL/Worldline branding rules for French companies.",
+  "uninstall_hook": "uninstall_hook"
+}

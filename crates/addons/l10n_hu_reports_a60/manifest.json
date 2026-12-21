@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/A60/l10n_hu_A60_export_file.xml",
+    "data/A60/l10n_hu_A60_report_page_1.xml",
+    "data/A60/l10n_hu_A60_report_page_2.xml",
+    "data/A60/l10n_hu_A60_report_page_3.xml",
+    "data/A60/l10n_hu_A60_report_page_4.xml",
+    "data/A60/l10n_hu_A60_report.xml",
+    "data/account_return_data.xml",
+    "wizard/a60_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_hu_reports"
+  ],
+  "description": "\nA60 accounting reports for Hungary\n    ",
+  "license": "OEEL-1",
+  "name": "Hungary - A60 accounting Reports"
+}

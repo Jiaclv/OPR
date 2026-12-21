@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "l10n_do_reports/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/profit_and_loss.xml",
+    "data/balance_sheet.xml"
+  ],
+  "depends": [
+    "l10n_do",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Dominican Republic\n    ",
+  "license": "OEEL-1",
+  "name": "Dominican Republic - Accounting Reports"
+}

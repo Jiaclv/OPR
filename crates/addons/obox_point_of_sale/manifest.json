@@ -1,0 +1,36 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "obox_point_of_sale/static/src/app/**/*"
+    ],
+    "web.assets_backend": [
+      "obox_point_of_sale/static/src/backend/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "obox_point_of_sale/static/tests/unit/**/*"
+    ],
+    "web.assets_unit_tests_setup": [
+      [
+        "remove",
+        "obox_point_of_sale/static/src/backend/test_obox_printer.js"
+      ]
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Administration/IoT",
+  "data": [
+    "security/ir.access.csv",
+    "views/pos_config_views.xml",
+    "views/pos_printer_views.xml",
+    "views/obox_queue_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "obox",
+    "point_of_sale"
+  ],
+  "description": "Link between Obox and Point of Sale",
+  "license": "OEEL-1",
+  "name": "PoS & Obox"
+}

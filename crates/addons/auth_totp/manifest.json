@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "auth_totp/static/src/scss/**/*",
+      "auth_totp/static/src/services/check_identity/*"
+    ],
+    "web.assets_frontend": [
+      "auth_totp/static/src/services/check_identity/*"
+    ],
+    "web.assets_tests": [
+      "auth_totp/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Extra Tools",
+  "data": [
+    "data/ir_action_data.xml",
+    "views/res_users_views.xml",
+    "views/templates.xml",
+    "wizard/auth_totp_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "web"
+  ],
+  "description": "\nTwo-Factor Authentication (TOTP)\n================================\nAllows users to configure two-factor authentication on their user account\nfor extra security, using time-based one-time passwords (TOTP).\n\nOnce enabled, the user will need to enter a 6-digit code as provided\nby their authenticator app before being granted access to the system.\nAll popular authenticator apps are supported.\n\nNote: logically, two-factor prevents password-based RPC access for users\nwhere it is enabled. In order to be able to execute RPC scripts, the user\ncan setup API keys to replace their main password.\n    ",
+  "license": "LGPL-3",
+  "name": "Two-Factor Authentication (TOTP)"
+}

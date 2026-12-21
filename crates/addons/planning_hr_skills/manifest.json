@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "views/planning_slot_views.xml"
+  ],
+  "depends": [
+    "planning",
+    "hr_skills"
+  ],
+  "description": "\nSearch planning slots by skill\n    ",
+  "license": "OEEL-1",
+  "name": "Planning - Skills",
+  "summary": "Planning Skills"
+}

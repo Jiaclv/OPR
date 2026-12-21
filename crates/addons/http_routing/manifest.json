@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "views/http_routing_template.xml",
+    "views/res_lang_views.xml"
+  ],
+  "depends": [
+    "web"
+  ],
+  "description": "\nProposes advanced routing options not available in web or base to keep\nbase modules simple.\n",
+  "license": "LGPL-3",
+  "name": "Web Routing",
+  "post_init_hook": "_post_init_hook",
+  "sequence": 9100,
+  "summary": "Web Routing"
+}

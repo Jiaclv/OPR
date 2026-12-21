@@ -1,0 +1,21 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "website_sale_ups/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Shipping Connectors",
+  "data": [
+    "views/delivery_ups_templates.xml"
+  ],
+  "depends": [
+    "delivery_ups",
+    "website_sale"
+  ],
+  "description": "\nThis module allows ecommerce users to enter their UPS account number and delivery fees will be charged on that account number.\n    ",
+  "license": "OEEL-1",
+  "name": "UPS: Bill My Account",
+  "summary": "Bill to your UPS account number"
+}

@@ -1,0 +1,12 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Human Resources",
+  "depends": [
+    "l10n_ph_hr_payroll_account",
+    "hr_holidays_attendance"
+  ],
+  "license": "OEEL-1",
+  "name": "Test Philippines Payroll",
+  "post_init_hook": "_generate_payslips",
+  "summary": "Test Philippines Payroll"
+}

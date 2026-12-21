@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "spreadsheet_dashboard_edition/static/src/bundle/**/*.js"
+    ],
+    "web.assets_backend": [
+      "spreadsheet_dashboard_edition/static/src/assets/**/*.js",
+      "spreadsheet_dashboard_edition/static/src/**/*.scss",
+      "spreadsheet_dashboard_edition/static/src/**/*.xml"
+    ],
+    "web.assets_unit_tests": [
+      "spreadsheet_dashboard_edition/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Dashboard",
+  "data": [
+    "views/spreadsheet_dashboard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "spreadsheet_dashboard",
+    "spreadsheet_edition"
+  ],
+  "description": "Spreadsheet Dashboard edition",
+  "license": "OEEL-1",
+  "name": "Spreadsheet dashboard edition",
+  "summary": "Spreadsheet Dashboard edition"
+}

@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "account_tax_python/static/src/helpers/*.js"
+    ],
+    "web.assets_tests": [
+      "pos_account_tax_python/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_account_tax_python/static/tests/unit/data/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "depends": [
+    "account_tax_python",
+    "point_of_sale"
+  ],
+  "description": "Add code to manage custom taxes to the POS assets bundle",
+  "license": "LGPL-3",
+  "name": "Allow custom taxes in POS"
+}

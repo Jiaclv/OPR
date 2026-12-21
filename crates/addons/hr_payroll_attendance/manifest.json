@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "hr_payroll_attendance/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Employees",
+  "data": [
+    "views/hr_payroll_attendance_views.xml",
+    "views/hr_payslip_views.xml",
+    "views/res_config_settings_views.xml",
+    "data/hr_payroll_attendance_warning_data.xml"
+  ],
+  "demo": [
+    "data/hr_payroll_attendance_demo.xml"
+  ],
+  "depends": [
+    "hr_attendance_gantt",
+    "hr_holidays_attendance",
+    "hr_payroll"
+  ],
+  "license": "OEEL-1",
+  "name": "Payroll - Attendance",
+  "sequence": 95,
+  "summary": "Manage extra hours for your hourly paid employees using attendance"
+}

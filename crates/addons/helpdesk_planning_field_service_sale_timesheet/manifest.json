@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Helpdesk",
+  "depends": [
+    "helpdesk_planning_field_service",
+    "helpdesk_sale_timesheet",
+    "planning_field_service_sale_timesheet"
+  ],
+  "description": "\nBridge between Helpdesk and Planning Field Service Sales\n    ",
+  "license": "OEEL-1",
+  "name": "Helpdesk - Field Service - Sale",
+  "summary": "Project, Helpdesk, FSM, Timesheet and Sale Orders"
+}

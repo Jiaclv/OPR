@@ -1,0 +1,17 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_fleet/static/src/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "depends": [
+    "stock_barcode",
+    "stock_fleet"
+  ],
+  "description": "\nBridge module for stock_barcode and stock_fleet\n    ",
+  "license": "OEEL-1",
+  "name": "Stock Barcode Fleet",
+  "summary": "Bridge module for stock_barcode and stock_fleet"
+}

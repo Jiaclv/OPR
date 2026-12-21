@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/product_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nCountries like Colombia, Peru, Mexico, Denmark need to be able to use the\nUNSPSC code for their products and uoms.\n    ",
+  "license": "OEEL-1",
+  "name": "UNSPSC product codes",
+  "other_files": [
+    "data/product_data.xml",
+    "data/product.unspsc.code.csv",
+    "demo/product_demo.xml"
+  ],
+  "post_init_hook": "post_init_hook",
+  "summary": "UNSPSC product codes",
+  "uninstall_hook": "uninstall_hook",
+  "version": "0.4"
+}

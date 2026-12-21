@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "report/din5008_sale_templates.xml",
+    "report/din5008_sale_order_layout.xml"
+  ],
+  "depends": [
+    "l10n_din5008",
+    "sale"
+  ],
+  "license": "LGPL-3",
+  "name": "DIN 5008 - Sale"
+}

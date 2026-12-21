@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "depends": [
+    "base"
+  ],
+  "description": "A module to test all localizations.",
+  "license": "LGPL-3",
+  "name": "Test Localization",
+  "version": "0.1"
+}

@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_generator/static/src/client_actions/import_website_cog_menu/*",
+      "website_generator_blog/static/src/client_actions/import_website_cog_menu_blog/*",
+      "website_generator/static/src/client_actions/import_form_dialog/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "depends": [
+    "website_generator",
+    "website_blog"
+  ],
+  "description": "\n        Extension of the Website Generator.\n        Generate blogs in Odoo based on the products found on the external website.\n    ",
+  "license": "OEEL-1",
+  "name": "Website Generator Blog",
+  "summary": "Import blogs from a pre-existing website"
+}

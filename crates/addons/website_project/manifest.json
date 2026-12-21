@@ -1,0 +1,31 @@
+{
+  "assets": {
+    "project.webclient": [
+      "website/static/src/js/utils.js",
+      "web/static/src/core/autocomplete/*",
+      "website/static/src/components/autocomplete_with_pages/*"
+    ],
+    "website.assets_inside_builder_iframe": [
+      "website_project/static/src/js/*.edit.*"
+    ],
+    "website.website_builder_assets": [
+      "website_project/static/src/js/website_project_editor.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Website/Website",
+  "data": [
+    "data/website_project_data.xml",
+    "views/project_portal_project_task_template.xml",
+    "views/project_portal_project_project_template.xml"
+  ],
+  "depends": [
+    "website",
+    "project"
+  ],
+  "description": "\nGenerate tasks in Project app from a form published on your website. This module requires the use of the *Form Builder* module in order to build the form.\n    ",
+  "license": "LGPL-3",
+  "name": "Online Task Submission",
+  "summary": "Add a task suggestion form to your website"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Theme",
+  "data": [
+    "data/generate_primary_template.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Default website theme",
+  "images": [
+    "static/description/cover.png",
+    "static/description/theme_default_screenshot.jpg"
+  ],
+  "license": "LGPL-3",
+  "name": "Default Theme",
+  "sequence": 1000
+}

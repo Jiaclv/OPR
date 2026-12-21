@@ -1,0 +1,16 @@
+{
+  "author": "Vauxoo, Odoo SA",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "countries": [
+    "pe"
+  ],
+  "depends": [
+    "l10n_pe_reports_stock",
+    "stock_landed_costs"
+  ],
+  "description": "\nBridge module to include landed costs as separate lines in the\nPeruvian Kardex PLE 13.1 report (operation type 26).\n    ",
+  "license": "OEEL-1",
+  "name": "Peru - Stock Reports Landed Costs",
+  "website": "https://www.odoo.com/app/accounting"
+}

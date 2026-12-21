@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/documents_document_data.xml",
+    "data/res_company_data.xml",
+    "views/project_task_views.xml",
+    "views/project_views.xml",
+    "views/res_config_settings.xml"
+  ],
+  "demo": [
+    "data/documents_project_demo.xml"
+  ],
+  "depends": [
+    "documents",
+    "project"
+  ],
+  "description": "\nAdd the ability to create invoices from the document module.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Projects",
+  "post_init_hook": "_documents_project_post_init",
+  "summary": "Project from documents"
+}

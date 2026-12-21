@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Localizations/UK/HMRC",
+  "countries": [
+    "gb"
+  ],
+  "data": [
+    "data/config_parameter.xml",
+    "data/ir_cron.xml",
+    "views/res_company_views.xml",
+    "views/res_partner_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_uk"
+  ],
+  "description": "\nHMRC API for the United Kingdom\n================================================\n    ",
+  "license": "OEEL-1",
+  "name": "UK - HMRC API",
+  "other_files": [
+    "templates/hmrc_transaction_base.xml",
+    "templates/hmrc_transaction_request.xml"
+  ]
+}

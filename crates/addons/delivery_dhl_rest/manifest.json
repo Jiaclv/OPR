@@ -1,0 +1,19 @@
+{
+  "application": true,
+  "author": "Odoo S.A.",
+  "category": "Shipping Connectors",
+  "data": [
+    "data/delivery_dhl_data.xml",
+    "views/delivery_dhl_view.xml"
+  ],
+  "demo": [
+    "demo/demo.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "mail"
+  ],
+  "description": "Send your shippings through DHL and track them online. This version of the DHL connector iscompatible with the DHL REST API available at https://developer.dhl.com/. It is no longercompatible with the older DHL SOAP APIs (which have their own credentials).",
+  "license": "OEEL-1",
+  "name": "DHL Express Shipping"
+}

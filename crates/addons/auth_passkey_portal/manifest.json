@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "auth_passkey_portal/static/src/**"
+    ],
+    "web.assets_tests": [
+      "auth_passkey_portal/static/tests/tours/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "data": [
+    "views/templates.xml"
+  ],
+  "depends": [
+    "auth_passkey",
+    "portal"
+  ],
+  "description": "\nThe implementation of Passkeys using the webauthn protocol.\n===========================================================\n\nPasskeys are a secure alternative to a username and a password.\nWhen a user logs in with a Passkey, MFA will not be required.\n",
+  "license": "LGPL-3",
+  "name": "Passkeys Portal",
+  "summary": "Passkeys for portal users"
+}

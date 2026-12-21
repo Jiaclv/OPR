@@ -1,0 +1,24 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "me"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nBase module of the Montenegrin localization: chart of accounts, taxes, fiscal positions and VAT return.\n\nThe chart of accounts is based on the \"Pravilnik o kontnom okviru i sadr\u017eini ra\u010duna u kontnom okviru za\npravna lica registrovana za obavljanje privredne djelatnosti i druga pravna lica\" (Slu\u017ebeni list Crne Gore 11/20).\nThe VAT return follows the form PR PDV-2 used from the tax period January 2025 (Slu\u017ebeni list Crne Gore 120/24).\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Montenegro - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

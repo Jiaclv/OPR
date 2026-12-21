@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_gamification/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "hr_gamification/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "security/gamification_security.xml",
+    "wizard/gamification_badge_user_wizard_views.xml",
+    "views/gamification_views.xml",
+    "views/hr_employee_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "gamification",
+    "hr"
+  ],
+  "description": "Use the HR resources for the gamification process.\n\nThe HR officer can now manage challenges and badges.\nThis allow the user to send badges to employees instead of simple users.\nBadge received are displayed on the user profile.\n",
+  "license": "LGPL-3",
+  "name": "HR Gamification",
+  "uninstall_hook": "uninstall_hook"
+}

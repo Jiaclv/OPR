@@ -1,0 +1,34 @@
+{
+  "application": true,
+  "assets": {
+    "web.assets_backend": [
+      "obox/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "obox/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Administration/IoT",
+  "data": [
+    "security/obox_groups.xml",
+    "views/obox_views.xml",
+    "views/obox_device_views.xml",
+    "views/obox_queue_views.xml",
+    "views/obox_menu_views.xml",
+    "views/printer_views.xml",
+    "wizards/offline_connect_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/obox_demo.xml"
+  ],
+  "depends": [
+    "bus",
+    "web",
+    "printer"
+  ],
+  "description": "\nThis module provides management of your Odoo IoT Boxes (Obox) inside Odoo.\nObox are Odoo IoT Boxes, hardware devices that can be used to connect external\ndevices (like printers, scales, payment terminals, etc.) to Odoo.\n\nThis module allows you to manage your Obox devices, their certificates,\nand their connections to your Odoo databases.\n    ",
+  "license": "OEEL-1",
+  "name": "Obox - Odoo IoT management"
+}

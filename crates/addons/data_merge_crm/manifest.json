@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Data Cleaning",
+  "data": [
+    "data/data_merge_data.xml",
+    "data/ir_model_data.xml"
+  ],
+  "depends": [
+    "data_cleaning",
+    "crm"
+  ],
+  "description": "Find duplicate records and merge them",
+  "license": "OEEL-1",
+  "name": "CRM Deduplication",
+  "summary": "Find duplicate records and merge them"
+}

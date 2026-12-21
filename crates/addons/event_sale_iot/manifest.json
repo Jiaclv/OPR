@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "event_sale_iot/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "depends": [
+    "iot",
+    "event_sale"
+  ],
+  "description": "\nBridge module for Event/Sale/IoT. Only used to prevent auto-printing if a registration is not yet sold.\n",
+  "license": "OEEL-1",
+  "name": "IoT for Event/Sale",
+  "summary": "Use IoT device integrations for events"
+}

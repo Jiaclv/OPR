@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/stock_picking_batch_views.xml"
+  ],
+  "depends": [
+    "l10n_es_stock"
+  ],
+  "description": "\nGenerate the DeCA (Documento electr\u00f3nico de Control Administrativo)\nfor all the deliveries of a batch transfer at once.\n    ",
+  "license": "LGPL-3",
+  "name": "Spain - Stock - DeCA Batch Transfers",
+  "version": "1.1"
+}

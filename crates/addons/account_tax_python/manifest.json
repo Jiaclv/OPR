@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_tax_python/static/src/helpers/*.js"
+    ],
+    "web.assets_frontend": [
+      "account_tax_python/static/src/helpers/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/account_tax_views.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nA tax defined as python code consists of two snippets of python code which are executed in a local environment containing data such as the unit price, product or partner.\n\n\"Applicable Code\" defines if the tax is to be applied.\n\n\"Python Code\" defines the amount of the tax.\n        ",
+  "license": "LGPL-3",
+  "name": "Define Taxes as Python Code",
+  "summary": "Use python code to define taxes"
+}

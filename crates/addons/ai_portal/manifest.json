@@ -1,0 +1,18 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "ai_portal/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden/Tools",
+  "depends": [
+    "ai_mcp",
+    "portal"
+  ],
+  "description": "\nThis module integrates AI functionality with the portal user experience.\n\nIt provides the foundation for AI-related access management through the portal,\nincluding the generation and handling of MCP keys for authenticated portal users.\n    ",
+  "license": "OEEL-1",
+  "name": "AI Portal",
+  "summary": "Portal integration for AI services"
+}

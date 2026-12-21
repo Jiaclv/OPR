@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Timesheets",
+  "depends": [
+    "calendar",
+    "timesheet_grid"
+  ],
+  "description": "\nThis module allows adding suggestions for calendar events in the Timesheets Assistant.\n    ",
+  "license": "OEEL-1",
+  "name": "Timesheets Calendar",
+  "summary": "Add Calendar Events to Timesheets Assistant"
+}

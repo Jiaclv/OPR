@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Sales/Sign",
+  "depends": [
+    "sign",
+    "sale",
+    "crm",
+    "mrp",
+    "hr_expense"
+  ],
+  "description": "\nSign and complete your documents easily. Customize your documents with text and signature fields and send them to your recipients.\n\nLet your customers follow the signature process easily.\n    ",
+  "license": "OEEL-1",
+  "name": "Test Sign",
+  "summary": "Sign Test case"
+}

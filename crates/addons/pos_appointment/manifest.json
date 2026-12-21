@@ -1,0 +1,84 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      [
+        "include",
+        "pos_appointment.html_editor"
+      ],
+      "web_gantt/static/src/**/*",
+      "pos_appointment/static/src/**/*",
+      "appointment/static/src/scss/calendar_event_views.scss",
+      "appointment/static/src/views/popover/**/*",
+      "appointment/static/src/views/gantt/**/*",
+      "appointment/static/src/views/kanban/kanban_header.xml",
+      "appointment/static/src/views/kanban/kanban_header.js",
+      "appointment/static/src/views/kanban/kanban_record.js",
+      "appointment/static/src/xml/appointment_svg.xml",
+      "calendar/static/src/scss/calendar_event_views.scss",
+      "calendar/static/src/views/**/*",
+      [
+        "remove",
+        "calendar/static/src/views/attendee_calendar/activity/**/*"
+      ],
+      [
+        "remove",
+        "calendar/static/src/views/fields/many2many_attendee.js"
+      ],
+      [
+        "remove",
+        "calendar/static/src/views/fields/many2many_attendee_expandable.js"
+      ],
+      [
+        "remove",
+        "calendar/static/src/views/fields/many2many_attendee_email.js"
+      ],
+      [
+        "remove",
+        "web_gantt/static/src/**/*.dark.scss"
+      ]
+    ],
+    "point_of_sale.assets_prod_dark": [
+      "web_gantt/static/src/**/*.dark.scss"
+    ],
+    "pos_appointment.html_editor": [
+      [
+        "include",
+        "html_editor.assets_editor"
+      ],
+      "html_editor/static/src/main/placeholder_plugin.js",
+      "html_editor/static/src/backend/**/*",
+      "html_editor/static/src/fields/html_field*",
+      "web/static/lib/dompurify/DOMpurify.js"
+    ],
+    "web.assets_tests": [
+      "pos_appointment/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_appointment/static/tests/unit/**/*"
+    ],
+    "web.assets_unit_tests_setup": [
+      "web_gantt/static/src/**/*.dark.scss",
+      "calendar/static/src/views/attendee_calendar/activity/**/*",
+      "calendar/static/src/views/fields/many2many_attendee.js",
+      "calendar/static/src/views/fields/many2many_attendee_expandable.js",
+      "calendar/static/src/views/fields/many2many_attendee_email.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/res_config_settings_views.xml",
+    "views/calendar_event_views.xml",
+    "views/appointment_leave_views.xml"
+  ],
+  "depends": [
+    "appointment",
+    "point_of_sale"
+  ],
+  "license": "OEEL-1",
+  "name": "Point of Sale Appointment",
+  "sequence": 6,
+  "summary": "This module lets you manage online reservations for PoS",
+  "uninstall_hook": "uninstall_hook",
+  "website": "https://www.odoo.com/app/appointments"
+}

@@ -1,0 +1,30 @@
+{
+  "author": "WT-IO-IT GmbH, Wolfgang Taferner (https://www.wt-io-it.at)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "at"
+  ],
+  "data": [
+    "data/account_account_tag.xml",
+    "data/account.account.tag.csv",
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii",
+    "l10n_din5008"
+  ],
+  "description": "\n\nAustrian charts of accounts (Einheitskontenrahmen 2010).\n==========================================================\n\n    * Defines the following chart of account templates:\n        * Austrian General Chart of accounts 2010\n    * Defines templates for VAT on sales and purchases\n    * Defines tax templates\n    * Defines fiscal positions for Austrian fiscal legislation\n    * Defines tax reports U1/U30\n\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Austria - Accounting",
+  "summary": "Austrian Standardized Charts & Tax",
+  "version": "3.2.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

@@ -1,0 +1,22 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_at",
+    "account_saft"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/saft_report.xml",
+    "data/l10n_at_saft.account.csv",
+    "views/res_config_settings_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_at",
+    "account_saft"
+  ],
+  "description": "\n    The Austrian Standard Audit File for Tax (SAF-T) is a standard file format for exporting various types of accounting transactional data using the XML format.\n    ",
+  "license": "OEEL-1",
+  "name": "Austrian SAF-T Export",
+  "version": "1.1"
+}

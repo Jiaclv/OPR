@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_uy"
+  ],
+  "description": "\nAccounting reports for Uruguay\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "Uruguay - Accounting Reports"
+}

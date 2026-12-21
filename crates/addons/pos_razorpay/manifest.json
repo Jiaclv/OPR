@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_razorpay/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_razorpay/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/pos_payment_method_views.xml"
+  ],
+  "depends": [
+    "point_of_sale"
+  ],
+  "description": "\nAllow Razorpay POS payments\n==============================\n\nThis module allows customers to pay for their orders with debit/credit\ncards and UPI. The transactions are processed by Razorpay POS. A Razorpay merchant account is necessary. It allows the\nfollowing:\n\n* Fast payment by just swiping/scanning a credit/debit card or a QR code while on the payment screen\n* Supported cards: Visa, MasterCard, Rupay, UPI\n    ",
+  "license": "LGPL-3",
+  "name": "POS Razorpay",
+  "sequence": 6,
+  "summary": "Integrate your POS with a Razorpay payment terminal"
+}

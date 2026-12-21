@@ -1,0 +1,28 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "hk"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/account_chart_template_data.xml",
+    "views/res_bank_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account_qr_code_emv",
+    "account"
+  ],
+  "description": " This is the base module to manage chart of accounting and localization for Hong Kong ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Hong Kong - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/hong_kong.html"
+}

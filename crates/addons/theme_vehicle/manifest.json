@@ -1,0 +1,70 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_vehicle/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Services",
+  "configurator_snippets": {
+    "homepage": [
+      "s_cover",
+      "s_title",
+      "s_three_columns",
+      "s_picture",
+      "s_key_images",
+      "s_numbers_charts",
+      "s_media_list"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_picture"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images.xml",
+    "views/customizations.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Cover hero opens onto a title block, a three-column lineup, a featured picture, key visuals, charted KPIs, and a media list, kept clean and photo-driven throughout. Image-and-stats forward with technical credibility - suited for car dealerships, motorbike retailers, tire shops, mechanics, and vehicle repair services",
+  "images": [
+    "static/description/vehicle_description.webp",
+    "static/description/vehicle_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Vehicle Theme",
+  "sequence": 300,
+  "summary": "Vehicle, Cars, Motorbikes, Bikes, Tires, Transports, Repair, Mechanics, Garages, Sports, Services",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "add_classes": [
+        "pt80",
+        "pb88"
+      ],
+      "background": {
+        "color": "o_cc2"
+      },
+      "data_attributes": {
+        "alignment": "left",
+        "gap": "4"
+      },
+      "remove_classes": [
+        "pt64",
+        "pb64"
+      ],
+      "template_key": "website_sale.dynamic_filter_template_product_public_category_default"
+    }
+  },
+  "version": "2.0.0"
+}

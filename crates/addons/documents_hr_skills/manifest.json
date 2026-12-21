@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "depends": [
+    "documents",
+    "hr_skills"
+  ],
+  "description": "\nSave uploaded certificates to documents folder of employees.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Certificates",
+  "post_init_hook": "_post_init_hook",
+  "summary": "Hr Skills Certificates in Documents"
+}

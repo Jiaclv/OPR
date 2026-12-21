@@ -1,0 +1,19 @@
+{
+  "author": "Optesis, Odoo",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_financial_html_report_bs_data.xml",
+    "data/account_financial_html_report_pl_data.xml",
+    "data/bs_assoc_data.xml",
+    "data/pl_assoc_data.xml"
+  ],
+  "depends": [
+    "l10n_syscohada",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for OHADA\n=================================\n    ",
+  "icon": "/l10n_syscohada/static/description/icon.jpeg",
+  "license": "OEEL-1",
+  "name": "OHADA (r\u00e9vis\u00e9) - Accounting Reports"
+}

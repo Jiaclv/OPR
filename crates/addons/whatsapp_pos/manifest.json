@@ -1,0 +1,25 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "whatsapp_pos/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "WhatsApp",
+  "data": [
+    "data/whatsapp_template_data.xml",
+    "views/res_config_settings_views.xml",
+    "views/pos_order_views.xml"
+  ],
+  "demo": [
+    "data/point_of_sale_demo.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "whatsapp"
+  ],
+  "description": "This module integrates POS with WhatsApp",
+  "license": "OEEL-1",
+  "name": "WhatsApp-POS"
+}

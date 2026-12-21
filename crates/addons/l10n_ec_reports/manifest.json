@@ -1,0 +1,17 @@
+{
+  "author": "TRESCLOUD",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_financial_html_report_data.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "l10n_ec",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Ecuador\n==============================\n* Adds Balance Sheet report adapted for Ecuador\n* Adds Profit and Loss report adapted for Ecuador\n    ",
+  "license": "OEEL-1",
+  "name": "Ecuadorian Accounting Reports",
+  "version": "2.0"
+}

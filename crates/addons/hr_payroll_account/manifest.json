@@ -1,0 +1,40 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "hr_payroll_account/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "hr_payroll",
+    "accountant"
+  ],
+  "category": "Human Resources/Payroll",
+  "data": [
+    "data/hr_salary_rule_data.xml",
+    "wizard/mock_account_move_wizard_views.xml",
+    "data/hr_payroll_warning_data.xml",
+    "views/hr_payslip_run_views.xml",
+    "views/hr_payslip_views.xml",
+    "views/hr_employee_views.xml",
+    "views/hr_contract_template_views.xml",
+    "views/hr_salary_rule_views.xml",
+    "views/hr_payroll_structure_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/account_move_views.xml",
+    "views/res_partner_bank_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/hr_salary_rule_demo.xml",
+    "data/hr_payroll_account_demo.xml"
+  ],
+  "depends": [
+    "hr_payroll",
+    "accountant"
+  ],
+  "description": "\nGeneric Payroll system Integrated with Accounting.\n==================================================\n\n    * Expense Encoding\n    * Payment Encoding\n    * Company Contribution Management\n    ",
+  "license": "OEEL-1",
+  "name": "Payroll Accounting",
+  "pre_init_hook": "_salaries_account_journal_pre_init"
+}

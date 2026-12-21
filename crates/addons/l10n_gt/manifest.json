@@ -1,0 +1,25 @@
+{
+  "author": "Jos\u00e9 Rodrigo Fern\u00e1ndez Menegazzo",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "gt"
+  ],
+  "data": [
+    "data/res.city.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Guatemala.\n=====================================================================\n\nAgrega una nomenclatura contable para Guatemala. Tambi\u00e9n icluye impuestos y\nla moneda del Quetzal. -- Adds accounting chart for Guatemala. It also includes\ntaxes and the Quetzal currency.",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Guatemala - Accounting",
+  "version": "3.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

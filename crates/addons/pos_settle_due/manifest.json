@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "point_of_sale._assets_pos": [
+      "pos_settle_due/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "pos_settle_due/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_settle_due/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Point of Sale",
+  "data": [
+    "views/account_move_views.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "account_followup"
+  ],
+  "license": "OEEL-1",
+  "name": "Point of Sale Settle Due",
+  "sequence": 6,
+  "summary": "Settle partner's due in the POS UI."
+}

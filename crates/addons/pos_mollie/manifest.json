@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "point_of_sale.payment_terminals": [
+      "pos_mollie/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "pos_mollie/static/tests/unit/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Point of Sale",
+  "data": [
+    "views/pos_payment_method_views.xml"
+  ],
+  "depends": [
+    "point_of_sale",
+    "payment_mollie"
+  ],
+  "license": "LGPL-3",
+  "name": "POS Mollie",
+  "sequence": 6,
+  "summary": "Integrate your POS with a Mollie payment terminal"
+}

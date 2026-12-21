@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend_lazy": [
+      "sale_management_renting/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/sale_order_template_views.xml",
+    "views/sale_renting_menus.xml"
+  ],
+  "demo": [
+    "data/rental_management_demo.xml"
+  ],
+  "depends": [
+    "sale_renting",
+    "sale_management"
+  ],
+  "description": "This module adds management features to the sale renting app.",
+  "license": "OEEL-1",
+  "name": "Sale Management for Rental"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "wizard/account_debit_note_view.xml",
+    "views/account_move_view.xml",
+    "views/account_journal_views.xml",
+    "views/report_invoice.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nIn a lot of countries, a debit note is used as an increase of the amounts of an existing invoice\nor in some specific cases to cancel a credit note.\nIt is like a regular invoice, but we need to keep track of the link with the original invoice.\nThe wizard used is similar as the one for the credit note.\n    ",
+  "license": "LGPL-3",
+  "name": "Debit Notes",
+  "summary": "Debit Notes"
+}

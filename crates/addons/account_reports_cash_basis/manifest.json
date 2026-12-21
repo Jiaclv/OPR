@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "account_reports_cash_basis/static/src/components/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/account_reports_data.xml",
+    "views/account_report_view.xml"
+  ],
+  "depends": [
+    "account_reports"
+  ],
+  "description": "\nCash Basis for Accounting Reports\n=================================\n    ",
+  "license": "OEEL-1",
+  "name": "Cash Basis Accounting Reports",
+  "summary": "Add cash basis functionality for reports"
+}

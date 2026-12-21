@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "depends": [
+    "l10n_latam_invoice_document",
+    "account_inter_company_rules"
+  ],
+  "description": "\n    Ensure auto-generated intercompany vendor bills on LATAM-localized companies are posted with\n    the correct document number.\n    ",
+  "license": "OEEL-1",
+  "name": "LATAM Document - Intercompany Rules",
+  "summary": "LATAM invoice documents with intercompany rules"
+}

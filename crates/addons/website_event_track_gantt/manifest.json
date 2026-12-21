@@ -1,0 +1,22 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "website_event_track_gantt/static/src/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing",
+  "data": [
+    "views/event_event_views.xml",
+    "views/event_track_views.xml"
+  ],
+  "depends": [
+    "website_event_track",
+    "web_gantt"
+  ],
+  "description": "This module helps analyzing and organizing event tracks.\nFor that purpose it adds a gantt view on event tracks.",
+  "license": "OEEL-1",
+  "name": "Enterprise Event Track",
+  "summary": "Advanced Event Track Management"
+}

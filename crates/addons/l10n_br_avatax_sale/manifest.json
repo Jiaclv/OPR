@@ -1,0 +1,14 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Accounting",
+  "data": [
+    "views/sale_order_views.xml"
+  ],
+  "depends": [
+    "l10n_br_avatax",
+    "sale_external_tax"
+  ],
+  "license": "OEEL-1",
+  "name": "Avatax Brazil Sale"
+}

@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Productivity/Documents",
+  "data": [
+    "data/ir_actions_server_data.xml"
+  ],
+  "depends": [
+    "documents_project",
+    "documents_sign"
+  ],
+  "description": "\nAdds an action to sign documents attached to tasks.\n",
+  "license": "OEEL-1",
+  "name": "Documents Project Sign",
+  "summary": "Sign documents attached to tasks"
+}

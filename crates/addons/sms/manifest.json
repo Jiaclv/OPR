@@ -1,0 +1,47 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sms/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "sms/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "data/iap_service_data.xml",
+    "data/ir_cron_data.xml",
+    "wizard/sms_account_code_views.xml",
+    "wizard/sms_account_phone_views.xml",
+    "wizard/sms_account_sender_views.xml",
+    "wizard/sms_composer_views.xml",
+    "wizard/sms_template_preview_views.xml",
+    "wizard/sms_template_reset_views.xml",
+    "views/ir_actions_server_views.xml",
+    "views/mail_notification_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_views.xml",
+    "views/iap_account_views.xml",
+    "views/sms_sms_views.xml",
+    "views/sms_template_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/sms_demo.xml",
+    "data/mail_demo.xml"
+  ],
+  "depends": [
+    "base",
+    "iap_mail",
+    "mail",
+    "phone_validation"
+  ],
+  "description": "\nThis module gives a framework for SMS text messaging\n----------------------------------------------------\n\nThe service is provided by the In App Purchase Odoo platform.\n",
+  "iap_paid_service": true,
+  "license": "LGPL-3",
+  "name": "SMS gateway",
+  "summary": "SMS Text Messaging",
+  "version": "3.0"
+}

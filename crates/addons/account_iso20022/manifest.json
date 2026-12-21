@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Accounting/Accounting",
+  "data": [
+    "data/account_payment_method.xml",
+    "views/account_journal_views.xml",
+    "views/res_config_settings_views.xml",
+    "views/account_batch_payment_views.xml",
+    "views/account_payment_views.xml",
+    "views/res_bank_views.xml"
+  ],
+  "depends": [
+    "account_batch_payment"
+  ],
+  "description": "\nGenerate XML payment orders as recommended by the SEPA and ISO20022 norms.\n    ",
+  "license": "OEEL-1",
+  "name": "SEPA Credit Transfer / ISO20022",
+  "post_init_hook": "init_initiating_party_names",
+  "summary": "Export payments as SEPA Credit Transfer or ISO20022 files"
+}

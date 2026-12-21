@@ -1,0 +1,32 @@
+{
+  "author": "Odoo S.A., ADN, ACSONE SA/NV",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "lu"
+  ],
+  "data": [
+    "data/account.account.tag.csv",
+    "data/l10n_lu_chart_data.xml",
+    "data/tax_report/section_1.xml",
+    "data/tax_report/section_2.xml",
+    "data/tax_report/sections_34.xml",
+    "data/tax_report/tax_report.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "description": "\nThis is the base module to manage the accounting chart for Luxembourg.\n======================================================================\n\n    * the Luxembourg Official Chart of Accounts (law of June 2009 + 2015 chart and Taxes),\n    * the Tax Code Chart for Luxembourg\n    * the main taxes used in Luxembourg\n    * default fiscal position for local, intracom, extracom\n\nNotes:\n    * the 2015 chart of taxes is implemented to a large extent,\n      see the first sheet of tax.xls for details of coverage\n    * to update the chart of tax template, update tax.xls and run tax2csv.py\n",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Luxembourg - Accounting",
+  "post_init_hook": "_post_init_hook",
+  "version": "2.2",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/luxembourg.html"
+}

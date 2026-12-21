@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_id"
+  ],
+  "description": "\n        Accounting reports for Indonesia\n    ",
+  "license": "OEEL-1",
+  "name": "Indonesia - Accounting Reports",
+  "website": "https://www.odoo.com/app/accounting"
+}

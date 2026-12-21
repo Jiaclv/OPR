@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Planning",
+  "data": [
+    "security/ir.access.csv",
+    "views/planning_slot_views.xml",
+    "views/product_document_views.xml",
+    "views/stock_lot_views.xml",
+    "views/planning_slots_portal_template.xml",
+    "report/worksheet_custom_report_templates.xml"
+  ],
+  "depends": [
+    "planning_field_service",
+    "stock"
+  ],
+  "license": "OEEL-1",
+  "maintainer": "Odoo S.A.",
+  "name": "Field Service - Stock",
+  "post_init_hook": "post_init",
+  "summary": "Plan intervention and track serial numbers for shifts",
+  "website": "https://www.odoo.com/app/planning"
+}

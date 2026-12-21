@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations",
+  "data": [
+    "views/account_journal_view.xml"
+  ],
+  "depends": [
+    "l10n_dk"
+  ],
+  "description": "\nSupport Danish FIK number as payment references on customer invoices.\n",
+  "license": "LGPL-3",
+  "name": "Denmark - FIK Number",
+  "summary": "Use FIK Number as Payment reference"
+}

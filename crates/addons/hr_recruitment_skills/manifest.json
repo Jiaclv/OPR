@@ -1,0 +1,27 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_recruitment_skills/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Recruitment",
+  "data": [
+    "views/hr_applicant_views.xml",
+    "views/hr_applicant_skill_views.xml",
+    "views/hr_job_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/hr_recruitment_skills_demo.xml"
+  ],
+  "depends": [
+    "hr_skills",
+    "hr_recruitment"
+  ],
+  "license": "LGPL-3",
+  "name": "Recruitment - Skills Management",
+  "sequence": 270,
+  "summary": "Manage skills of your employees"
+}

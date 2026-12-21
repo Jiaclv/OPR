@@ -1,0 +1,17 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Marketing",
+  "data": [
+    "views/link_tracker_views.xml",
+    "views/utm_campaign_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "utm",
+    "mail"
+  ],
+  "description": "\nShorten URLs and use them to track clicks and UTMs\n",
+  "license": "LGPL-3",
+  "name": "Link Tracker",
+  "version": "1.1"
+}

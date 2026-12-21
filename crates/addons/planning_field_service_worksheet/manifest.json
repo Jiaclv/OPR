@@ -1,0 +1,34 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "planning_field_service_worksheet/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/Field Service",
+  "data": [
+    "views/planning_field_service_templates.xml",
+    "views/planning_slot_template_views.xml",
+    "views/planning_slot_views.xml",
+    "views/worksheet_template_views.xml",
+    "report/report_planning_field_service_intervention_templates.xml",
+    "views/planning_field_service_worksheet_menus.xml",
+    "views/planning_slot_worksheet_properties_display.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/worksheet_template_demo.xml",
+    "data/planning_field_service_worksheet_demo.xml"
+  ],
+  "depends": [
+    "worksheet",
+    "planning_field_service"
+  ],
+  "description": "\nCreate Reports for Field Service\n================================\n\n",
+  "license": "OEEL-1",
+  "name": "Field Service Reports",
+  "post_init_hook": "post_init",
+  "summary": "Create Reports for Field service technicians",
+  "uninstall_hook": "uninstall_hook"
+}

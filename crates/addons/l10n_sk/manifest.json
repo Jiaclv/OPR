@@ -1,0 +1,28 @@
+{
+  "author": "26HOUSE (http://www.26house.com)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "sk"
+  ],
+  "data": [
+    "data/tax_report.xml",
+    "views/res_company_views.xml",
+    "views/report_invoice.xml",
+    "views/report_template.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nSlovakia accounting chart and localization: Chart of Accounts 2020, basic VAT rates +\nfiscal positions.\n\nTento modul definuje:\n\u2022 Slovensk\u00fa \u00fa\u010dtov\u00fa osnovu za rok 2020\n\n\u2022 Z\u00e1kladn\u00e9 sadzby pre DPH z predaja a n\u00e1kupu\n\n\u2022 Z\u00e1kladn\u00e9 fi\u0161k\u00e1lne poz\u00edcie pre slovensk\u00fa legislat\u00edvu\n\n\nPre viac inform\u00e1ci\u00ed kontaktujte info@26house.com alebo nav\u0161t\u00edvte https://www.26house.com.\n\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Slovak - Accounting",
+  "version": "1.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

@@ -1,0 +1,20 @@
+{
+  "assets": {
+    "web.assets_tests": [
+      "test_web/static/tests/tours/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tests",
+  "data": [
+    "ir.access.csv"
+  ],
+  "depends": [
+    "web",
+    "test_base"
+  ],
+  "description": "Tests for the search panel python methods",
+  "license": "LGPL-3",
+  "name": "test_search_panel",
+  "version": "0.1"
+}

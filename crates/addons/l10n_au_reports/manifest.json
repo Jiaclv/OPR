@@ -1,0 +1,23 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_au",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/bas_reports.xml",
+    "data/tpar_report.xml",
+    "views/menuitems.xml"
+  ],
+  "depends": [
+    "l10n_au",
+    "account_reports",
+    "account_reports_cash_basis"
+  ],
+  "description": "\nAustralian Accounting Module\n============================\n\nTaxable Payments Annual Reports (TPAR) for Australia\n\nThe Taxable payments annual report (TPAR) allows:\n\n    \u2022 Payments made to contractors (or subcontractors) for services, or\n    \u2022 Grants paid by government entities to ABN holders\n\nto be reported where required under the Taxable Payments Reporting System (TPRS) and the Taxable Government Grants and Payments reporting measure.\n\nThe TPAR is due by 28th August each year.\n\nPenalties may apply if you don\u2019t lodge your TPAR on time.\n\nFor further information on who is required to lodge a Taxable payments annual report refer to\nhttps://softwaredevelopers.ato.gov.au/tprs\n\nThe annual report must be provided to the Commissioner no later than 28 August after the end of the financial year. Reports can be sent more frequently for those that wish to do so.\n\nThe report uses tax tags ``Service`` and ``Tax Withheld`` in order to find adequate journal items. These are set using the fiscal positions, and the right type of product (Services).\n    ",
+  "license": "OEEL-1",
+  "name": "Australian Reports - Accounting",
+  "version": "1.1"
+}

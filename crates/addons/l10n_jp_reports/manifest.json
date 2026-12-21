@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "data": [
+    "data/balance_sheet.xml",
+    "data/profit_and_loss.xml",
+    "data/account_return_data.xml"
+  ],
+  "depends": [
+    "account_reports",
+    "l10n_jp"
+  ],
+  "description": "\nAccounting reports for Japan\n============================================\n- Corporate tax report\n    ",
+  "license": "OEEL-1",
+  "name": "Japan - Accounting Reports"
+}

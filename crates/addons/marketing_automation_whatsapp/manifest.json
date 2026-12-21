@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "marketing_automation_whatsapp/static/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Marketing Automation",
+  "data": [
+    "views/marketing_activity_views.xml",
+    "views/whatsapp_template_views.xml",
+    "views/marketing_campaign_views.xml",
+    "security/marketing_automation_whatsapp_security.xml"
+  ],
+  "depends": [
+    "marketing_automation",
+    "whatsapp"
+  ],
+  "license": "OEEL-1",
+  "name": "WhatsApp in Marketing Automation",
+  "summary": "Integrate WhatsApp in marketing campaigns"
+}

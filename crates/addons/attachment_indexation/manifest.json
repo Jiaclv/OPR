@@ -1,0 +1,11 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden/Tools",
+  "depends": [
+    "web"
+  ],
+  "description": "\nAttachments list and document indexation\n========================================\n* Show attachment on the top of the forms\n* Document Indexation: odt, pdf, xlsx, docx\n\nThe `pdfminer.six` Python library has to be installed in order to index PDF files\n",
+  "license": "LGPL-3",
+  "name": "Attachments List and Document Indexation",
+  "version": "2.1"
+}

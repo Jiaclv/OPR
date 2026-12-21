@@ -1,0 +1,21 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "l10n_lv",
+    "account_reports"
+  ],
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/account_return_data.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml",
+    "data/account_report_ec_sales_list_report.xml"
+  ],
+  "depends": [
+    "l10n_lv",
+    "account_reports"
+  ],
+  "description": "\nLatvia accounting reports.\n====================================================\n-Profit and Loss\n-Balance Sheet\n",
+  "license": "OEEL-1",
+  "name": "Latvia - Accounting Reports"
+}

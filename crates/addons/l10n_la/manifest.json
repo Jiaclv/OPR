@@ -1,0 +1,25 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "la"
+  ],
+  "data": [
+    "data/account_tax_report_data.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nChart of Accounts for Laos.\n===========================\n\nChart of accounts for non-public-interest entities, as set by the Ministry of Finance\nDecision No. 0369 of 4 February 2020.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Laos - Accounting",
+  "summary": "Chart of accounts, VAT taxes and monthly VAT return for Laos",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

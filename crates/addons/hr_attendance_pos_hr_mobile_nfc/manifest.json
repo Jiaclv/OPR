@@ -1,0 +1,23 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_attendance_pos_hr_mobile_nfc/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "hr_attendance_pos_hr_mobile_nfc/static/tests/**/*.test.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Attendances",
+  "data": [
+    "views/hr_employee_views.xml"
+  ],
+  "depends": [
+    "hr_attendance",
+    "pos_hr_mobile_nfc"
+  ],
+  "license": "OEEL-1",
+  "name": "Attendances NFC Badges in Mobile",
+  "summary": "NFC badge enrolment in Mobile"
+}

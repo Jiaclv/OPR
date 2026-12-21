@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "views/ir_actions_server_views.xml"
+  ],
+  "depends": [
+    "ai_fields"
+  ],
+  "description": "This module allows you to update record fields with AI, in server actions.",
+  "license": "OEEL-1",
+  "name": "ai_server_actions",
+  "summary": "Implementation of AI server actions",
+  "version": "0.1"
+}

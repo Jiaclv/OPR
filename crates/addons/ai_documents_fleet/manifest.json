@@ -1,0 +1,19 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Hidden",
+  "data": [
+    "data/ir_actions_server_tools.xml"
+  ],
+  "demo": [
+    "demo/ai_documents_sort.xml"
+  ],
+  "depends": [
+    "ai_documents",
+    "documents_fleet"
+  ],
+  "description": "AI Documents Fleet",
+  "license": "OEEL-1",
+  "name": "AI Documents Fleet",
+  "summary": "AI Documents Fleet"
+}

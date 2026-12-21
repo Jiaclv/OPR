@@ -1,0 +1,28 @@
+{
+  "author": "Vauxoo",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/edi_delivery_guide.xml",
+    "views/product_template_view.xml",
+    "views/report_deliveryslip.xml",
+    "views/res_config_settings_views.xml",
+    "views/res_partner_view.xml",
+    "views/stock_picking_views.xml",
+    "views/vehicle_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/res_partner.xml",
+    "demo/vehicle.xml"
+  ],
+  "depends": [
+    "stock_delivery",
+    "l10n_pe_edi"
+  ],
+  "description": "\nThe delivery guide (Gu\u00eda de Remisi\u00f3n) is needed as a proof\nthat you are sending goods between A and B.\n\nIt is only when a delivery order is validated that you can create the delivery\nguide.\n    ",
+  "license": "OEEL-1",
+  "name": "Peruvian - Electronic Delivery Note",
+  "summary": "Electronic Delivery Note for Peru (OSE method) and UBL 2.1",
+  "version": "0.1"
+}

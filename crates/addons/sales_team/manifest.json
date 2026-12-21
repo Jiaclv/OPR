@@ -1,0 +1,35 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "sales_team/static/src/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "sales_team/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Sales/Sales",
+  "data": [
+    "security/sales_team_security.xml",
+    "data/crm_team_data.xml",
+    "views/crm_tag_views.xml",
+    "views/crm_team_views.xml",
+    "views/crm_team_member_views.xml",
+    "views/mail_activity_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/crm_team_demo.xml",
+    "data/crm_tag_demo.xml"
+  ],
+  "depends": [
+    "base",
+    "mail"
+  ],
+  "description": "\nUsing this application you can manage Sales Teams with CRM and/or Sales\n=======================================================================\n ",
+  "license": "LGPL-3",
+  "name": "Sales Teams",
+  "summary": "Sales Teams",
+  "version": "1.1",
+  "website": "https://www.odoo.com/app/crm"
+}

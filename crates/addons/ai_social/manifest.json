@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "ai_social/static/src/social_post_message_field/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Social Marketing",
+  "data": [
+    "data/ir_actions_server_data.xml",
+    "data/ai_skill_data.xml",
+    "data/ai_agent_data.xml",
+    "data/ai_composer_data.xml",
+    "views/im_livechat_channel_views.xml"
+  ],
+  "depends": [
+    "ai",
+    "ai_livechat",
+    "social"
+  ],
+  "description": "Write social post using AI.",
+  "license": "OEEL-1",
+  "name": "Social AI",
+  "sequence": 190,
+  "summary": "Write social post using AI.",
+  "website": "https://www.odoo.com/app/social-marketing"
+}

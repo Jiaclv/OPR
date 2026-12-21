@@ -1,0 +1,30 @@
+{
+  "author": "Savoir-faire Linux (https://www.savoirfairelinux.com); Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "ca"
+  ],
+  "data": [
+    "data/tax_report.xml",
+    "views/res_partner_view.xml",
+    "views/res_company_view.xml",
+    "views/res_config_settings_views.xml",
+    "views/report_invoice.xml",
+    "views/report_template.xml"
+  ],
+  "demo": [
+    "demo/demo.xml"
+  ],
+  "depends": [
+    "account"
+  ],
+  "description": "\nThis is the module to manage the Canadian accounting chart in Odoo.\n===========================================================================================\n\nCanadian accounting charts and localizations.\n\nFiscal positions\n----------------\n\nWhen considering taxes to be applied, it is the province where the delivery occurs that matters.\nTherefore we decided to implement the most common case in the fiscal positions: delivery is the\nresponsibility of the vendor and done at the customer location.\n\nSome examples:\n\n1) You have a customer from another province and you deliver to his location.\nOn the customer, set the fiscal position to his province.\n\n2) You have a customer from another province. However this customer comes to your location\nwith their truck to pick up products. On the customer, do not set any fiscal position.\n\n3) An international vendor doesn't charge you any tax. Taxes are charged at customs\nby the customs broker. On the vendor, set the fiscal position to International.\n\n4) An international vendor charge you your provincial tax. They are registered with your\nposition.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Canada - Accounting",
+  "version": "1.1",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

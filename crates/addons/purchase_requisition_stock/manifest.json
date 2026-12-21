@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Purchase",
+  "data": [
+    "data/purchase_requisition_stock_data.xml",
+    "views/purchase_requisition_views.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "purchase_requisition",
+    "purchase_stock"
+  ],
+  "license": "LGPL-3",
+  "name": "Purchase Requisition Stock",
+  "sequence": 70,
+  "version": "1.2"
+}

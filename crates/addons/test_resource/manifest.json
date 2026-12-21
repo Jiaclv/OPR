@@ -1,0 +1,13 @@
+{
+  "author": "Odoo S.A.",
+  "category": "Hidden",
+  "data": [
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "resource"
+  ],
+  "license": "LGPL-3",
+  "name": "Test - Resource",
+  "version": "1.1"
+}

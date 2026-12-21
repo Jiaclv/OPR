@@ -1,0 +1,24 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "quality_control_iot_webserial/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "quality_control"
+  ],
+  "category": "Supply Chain/Internet of Things (IoT)",
+  "data": [
+    "views/quality_views.xml",
+    "wizard/quality_check_wizard_views.xml"
+  ],
+  "depends": [
+    "quality_control",
+    "iot_webserial"
+  ],
+  "description": "\nUse serial devices connected directly with the browser to control the quality of your products.\n",
+  "license": "OEEL-1",
+  "name": "Web Serial devices for Quality Control",
+  "summary": "Control the quality of your products with serial devices"
+}

@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Payroll",
+  "data": [
+    "views/l10n_hk_ir56b_views.xml",
+    "views/l10n_hk_ir56e_views.xml",
+    "views/l10n_hk_ir56f_views.xml",
+    "views/l10n_hk_ir56g_views.xml",
+    "views/l10n_hk_ir56m_views.xml"
+  ],
+  "depends": [
+    "documents_hr_payroll",
+    "l10n_hk_hr_payroll"
+  ],
+  "description": "\nEmployee ir56 forms will be automatically integrated to the Document app.\n",
+  "license": "OEEL-1",
+  "name": "Documents - Hong Kong Payroll",
+  "summary": "Store ir56 forms in the Document app"
+}

@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources/Referrals",
+  "data": [
+    "views/hr_job_views.xml",
+    "data/whatsapp_template_data.xml"
+  ],
+  "depends": [
+    "hr_referral",
+    "whatsapp"
+  ],
+  "description": "Let your employees share job positions and refer their friends by WhatsApp",
+  "license": "OEEL-1",
+  "name": "WhatsApp - Employee Referral",
+  "sequence": 236,
+  "summary": "Let your employees share job positions and refer their friends by WhatsApp"
+}

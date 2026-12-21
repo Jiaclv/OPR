@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Services/payroll/account",
+  "data": [
+    "views/project_project_views.xml"
+  ],
+  "depends": [
+    "project",
+    "hr_payroll_account"
+  ],
+  "description": "Bridge created to add the number of contracts linked to an AA to a project form",
+  "license": "OEEL-1",
+  "name": "Project Payroll Accounting",
+  "summary": "Project payroll accounting"
+}

@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "stock_barcode_mrp/static/src/**/*"
+    ],
+    "web.assets_tests": [
+      "stock_barcode_mrp/static/tests/tours/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Inventory",
+  "data": [
+    "security/ir.access.csv",
+    "data/data.xml",
+    "views/mrp_production.xml",
+    "views/stock_move_line.xml",
+    "views/stock_picking_type.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "depends": [
+    "stock_barcode",
+    "mrp"
+  ],
+  "license": "OEEL-1",
+  "name": "MRP Barcode",
+  "summary": "Process Manufacturing Orders from the barcode application"
+}

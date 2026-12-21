@@ -1,0 +1,29 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "kh"
+  ],
+  "data": [
+    "data/form_t7001.xml",
+    "data/form_wt003.xml",
+    "views/res_bank_views.xml",
+    "views/res_config_settings_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account_qr_code_emv",
+    "l10n_account_withholding_tax",
+    "account"
+  ],
+  "description": "\n    Chart Of Account and Taxes for Cambodia.\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Cambodia - Accounting",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

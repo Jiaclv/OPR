@@ -1,0 +1,32 @@
+{
+  "author": "Gustavo Valverde - INDEXA | Desarrollo de Productos (https://indexa.do)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "do"
+  ],
+  "data": [
+    "data/account_account_tag_data.xml",
+    "data/account_tax_report_data.xml",
+    "data/l10n_latam_document_type_data.xml",
+    "views/account_move_views.xml",
+    "views/account_tax_views.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml",
+    "demo/demo_res_partner.xml",
+    "demo/demo_account_journal.xml"
+  ],
+  "depends": [
+    "account",
+    "l10n_latam_invoice_document"
+  ],
+  "description": "\n\nLocalization Module for Dominican Republic\n===========================================\n\nCat\u00e1logo de Cuentas e Impuestos para Rep\u00fablica Dominicana, Compatible para\n**Internacionalizaci\u00f3n** con **NIIF** y alineado a las normas y regulaciones\nde la Direcci\u00f3n General de Impuestos Internos (**DGII**).\n\n**Este m\u00f3dulo consiste de:**\n\n- Cat\u00e1logo de Cuentas Est\u00e1ndar (alineado a DGII y NIIF)\n- Cat\u00e1logo de Impuestos con la mayor\u00eda de Impuestos Preconfigurados\n        - ITBIS para compras y ventas\n        - Retenciones de ITBIS\n        - Retenciones de ISR\n        - Grupos de Impuestos y Retenciones:\n                - Telecomunicaiones\n                - Proveedores de Materiales de Construcci\u00f3n\n                - Personas F\u00edsicas Proveedoras de Servicios\n        - Otros impuestos\n- Secuencias Preconfiguradas para manejo de todos los NCF\n        - Facturas con Valor Fiscal (para Ventas)\n        - Facturas para Consumidores Finales\n        - Notas de D\u00e9bito y Cr\u00e9dito\n        - Registro de Proveedores Informales\n        - Registro de Ingreso \u00danico\n        - Registro de Gastos Menores\n        - Gubernamentales\n- Posiciones Fiscales para automatizaci\u00f3n de impuestos y retenciones\n        - Cambios de Impuestos a Exenciones (Ej. Ventas al Estado)\n        - Cambios de Impuestos a Retenciones (Ej. Compra Servicios al Exterior)\n        - Entre otros\n\n**Nota:**\nEsta localizaci\u00f3n, aunque posee las secuencias para NCF, las mismas no pueden\nser utilizadas sin la instalaci\u00f3n de m\u00f3dulos de terceros o desarrollo\nadicional.\n\nEstructura de Codificaci\u00f3n del Cat\u00e1logo de Cuentas:\n===================================================\n\n**Un d\u00edgito** representa la categor\u00eda/tipo de cuenta del del estado financiero.\n**1** - Activo        **4** - Cuentas de Ingresos y Ganancias\n**2** - Pasivo        **5** - Costos, Gastos y P\u00e9rdidas\n**3** - Capital       **6** - Cuentas Liquidadoras de Resultados\n\n**Dos d\u00edgitos** representan los rubros de agrupaci\u00f3n:\n11- Activo Corriente\n21- Pasivo Corriente\n31- Capital Contable\n\n**Cuatro d\u00edgitos** se asignan a las cuentas de mayor: cuentas de primer orden\n1101- Efectivo y Equivalentes de Efectivo\n2101- Cuentas y Documentos por pagar\n3101- Capital Social\n\n**Seis d\u00edgitos** se asignan a las sub-cuentas: cuentas de segundo orden\n110101 - Caja\n210101 - Proveedores locales\n\n**Ocho d\u00edgitos** son para las cuentas de tercer orden (las visualizadas\nen Odoo):\n1101- Efectivo y Equivalentes\n110101- Caja\n11010101 Caja General\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Dominican Republic - Accounting",
+  "version": "2.0",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations.html"
+}

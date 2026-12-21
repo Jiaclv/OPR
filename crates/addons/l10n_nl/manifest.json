@@ -1,0 +1,28 @@
+{
+  "author": "Onestein (http://www.onestein.eu)",
+  "auto_install": [
+    "account"
+  ],
+  "category": "Accounting/Localizations/Account Charts",
+  "countries": [
+    "nl"
+  ],
+  "data": [
+    "data/account_account_tag.xml",
+    "data/account_tax_report_data.xml",
+    "data/res_country_group.xml",
+    "views/res_config_settings_view.xml"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "account",
+    "account_edi_ubl_cii"
+  ],
+  "icon": "/account/static/description/l10n.png",
+  "license": "LGPL-3",
+  "name": "Netherlands - Accounting",
+  "version": "3.4",
+  "website": "https://www.odoo.com/documentation/latest/applications/finance/fiscal_localizations/netherlands.html"
+}

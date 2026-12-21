@@ -1,0 +1,20 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/EDI",
+  "data": [
+    "data/ewaybill_type_data.xml",
+    "views/l10n_in_ewaybill_views.xml",
+    "views/stock_picking_views.xml",
+    "report/ewaybill_report_inherit.xml",
+    "security/ir.access.csv"
+  ],
+  "depends": [
+    "l10n_in_stock",
+    "l10n_in_ewaybill"
+  ],
+  "description": "\nIndian E-waybill for Stock\n==========================\n\nThis module enables users to create E-waybill from Inventory App without generating an invoice\n    ",
+  "license": "LGPL-3",
+  "name": "Indian - E-waybill Stock",
+  "version": "1.1"
+}

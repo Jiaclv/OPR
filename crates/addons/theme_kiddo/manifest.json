@@ -1,0 +1,67 @@
+{
+  "assets": {
+    "website.assets_editor": [
+      "theme_kiddo/static/src/js/tour.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Theme/Retail",
+  "configurator_snippets": {
+    "homepage": [
+      "s_banner",
+      "s_image_text",
+      "s_three_columns",
+      "s_product_list",
+      "s_call_to_action"
+    ]
+  },
+  "configurator_snippets_addons": {
+    "website_sale": {
+      "homepage": [
+        [
+          "website_sale.s_dynamic_snippet_category_list",
+          "after",
+          "s_banner"
+        ]
+      ]
+    }
+  },
+  "data": [
+    "data/generate_primary_template.xml",
+    "data/ir_asset.xml",
+    "views/images_library.xml",
+    "views/snippets/s_banner.xml",
+    "views/snippets/s_image_text.xml",
+    "views/snippets/s_product_list.xml",
+    "views/snippets/s_call_to_action.xml",
+    "views/snippets/s_three_columns.xml"
+  ],
+  "depends": [
+    "website"
+  ],
+  "description": "Banner hero opens onto an activities text-image section and three service-pillar columns with mixed image-shape crops (solid blob, organic-outlined frame, rounded-square), then a services icon grid and a CTA, with floating and connection line motifs across the content rows. Warm and service-storytelling driven / suited for nurseries, childcare centers, kids activity programs, and family-oriented education services",
+  "images": [
+    "static/description/kiddo_description.webp",
+    "static/description/kiddo_screenshot.webp"
+  ],
+  "license": "LGPL-3",
+  "name": "Kiddo Theme",
+  "sequence": 290,
+  "summary": "Nursery, Toys, Games, Kids, Boys, Girls, Stores",
+  "theme_customizations": {
+    "website_sale.s_dynamic_snippet_category_list": {
+      "background": {
+        "color": "o_cc2"
+      },
+      "data_attributes": {
+        "alignment": "left",
+        "gap": "3",
+        "rounded": "4"
+      },
+      "remove_classes": [
+        "s_dynamic_category_no_arrows"
+      ]
+    }
+  },
+  "version": "2.1.0"
+}

@@ -1,0 +1,41 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Accounting/Localizations/Reporting",
+  "data": [
+    "data/annual_statements_menuitem.xml",
+    "data/balance_sheet.xml",
+    "data/profit_loss.xml",
+    "data/annual_statements.xml",
+    "data/annual_statements_export.xml",
+    "data/tax_report.xml",
+    "data/tax_report_export.xml",
+    "data/account_account_tag_data.xml",
+    "data/control_statement_report.xml",
+    "data/control_statement_report_export.xml",
+    "data/vies_summary_report_export.xml",
+    "data/vies_summary_report.xml",
+    "data/uom.uom.csv",
+    "data/account_return_data.xml",
+    "views/account_move_views.xml",
+    "views/product_views.xml",
+    "views/res_company_views.xml",
+    "views/uom_uom_views.xml",
+    "wizard/l10n_sk_generate_annual_statements_report.xml",
+    "wizard/vat_control_statement_wizard.xml",
+    "wizard/vat_return_submission_wizard.xml",
+    "wizard/vies_summary_submission_wizard.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "demo/demo_company.xml"
+  ],
+  "depends": [
+    "l10n_sk",
+    "account_reports"
+  ],
+  "description": "\nAccounting reports for Slovakia\n=====================================\nThis module includes accounting reports for Slovakia, including:\n- Balance Sheet + Profit and Loss (XML export)\n- Tax report (XML export). For more information, see https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/danove-priznanie\n- VAT Control Statement (creation and XML export). For more information, see https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/kontrolny-vykaz-dph\n- VIES Summary Statement (creation and XML export). For more information, see https://www.financnasprava.sk/sk/podnikatelia/dane/dan-z-pridanej-hodnoty/suhrnny-vykaz-dph\n    ",
+  "icon": "/account/static/description/l10n.png",
+  "license": "OEEL-1",
+  "name": "Slovakia - Accounting Reports"
+}

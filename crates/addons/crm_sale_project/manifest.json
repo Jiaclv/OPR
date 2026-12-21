@@ -1,0 +1,18 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/CRM",
+  "data": [
+    "data/ir_actions_server_data.xml",
+    "views/crm_lead_views.xml",
+    "views/project_project_views.xml",
+    "wizard/project_template_create_wizard.xml"
+  ],
+  "depends": [
+    "sale_project",
+    "crm"
+  ],
+  "license": "LGPL-3",
+  "name": "CRM - Project",
+  "summary": "Project Generation from Opportunities"
+}

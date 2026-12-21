@@ -1,0 +1,16 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Supply Chain/Manufacturing",
+  "data": [
+    "views/stock_landed_cost_views.xml"
+  ],
+  "depends": [
+    "mrp_landed_costs",
+    "mrp_subcontracting"
+  ],
+  "description": "\nThis module allows users to more easily identify subcontracting orders when applying landed costs,\nby also displaying the associated picking reference in the search view.\n    ",
+  "license": "LGPL-3",
+  "name": "Landed Costs With Subcontracting order",
+  "summary": "Advanced views to manage landed cost for subcontracting orders"
+}

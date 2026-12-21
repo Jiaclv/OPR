@@ -1,0 +1,49 @@
+{
+  "application": true,
+  "assets": {
+    "spreadsheet.o_spreadsheet": [
+      "quality_control/static/src/spreadsheet_bundle/**/*"
+    ],
+    "web.assets_backend": [
+      "quality_control/static/src/**/*",
+      [
+        "remove",
+        "quality_control/static/src/spreadsheet_bundle/**/*"
+      ]
+    ],
+    "web.assets_tests": [
+      "quality_control/static/tests/tours/**/*"
+    ],
+    "web.assets_unit_tests": [
+      "quality_control/static/tests/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "category": "Supply Chain/Quality",
+  "data": [
+    "data/quality_control_data.xml",
+    "report/worksheet_custom_reports.xml",
+    "report/worksheet_custom_report_templates.xml",
+    "views/quality_views.xml",
+    "views/product_views.xml",
+    "views/stock_move_views.xml",
+    "views/stock_picking_batch_views.xml",
+    "views/stock_picking_views.xml",
+    "views/stock_lot_views.xml",
+    "wizard/quality_check_wizard_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/quality_control_demo.xml"
+  ],
+  "depends": [
+    "quality",
+    "spreadsheet_edition"
+  ],
+  "description": "\nQuality Control\n===============\n* Define quality points that will generate quality checks on pickings,\n  manufacturing orders or work orders (quality_mrp)\n* Quality alerts can be created independently or related to quality checks\n* Possibility to add a measure to the quality check with a min/max tolerance\n* Define your stages for the quality alerts\n",
+  "license": "OEEL-1",
+  "name": "Quality",
+  "sequence": 120,
+  "summary": "Control the quality of your products",
+  "website": "https://www.odoo.com/app/quality"
+}

@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "web.assets_frontend": [
+      "/website_event_booth_sale/static/src/interactions/*"
+    ],
+    "web.assets_tests": [
+      "/website_event_booth_sale/static/tests/tours/**/*.js"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Marketing/Events",
+  "data": [
+    "views/event_booth_registration_templates.xml",
+    "views/event_booth_templates.xml"
+  ],
+  "depends": [
+    "event_booth_sale",
+    "website_event_booth",
+    "website_sale"
+  ],
+  "description": "\nUse the e-commerce to sell your event booths.\n    ",
+  "license": "LGPL-3",
+  "name": "Online Event Booth Sale",
+  "summary": "Events, sell your booths online"
+}

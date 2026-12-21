@@ -1,0 +1,15 @@
+{
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Sales/Sales",
+  "data": [
+    "views/menus.xml"
+  ],
+  "depends": [
+    "sale_renting",
+    "sale_loyalty"
+  ],
+  "description": "Bridge between the Rental app & Loyalty",
+  "license": "OEEL-1",
+  "name": "Rental & Loyalty"
+}

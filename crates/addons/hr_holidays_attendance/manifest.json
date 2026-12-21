@@ -1,0 +1,29 @@
+{
+  "assets": {
+    "web.assets_backend": [
+      "hr_holidays_attendance/static/src/**/*"
+    ]
+  },
+  "author": "Odoo S.A.",
+  "auto_install": true,
+  "category": "Human Resources",
+  "data": [
+    "views/hr_leave_allocation_views.xml",
+    "views/hr_leave_accrual_level_views.xml",
+    "views/hr_leave_attendance_report_views.xml",
+    "views/hr_attendance_overtime_views.xml",
+    "views/hr_attendance_views.xml",
+    "security/ir.access.csv"
+  ],
+  "demo": [
+    "data/hr_holidays_attendance_demo.xml"
+  ],
+  "depends": [
+    "hr_attendance",
+    "hr_holidays"
+  ],
+  "description": "\nConvert employee's extra hours to leave allocations.\n    ",
+  "license": "LGPL-3",
+  "name": "HR Attendance Holidays",
+  "summary": "Attendance Holidays"
+}
