@@ -37,6 +37,9 @@ $Units = [ordered]@{
     # base crate; domains/query need odoo-tools, which is read here module by module
     # while the crate itself is still being ported (see orm-core below).
     'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query'); Includes = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/date_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval'); Without = @('odoo-tools') }
+    # orm-core is done in steps: step 1 (the unit below) declares the types; table_objects
+    # depends on nothing of it and is ported on its own.
+    'orm-tables' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('table_objects'); Includes = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql'); Without = @('odoo-tools') }
     # While odoo-tools is not ready as a whole, orm-core is built on the tools
     # modules it needs, read-only (their own units are done or far enough).
     'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase + @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval'); Without = @('odoo-tools') }
