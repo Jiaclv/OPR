@@ -539,7 +539,103 @@ also compiles the units it builds on) until the crate compiles as a whole:
 A unit that needs a function of a later unit leaves `todo!("TODO(port): ...")`
 at the call site (AGENTS.md rule 5) and lists it for the integrator.
 
-## 13. Deliberate differences from Python
+## 13. Porting an addon model file
+
+An addon crate (`crates/addons/<name>`) has, per porting unit, one file under
+`src/models/` (or `src/controllers/`, §3 of `docs/HTTP_DESIGN.md`), listed by
+`src/models.rs` (`all()` concatenates the `defs()` of every unit file). A unit
+file is compiled on its own in the unit crate, so it must not use `super::` or
+`crate::` paths to other unit files: cross-unit calls go through `recs.call(..)`
+(dynamic, as RPC does) or stay `todo!("... (unit <other unit>)")`.
+
+```rust
+//! Port of `odoo/addons/base/models/decimal_precision.py` (unit base-ir-model-data).
+
+use std::sync::Arc;
+
+use odoo_orm::addon::{ModelDef, ModelMeta};
+use odoo_orm::fields::FieldDef;
+use odoo_orm::method::Method;
+use odoo_orm::model_class::SqlConstraint;
+use odoo_orm::prelude::*;
+
+/// `decimal.precision` (a `models.Model`): one struct per Python class.
+pub struct DecimalPrecision;
+
+impl ModelDef for DecimalPrecision {
+    fn module(&self) -> &'static str { "base" }
+    fn meta(&self) -> ModelMeta {
+        ModelMeta::new("decimal.precision")                       // _name
+            .description("Decimal Precision")                      // _description
+            .sql_constraint(SqlConstraint::new(                    // models.Constraint
+                "_name_uniq", "unique (name)",
+                "Only one value can be defined for each given usage!"))
+    }
+    fn fields(&self) -> Vec<FieldDef> {
+        vec![
+            FieldDef::char("name").string("Usage").required(true),
+            FieldDef::integer("digits").string("Digits").required(true).default(2),
+        ]
+    }
+    fn methods(&self) -> Vec<Method> {
+        vec![
+            Method::new("precision_get", precision_get).model().ormcache("stable", &["application"]),
+            Method::new("_onchange_digits_warning", onchange_digits_warning).onchange(&["digits"]),
+        ]
+    }
+}
+
+method! {
+    /// `precision_get(self, application)` — the digits of an application.
+    async fn precision_get(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let mut p = Params::new(args, kwargs);
+        let application: String = p.get("application", "")?;
+        p.done()?;
+        recs.call("flush_model", &[v!(["name", "digits"])], &Object::new()).await?;
+        // self.env.cr.execute(...) — the cursor API is §7; keep the query as written
+        let digits: i64 = 2; // todo!("TODO(port): decimal_precision.py:26 cursor query")
+        Ok(Ret::Value(v!(digits)))
+    }
+}
+
+/// The classes of this unit file, for `models::all()`.
+pub fn defs() -> Vec<Arc<dyn ModelDef>> {
+    vec![Arc::new(DecimalPrecision)]
+}
+```
+
+The mapping rules, on top of §11:
+
+| Python | Rust |
+|---|---|
+| `class Foo(models.Model): _name = 'x'` | `pub struct Foo;` + `impl ModelDef for Foo` with `ModelMeta::new("x")` |
+| `class Foo(models.AbstractModel)` / `TransientModel` | `ModelMeta::new("x").abstract_()` / `.transient()` |
+| `class Foo(models.Model): _inherit = 'x'` (no `_name`) | `ModelMeta::extending(&["x"])` (`name == None`) |
+| `_name = _inherit = 'x'` (redefinition) | `ModelMeta { inherit: vec!["x".into()], ..ModelMeta::new("x") }` |
+| `_inherit = ['x', 'y']` | `ModelMeta::extending(&["x", "y"])` |
+| `_description`, `_order`, `_rec_name`, `_table` | `.description(..)`, `.order(..)`, `.rec_name(..)`, `.table(..)` |
+| `models.Constraint(name, definition, message)` | `.sql_constraint(SqlConstraint::new(name, definition, message))` |
+| `x = fields.Char('Label', required=True, default=2, compute='_compute_x', store=True)` | `FieldDef::char("x").string("Label").required(true).default(2).compute("_compute_x").store(true)` |
+| `default=lambda self: ...` | `.default("_default_x")` with a `method!` named `_default_x` (a `@api.model` taking no args) |
+| `@api.depends('a', 'b.c')` | `Method::new(name, f).depends(&["a", "b.c"])` |
+| `@api.constrains('a')` / `@api.onchange('a')` | `.constrains(&["a"])` / `.onchange(&["a"])` |
+| `@api.model`, `@api.model_create_multi`, `@api.readonly`, `@api.private`, `@api.ondelete(...)`, `@api.autovacuum`, `@api.depends_context(...)`, `@api.returns(...)` | `.model()`, `.create_multi()`, `.readonly()`, `.private()`, `.ondelete(..)`, `.autovacuum()`, `.depends_context(&[..])`, `.returns(..)` (§5) |
+| `@api.ormcache('application', cache='stable')` | `.ormcache("stable", &["application"])` (cache name first) |
+| `_sql_constraints = [(name, def, msg)]` | `.sql_constraint(SqlConstraint::new(..))` per entry |
+| a field of a type the port has no builder for yet | leave the field out and list it in the status file ("Not ported") — never invent a type |
+| `self.env['other.model'].do_something(..)` | `recs.model("other.model").call("do_something", &args, &kwargs).await?` |
+| `_logger = logging.getLogger(__name__)` | `log::warn!(target: "odoo.addons.base.decimal_precision", ..)` where the Python logs |
+| `_(msg)`, `self.env._(msg, args)` | the English text, no translation call (the port's translations are data) |
+| `UserError`, `AccessError`, `ValidationError`, `MissingError` | `OdooError::user(..)`, `::access(..)`, `::validation(..)`, `::missing(..)` |
+
+The `defs()` of a unit file lists its classes **in the order Python would
+register them** (the file order), `_inherit` extensions included. Field
+attributes Python computes at import time (`selection=[...]` built by a
+function, `default=` from a module constant) are written as their result.
+
+## 14. Deliberate differences from Python
 
 - No metaclass, no `__getattr__`, no descriptors: field access is `get` / `set` /
   `recs`, and everything dynamic goes through `call` and `odoo::Value`.
