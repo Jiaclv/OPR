@@ -1,0 +1,27 @@
+[package]
+name = "odoo-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Port of the odoo.tests package: the test harness and its base cases"
+
+[lints]
+workspace = true
+
+[dependencies]
+odoo = { path = "../odoo" }
+odoo-tools = { path = "../odoo-tools" }
+odoo-orm = { path = "../odoo-orm" }
+odoo-http = { path = "../odoo-http" }
+tokio = { workspace = true }
+futures = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+regex = { workspace = true }
+log = { workspace = true }
+chrono = { workspace = true }
+reqwest = { workspace = true }
+quick-xml = { workspace = true }
+sxd-document = { workspace = true }
+sxd-xpath = { workspace = true }

@@ -265,4 +265,198 @@ pub mod prelude {
     pub use odoo::prelude::*;
 }
 "@
+# ---- generic skeleton generator -----------------------------------------------
+# New-Skeleton <crate dir> <crate name> <description> <dependency lines> <modules>
+#   dependency lines: workspace dependency names ("name" or "name = ..."), one
+#   dependency per line, written verbatim under [dependencies]
+#   modules: @(@('file.rs', 'python file', 'unit'), ...)  (flat modules only)
+function New-Skeleton($crateDir, $name, $description, $depLines, $modules) {
+    $srcDir = Join-Path $crateDir 'src'
+    $manifest = @(
+        '[package]',
+        "name = `"$name`"",
+        'version.workspace = true',
+        'edition.workspace = true',
+        'rust-version.workspace = true',
+        'license.workspace = true',
+        "description = `"$description`"",
+        '',
+        '[lints]',
+        'workspace = true',
+        '',
+        '[dependencies]',
+        ($depLines -join "`n"),
+        ''
+    )
+    Write-IfMissing (Join-Path $crateDir 'Cargo.toml') ($manifest -join "`n")
+    $top = @()
+    foreach ($m in $modules) {
+        $file = $m[0]; $py = $m[1]; $unit = $m[2]
+        $modName = $file.Replace('.rs', '')
+        Write-IfMissing (Join-Path $srcDir $file) "//! Port of ``$py`` (unit: $unit).`n`n//! STATUS: not started.`n"
+        $top += "pub mod $modName;"
+    }
+    $mods = ($top | Sort-Object) -join "`n"
+    Write-IfMissing (Join-Path $srcDir 'lib.rs') ("//! $description`n//!`n//! STATUS: not started.`n`n" + $mods + "`n`n/// Everything a port of code in this layer usually imports.`npub mod prelude {`n    pub use odoo::prelude::*;`n}`n")
+}
+
+# ---- odoo-http (docs/HTTP_DESIGN.md §1) ----------------------------------------
+New-Skeleton 'crates\core\odoo-http' 'odoo-http' 'Port of the odoo.http package: request, response, routing, dispatchers, sessions, server (contract: docs/HTTP_DESIGN.md)' @(
+    'odoo = { path = "../odoo" }',
+    'odoo-tools = { path = "../odoo-tools" }',
+    'odoo-orm = { path = "../odoo-orm" }',
+    'axum = { workspace = true }',
+    'axum-extra = { workspace = true }',
+    'tower = { workspace = true }',
+    'tower-http = { workspace = true }',
+    'hyper = { workspace = true }',
+    'http = { workspace = true }',
+    'http-body-util = { workspace = true }',
+    'bytes = { workspace = true }',
+    'tokio = { workspace = true }',
+    'tokio-stream = { workspace = true }',
+    'tokio-util = { workspace = true }',
+    'futures = { workspace = true }',
+    'serde = { workspace = true }',
+    'serde_json = { workspace = true }',
+    'indexmap = { workspace = true }',
+    'regex = { workspace = true }',
+    'once_cell = { workspace = true }',
+    'log = { workspace = true }',
+    'chrono = { workspace = true }',
+    'sha2 = { workspace = true }',
+    'hmac = { workspace = true }',
+    'base64 = { workspace = true }',
+    'hex = { workspace = true }',
+    'mime = { workspace = true }',
+    'mime_guess = { workspace = true }',
+    'percent-encoding = { workspace = true }',
+    'form_urlencoded = { workspace = true }',
+    'urlencoding = { workspace = true }',
+    'url = { workspace = true }',
+    'quick-xml = { workspace = true }',
+    'sxd-document = { workspace = true }',
+    'sxd-xpath = { workspace = true }',
+    'flate2 = { workspace = true }',
+    'ipnet = { workspace = true }'
+) @(
+    @('root.rs', 'odoo/http/__init__.py', 'http-core'),
+    @('requestlib.rs', 'odoo/http/requestlib.py', 'http-core'),
+    @('response.rs', 'odoo/http/response.py', 'http-core'),
+    @('stream.rs', 'odoo/http/stream.py', 'http-core'),
+    @('facade.rs', 'odoo/http/_facade.py', 'http-core'),
+    @('routing_map.rs', 'odoo/http/routing_map.py', 'http-routing'),
+    @('router.rs', 'odoo/http/router.py', 'http-routing'),
+    @('dispatcher.rs', 'odoo/http/dispatcher.py', 'http-dispatch'),
+    @('retrying.rs', 'odoo/http/retrying.py', 'http-dispatch'),
+    @('server_log.rs', 'odoo/http/server_log.py', 'http-dispatch'),
+    @('session.rs', 'odoo/http/session.py', 'http-session'),
+    @('geoip.rs', 'odoo/http/geoip.py', 'http-session'),
+    @('server.rs', 'odoo/http/server.py', 'http-server')
+)
+
+# ---- odoo-modules --------------------------------------------------------------
+New-Skeleton 'crates\core\odoo-modules' 'odoo-modules' 'Port of the odoo.modules package plus tools/convert.py and tools/translate.py: manifests, module graph, loading, migrations, databases' @(
+    'odoo = { path = "../odoo" }',
+    'odoo-tools = { path = "../odoo-tools" }',
+    'odoo-orm = { path = "../odoo-orm" }',
+    'tokio = { workspace = true }',
+    'futures = { workspace = true }',
+    'serde = { workspace = true }',
+    'serde_json = { workspace = true }',
+    'indexmap = { workspace = true }',
+    'regex = { workspace = true }',
+    'once_cell = { workspace = true }',
+    'log = { workspace = true }',
+    'chrono = { workspace = true }',
+    'walkdir = { workspace = true }',
+    'tempfile = { workspace = true }',
+    'csv = { workspace = true }',
+    'quick-xml = { workspace = true }',
+    'sxd-document = { workspace = true }',
+    'sxd-xpath = { workspace = true }',
+    'zip = { workspace = true }',
+    'flate2 = { workspace = true }',
+    'tar = { workspace = true }'
+) @(
+    @('module_graph.rs', 'odoo/modules/module_graph.py', 'modules-graph'),
+    @('module.rs', 'odoo/modules/module.py', 'modules-graph'),
+    @('neutralize.rs', 'odoo/modules/neutralize.py', 'modules-graph'),
+    @('db.rs', 'odoo/modules/db.py', 'modules-db'),
+    @('loading.rs', 'odoo/modules/loading.py', 'modules-loading'),
+    @('migration.rs', 'odoo/modules/migration.py', 'modules-loading'),
+    @('convert.rs', 'odoo/tools/convert.py', 'modules-convert'),
+    @('translate.rs', 'odoo/tools/translate.py', 'modules-convert')
+)
+
+# ---- odoo-service: odoo/service/* + odoo/cli/* ---------------------------------
+New-Skeleton 'crates\core\odoo-service' 'odoo-service' 'Port of the odoo.service and odoo.cli packages: RPC services, the server, the command line' @(
+    'odoo = { path = "../odoo" }',
+    'odoo-tools = { path = "../odoo-tools" }',
+    'odoo-orm = { path = "../odoo-orm" }',
+    'odoo-http = { path = "../odoo-http" }',
+    'odoo-modules = { path = "../odoo-modules" }',
+    'tokio = { workspace = true }',
+    'futures = { workspace = true }',
+    'serde = { workspace = true }',
+    'serde_json = { workspace = true }',
+    'indexmap = { workspace = true }',
+    'regex = { workspace = true }',
+    'once_cell = { workspace = true }',
+    'log = { workspace = true }',
+    'chrono = { workspace = true }',
+    'reqwest = { workspace = true }',
+    'zip = { workspace = true }'
+) @(
+    @('common.rs', 'odoo/service/common.py', 'service-rpc'),
+    @('model.rs', 'odoo/service/model.py', 'service-rpc'),
+    @('server.rs', 'odoo/service/server.py', 'service-server'),
+    @('cli_command.rs', 'odoo/cli/command.py', 'cli'),
+    @('cli_cloc.rs', 'odoo/cli/cloc.py', 'cli'),
+    @('cli_db.rs', 'odoo/cli/db.py', 'cli'),
+    @('cli_deploy.rs', 'odoo/cli/deploy.py', 'cli'),
+    @('cli_duplicate.rs', 'odoo/cli/duplicate.py', 'cli'),
+    @('cli_help.rs', 'odoo/cli/help.py', 'cli'),
+    @('cli_i18n.rs', 'odoo/cli/i18n.py', 'cli'),
+    @('cli_module.rs', 'odoo/cli/module.py', 'cli'),
+    @('cli_neutralize.rs', 'odoo/cli/neutralize.py', 'cli'),
+    @('cli_obfuscate.rs', 'odoo/cli/obfuscate.py', 'cli'),
+    @('cli_scaffold.rs', 'odoo/cli/scaffold.py', 'cli'),
+    @('cli_server.rs', 'odoo/cli/server.py', 'cli'),
+    @('cli_shell.rs', 'odoo/cli/shell.py', 'cli'),
+    @('cli_start.rs', 'odoo/cli/start.py', 'cli'),
+    @('cli_upgrade_code.rs', 'odoo/cli/upgrade_code.py', 'cli')
+)
+
+# ---- odoo-tests ----------------------------------------------------------------
+New-Skeleton 'crates\core\odoo-tests' 'odoo-tests' 'Port of the odoo.tests package: the test harness and its base cases' @(
+    'odoo = { path = "../odoo" }',
+    'odoo-tools = { path = "../odoo-tools" }',
+    'odoo-orm = { path = "../odoo-orm" }',
+    'odoo-http = { path = "../odoo-http" }',
+    'tokio = { workspace = true }',
+    'futures = { workspace = true }',
+    'serde_json = { workspace = true }',
+    'indexmap = { workspace = true }',
+    'regex = { workspace = true }',
+    'log = { workspace = true }',
+    'chrono = { workspace = true }',
+    'reqwest = { workspace = true }',
+    'quick-xml = { workspace = true }',
+    'sxd-document = { workspace = true }',
+    'sxd-xpath = { workspace = true }'
+) @(
+    @('case.rs', 'odoo/tests/case.py', 'tests'),
+    @('common.rs', 'odoo/tests/common.py', 'tests'),
+    @('form.rs', 'odoo/tests/form.py', 'tests'),
+    @('loader.rs', 'odoo/tests/loader.py', 'tests'),
+    @('reports.rs', 'odoo/tests/reports.py', 'tests'),
+    @('result.rs', 'odoo/tests/result.py', 'tests'),
+    @('shell.rs', 'odoo/tests/shell.py', 'tests'),
+    @('suite.rs', 'odoo/tests/suite.py', 'tests'),
+    @('tag_selector.rs', 'odoo/tests/tag_selector.py', 'tests'),
+    @('test_cursor.rs', 'odoo/tests/test_cursor.py', 'tests'),
+    @('test_module_operations.rs', 'odoo/tests/test_module_operations.py', 'tests')
+)
+
 "done"

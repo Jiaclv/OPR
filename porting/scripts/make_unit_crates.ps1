@@ -43,6 +43,19 @@ $Units = [ordered]@{
     'orm-search' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_search', 'models_read_group', 'models_company'); Includes = $ormFoundation }
     'orm-access' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_access', 'models_onchange', 'models_import_export'); Includes = $ormFoundation }
     'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormFoundation }
+    'http-core' = @{ Crate = 'crates/core/odoo-http'; Modules = @('root', 'requestlib', 'response', 'stream', 'facade') }
+    'http-routing' = @{ Crate = 'crates/core/odoo-http'; Modules = @('routing_map', 'router'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
+    'http-dispatch' = @{ Crate = 'crates/core/odoo-http'; Modules = @('dispatcher', 'retrying', 'server_log'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
+    'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
+    'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade', 'routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') }
+    'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize') }
+    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db') }
+    'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') }
+    'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert', 'translate') }
+    'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model') }
+    'service-server' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server') }
+    'cli' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_command', 'cli_cloc', 'cli_db', 'cli_deploy', 'cli_duplicate', 'cli_help', 'cli_i18n', 'cli_module', 'cli_neutralize', 'cli_obfuscate', 'cli_scaffold', 'cli_server', 'cli_shell', 'cli_start', 'cli_upgrade_code') }
+    'tests' = @{ Crate = 'crates/core/odoo-tests'; Modules = @('case', 'common', 'form', 'loader', 'reports', 'result', 'shell', 'suite', 'tag_selector', 'test_cursor', 'test_module_operations') }
 }
 
 function Read-WorkspaceDependencies([string]$tomlPath) {

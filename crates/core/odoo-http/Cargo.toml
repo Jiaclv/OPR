@@ -1,0 +1,49 @@
+[package]
+name = "odoo-http"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Port of the odoo.http package: request, response, routing, dispatchers, sessions, server (contract: docs/HTTP_DESIGN.md)"
+
+[lints]
+workspace = true
+
+[dependencies]
+odoo = { path = "../odoo" }
+odoo-tools = { path = "../odoo-tools" }
+odoo-orm = { path = "../odoo-orm" }
+axum = { workspace = true }
+axum-extra = { workspace = true }
+tower = { workspace = true }
+tower-http = { workspace = true }
+hyper = { workspace = true }
+http = { workspace = true }
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+tokio-util = { workspace = true }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+regex = { workspace = true }
+once_cell = { workspace = true }
+log = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+hmac = { workspace = true }
+base64 = { workspace = true }
+hex = { workspace = true }
+mime = { workspace = true }
+mime_guess = { workspace = true }
+percent-encoding = { workspace = true }
+form_urlencoded = { workspace = true }
+urlencoding = { workspace = true }
+url = { workspace = true }
+quick-xml = { workspace = true }
+sxd-document = { workspace = true }
+sxd-xpath = { workspace = true }
+flate2 = { workspace = true }
+ipnet = { workspace = true }

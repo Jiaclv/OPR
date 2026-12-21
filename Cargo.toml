@@ -27,6 +27,7 @@ tokio-stream = { version = "0.1", features = ["sync"] }
 tokio-util = { version = "0.7", features = ["io", "compat"] }
 futures = "0.3"
 axum = { version = "0.8", features = ["form", "query", "macros", "multipart"] }
+axum-extra = { version = "0.10", features = ["cookie"] }
 tower = { version = "0.5", features = ["util", "timeout", "limit"] }
 tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br", "trace", "set-header", "cors"] }
 hyper = { version = "1", features = ["full"] }
@@ -87,6 +88,12 @@ scraper = "0.22"
 ammonia = "4"
 html-escape = "0.2"
 csv = "1"
+# archives and compression: database dumps (zip/tar), session and stream zlib
+zip = { version = "2", default-features = false, features = ["deflate"] }
+tar = "0.4"
+flate2 = "1"
+# IP addresses (session device fingerprints, access networks)
+ipnet = "2"
 # mutable XML tree + XPath 1.0 (the lxml stand-in for views, data files, templates)
 sxd-document = "0.3"
 sxd-xpath = "0.4"
