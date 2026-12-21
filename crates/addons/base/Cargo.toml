@@ -29,3 +29,10 @@ glob = "0.3"
 # ir_attachment checksums and access tokens
 sha1 = { workspace = true }
 uuid = { workspace = true }
+# res_users (crypt context, salts), res_lang / res_partner (time zones), general logging
+hmac = { workspace = true }
+pbkdf2 = { workspace = true }
+rand = { workspace = true }
+chrono-tz = { workspace = true }
+log = { workspace = true }
+base64 = { workspace = true }
