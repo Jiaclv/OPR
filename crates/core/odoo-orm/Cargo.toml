@@ -1,0 +1,27 @@
+[package]
+name = "odoo-orm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Port of the odoo.orm package: domains, fields, records, environments, registry, models"
+
+[lints]
+workspace = true
+
+[dependencies]
+odoo = { path = "../odoo" }
+odoo-tools = { path = "../odoo-tools" }
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+indexmap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+once_cell = { workspace = true }
+uuid = { workspace = true }
+log = { workspace = true }
+tokio = { workspace = true }
+futures = { workspace = true }
+itertools = { workspace = true }
+lru = { workspace = true }

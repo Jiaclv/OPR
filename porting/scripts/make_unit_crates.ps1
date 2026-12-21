@@ -6,11 +6,24 @@
 #
 # Idempotent: re-run after adding a unit. Cargo.toml, Cargo.lock and src/lib.rs
 # are rewritten; target/ directories are left alone.
-param([string]$Root = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
+#
+#   make_unit_crates.cmd                 all units
+#   make_unit_crates.cmd tools-e tools-f only these (use this while other units
+#                                       are being worked on: rewriting their
+#                                       manifest under their feet costs them a
+#                                       rebuild)
+param(
+    [string]$Root = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
+    [string]$Only = ''      # space/comma separated unit names; empty = all
+)
 $ErrorActionPreference = 'Stop'
 
-# unit name -> crate directory (relative to the repo root) and its top-level
-# modules. A module is `<name>.rs` or `<name>/mod.rs` under the crate's src/.
+# unit name -> crate directory (relative to the repo root), the top-level modules
+# it owns (each `<name>.rs` or `<name>/mod.rs` under the crate's src/) and the
+# modules of other units it is built on (compiled too, never edited by the unit).
+$ormBase = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query')
+$ormCore = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon')
+$ormFoundation = $ormBase + $ormCore
 $Units = [ordered]@{
     'tools-a' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('misc', 'func', 'facade') }
     'tools-b' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('constants', 'urls', 'lru', 'binary', 'json', 'i18n', 'appdirs', 'osutil', 'which', 'mimetypes', 'parse_version') }
@@ -20,6 +33,16 @@ $Units = [ordered]@{
     'tools-f' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('image', 'xml_utils', 'template_inheritance', 'view_validation', 'rendering_tools') }
     'tools-g' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('profiler', 'speedscope', 'cloc', 'business_data', 'api_key', 'duplicate', 'js_transpiler', 'sourcemap_generator', 'useragents', 'send_file') }
     'tools-h' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('pdf') }
+    'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query') }
+    'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase }
+    'orm-fields-1' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference'); Includes = $ormFoundation }
+    'orm-fields-2' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_relational', 'fields_binary', 'fields_properties'); Includes = $ormFoundation }
+    'orm-records' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models', 'models_recordset', 'models_recompute', 'models_misc'); Includes = $ormFoundation }
+    'orm-crud' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_write', 'models_create', 'models_copy', 'models_schema'); Includes = $ormFoundation }
+    'orm-read' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_read', 'models_defaults', 'models_display_name', 'models_translations', 'models_fields_access'); Includes = $ormFoundation }
+    'orm-search' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_search', 'models_read_group', 'models_company'); Includes = $ormFoundation }
+    'orm-access' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models_access', 'models_onchange', 'models_import_export'); Includes = $ormFoundation }
+    'orm-registry' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('model_classes', 'registry_setup', 'registry_init', 'models_transient', 'models_cached'); Includes = $ormFoundation }
 }
 
 function Read-WorkspaceDependencies([string]$tomlPath) {
@@ -58,11 +81,31 @@ function Read-CrateDependencies([string]$tomlPath) {
     return $spec
 }
 
+function Module-Lines([string]$crateDir, [string]$crate, [string]$mod) {
+    # the #[path] attribute + declaration of one top-level module of the crate
+    $file = Join-Path $crateDir "src/$mod.rs"
+    $rel = "$crate/src/$mod.rs"
+    if (-not (Test-Path -LiteralPath $file)) {
+        $file = Join-Path $crateDir "src/$mod/mod.rs"
+        $rel = "$crate/src/$mod/mod.rs"
+        if (-not (Test-Path -LiteralPath $file)) { throw "module $mod not found in $crate" }
+    }
+    # #[path] is relative to the directory of src/lib.rs: five levels below the repo root
+    return @("#[path = `"../../../../../$rel`"]", ('pub mod ' + $mod.Replace('-', '_') + ';'))
+}
+
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')
 $UnitsRoot = Join-Path $Root 'porting/tmp/units'
 New-Item -ItemType Directory -Force -Path $UnitsRoot | Out-Null
 
-foreach ($unit in $Units.Keys) {
+$UnitNames = @($Units.Keys)
+$Selected = @($Only.Split(' ,') | Where-Object { $_ })
+if ($Selected.Count -gt 0) {
+    foreach ($name in $Selected) { if (-not $Units.Contains($name)) { throw "unknown unit '$name'" } }
+    $UnitNames = $Selected
+}
+
+foreach ($unit in $UnitNames) {
     $info = $Units[$unit]
     $crateDir = Join-Path $Root $info.Crate
     $unitDir = Join-Path $UnitsRoot $unit
@@ -112,17 +155,12 @@ foreach ($unit in $Units.Keys) {
         "// Scratch crate of porting unit `"$unit`".",
         ''
     )
-    foreach ($mod in $info.Modules) {
-        $file = Join-Path $crateDir "src/$mod.rs"
-        $rel = "$($info.Crate)/src/$mod.rs"
-        if (-not (Test-Path -LiteralPath $file)) {
-            $file = Join-Path $crateDir "src/$mod/mod.rs"
-            $rel = "$($info.Crate)/src/$mod/mod.rs"
-            if (-not (Test-Path -LiteralPath $file)) { throw "module $mod of unit $unit not found" }
-        }
-        # #[path] is relative to the directory of src/lib.rs: five levels below the repo root
-        $lib += "#[path = `"../../../../../$rel`"]"
-        $lib += 'pub mod ' + $mod.Replace('-', '_') + ';'
+    $lib += '// Owned by this unit:'
+    foreach ($mod in $info.Modules) { $lib += (Module-Lines $crateDir $info.Crate $mod) }
+    if ($info.Includes) {
+        $lib += ''
+        $lib += '// Built on (other units; read-only here):'
+        foreach ($mod in $info.Includes) { $lib += (Module-Lines $crateDir $info.Crate $mod) }
     }
     Set-Content -LiteralPath (Join-Path $srcDir 'lib.rs') -Value ($lib -join "`n") -Encoding ASCII
     Write-Host "unit $unit -> $($unitDir.Substring($Root.Length + 1)) ($($info.Modules.Count) modules)"

@@ -1,4 +1,4 @@
-# Creates the odoo-tools and odoo-domain crate skeletons (idempotent: existing
+# Creates the odoo-tools and odoo-orm crate skeletons (idempotent: existing
 # files are left alone). Run from the project root.
 $ErrorActionPreference = 'Stop'
 $utf8 = New-Object System.Text.UTF8Encoding $false
@@ -111,11 +111,11 @@ $modules = @(
     @('template_inheritance.rs', 'odoo/tools/template_inheritance.py', 'tools-f'),
     @('view_validation.rs', 'odoo/tools/view_validation.py', 'tools-f'),
     @('rendering_tools.rs', 'odoo/tools/rendering_tools.py', 'tools-f'),
-    @('pdf\mod.rs', 'odoo/tools/pdf/__init__.py', 'tools-g'),
-    @('pdf\incremental_pdf_merge.rs', 'odoo/tools/pdf/incremental_pdf_merge.py', 'tools-g'),
-    @('pdf\incremental_writer.rs', 'odoo/tools/pdf/incremental_writer.py', 'tools-g'),
-    @('pdf\constants.rs', 'odoo/tools/pdf/constants.py', 'tools-g'),
-    @('pdf\signature.rs', 'odoo/tools/pdf/signature.py', 'tools-g'),
+    @('pdf\mod.rs', 'odoo/tools/pdf/__init__.py', 'tools-h'),
+    @('pdf\incremental_pdf_merge.rs', 'odoo/tools/pdf/incremental_pdf_merge.py', 'tools-h'),
+    @('pdf\incremental_writer.rs', 'odoo/tools/pdf/incremental_writer.py', 'tools-h'),
+    @('pdf\constants.rs', 'odoo/tools/pdf/constants.py', 'tools-h'),
+    @('pdf\signature.rs', 'odoo/tools/pdf/signature.py', 'tools-h'),
     @('profiler.rs', 'odoo/tools/profiler.py', 'tools-g'),
     @('speedscope.rs', 'odoo/tools/speedscope.py', 'tools-g'),
     @('cloc.rs', 'odoo/tools/cloc.py', 'tools-g'),
@@ -157,15 +157,19 @@ pub mod prelude {
 }
 "@
 
-$domain = 'crates\core\odoo-domain'
-Write-IfMissing (Join-Path $domain 'Cargo.toml') @'
+# ---- odoo-orm: all of odoo/orm (docs/ORM_DESIGN.md §2) ---------------------------
+# rust module file -> python file -> unit that owns it. A Python file split
+# between several units becomes one flat module per part (<file>_<part>).
+$orm = 'crates\core\odoo-orm'
+$ormSrc = Join-Path $orm 'src'
+Write-IfMissing (Join-Path $orm 'Cargo.toml') @'
 [package]
-name = "odoo-domain"
+name = "odoo-orm"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Port of odoo/orm/domains.py: search domains"
+description = "Port of the odoo.orm package: domains, fields, records, environments, registry, models"
 
 [lints]
 workspace = true
@@ -173,11 +177,92 @@ workspace = true
 [dependencies]
 odoo = { path = "../odoo" }
 odoo-tools = { path = "../odoo-tools" }
+chrono = { workspace = true }
+chrono-tz = { workspace = true }
+indexmap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+once_cell = { workspace = true }
+uuid = { workspace = true }
+log = { workspace = true }
+tokio = { workspace = true }
+futures = { workspace = true }
+itertools = { workspace = true }
+lru = { workspace = true }
 '@
-Write-IfMissing (Join-Path $domain 'src\lib.rs') @'
-//! Port of `odoo/orm/domains.py` (unit: domain): search domains — parsing,
-//! normalisation, optimisation, evaluation and filtering.
-//!
-//! STATUS: not started.
-'@
+
+$ormModules = @(
+    @('identifiers.rs', 'odoo/orm/identifiers.py', 'orm-domain'),
+    @('types.rs', 'odoo/orm/types.py', 'orm-domain'),
+    @('utils.rs', 'odoo/orm/utils.py', 'orm-domain'),
+    @('commands.rs', 'odoo/orm/commands.py', 'orm-domain'),
+    @('domains.rs', 'odoo/orm/domains.py', 'orm-domain'),
+    @('query.rs', 'odoo/orm/query.py', 'orm-domain'),
+    @('decorators.rs', 'odoo/orm/decorators.py', 'orm-core'),
+    @('method.rs', '(Rust only: the calling convention, docs/ORM_DESIGN.md section 5)', 'orm-core'),
+    @('records.rs', '(Rust only: the Records type, docs/ORM_DESIGN.md section 6)', 'orm-core'),
+    @('model_class.rs', '(Rust only: ModelClass declarations, docs/ORM_DESIGN.md section 3)', 'orm-core'),
+    @('registry.rs', 'odoo/orm/registry.py (the Registry type; setup is in registry_setup.rs / registry_init.rs)', 'orm-core'),
+    @('environments.rs', 'odoo/orm/environments.py', 'orm-core'),
+    @('cache.rs', 'odoo/orm/cache.py', 'orm-core'),
+    @('table_objects.rs', 'odoo/orm/table_objects.py', 'orm-core'),
+    @('fields.rs', 'odoo/orm/fields.py (base class: FieldDef, FieldType, common parameters)', 'orm-core'),
+    @('addon.rs', 'odoo/modules/module.py (metadata part: AddonDef, Manifest)', 'orm-core'),
+    @('fields_numeric.rs', 'odoo/orm/fields_numeric.py', 'orm-fields-1'),
+    @('fields_textual.rs', 'odoo/orm/fields_textual.py', 'orm-fields-1'),
+    @('fields_temporal.rs', 'odoo/orm/fields_temporal.py', 'orm-fields-1'),
+    @('fields_misc.rs', 'odoo/orm/fields_misc.py', 'orm-fields-1'),
+    @('fields_selection.rs', 'odoo/orm/fields_selection.py', 'orm-fields-1'),
+    @('fields_reference.rs', 'odoo/orm/fields_reference.py', 'orm-fields-1'),
+    @('fields_relational.rs', 'odoo/orm/fields_relational.py', 'orm-fields-2'),
+    @('fields_binary.rs', 'odoo/orm/fields_binary.py', 'orm-fields-2'),
+    @('fields_properties.rs', 'odoo/orm/fields_properties.py', 'orm-fields-2'),
+    @('models.rs', 'odoo/orm/models.py lines 363-520, 5358-5367, 6577-6590', 'orm-records'),
+    @('models_recordset.rs', 'odoo/orm/models.py lines 5370-6275 (recordset operations)', 'orm-records'),
+    @('models_recompute.rs', 'odoo/orm/models.py lines 6278-6488', 'orm-records'),
+    @('models_misc.rs', 'odoo/orm/models.py lines 118-159, 552-709, 1299-1314, 5190-5239, 5284-5342', 'orm-records'),
+    @('models_write.rs', 'odoo/orm/models.py lines 3660-4087, 5830-5833', 'orm-crud'),
+    @('models_create.rs', 'odoo/orm/models.py lines 4090-4732', 'orm-crud'),
+    @('models_copy.rs', 'odoo/orm/models.py lines 4965-5045', 'orm-crud'),
+    @('models_schema.rs', 'odoo/orm/models.py lines 531-549, 2396-2645', 'orm-crud'),
+    @('models_read.rs', 'odoo/orm/models.py lines 2798-2819, 3016-3339', 'orm-read'),
+    @('models_defaults.rs', 'odoo/orm/models.py lines 1317-1412, 1625-1674', 'orm-read'),
+    @('models_display_name.rs', 'odoo/orm/models.py lines 1504-1589', 'orm-read'),
+    @('models_translations.rs', 'odoo/orm/models.py lines 2821-3014', 'orm-read'),
+    @('models_fields_access.rs', 'odoo/orm/models.py lines 2677-2795', 'orm-read'),
+    @('models_search.rs', 'odoo/orm/models.py lines 1416-1497, 1521-1622, 2380-2393, 4734-4953, 5048-5125, 5243-5282', 'orm-search'),
+    @('models_read_group.rs', 'odoo/orm/models.py lines 118-129, 1677-2377', 'orm-search'),
+    @('models_company.rs', 'odoo/orm/models.py lines 162-196, 3341-3441', 'orm-search'),
+    @('models_access.rs', 'odoo/orm/models.py lines 199-225, 3445-3658', 'orm-access'),
+    @('models_onchange.rs', 'odoo/orm/models.py lines 6494-6532', 'orm-access'),
+    @('models_import_export.rs', 'odoo/orm/models.py lines 118-159, 711-1297', 'orm-access'),
+    @('model_classes.rs', 'odoo/orm/model_classes.py', 'orm-registry'),
+    @('registry_setup.rs', 'odoo/orm/registry.py (model and field setup, trigger trees)', 'orm-registry'),
+    @('registry_init.rs', 'odoo/orm/registry.py (Registry::new, load, init_models, schema checks)', 'orm-registry'),
+    @('models_transient.rs', 'odoo/orm/models_transient.py', 'orm-registry'),
+    @('models_cached.rs', 'odoo/orm/models_cached.py', 'orm-registry')
+)
+
+$top = @()
+foreach ($m in $ormModules) {
+    $file = $m[0]; $py = $m[1]; $unit = $m[2]
+    $name = $file.Replace('.rs', '')
+    $text = "//! Port of ``$py`` (unit: $unit).`n`n//! STATUS: not started.`n"
+    Write-IfMissing (Join-Path $ormSrc $file) $text
+    $top += "pub mod $name;"
+}
+$mods = ($top | Sort-Object) -join "`n"
+Write-IfMissing (Join-Path $ormSrc 'lib.rs') @"
+//! Port of the ``odoo.orm`` package: domains, fields, records, environments,
+//! registry, models. The contract between all of it and every model is
+//! ``docs/ORM_DESIGN.md``; the calling convention is in ``method``.
+
+$mods
+
+/// Everything a port of a model usually imports.
+pub mod prelude {
+    pub use odoo::prelude::*;
+}
+"@
 "done"

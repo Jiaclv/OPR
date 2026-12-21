@@ -87,6 +87,11 @@ scraper = "0.22"
 ammonia = "4"
 html-escape = "0.2"
 csv = "1"
+# mutable XML tree + XPath 1.0 (the lxml stand-in for views, data files, templates)
+sxd-document = "0.3"
+sxd-xpath = "0.4"
+# streaming HTML rewriter (element selectors), for the html_* helpers of tools/mail.py
+lol_html = "2"
 # --- media ---
 image = "0.25"
 lopdf = "0.36"

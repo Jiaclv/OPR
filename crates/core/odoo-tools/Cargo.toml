@@ -45,6 +45,9 @@ scraper = { workspace = true }
 ammonia = { workspace = true }
 html-escape = { workspace = true }
 csv = { workspace = true }
+sxd-document = { workspace = true }
+sxd-xpath = { workspace = true }
+lol_html = { workspace = true }
 image = { workspace = true }
 lopdf = { workspace = true }
 reqwest = { workspace = true }
