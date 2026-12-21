@@ -185,8 +185,10 @@ function Dependency-Lines([string]$crateRel, [int]$depth, [string]$unit, $skip, 
     # of the shim directory, relative to that manifest)
     $lines = @()
     foreach ($dep in (Read-CrateDependencies (Join-Path $Root "$crateRel/Cargo.toml") $depth)) {
-        if ($skip -contains $dep.Name) { continue }
+        # a crate covered by a shim is still a dependency: it points at the shim
+        # (it is in `Without` too, so this must come before the skip)
         if ($shims.Contains($dep.Name)) { $lines += "$($dep.Name) = { path = `"$shimPrefix$($dep.Name)`" }"; continue }
+        if ($skip -contains $dep.Name) { continue }
         if (-not $dep.Spec) { throw "dependency $($dep.Name) of $unit is not in [workspace.dependencies]" }
         $lines += "$($dep.Name) = $($dep.Spec)"
     }
@@ -337,7 +339,7 @@ foreach ($unit in $UnitNames) {
         'unused_workspace_dependencies = "allow"',
         '',
         '[dependencies]',
-        ((Dependency-Lines $crateRel 4 $unit $skip $shims '../deps/') -join "`n"),
+        ((Dependency-Lines $crateRel 4 $unit $skip $shims 'deps/') -join "`n"),
         ''
     )
     Set-Content -LiteralPath (Join-Path $unitDir 'Cargo.toml') -Value ($manifest -join "`n") -Encoding ASCII

@@ -1,7 +1,9 @@
 # orm-fields-1
 - Crate: odoo-orm
 - Source: orm/fields_numeric.py, orm/fields_textual.py, orm/fields_temporal.py, orm/fields_misc.py, orm/fields_selection.py, orm/fields_reference.py
-- Status: complete (code) — final `u.cmd orm-fields-1 test` blocked only by `records.rs` of unit orm-records mid-refactor (see below)
+- Status: complete (code) — `u.cmd orm-fields-1 check` reports zero errors/warnings in my
+  files; the unit crate itself cannot compile yet because `records.rs` (unit orm-records,
+  mid-refactor) has 4 errors. Verified with a throwaway scratch crate (see below).
 
 ## Ported
 - fields.rs (wiring): the 8 `todo!()` conversions dispatched by `field.ty`; the base
@@ -204,10 +206,11 @@
 ## For the integrator
 - Replace the `todo!("TODO(port): fields.py:<line> ... (unit orm-fields-2)")` arms in
   `fields.rs::convert_to_column` / `convert_to_cache` / `convert_to_record` /
-  `convert_to_read` / `convert_to_export` / `convert_to_display_name` once
-  `fields_relational.rs` / `fields_binary.rs` / `fields_properties.rs` exist, using the
-  naming convention above. `convert_to_onchange` should be **removed** (no Python
-  counterpart in Odoo 20) — contract §8 change.
+  `convert_to_write` / `convert_to_read` / `convert_to_export` /
+  `convert_to_display_name` / `update_db` once `fields_relational.rs` /
+  `fields_binary.rs` / `fields_properties.rs` exist, using the naming convention above.
+  `convert_to_onchange` should be **removed** (no Python counterpart in Odoo 20) —
+  contract §8 change.
 - `FieldDef::reference` now takes `(name, selection)`; `valid_keys` gained the Selection
   parameters for `FieldType::Reference`. Addon crates define Reference fields as
   `FieldDef::reference("field", SelectionSpec::Static(vec![("model", "Label"), ...]))`.
@@ -217,8 +220,18 @@
   until orm-crud lands `pool.post_init` / `post_constraint`.
 - The `validate` parameter of `convert_to_column` must be threaded from the callers
   (`models_write`/`get_column_update` pass `validate=False`, like Python).
-- My test `u.cmd orm-fields-1 test` could not run yet: the unit crate fails to compile on
-  `records.rs` (unit orm-records mid-refactor: `MethodCtx` import missing, `field_get` /
-  `field_set` renames at records.rs:343/579/597/619/647). My six files plus `fields.rs`
-  compile with zero errors and zero warnings of their own (`u.cmd orm-fields-1 check`
-  filtered to my files). Re-run `u.cmd orm-fields-1 test` once orm-records is done.
+- `fields.rs` touched outside the 8 dispatch methods (all listed above): setup_attrs
+  derivations, get_depends composition, `min_display_digits` fix, `reference` builder,
+  `ExpressionGetter` alias, `base_convert_*` free functions, the existing
+  `test_column_types` updated for the new `reference` builder.
+- Verification: `u.cmd orm-fields-1 check` (2026-12-21) — the only errors left are in
+  `records.rs` (unit orm-records mid-refactor: `update_cache` / `field_get` / `field_set`
+  calls at records.rs:343/579/600/622); my six files plus `fields.rs` produce zero errors
+  and zero warnings. To run the tests before orm-records landed, the unit modules were
+  compiled in a throwaway scratch crate under %TEMP% with `records.rs`'s four unfinished
+  calls replaced by `todo!()` and orm-records'/orm-core's mid-refactor test modules
+  disabled: `cargo test` → 150 passed, 7 failed, all 7 failures in other units' test
+  modules (domains::optimize x4, environments::cache x2, environments::transaction x1);
+  all 31 tests of fields_numeric/fields_textual/fields_temporal/fields_misc/
+  fields_selection/fields_reference plus the existing fields.rs tests pass. Re-run
+  `u.cmd orm-fields-1 test` in this crate once orm-records is done; no change is expected.
