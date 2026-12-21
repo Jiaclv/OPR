@@ -25,7 +25,6 @@ use odoo::sql_db::Cursor;
 // a module instead, and the porting unit's lib.rs re-exports it as
 // `crate::odoo_tools` so that this import works in both builds.
 #[allow(unused_imports)]
-use crate::odoo_tools as odoo_tools;
 
 use odoo_tools::sql::{
     constraint_definition, drop_constraint, drop_index, index_definition, make_identifier,

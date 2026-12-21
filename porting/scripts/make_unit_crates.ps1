@@ -35,16 +35,11 @@ $Units = [ordered]@{
     'tools-f' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('image', 'xml_utils', 'template_inheritance', 'view_validation', 'rendering_tools') }
     'tools-g' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('profiler', 'speedscope', 'cloc', 'business_data', 'api_key', 'duplicate', 'js_transpiler', 'sourcemap_generator', 'useragents', 'send_file') }
     'tools-h' = @{ Crate = 'crates/core/odoo-tools'; Modules = @('pdf') }
-    # 'orm-domain' is done in two steps: identifiers/types/utils/commands need only the
-    # base crate; domains/query need odoo-tools, which is read here module by module
-    # while the crate itself is still being ported (see orm-core below).
-    'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query'); Includes = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/date_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval'); Without = @('odoo-tools') }
-    # orm-core is done in steps: step 1 (the unit below) declares the types; table_objects
-    # depends on nothing of it and is ported on its own.
-    'orm-tables' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('table_objects'); Includes = @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql'); Without = @('odoo-tools') }
-    # While odoo-tools is not ready as a whole, orm-core is built on the tools
-    # modules it needs, read-only (their own units are done or far enough).
-    'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase + @('odoo-tools/constants', 'odoo-tools/which', 'odoo-tools/float_utils', 'odoo-tools/func', 'odoo-tools/misc', 'odoo-tools/lru', 'odoo-tools/sql', 'odoo-tools/safe_eval'); Without = @('odoo-tools') }
+    # ---- odoo-orm: every unit is built on identifiers/types/utils/commands (orm-domain),
+    # decorators/method/records/model_class/registry/environments/cache/table_objects/
+    # fields/addon (orm-core), and on the odoo-tools crate itself.
+    'orm-domain' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query') }
+    'orm-core' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon'); Includes = $ormBase }
     'orm-fields-1' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_numeric', 'fields_textual', 'fields_temporal', 'fields_misc', 'fields_selection', 'fields_reference'); Includes = $ormFoundation }
     'orm-fields-2' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('fields_relational', 'fields_binary', 'fields_properties'); Includes = $ormFoundation }
     'orm-records' = @{ Crate = 'crates/core/odoo-orm'; Modules = @('models', 'models_recordset', 'models_recompute', 'models_misc'); Includes = $ormFoundation }
@@ -59,7 +54,7 @@ $Units = [ordered]@{
     'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
     'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade', 'routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') }
     'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize') }
-    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Includes = $toolsReady; Without = @('odoo-tools', 'odoo-orm') }
+    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Without = @('odoo-tools', 'odoo-orm'); Includes = $toolsReady }
     'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') }
     'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert', 'translate') }
     'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model') }
