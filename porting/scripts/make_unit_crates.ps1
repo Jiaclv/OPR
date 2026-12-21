@@ -54,7 +54,7 @@ $Units = [ordered]@{
     'http-session' = @{ Crate = 'crates/core/odoo-http'; Modules = @('session', 'geoip'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade') }
     'http-server' = @{ Crate = 'crates/core/odoo-http'; Modules = @('server'); Includes = @('root', 'requestlib', 'response', 'stream', 'facade', 'routing_map', 'router', 'dispatcher', 'retrying', 'server_log', 'session', 'geoip') }
     'modules-graph' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('module_graph', 'module', 'neutralize') }
-    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Without = @('odoo-tools', 'odoo-orm'); Includes = $toolsReady }
+    'modules-db' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('db'); Without = @('odoo-orm') }
     'modules-loading' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('loading', 'migration'); Includes = @('module_graph', 'module', 'neutralize', 'db') }
     'modules-convert' = @{ Crate = 'crates/core/odoo-modules'; Modules = @('convert', 'translate') }
     'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model') }

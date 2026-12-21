@@ -871,6 +871,35 @@ impl Cursor {
         &self.dbname
     }
 
+    /// A cursor that has no connection: every query fails with "Cursor already
+    /// closed". It lets the ORM code paths that only work on the cache (new
+    /// records, onchange, the unit tests of the port) run where no database is
+    /// available.
+    pub fn detached(dbname: impl AsRef<str>) -> Cursor {
+        Cursor {
+            inner: Arc::new(Mutex::new(CursorInner {
+                client: None,
+                in_transaction: false,
+                closed: true,
+                closing: true,
+                rows: Vec::new(),
+                row_index: 0,
+                columns: Vec::new(),
+                rowcount: 0,
+                now: None,
+                last_query: None,
+            })),
+            dbname: Arc::from(dbname.as_ref()),
+            readonly: true,
+            transaction: Arc::new(RwLock::new(None)),
+            cache: Arc::new(StdMutex::new(HashMap::new())),
+            precommit: Arc::new(Callbacks::new()),
+            postcommit: Arc::new(Callbacks::new()),
+            prerollback: Arc::new(Callbacks::new()),
+            postrollback: Arc::new(Callbacks::new()),
+        }
+    }
+
     /// `cr.transaction = transaction`
     pub fn set_transaction(&self, transaction: Option<Arc<dyn CursorHooks>>) {
         *self.transaction.write().unwrap_or_else(|p| p.into_inner()) = transaction;

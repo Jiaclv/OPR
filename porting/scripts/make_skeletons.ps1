@@ -377,7 +377,12 @@ New-Skeleton 'crates\core\odoo-modules' 'odoo-modules' 'Port of the odoo.modules
     'sxd-xpath = { workspace = true }',
     'zip = { workspace = true }',
     'flate2 = { workspace = true }',
-    'tar = { workspace = true }'
+    'tar = { workspace = true }',
+    'rand = { workspace = true }',
+    'hex = { workspace = true }',
+    'uuid = { workspace = true }',
+    'base64 = { workspace = true }',
+    'sha2 = { workspace = true }'
 ) @(
     @('module_graph.rs', 'odoo/modules/module_graph.py', 'modules-graph'),
     @('module.rs', 'odoo/modules/module.py', 'modules-graph'),
