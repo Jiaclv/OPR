@@ -33,15 +33,16 @@ pub enum UnsafePolicy {
 }
 
 impl UnsafePolicy {
-    /// `UnsafePolicy[config['unsafe_policy'].upper()]` — `Disable` when the
-    /// option is unset.
+    /// `UnsafePolicy[config['unsafe_policy'].upper()]`. The option's default in
+    /// `tools/config.py` is `'log'`, so an unset value is `Log`; a value Python
+    /// does not know would raise `KeyError` there and is taken as `Log` here.
     pub fn from_config(value: &Value) -> UnsafePolicy {
         match value.as_str().unwrap_or("").to_uppercase().as_str() {
             "DISABLE" => UnsafePolicy::Disable,
-            "LOG" => UnsafePolicy::Log,
             "RAISE" => UnsafePolicy::Raise,
             "TERMINATE" => UnsafePolicy::Terminate,
-            _ => UnsafePolicy::Disable,
+            // "LOG", unset, or anything else
+            _ => UnsafePolicy::Log,
         }
     }
 

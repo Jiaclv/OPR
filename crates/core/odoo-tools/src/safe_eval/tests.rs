@@ -814,11 +814,12 @@ fn expr_eval_object_field_access() {
 // ---------------------------------------------------------------------------
 
 #[test]
-fn unsafe_policy_defaults_to_disable() {
-    // config['unsafe_policy'] is unset in tests -> DISABLE
-    assert_eq!(unsafe_policy(), UnsafePolicy::Disable);
+fn unsafe_policy_defaults_to_log() {
+    // the option's default in tools/config.py is 'log'
+    assert_eq!(unsafe_policy(), UnsafePolicy::Log);
     assert_eq!(UnsafePolicy::from_config(&Value::from("raise")), UnsafePolicy::Raise);
-    assert_eq!(UnsafePolicy::from_config(&Value::Null), UnsafePolicy::Disable);
+    assert_eq!(UnsafePolicy::from_config(&Value::from("disable")), UnsafePolicy::Disable);
+    assert_eq!(UnsafePolicy::from_config(&Value::Null), UnsafePolicy::Log);
     assert!(UnsafePolicy::Raise.at_least_raise());
     assert!(!UnsafePolicy::Log.at_least_raise());
 }
