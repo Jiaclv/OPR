@@ -21,6 +21,7 @@ pub mod common;
 pub mod model;
 pub mod server;
 pub mod server_threaded;
+pub mod server_workers;
 
 /// Everything a port of code in this layer usually imports.
 pub mod prelude {

@@ -101,6 +101,7 @@ $Units = [ordered]@{
     'service-rpc' = @{ Crate = 'crates/core/odoo-service'; Modules = @('common', 'model'); Includes = $ormShim; Without = $above }
     'service-server' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server'); Includes = $ormShim; Without = $above }
     'service-threaded' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server_threaded'); Includes = $ormShim; Without = $above }
+    'service-workers' = @{ Crate = 'crates/core/odoo-service'; Modules = @('server_workers'); Includes = @('server') + $ormShim; Without = $above }
     'cli-base' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_command', 'cli_help', 'cli_server', 'cli_start', 'cli_cloc', 'cli_deploy', 'cli_duplicate', 'cli_neutralize'); Includes = $ormShim; Without = $above }
     'cli-db' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_db', 'cli_module', 'cli_shell', 'cli_scaffold'); Includes = @('cli_command') + $ormShim; Without = $above }
     'cli-dev' = @{ Crate = 'crates/core/odoo-service'; Modules = @('cli_i18n', 'cli_obfuscate', 'cli_upgrade_code'); Includes = @('cli_command') + $ormShim; Without = $above }
