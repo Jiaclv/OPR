@@ -1,0 +1,111 @@
+{
+ "addon": "account_reports",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "account_reports-mdl-account",
+   "file": "models/account",
+   "python": "account_reports/models: account.py (257), account_aged_partner_balance.py (451), account_analytic_line.py (41), account_analytic_report.py (267), account_audit_account_status.py (13), account_cash_flow_indirect_report.py (69)"
+  },
+  {
+   "unit": "account_reports-mdl-account_cash_flow_report",
+   "file": "models/account_cash_flow_report",
+   "python": "account_reports/models: account_cash_flow_report.py (665), account_chart_template.py (84), account_customer_statement.py (49), account_deferred_reports.py (702)"
+  },
+  {
+   "unit": "account_reports-mdl-account_fiscal_position",
+   "file": "models/account_fiscal_position",
+   "python": "account_reports/models: account_fiscal_position.py (10), account_followup_report.py (90), account_general_ledger.py (843)"
+  },
+  {
+   "unit": "account_reports-mdl-account_generic_tax_report",
+   "file": "models/account_generic_tax_report",
+   "python": "account_reports/models: account_generic_tax_report.py (692), account_journal.py (33), account_journal_dashboard.py (56), account_journal_group.py (21)"
+  },
+  {
+   "unit": "account_reports-mdl-account_journal_report",
+   "file": "models/account_journal_report",
+   "python": "account_reports/models: account_journal_report.py (1426), account_lock_exception.py (54)"
+  },
+  {
+   "unit": "account_reports-mdl-account_merge_wizard",
+   "file": "models/account_merge_wizard",
+   "python": "account_reports/models: account_merge_wizard.py (23), account_move.py (70), account_move_line.py (146), account_multicurrency_revaluation_report.py (379), account_partner_ledger.py (753)"
+  },
+  {
+   "unit": "account_reports-mdl-account_report",
+   "file": "models/account_report",
+   "python": "account_reports/models/account_report.py L1-1462"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_2",
+   "file": "models/account_report_2",
+   "python": "account_reports/models/account_report.py L1464-2958"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_3",
+   "file": "models/account_report_3",
+   "python": "account_reports/models/account_report.py L2960-4458"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_4",
+   "file": "models/account_report_4",
+   "python": "account_reports/models/account_report.py L4460-5861"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_5",
+   "file": "models/account_report_5",
+   "python": "account_reports/models/account_report.py L5863-7100"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_6",
+   "file": "models/account_report_6",
+   "python": "account_reports/models/account_report.py L7102-8568"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_7",
+   "file": "models/account_report_7",
+   "python": "account_reports/models/account_report.py L8571-8795"
+  },
+  {
+   "unit": "account_reports-mdl-account_report_snapshot",
+   "file": "models/account_report_snapshot",
+   "python": "account_reports/models/account_report_snapshot.py"
+  },
+  {
+   "unit": "account_reports-mdl-account_return",
+   "file": "models/account_return",
+   "python": "account_reports/models/account_return.py L1-922"
+  },
+  {
+   "unit": "account_reports-mdl-account_return_2",
+   "file": "models/account_return_2",
+   "python": "account_reports/models/account_return.py L925-2385"
+  },
+  {
+   "unit": "account_reports-mdl-account_return_3",
+   "file": "models/account_return_3",
+   "python": "account_reports/models/account_return.py L2387-3728"
+  },
+  {
+   "unit": "account_reports-mdl-account_sales_report",
+   "file": "models/account_sales_report",
+   "python": "account_reports/models: account_sales_report.py (546), account_tax.py (162), account_trial_balance_report.py (597), balance_sheet.py (60)"
+  },
+  {
+   "unit": "account_reports-mdl-bank_reconciliation_report",
+   "file": "models/bank_reconciliation_report",
+   "python": "account_reports/models: bank_reconciliation_report.py (790), budget.py (118), executive_summary_report.py (23), interco_comparison_report.py (247), ir_actions.py (21), ir_module.py (19), ir_ui_menu.py (13), kpi_provider.py (141), mail_activity.py (13), mail_message.py (25), mail_scheduled_message.py (19), mail_thread.py (27), profit_and_loss.py (23)"
+  },
+  {
+   "unit": "account_reports-mdl-res_company",
+   "file": "models/res_company",
+   "python": "account_reports/models: res_company.py (276), res_config_settings.py (25), res_partner.py (106), res_users.py (23)"
+  },
+  {
+   "unit": "account_reports-wiz-account_change_lock_date",
+   "file": "wizard/account_change_lock_date",
+   "python": "account_reports/wizard: account_change_lock_date.py (23), account_report_file_download_error_wizard.py (27), account_report_send.py (316), base_partner_merge.py (17), fiscal_year.py (39), mail_compose_message.py (55), multicurrency_revaluation.py (217), qr_code_payment_wizard.py (60), report_export_wizard.py (126), return_creation_wizard.py (205), return_generic_payment_wizard.py (98), return_submission_wizard.py (41)"
+  }
+ ]
+}

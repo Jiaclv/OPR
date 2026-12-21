@@ -1,0 +1,11 @@
+{
+ "addon": "sale",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "sale-ctl-combo_configurator",
+   "file": "controllers/combo_configurator",
+   "python": "sale/controllers: combo_configurator.py (247), portal.py (539), product_configurator.py (469)"
+  }
+ ]
+}

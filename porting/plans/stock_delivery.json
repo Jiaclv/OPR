@@ -1,0 +1,16 @@
+{
+ "addon": "stock_delivery",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "stock_delivery-mdl-delivery_carrier",
+   "file": "models/delivery_carrier",
+   "python": "stock_delivery/models: delivery_carrier.py (283), delivery_request_objects.py (31), ir_actions_report.py (87), product_product.py (17), product_template.py (40), res_partner.py (12), sale_order.py (56), stock_move.py (167), stock_package.py (53), stock_package_type.py (33), stock_picking.py (327), stock_picking_batch.py (23), stock_picking_type.py (35)"
+  },
+  {
+   "unit": "stock_delivery-wiz-choose_delivery_carrier",
+   "file": "wizard/choose_delivery_carrier",
+   "python": "stock_delivery/wizard: choose_delivery_carrier.py (13), pay_on_delivery.py (44), product_label_layout.py (12), stock_package_label_layout.py (26), stock_put_in_pack.py (54)"
+  }
+ ]
+}

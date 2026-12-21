@@ -8,6 +8,5 @@ use odoo_http::routing_map::Route;
 
 /// Every route of the addon (docs/HTTP_DESIGN.md §3).
 pub fn defs() -> Vec<Route> {
-    let mut routes = Vec::new();
-    routes
+    Vec::new()
 }

@@ -1,0 +1,151 @@
+{
+ "addon": "mail",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "mail-mdl-fetchmail",
+   "file": "models/fetchmail",
+   "python": "mail/models: fetchmail.py (365), ir_access.py (12), ir_action_act_window.py (10), ir_actions_server.py (470), ir_attachment.py (131), ir_config_parameter.py (129), ir_cron.py (21), ir_default.py (14), ir_http.py (28), ir_mail_server.py (106), ir_model.py (112), ir_model_fields.py (32), ir_qweb.py (55)"
+  },
+  {
+   "unit": "mail-mdl-ir_ui_menu",
+   "file": "models/ir_ui_menu",
+   "python": "mail/models: ir_ui_menu.py (63), ir_ui_view.py (15), ir_websocket.py (100), kpi_provider.py (43), mail_activity.py (1089)"
+  },
+  {
+   "unit": "mail-mdl-mail_activity_mixin",
+   "file": "models/mail_activity_mixin",
+   "python": "mail/models: mail_activity_mixin.py (537), mail_activity_plan.py (58), mail_activity_plan_template.py (191), mail_activity_type.py (176), mail_alias.py (534)"
+  },
+  {
+   "unit": "mail-mdl-mail_alias_domain",
+   "file": "models/mail_alias_domain",
+   "python": "mail/models: mail_alias_domain.py (272), mail_alias_mixin.py (50), mail_alias_mixin_optional.py (209), mail_blacklist.py (113), mail_call_artifact.py (161), mail_canned_response.py (90), mail_composer_mixin.py (208)"
+  },
+  {
+   "unit": "mail-mdl-mail_followers",
+   "file": "models/mail_followers",
+   "python": "mail/models: mail_followers.py (535), mail_gateway_allowed.py (49), mail_ice_server.py (54), mail_link_preview.py (132)"
+  },
+  {
+   "unit": "mail-mdl-mail_mail",
+   "file": "models/mail_mail",
+   "python": "mail/models/mail_mail.py"
+  },
+  {
+   "unit": "mail-mdl-mail_message",
+   "file": "models/mail_message",
+   "python": "mail/models/mail_message.py L1-97"
+  },
+  {
+   "unit": "mail-mdl-mail_message_2",
+   "file": "models/mail_message_2",
+   "python": "mail/models/mail_message.py L100-1600"
+  },
+  {
+   "unit": "mail-mdl-mail_message_3",
+   "file": "models/mail_message_3",
+   "python": "mail/models/mail_message.py L1603-1603"
+  },
+  {
+   "unit": "mail-mdl-mail_message_link_preview",
+   "file": "models/mail_message_link_preview",
+   "python": "mail/models: mail_message_link_preview.py (42), mail_message_reaction.py (23), mail_message_schedule.py (141), mail_message_subtype.py (147), mail_message_translation.py (63), mail_notification.py (144), mail_poll.py (91), mail_poll_option.py (102), mail_poll_vote.py (97), mail_presence.py (117), mail_push.py (71), mail_push_device.py (89)"
+  },
+  {
+   "unit": "mail-mdl-mail_render_mixin",
+   "file": "models/mail_render_mixin",
+   "python": "mail/models: mail_render_mixin.py (884), mail_scheduled_message.py (291)"
+  },
+  {
+   "unit": "mail-mdl-mail_template",
+   "file": "models/mail_template",
+   "python": "mail/models/mail_template.py"
+  },
+  {
+   "unit": "mail-mdl-mail_thread",
+   "file": "models/mail_thread",
+   "python": "mail/models/mail_thread.py L1-73"
+  },
+  {
+   "unit": "mail-mdl-mail_thread_2",
+   "file": "models/mail_thread_2",
+   "python": "mail/models/mail_thread.py L76-1576"
+  },
+  {
+   "unit": "mail-mdl-mail_thread_3",
+   "file": "models/mail_thread_3",
+   "python": "mail/models/mail_thread.py L1578-3041"
+  },
+  {
+   "unit": "mail-mdl-mail_thread_4",
+   "file": "models/mail_thread_4",
+   "python": "mail/models/mail_thread.py L3043-4519"
+  },
+  {
+   "unit": "mail-mdl-mail_thread_5",
+   "file": "models/mail_thread_5",
+   "python": "mail/models/mail_thread.py L4521-5487"
+  },
+  {
+   "unit": "mail-mdl-mail_thread_blacklist",
+   "file": "models/mail_thread_blacklist",
+   "python": "mail/models: mail_thread_blacklist.py (131), mail_thread_main_attachment.py (52), mail_thread_subject_suggested.py (31), mail_track_mixin.py (667), mail_tracking_duration_mixin.py (191)"
+  },
+  {
+   "unit": "mail-mdl-models",
+   "file": "models/models",
+   "python": "mail/models: models.py (888), res_company.py (63), res_config_settings.py (192), res_groups.py (13), res_partner.py (306)"
+  },
+  {
+   "unit": "mail-mdl-res_role",
+   "file": "models/res_role",
+   "python": "mail/models: res_role.py (54), res_users.py (723), template_reset_mixin.py (101), update.py (122), discuss/bus.py (17), discuss/bus_listener_mixin.py (36), discuss/bus_sync_mixin.py (48), discuss/discuss_call_history.py (87), discuss/discuss_category.py (48)"
+  },
+  {
+   "unit": "mail-mdl-discuss_discuss_channel",
+   "file": "models/discuss_discuss_channel",
+   "python": "mail/models/discuss/discuss_channel.py L1-82"
+  },
+  {
+   "unit": "mail-mdl-discuss_discuss_channel_2",
+   "file": "models/discuss_discuss_channel_2",
+   "python": "mail/models/discuss/discuss_channel.py L85-1579"
+  },
+  {
+   "unit": "mail-mdl-discuss_discuss_channel_3",
+   "file": "models/discuss_discuss_channel_3",
+   "python": "mail/models/discuss/discuss_channel.py L1586-2181"
+  },
+  {
+   "unit": "mail-mdl-discuss_discuss_channel_last_interest_update",
+   "file": "models/discuss_discuss_channel_last_interest_update",
+   "python": "mail/models: discuss/discuss_channel_last_interest_update.py (28), discuss/discuss_channel_member.py (862), discuss/discuss_channel_rtc_session.py (173), discuss/discuss_gif_favorite.py (15), discuss/discuss_voice_metadata.py (12), discuss/ir_attachment.py (33), discuss/ir_websocket.py (57), discuss/mail_guest.py (187), discuss/mail_message.py (91), discuss/res_groups.py (13)"
+  },
+  {
+   "unit": "mail-mdl-discuss_res_partner",
+   "file": "models/discuss_res_partner",
+   "python": "mail/models: discuss/res_partner.py (214), discuss/res_users.py (80), discuss/res_users_settings.py (67), discuss/res_users_settings_volumes.py (55)"
+  },
+  {
+   "unit": "mail-wiz-base_module_uninstall",
+   "file": "wizard/base_module_uninstall",
+   "python": "mail/wizard: base_module_uninstall.py (13), base_partner_merge_automatic_wizard.py (32), mail_activity_schedule.py (528), mail_activity_schedule_summary.py (17), mail_blacklist_remove.py (22)"
+  },
+  {
+   "unit": "mail-wiz-mail_compose_message",
+   "file": "wizard/mail_compose_message",
+   "python": "mail/wizard/mail_compose_message.py L1-1477"
+  },
+  {
+   "unit": "mail-wiz-mail_compose_message_2",
+   "file": "wizard/mail_compose_message_2",
+   "python": "mail/wizard/mail_compose_message.py L1479-1756"
+  },
+  {
+   "unit": "mail-wiz-mail_followers_edit",
+   "file": "wizard/mail_followers_edit",
+   "python": "mail/wizard: mail_followers_edit.py (80), mail_template_preview.py (205), mail_template_reset.py (29)"
+  }
+ ]
+}

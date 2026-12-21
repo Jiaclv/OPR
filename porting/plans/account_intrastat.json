@@ -1,0 +1,16 @@
+{
+ "addon": "account_intrastat",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "account_intrastat-mdl-account_intrastat_code",
+   "file": "models/account_intrastat_code",
+   "python": "account_intrastat/models: account_intrastat_code.py (93), account_intrastat_report.py (783), account_move.py (91), account_return.py (128), product.py (148), res_company.py (23), res_config_settings.py (57)"
+  },
+  {
+   "unit": "account_intrastat-mdl-supplementary_unit_codes",
+   "file": "models/supplementary_unit_codes",
+   "python": "account_intrastat/models/supplementary_unit_codes.py"
+  }
+ ]
+}

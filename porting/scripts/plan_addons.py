@@ -55,7 +55,7 @@ def py_files(directory):
         for fn in sorted(filenames):
             if not fn.endswith(".py") or fn == "__init__.py":
                 continue
-            if fn.startswith("test_") or fn.endswith("_test.py"):
+            if re.match(r"tests?_", fn) or re.search(r"_tests?\.py$", fn):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, fn), directory).replace("\\", "/")
             found.append(rel[:-3])  # e.g. "account_move" or "chart_template/generate"

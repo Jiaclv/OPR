@@ -1,0 +1,11 @@
+{
+ "addon": "point_of_sale",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "point_of_sale-ctl-binary",
+   "file": "controllers/binary",
+   "python": "point_of_sale/controllers: binary.py (13), customer_display.py (39), main.py (349)"
+  }
+ ]
+}

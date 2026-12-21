@@ -1,0 +1,31 @@
+{
+ "addon": "website",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "website-ctl-backend",
+   "file": "controllers/backend",
+   "python": "website/controllers: backend.py (63), binary.py (13), form.py (323)"
+  },
+  {
+   "unit": "website-ctl-main",
+   "file": "controllers/main",
+   "python": "website/controllers/main.py L1-165"
+  },
+  {
+   "unit": "website-ctl-main_2",
+   "file": "controllers/main_2",
+   "python": "website/controllers/main.py L168-1663"
+  },
+  {
+   "unit": "website-ctl-main_3",
+   "file": "controllers/main_3",
+   "python": "website/controllers/main.py L1665-2290"
+  },
+  {
+   "unit": "website-ctl-model_page",
+   "file": "controllers/model_page",
+   "python": "website/controllers: model_page.py (111), webclient.py (14)"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "addon": "hr_payroll",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "hr_payroll-ctl-main",
+   "file": "controllers/main",
+   "python": "hr_payroll/controllers/main.py"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "addon": "account_reports",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "account_reports-ctl-main",
+   "file": "controllers/main",
+   "python": "account_reports/controllers/main.py"
+  }
+ ]
+}

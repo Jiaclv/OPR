@@ -31,13 +31,14 @@ def skeleton(python, unit):
         ret = "Vec<std::sync::Arc<dyn odoo_orm::addon::ModelDef>>"
     else:
         ret = "Vec<odoo_http::routing_map::Route>"
+    what = "model classes" if is_models else "routes"
     return "\n".join([
         "//! Port of `odoo/addons/%s` (unit %s)." % (python, unit),
         "//!",
         "//! STATUS: not started.",
         "",
-        "/// The %s of this file, in the order of the Python file (empty until",
-        "/// the unit is ported)." % ("model classes" if is_models else "routes"),
+        "/// The %s of this file, in the order of the Python file (empty until" % what,
+        "/// the unit is ported).",
         "pub fn defs() -> %s {" % ret,
         "    Vec::new()",
         "}",

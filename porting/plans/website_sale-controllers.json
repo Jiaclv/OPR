@@ -1,0 +1,31 @@
+{
+ "addon": "website_sale",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "website_sale-ctl-cart",
+   "file": "controllers/cart",
+   "python": "website_sale/controllers: cart.py (627), combo_configurator.py (48), comparison.py (48), delivery.py (307), donation.py (31)"
+  },
+  {
+   "unit": "website_sale-ctl-main",
+   "file": "controllers/main",
+   "python": "website_sale/controllers/main.py L1-118"
+  },
+  {
+   "unit": "website_sale-ctl-main_2",
+   "file": "controllers/main_2",
+   "python": "website_sale/controllers/main.py L121-1539"
+  },
+  {
+   "unit": "website_sale-ctl-main_3",
+   "file": "controllers/main_3",
+   "python": "website_sale/controllers/main.py L1541-2199"
+  },
+  {
+   "unit": "website_sale-ctl-payment",
+   "file": "controllers/payment",
+   "python": "website_sale/controllers: payment.py (97), portal.py (19), product_configurator.py (263), product_feed.py (68), reorder.py (82), sale.py (40), thread.py (11), variant.py (134), website.py (104), wishlist.py (120)"
+  }
+ ]
+}

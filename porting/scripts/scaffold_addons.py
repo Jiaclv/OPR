@@ -153,8 +153,7 @@ def models_source(addon, files):
         "/// Every model class of the addon (`ModelDef` implementations, one per",
         "/// Python class; `_inherit` extensions included).",
         "pub fn all() -> Vec<Arc<dyn ModelDef>> {",
-        "    let mut all = Vec::new();",
-        "    all",
+        "    Vec::new()",
         "}",
         "",
     ]
@@ -174,8 +173,7 @@ def controllers_source(addon, files):
         "",
         "/// Every route of the addon (docs/HTTP_DESIGN.md §3).",
         "pub fn defs() -> Vec<Route> {",
-        "    let mut routes = Vec::new();",
-        "    routes",
+        "    Vec::new()",
         "}",
         "",
     ]

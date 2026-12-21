@@ -1,0 +1,16 @@
+{
+ "addon": "hr_payroll_account",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "hr_payroll_account-mdl-account_chart_template",
+   "file": "models/account_chart_template",
+   "python": "hr_payroll_account/models: account_chart_template.py (98), account_journal.py (16), account_move.py (45), account_move_line.py (7), account_payment.py (15), hr_payroll_structure.py (40), hr_payroll_warning.py (13), hr_payslip.py (334), hr_payslip_line.py (44), hr_payslip_run.py (20), hr_salary_rule.py (46), hr_version.py (15), res_company.py (10), res_config_settings.py (14)"
+  },
+  {
+   "unit": "hr_payroll_account-wiz-account_payment_register",
+   "file": "wizard/account_payment_register",
+   "python": "hr_payroll_account/wizard: account_payment_register.py (42), hr_payroll_payment_report_wizard.py (25), mock_account_move_wizard.py (70)"
+  }
+ ]
+}

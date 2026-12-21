@@ -1,0 +1,66 @@
+{
+ "addon": "website_sale",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "website_sale-mdl-account_move",
+   "file": "models/account_move",
+   "python": "website_sale/models: account_move.py (20), crm_team.py (58), delivery_carrier.py (78), digest.py (30), ir_http.py (40), ir_module_module.py (62), payment_transaction.py (78), product_attribute.py (42), product_attribute_category.py (19), product_combo.py (25), product_document.py (20), product_feed.py (410), product_image.py (103), product_pricelist.py (129), product_pricelist_item.py (21)"
+  },
+  {
+   "unit": "website_sale-mdl-product_product",
+   "file": "models/product_product",
+   "python": "website_sale/models: product_product.py (600), product_public_category.py (245), product_ribbon.py (140), product_stock_notification.py (19), product_tag.py (8)"
+  },
+  {
+   "unit": "website_sale-mdl-product_template",
+   "file": "models/product_template",
+   "python": "website_sale/models/product_template.py L1-1475"
+  },
+  {
+   "unit": "website_sale-mdl-product_template_2",
+   "file": "models/product_template_2",
+   "python": "website_sale/models/product_template.py L1477-2103"
+  },
+  {
+   "unit": "website_sale-mdl-product_template_attribute_line",
+   "file": "models/product_template_attribute_line",
+   "python": "website_sale/models: product_template_attribute_line.py (59), product_template_attribute_value.py (50), product_wishlist.py (96), res_company.py (28), res_config_settings.py (183), res_groups.py (14), res_partner.py (98), res_users.py (13)"
+  },
+  {
+   "unit": "website_sale-mdl-sale_order",
+   "file": "models/sale_order",
+   "python": "website_sale/models/sale_order.py L1-17"
+  },
+  {
+   "unit": "website_sale-mdl-sale_order_2",
+   "file": "models/sale_order_2",
+   "python": "website_sale/models/sale_order.py L20-1520"
+  },
+  {
+   "unit": "website_sale-mdl-sale_order_3",
+   "file": "models/sale_order_3",
+   "python": "website_sale/models/sale_order.py L1522-1569"
+  },
+  {
+   "unit": "website_sale-mdl-sale_order_line",
+   "file": "models/sale_order_line",
+   "python": "website_sale/models: sale_order_line.py (266), theme_utils.py (28)"
+  },
+  {
+   "unit": "website_sale-mdl-website",
+   "file": "models/website",
+   "python": "website_sale/models: website.py (1308), website_checkout_alert_mixin.py (59)"
+  },
+  {
+   "unit": "website_sale-mdl-website_checkout_step",
+   "file": "models/website_checkout_step",
+   "python": "website_sale/models: website_checkout_step.py (178), website_menu.py (15), website_sale_extra_field.py (20), website_snippet_filter.py (391), website_track.py (11), website_visitor.py (34), withdrawal_request.py (157)"
+  },
+  {
+   "unit": "website_sale-rep-sale_report",
+   "file": "report/sale_report",
+   "python": "website_sale/report/sale_report.py"
+  }
+ ]
+}

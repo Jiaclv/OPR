@@ -1,0 +1,41 @@
+{
+ "addon": "ai",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "ai-mdl-ai_agent",
+   "file": "models/ai_agent",
+   "python": "ai/models: ai_agent.py (583), ai_agent_source.py (518), ai_attachment_vacuum.py (35), ai_composer.py (146)"
+  },
+  {
+   "unit": "ai-mdl-ai_embedding",
+   "file": "models/ai_embedding",
+   "python": "ai/models: ai_embedding.py (303), ai_embedding_mixin.py (243), ai_prompt_button.py (50)"
+  },
+  {
+   "unit": "ai-mdl-ai_session",
+   "file": "models/ai_session",
+   "python": "ai/models/ai_session.py L1-79"
+  },
+  {
+   "unit": "ai-mdl-ai_session_2",
+   "file": "models/ai_session_2",
+   "python": "ai/models/ai_session.py L82-1543"
+  },
+  {
+   "unit": "ai-mdl-ai_skill",
+   "file": "models/ai_skill",
+   "python": "ai/models: ai_skill.py (37), ai_tool.py (1293)"
+  },
+  {
+   "unit": "ai-mdl-ai_web_page",
+   "file": "models/ai_web_page",
+   "python": "ai/models: ai_web_page.py (232), ai_web_scraper_batch.py (277), call_transcription_mixin.py (29), discuss_call_history.py (46), discuss_channel.py (120), iap_account.py (13), ir_actions_server.py (354), ir_attachment.py (240), ir_model_fields.py (9)"
+  },
+  {
+   "unit": "ai-mdl-mail_call_artifact",
+   "file": "models/mail_call_artifact",
+   "python": "ai/models: mail_call_artifact.py (274), mail_composer_mixin.py (9), mail_message.py (27), mail_render_mixin.py (85), mail_template.py (14), mail_thread.py (43), models.py (340), res_partner.py (13)"
+  }
+ ]
+}

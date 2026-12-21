@@ -1,0 +1,56 @@
+{
+ "addon": "sale",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "sale-mdl-account_analytic_applicability",
+   "file": "models/account_analytic_applicability",
+   "python": "sale/models: account_analytic_applicability.py (12), account_analytic_line.py (261), account_move.py (321), account_move_line.py (308), crm_team.py (50), ir_actions_report.py (58), ir_config_parameter.py (45), payment_provider.py (15), payment_transaction.py (297), product_category.py (22), product_document.py (25), product_pricelist_item.py (16)"
+  },
+  {
+   "unit": "sale-mdl-product_product",
+   "file": "models/product_product",
+   "python": "sale/models: product_product.py (181), product_template.py (378), res_company.py (135), res_groups.py (17), res_partner.py (123)"
+  },
+  {
+   "unit": "sale-mdl-sale_order",
+   "file": "models/sale_order",
+   "python": "sale/models/sale_order.py L1-31"
+  },
+  {
+   "unit": "sale-mdl-sale_order_2",
+   "file": "models/sale_order_2",
+   "python": "sale/models/sale_order.py L34-1529"
+  },
+  {
+   "unit": "sale-mdl-sale_order_3",
+   "file": "models/sale_order_3",
+   "python": "sale/models/sale_order.py L1531-2953"
+  },
+  {
+   "unit": "sale-mdl-sale_order_line",
+   "file": "models/sale_order_line",
+   "python": "sale/models/sale_order_line.py L1-1502"
+  },
+  {
+   "unit": "sale-mdl-sale_order_line_2",
+   "file": "models/sale_order_line_2",
+   "python": "sale/models/sale_order_line.py L1504-2434"
+  },
+  {
+   "unit": "sale-mdl-utm_campaign",
+   "file": "models/utm_campaign",
+   "python": "sale/models/utm_campaign.py"
+  },
+  {
+   "unit": "sale-wiz-accrued_orders",
+   "file": "wizard/accrued_orders",
+   "python": "sale/wizard: accrued_orders.py (120), base_document_layout.py (22), mass_cancel_orders.py (32), payment_link_wizard.py (61), res_config_settings.py (135), sale_make_invoice_advance.py (287), sale_order_discount.py (172)"
+  },
+  {
+   "unit": "sale-rep-account_invoice_report",
+   "file": "report/account_invoice_report",
+   "python": "sale/report: account_invoice_report.py (16), sale_report.py (220)"
+  }
+ ]
+}

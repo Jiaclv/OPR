@@ -1,0 +1,11 @@
+{
+ "addon": "account",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "account-ctl-download_docs",
+   "file": "controllers/download_docs",
+   "python": "account/controllers: download_docs.py (111), portal.py (292), terms.py (29), webmanifest.py (9)"
+  }
+ ]
+}

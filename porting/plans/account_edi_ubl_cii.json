@@ -1,0 +1,81 @@
+{
+ "addon": "account_edi_ubl_cii",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_cii",
+   "file": "models/account_edi_cii",
+   "python": "account_edi_ubl_cii/models/account_edi_cii.py L1-1499"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_cii_2",
+   "file": "models/account_edi_cii_2",
+   "python": "account_edi_ubl_cii/models/account_edi_cii.py L1501-1599"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_common",
+   "file": "models/account_edi_common",
+   "python": "account_edi_ubl_cii/models/account_edi_common.py L1-186"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_common_2",
+   "file": "models/account_edi_common_2",
+   "python": "account_edi_ubl_cii/models/account_edi_common.py L189-1682"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_common_3",
+   "file": "models/account_edi_common_3",
+   "python": "account_edi_ubl_cii/models/account_edi_common.py L1684-2258"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_ubl",
+   "file": "models/account_edi_ubl",
+   "python": "account_edi_ubl_cii/models/account_edi_ubl.py L1-31"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_ubl_2",
+   "file": "models/account_edi_ubl_2",
+   "python": "account_edi_ubl_cii/models/account_edi_ubl.py L34-1525"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_ubl_3",
+   "file": "models/account_edi_ubl_3",
+   "python": "account_edi_ubl_cii/models/account_edi_ubl.py L1527-3002"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_ubl_4",
+   "file": "models/account_edi_ubl_4",
+   "python": "account_edi_ubl_cii/models/account_edi_ubl.py L3004-3299"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_ubl_cen_en16931",
+   "file": "models/account_edi_ubl_cen_en16931",
+   "python": "account_edi_ubl_cii/models: account_edi_ubl_cen_en16931.py (232), account_edi_ubl_pint.py (667), account_edi_ubl_pint_eu.py (170)"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_xml_cii_facturx",
+   "file": "models/account_edi_xml_cii_facturx",
+   "python": "account_edi_ubl_cii/models/account_edi_xml_cii_facturx.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_xml_ubl_20",
+   "file": "models/account_edi_xml_ubl_20",
+   "python": "account_edi_ubl_cii/models: account_edi_xml_ubl_20.py (1322), account_edi_xml_ubl_21.py (75), account_edi_xml_ubl_a_nz.py (59)"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_edi_xml_ubl_bis3",
+   "file": "models/account_edi_xml_ubl_bis3",
+   "python": "account_edi_ubl_cii/models: account_edi_xml_ubl_bis3.py (480), account_edi_xml_ubl_efff.py (20), account_edi_xml_ubl_nlcius.py (128), account_edi_xml_ubl_sg.py (84), account_edi_xml_ubl_xrechnung.py (125), account_move.py (376)"
+  },
+  {
+   "unit": "account_edi_ubl_cii-mdl-account_move_send",
+   "file": "models/account_move_send",
+   "python": "account_edi_ubl_cii/models: account_move_send.py (359), account_tax.py (143), ir_actions_report.py (30), res_company.py (17), res_partner.py (358), uom_uom.py (47)"
+  },
+  {
+   "unit": "account_edi_ubl_cii-wiz-account_move_send_wizard",
+   "file": "wizard/account_move_send_wizard",
+   "python": "account_edi_ubl_cii/wizard/account_move_send_wizard.py"
+  }
+ ]
+}

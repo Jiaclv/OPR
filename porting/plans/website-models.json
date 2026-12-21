@@ -1,0 +1,61 @@
+{
+ "addon": "website",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "website-mdl-assets",
+   "file": "models/assets",
+   "python": "website/models: assets.py (369), base_partner_merge.py (31), digest.py (86), html_text_processor.py (358), ir_access.py (15), ir_actions_server.py (60), ir_asset.py (106), ir_attachment.py (31), ir_binary.py (25)"
+  },
+  {
+   "unit": "website-mdl-ir_http",
+   "file": "models/ir_http",
+   "python": "website/models: ir_http.py (507), ir_model.py (59), ir_model_data.py (29), ir_module_module.py (799)"
+  },
+  {
+   "unit": "website-mdl-ir_qweb",
+   "file": "models/ir_qweb",
+   "python": "website/models: ir_qweb.py (128), ir_qweb_fields.py (42), ir_ui_menu.py (25), ir_ui_view.py (776)"
+  },
+  {
+   "unit": "website-mdl-mixins",
+   "file": "models/mixins",
+   "python": "website/models: mixins.py (1108), models.py (17), res_company.py (40), res_config_settings.py (269), res_groups.py (14)"
+  },
+  {
+   "unit": "website-mdl-res_lang",
+   "file": "models/res_lang",
+   "python": "website/models: res_lang.py (68), res_partner.py (42), res_users.py (110), theme_models.py (457)"
+  },
+  {
+   "unit": "website-mdl-website",
+   "file": "models/website",
+   "python": "website/models/website.py L1-108"
+  },
+  {
+   "unit": "website-mdl-website_2",
+   "file": "models/website_2",
+   "python": "website/models/website.py L111-1608"
+  },
+  {
+   "unit": "website-mdl-website_3",
+   "file": "models/website_3",
+   "python": "website/models/website.py L1610-2727"
+  },
+  {
+   "unit": "website-mdl-website_configurator_feature",
+   "file": "models/website_configurator_feature",
+   "python": "website/models: website_configurator_feature.py (29), website_controller_page.py (134), website_form.py (271), website_menu.py (399), website_page.py (454)"
+  },
+  {
+   "unit": "website-mdl-website_page_properties",
+   "file": "models/website_page_properties",
+   "python": "website/models: website_page_properties.py (289), website_rewrite.py (199), website_snippet_filter.py (309), website_technical_page.py (75), website_visitor.py (382)"
+  },
+  {
+   "unit": "website-wiz-base_language_install",
+   "file": "wizard/base_language_install",
+   "python": "website/wizard: base_language_install.py (34), blocked_third_party_domains.py (40), portal_wizard.py (54), website_llms.py (12), website_robots.py (13)"
+  }
+ ]
+}

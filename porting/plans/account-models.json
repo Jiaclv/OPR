@@ -1,0 +1,221 @@
+{
+ "addon": "account",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "account-mdl-account_account",
+   "file": "models/account_account",
+   "python": "account/models/account_account.py L1-1288"
+  },
+  {
+   "unit": "account-mdl-account_account_2",
+   "file": "models/account_account_2",
+   "python": "account/models/account_account.py L1290-1560"
+  },
+  {
+   "unit": "account-mdl-account_account_tag",
+   "file": "models/account_account_tag",
+   "python": "account/models: account_account_tag.py (139), account_analytic_account.py (78), account_analytic_distribution_model.py (70), account_analytic_line.py (185), account_analytic_plan.py (80), account_bank_statement.py (488)"
+  },
+  {
+   "unit": "account-mdl-account_bank_statement_line",
+   "file": "models/account_bank_statement_line",
+   "python": "account/models: account_bank_statement_line.py (899), account_cash_rounding.py (129), account_code_mapping.py (90)"
+  },
+  {
+   "unit": "account-mdl-account_document_import_mixin",
+   "file": "models/account_document_import_mixin",
+   "python": "account/models: account_document_import_mixin.py (567), account_full_reconcile.py (62), account_incoterms.py (25)"
+  },
+  {
+   "unit": "account-mdl-account_journal",
+   "file": "models/account_journal",
+   "python": "account/models/account_journal.py"
+  },
+  {
+   "unit": "account-mdl-account_journal_dashboard",
+   "file": "models/account_journal_dashboard",
+   "python": "account/models/account_journal_dashboard.py"
+  },
+  {
+   "unit": "account-mdl-account_lock_exception",
+   "file": "models/account_lock_exception",
+   "python": "account/models/account_lock_exception.py"
+  },
+  {
+   "unit": "account-mdl-account_move",
+   "file": "models/account_move",
+   "python": "account/models/account_move.py L1-78"
+  },
+  {
+   "unit": "account-mdl-account_move_2",
+   "file": "models/account_move_2",
+   "python": "account/models/account_move.py L81-1581"
+  },
+  {
+   "unit": "account-mdl-account_move_3",
+   "file": "models/account_move_3",
+   "python": "account/models/account_move.py L1583-3076"
+  },
+  {
+   "unit": "account-mdl-account_move_4",
+   "file": "models/account_move_4",
+   "python": "account/models/account_move.py L3082-4572"
+  },
+  {
+   "unit": "account-mdl-account_move_5",
+   "file": "models/account_move_5",
+   "python": "account/models/account_move.py L4577-6054"
+  },
+  {
+   "unit": "account-mdl-account_move_6",
+   "file": "models/account_move_6",
+   "python": "account/models/account_move.py L6056-7468"
+  },
+  {
+   "unit": "account-mdl-account_move_7",
+   "file": "models/account_move_7",
+   "python": "account/models/account_move.py L7470-8501"
+  },
+  {
+   "unit": "account-mdl-account_move_line",
+   "file": "models/account_move_line",
+   "python": "account/models/account_move_line.py L1-1462"
+  },
+  {
+   "unit": "account-mdl-account_move_line_2",
+   "file": "models/account_move_line_2",
+   "python": "account/models/account_move_line.py L1464-2917"
+  },
+  {
+   "unit": "account-mdl-account_move_line_3",
+   "file": "models/account_move_line_3",
+   "python": "account/models/account_move_line.py L2919-4204"
+  },
+  {
+   "unit": "account-mdl-account_move_line_tax_details",
+   "file": "models/account_move_line_tax_details",
+   "python": "account/models: account_move_line_tax_details.py (231), account_move_send.py (925)"
+  },
+  {
+   "unit": "account-mdl-account_partial_reconcile",
+   "file": "models/account_partial_reconcile",
+   "python": "account/models/account_partial_reconcile.py"
+  },
+  {
+   "unit": "account-mdl-account_payment",
+   "file": "models/account_payment",
+   "python": "account/models: account_payment.py (1330), account_payment_method.py (166)"
+  },
+  {
+   "unit": "account-mdl-account_payment_term",
+   "file": "models/account_payment_term",
+   "python": "account/models: account_payment_term.py (360), account_reconcile_model.py (229)"
+  },
+  {
+   "unit": "account-mdl-account_report",
+   "file": "models/account_report",
+   "python": "account/models: account_report.py (1080), account_root.py (40)"
+  },
+  {
+   "unit": "account-mdl-account_tax",
+   "file": "models/account_tax",
+   "python": "account/models/account_tax.py L1-51"
+  },
+  {
+   "unit": "account-mdl-account_tax_2",
+   "file": "models/account_tax_2",
+   "python": "account/models/account_tax.py L54-1549"
+  },
+  {
+   "unit": "account-mdl-account_tax_3",
+   "file": "models/account_tax_3",
+   "python": "account/models/account_tax.py L1551-3053"
+  },
+  {
+   "unit": "account-mdl-account_tax_4",
+   "file": "models/account_tax_4",
+   "python": "account/models/account_tax.py L3055-4539"
+  },
+  {
+   "unit": "account-mdl-account_tax_5",
+   "file": "models/account_tax_5",
+   "python": "account/models/account_tax.py L4541-5313"
+  },
+  {
+   "unit": "account-mdl-chart_template",
+   "file": "models/chart_template",
+   "python": "account/models/chart_template.py L1-88"
+  },
+  {
+   "unit": "account-mdl-chart_template_2",
+   "file": "models/chart_template_2",
+   "python": "account/models/chart_template.py L91-1553"
+  },
+  {
+   "unit": "account-mdl-chart_template_3",
+   "file": "models/chart_template_3",
+   "python": "account/models/chart_template.py L1555-1614"
+  },
+  {
+   "unit": "account-mdl-company",
+   "file": "models/company",
+   "python": "account/models/company.py L1-70"
+  },
+  {
+   "unit": "account-mdl-company_2",
+   "file": "models/company_2",
+   "python": "account/models/company.py L73-1541"
+  },
+  {
+   "unit": "account-mdl-company_3",
+   "file": "models/company_3",
+   "python": "account/models/company.py L1543-1646"
+  },
+  {
+   "unit": "account-mdl-decimal_precision",
+   "file": "models/decimal_precision",
+   "python": "account/models: decimal_precision.py (15), digest.py (38), ir_actions_report.py (99), ir_attachment.py (89), ir_http.py (11), ir_module.py (140), kpi_provider.py (81), mail_message.py (161), mail_template.py (16), merge_partner_automatic.py (9), onboarding_onboarding.py (29), onboarding_onboarding_step.py (119)"
+  },
+  {
+   "unit": "account-mdl-partner",
+   "file": "models/partner",
+   "python": "account/models/partner.py"
+  },
+  {
+   "unit": "account-mdl-product",
+   "file": "models/product",
+   "python": "account/models: product.py (715), product_catalog_line_mixin.py (46), product_catalog_mixin.py (303), res_config_settings.py (347), res_country_group.py (12)"
+  },
+  {
+   "unit": "account-mdl-res_currency",
+   "file": "models/res_currency",
+   "python": "account/models: res_currency.py (185), res_currency_rate_consolidation_mixin.py (59), res_groups.py (14), res_partner_bank.py (424), res_users.py (21), sequence_mixin.py (513), template_generic_coa.py (67), uom_uom.py (56)"
+  },
+  {
+   "unit": "account-wiz-account_automatic_entry_wizard",
+   "file": "wizard/account_automatic_entry_wizard",
+   "python": "account/wizard: account_automatic_entry_wizard.py (553), account_autopost_bills_wizard.py (22), account_mail_compose_message_wizard.py (16), account_merge_wizard.py (367), account_move_reversal.py (210), account_move_send_batch_wizard.py (143)"
+  },
+  {
+   "unit": "account-wiz-account_move_send_wizard",
+   "file": "wizard/account_move_send_wizard",
+   "python": "account/wizard/account_move_send_wizard.py"
+  },
+  {
+   "unit": "account-wiz-account_payment_register",
+   "file": "wizard/account_payment_register",
+   "python": "account/wizard/account_payment_register.py"
+  },
+  {
+   "unit": "account-wiz-account_resequence",
+   "file": "wizard/account_resequence",
+   "python": "account/wizard: account_resequence.py (168), account_secure_entries_wizard.py (272), account_validate_account_move.py (79), accrued_orders.py (335), base_document_layout.py (258), base_partner_merge.py (11), setup_wizards.py (201)"
+  },
+  {
+   "unit": "account-rep-account_hash_integrity_templates",
+   "file": "report/account_hash_integrity_templates",
+   "python": "account/report: account_hash_integrity_templates.py (22), account_invoice_report.py (190), account_stock_valuation_report.py (193)"
+  }
+ ]
+}

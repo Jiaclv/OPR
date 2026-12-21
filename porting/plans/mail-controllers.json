@@ -1,0 +1,21 @@
+{
+ "addon": "mail",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "mail-ctl-attachment",
+   "file": "controllers/attachment",
+   "python": "mail/controllers: attachment.py (350), google_translate.py (94), guest.py (19), home.py (13), im_status.py (17), link_preview.py (33), mail.py (463), mailbox.py (45), message_reaction.py (31), messaging_menu.py (119), poll.py (114), store.py (36)"
+  },
+  {
+   "unit": "mail-ctl-thread",
+   "file": "controllers/thread",
+   "python": "mail/controllers: thread.py (306), webclient.py (236), webmanifest.py (19), websocket.py (25), discuss/channel.py (372), discuss/gif.py (122), discuss/messaging_menu.py (186), discuss/public_page.py (155)"
+  },
+  {
+   "unit": "mail-ctl-discuss_rtc",
+   "file": "controllers/discuss_rtc",
+   "python": "mail/controllers: discuss/rtc.py (269), discuss/search.py (71), discuss/settings.py (50), discuss/voice.py (19)"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "addon": "ai",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "ai-ctl-ai",
+   "file": "controllers/ai",
+   "python": "ai/controllers: ai.py (150), messaging_menu.py (33), rtc.py (58), thread.py (218)"
+  }
+ ]
+}

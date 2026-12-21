@@ -1,0 +1,71 @@
+{
+ "addon": "hr_payroll",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "hr_payroll-mdl-base_document_layout",
+   "file": "models/base_document_layout",
+   "python": "hr_payroll/models: base_document_layout.py (41), hr_contract_salary_benefit.py (210), hr_employee.py (426), hr_employee_type.py (16), hr_leave.py (529), hr_payroll_declaration_mixin.py (150)"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payroll_employee_declaration",
+   "file": "models/hr_payroll_employee_declaration",
+   "python": "hr_payroll/models: hr_payroll_employee_declaration.py (219), hr_payroll_headcount.py (157), hr_payroll_structure.py (189), hr_payroll_structure_type.py (101)"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payroll_warning",
+   "file": "models/hr_payroll_warning",
+   "python": "hr_payroll/models/hr_payroll_warning.py"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payslip",
+   "file": "models/hr_payslip",
+   "python": "hr_payroll/models/hr_payslip.py L1-1500"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payslip_2",
+   "file": "models/hr_payslip_2",
+   "python": "hr_payroll/models/hr_payslip.py L1502-2989"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payslip_3",
+   "file": "models/hr_payslip_3",
+   "python": "hr_payroll/models/hr_payslip.py L2991-3936"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_payslip_input",
+   "file": "models/hr_payslip_input",
+   "python": "hr_payroll/models: hr_payslip_input.py (79), hr_payslip_line.py (129), hr_payslip_run.py (1029), hr_payslip_worked_days.py (187)"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_rule_parameter",
+   "file": "models/hr_rule_parameter",
+   "python": "hr_payroll/models: hr_rule_parameter.py (226), hr_rule_parameter_value.py (109), hr_salary_attachment.py (577)"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_salary_rule",
+   "file": "models/hr_salary_rule",
+   "python": "hr_payroll/models: hr_salary_rule.py (654), hr_salary_rule_category.py (114), hr_salary_rule_section.py (22), hr_time_rule.py (55)"
+  },
+  {
+   "unit": "hr_payroll-mdl-hr_version",
+   "file": "models/hr_version",
+   "python": "hr_payroll/models: hr_version.py (1143), hr_work_entry_type.py (210), ir_module_module.py (32), mail_activity.py (20), mail_activity_type.py (16), mail_message.py (23)"
+  },
+  {
+   "unit": "hr_payroll-mdl-payroll_config_settings",
+   "file": "models/payroll_config_settings",
+   "python": "hr_payroll/models: payroll_config_settings.py (178), res_company.py (250), res_config_settings.py (38), res_country.py (48), res_groups.py (13), resource_calendar_attendance.py (16), resource_calendar_leaves.py (12), update.py (16)"
+  },
+  {
+   "unit": "hr_payroll-wiz-hr_payroll_payment_report_wizard",
+   "file": "wizard/hr_payroll_payment_report_wizard",
+   "python": "hr_payroll/wizard: hr_payroll_payment_report_wizard.py (182), hr_payroll_salary_increase_wizard.py (195), hr_payroll_set_schedule_wizard.py (46), hr_payslip_correction_wizard.py (97), hr_salary_attachment_generate_multi_wizard.py (89)"
+  },
+  {
+   "unit": "hr_payroll-rep-hr_payroll_contribution_register",
+   "file": "report/hr_payroll_contribution_register",
+   "python": "hr_payroll/report/hr_payroll_contribution_register.py"
+  }
+ ]
+}
