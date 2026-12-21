@@ -582,8 +582,8 @@ mod tests {
         assert_eq!(addon.name, "base");
         // base depends on nothing
         assert_eq!(addon.manifest.depends, Vec::<String>::new());
-        assert_eq!(addon.models().len(), 1);
-        assert_eq!(addon.models()[0].module(), "base");
+        assert_eq!((addon.models)().len(), 1);
+        assert_eq!((addon.models)()[0].module(), "base");
         assert!(addon.hooks.pre_init.is_none() && addon.hooks.post_init.is_none() && addon.hooks.uninstall.is_none());
     }
 
