@@ -19,6 +19,7 @@ pub mod fields_selection;
 pub mod fields_temporal;
 pub mod fields_textual;
 pub mod identifiers;
+pub mod lang;
 pub mod method;
 pub mod model_class;
 pub mod model_classes;
