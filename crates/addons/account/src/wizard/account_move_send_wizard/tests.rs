@@ -768,12 +768,9 @@ async fn test_compute_pdf_report_id() {
     assert_eq!(wizard.get("pdf_report_id").await.unwrap(), v!(3));
 }
 
-/// `_compute_available_pdf_report_ids` assigns a non-stored one2many; the
-/// port's `one2many_write_batch` still requires the inverse field (Python
-/// only needs it on stored fields, fields_relational.py:1052 vs the port's
-/// unconditional lookup in fields_relational.rs) — ignored until the orm
-/// write branch lands.
-#[ignore = "TODO(port): fields_relational.rs one2many_write_batch needs the non-stored branch of fields_relational.py:1052 (unit orm-crud)"]
+/// `_compute_available_pdf_report_ids` assigns a non-stored one2many whose
+/// comodel has no inverse field (the ORM reads the inverse field only on the
+/// stored branches, like fields_relational.py:1053).
 #[tokio::test]
 async fn test_compute_available_pdf_report_ids() {
     let (env, class) = wizard_fixture("test_amsend_available_reports", Object::new(), false);

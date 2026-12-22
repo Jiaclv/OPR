@@ -35,8 +35,8 @@
   (`_get_sending_settings`, `_update_preferred_settings`), BUSINESS ACTIONS
   (`open_template_creation_wizard`, `create_mail_template`,
   `cancel_save_template`, `_action_download`, `action_send_and_print`).
-- `wizard/account_move_send_wizard/tests.rs`: 32 tests (31 run, 1 ignored,
-  see below) on a no-database fixture (`Registry::init` +
+- `wizard/account_move_send_wizard/tests.rs`: 32 tests (all running since
+  2026-12-22, see below) on a no-database fixture (`Registry::init` +
   `Environment::new(Cursor::null(..), SUPERUSER_ID, ..)` + cached values),
   with stand-ins of the `account.move.send` helpers the wizard inherits
   (`_get_default_*`, `_is_applicable_*`, `_get_alerts`, `_check_move_constraints`,
@@ -101,11 +101,11 @@
   (the id string); `_get_all_extra_edis` returns `{'is_applicable': <method
   name string>, 'label': .., 'help': ..}` per EDI key.
 - ORM gaps hit while testing (not this unit's files):
-  - `fields_relational.rs::one2many_write_batch` requires the inverse field
-    even for a non-stored one2many, while Python branches on `store`
-    (fields_relational.py:1052: the non-stored branch writes the cache only).
-    Until then `test_compute_available_pdf_report_ids` is
-    `#[ignore = "TODO(port): ... (unit orm-crud)"]` (unit orm-crud/orm-write).
+  - (fixed by the lead 2026-12-22) `fields_relational.rs::one2many_write_batch`
+    required the inverse field even for a non-stored one2many, while Python
+    branches on `store` (fields_relational.py:1052: the non-stored branch
+    writes the cache only): the ORM now reads the inverse field on the stored
+    branches only; `test_compute_available_pdf_report_ids` runs (32 passed).
   - `odoo_tools::misc::get_lang` is itself a `todo!()`; like the other
     account units (account_move_3/6/7, account_journal_dashboard) this file
     carries a local `get_lang(recs)` resolving the context lang → `en_US` →
