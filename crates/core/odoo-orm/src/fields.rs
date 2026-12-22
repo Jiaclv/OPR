@@ -25,7 +25,8 @@ use std::sync::Arc;
 use odoo::prelude::*;
 use odoo::sql_db::{BoxFuture, Cursor};
 
-use crate::method::{BoxedMethod, MethodCtx};
+use crate::identifiers::Id;
+use crate::method::{BoxedMethod, MethodCtx, Ret};
 use crate::model_class::ModelClass;
 use crate::records::Records;
 use crate::registry::Registry;
@@ -492,7 +493,7 @@ impl ColumnType {
 /// per-type parameters live in [`FieldArgs::valid_keys`].
 const BASE_FIELD_PARAMETERS: &[&str] = &[
     "name", "model_name", "string", "help", "compute", "compute_sudo", "related_sudo", "precompute", "compute_sql",
-    "inverse", "search", "related", "company_dependent", "default", "store", "index", "manual", "copy",
+    "group_expand", "inverse", "search", "related", "company_dependent", "default", "store", "index", "manual", "copy",
     "recursive", "depends", "depends_context", "aggregator", "groups", "prefetch", "exportable",
     "export_string_translation", "default_export_compatible", "required", "readonly", "group_operator",
     "sortable", "lazy", "validate", "deprecated",
@@ -523,6 +524,127 @@ impl From<&'static str> for ComputeSqlSpec {
 impl From<ComputeSqlFn> for ComputeSqlSpec {
     fn from(closure: ComputeSqlFn) -> ComputeSqlSpec {
         ComputeSqlSpec::Closure(closure)
+    }
+}
+
+/// The shape of a `group_expand` closure: `group_expand=lambda records,
+/// groups, domain: ...` (Python's `Callable[[BaseModel, ModelType,
+/// DomainType], ModelType]`, fields.py:317).
+pub type GroupExpandFn = Arc<
+    dyn for<'a> Fn(&'a Records, GroupValues, &'a crate::domains::Domain) -> BoxedFieldFuture<'a, ExpandedGroups>
+        + Send
+        + Sync,
+>;
+
+/// The `values` argument of a `group_expand`: for a relational field the
+/// recordset of the comodel built from the groups found, for the other
+/// fields the list of their values (web/models/models.py:1226-1233).
+#[derive(Clone, Debug)]
+pub enum GroupValues {
+    /// `self.env[field.comodel_name].browse(value.id for value in values)`.
+    Records(Records),
+    /// `[group_value for group_value, *__ in groups if group_value]`.
+    Values(Vec<Value>),
+}
+
+/// What a `group_expand` returns: the groups to display for the field — a
+/// recordset of the comodel for a relational field, a list of values
+/// otherwise (fields.py:321-325).
+#[derive(Clone, Debug)]
+pub enum ExpandedGroups {
+    /// A recordset of the comodel.
+    Records(Records),
+    /// A list of group values.
+    Values(Vec<Value>),
+}
+
+/// `group_expand=...` (fields.py:317): what expands the result of
+/// `_read_group` with the empty groups in `formatted_read_group`.
+#[derive(Clone)]
+pub enum GroupExpandSpec {
+    /// `group_expand=False` (the default): no expansion.
+    Off,
+    /// `group_expand=True` on a selection field: `Selection._default_group_expand`
+    /// (fields_selection.py:93, 215), a group per selection option in
+    /// definition order.
+    SelectionDefault,
+    /// The name of a model method. Python calls `_expand_xxx(records, groups,
+    /// domain)` with the groups as a recordset; through the calling
+    /// convention (contract §13) the method receives the ids of the groups
+    /// and the legacy domain terms, and returns the ids (or a recordset) for
+    /// a relational field, the values otherwise.
+    Name(&'static str),
+    /// A typed closure (Python's callable form): it receives the groups
+    /// themselves.
+    Closure(GroupExpandFn),
+}
+
+impl From<bool> for GroupExpandSpec {
+    fn from(flag: bool) -> GroupExpandSpec {
+        if flag {
+            GroupExpandSpec::SelectionDefault
+        } else {
+            GroupExpandSpec::Off
+        }
+    }
+}
+
+impl From<&'static str> for GroupExpandSpec {
+    fn from(name: &'static str) -> GroupExpandSpec {
+        GroupExpandSpec::Name(name)
+    }
+}
+
+impl From<GroupExpandFn> for GroupExpandSpec {
+    fn from(closure: GroupExpandFn) -> GroupExpandSpec {
+        GroupExpandSpec::Closure(closure)
+    }
+}
+
+/// `Field.determine_group_expand(records, values, domain)` (fields.py:2117):
+/// `determine(self.group_expand, records, values, domain)`.
+pub async fn determine_group_expand(
+    field: &FieldDef,
+    recs: &Records,
+    values: GroupValues,
+    domain: &crate::domains::Domain,
+) -> OdooResult<ExpandedGroups> {
+    let no_expansion = || OdooError::internal(format!("Field {} has no group_expand", field.display_name()));
+    match field.group_expand.as_ref() {
+        None | Some(GroupExpandSpec::Off) => Err(no_expansion()),
+        Some(GroupExpandSpec::SelectionDefault) => Ok(ExpandedGroups::Values(
+            crate::fields_selection::selection_default_group_expand(field, recs)
+                .await?
+                .into_iter()
+                .map(Value::from)
+                .collect(),
+        )),
+        Some(GroupExpandSpec::Closure(closure)) => closure(recs, values, domain).await,
+        Some(GroupExpandSpec::Name(name)) => {
+            // the groups travel as their ids, the domain as its legacy terms
+            let groups = match values {
+                GroupValues::Records(groups) => {
+                    Value::from_vec(groups.ids().iter().map(Id::to_value).collect::<Vec<Value>>())
+                }
+                GroupValues::Values(groups) => Value::from_vec(groups),
+            };
+            let domain = Value::from_vec(domain.iter_legacy());
+            let relational = field.ty.is_relational();
+            match recs.call(name, &[groups, domain], &Object::new()).await? {
+                Ret::Records(groups) => Ok(ExpandedGroups::Records(groups)),
+                Ret::Value(value) if relational => {
+                    // a list of ids of the comodel
+                    let ids = Vec::<Value>::from_value(&value)?
+                        .iter()
+                        .map(Id::from_value)
+                        .collect::<OdooResult<Vec<_>>>()?;
+                    let comodel = field.comodel().unwrap_or_default();
+                    Ok(ExpandedGroups::Records(recs.model(comodel).browse(ids)))
+                }
+                Ret::Value(value) => Ok(ExpandedGroups::Values(Vec::<Value>::from_value(&value)?)),
+                Ret::None => Err(no_expansion()),
+            }
+        }
     }
 }
 
@@ -558,6 +680,9 @@ pub struct FieldDef {
     /// The SQL producer of the field (`compute_sql`, fields.py:299): a
     /// computed field that also has an SQL representation in queries.
     pub compute_sql: Option<ComputeSqlSpec>,
+    /// What expands the groups of the field in `formatted_read_group`
+    /// (`group_expand`, fields.py:317).
+    pub group_expand: Option<GroupExpandSpec>,
     /// A sequence of field names (`related`).
     pub related: Option<String>,
     /// The default value or callable (`default`).
@@ -827,6 +952,7 @@ impl FieldDef {
             inverse: None,
             search: None,
             compute_sql: None,
+            group_expand: None,
             related: None,
             default: None,
             depends: None,
@@ -900,6 +1026,19 @@ impl FieldDef {
     /// that is not stored (`_compute_sql_related`, fields.py:689).
     pub fn has_compute_sql(&self) -> bool {
         self.compute_sql.is_some() || (self.related.is_some() && self.store == Some(false))
+    }
+
+    /// `group_expand=...`: what expands the groups of the field in
+    /// `formatted_read_group` — `true` (the selection default), the name of a
+    /// model method or a closure.
+    pub fn group_expand(mut self, group_expand: impl Into<GroupExpandSpec>) -> FieldDef {
+        self.group_expand = Some(group_expand.into());
+        self
+    }
+
+    /// Python's `bool(self.group_expand)` (fields.py:1110).
+    pub fn has_group_expand(&self) -> bool {
+        matches!(&self.group_expand, Some(spec) if !matches!(spec, GroupExpandSpec::Off))
     }
 
     /// `related=...`: a dot-separated sequence of field names.

@@ -274,6 +274,12 @@ fn merge_field_into(merged: &mut FieldDef, def: &FieldDef) {
     if def.search.is_some() {
         merged.search.clone_from(&def.search);
     }
+    if def.compute_sql.is_some() {
+        merged.compute_sql.clone_from(&def.compute_sql);
+    }
+    if def.group_expand.is_some() {
+        merged.group_expand.clone_from(&def.group_expand);
+    }
     if def.related.is_some() {
         merged.related.clone_from(&def.related);
     }

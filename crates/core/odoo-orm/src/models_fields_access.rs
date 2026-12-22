@@ -475,8 +475,8 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
     // None value from the description anyway)
 
     // -- group_expand --------------------------------------------------------------------
-    // dropped parameter; the Python default applies (`bool(self.group_expand)`)
-    desc_put!("group_expand", Some(Value::Bool(false)));
+    // `_description_group_expand` (fields.py:1109): `bool(self.group_expand)`
+    desc_put!("group_expand", Some(Value::Bool(field.has_group_expand())));
 
     // -- groupable -------------------------------------------------------------------------
     if matches!(field.ty, crate::fields::FieldType::Binary | crate::fields::FieldType::Image) {

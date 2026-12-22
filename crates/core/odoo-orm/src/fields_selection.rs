@@ -315,8 +315,12 @@ pub async fn selection_convert_to_export(field: &FieldDef, value: &Value, recs: 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domains::Domain;
     use crate::environments::Environment;
-    use crate::model_class::{ModelClass, ModelMeta};
+    use crate::fields::{determine_group_expand, ExpandedGroups, GroupExpandFn, GroupValues};
+    use crate::identifiers::Id;
+    use crate::method::{Method, Ret};
+    use crate::model_class::{MethodChain, ModelClass, ModelMeta};
     use crate::registry::Registry;
     use std::sync::Arc;
 
@@ -385,6 +389,117 @@ mod tests {
         let mut related = broken;
         related.related = Some("state".to_string());
         assert!(selection_assert_selection(&related).is_ok());
+    }
+
+    crate::method! {
+        /// `_expand_stages(groups, domain)`: the method form of a
+        /// `group_expand`, through the calling convention — `groups` is the
+        /// list of the ids found, the result the ids of all the groups.
+        async fn expand_stages(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let found = Vec::<Value>::from_value(&args[0])?;
+            let mut all = vec![v!(3), v!(1), v!(2)];
+            for id in found {
+                if !all.contains(&id) {
+                    all.push(id);
+                }
+            }
+            Ok(Ret::Value(Value::from_vec(all)))
+        }
+    }
+
+    /// `res.partner` with a group-expandable selection `state` and a
+    /// group-expandable many2one `stage_id` on `x.stage`.
+    fn group_expand_recs() -> Records {
+        let mut registry = Registry::init("group_expand_db", Vec::new());
+        let mut stage = ModelClass::new("x.stage", ModelMeta::new("x.stage"));
+        stage.fields.insert("id".into(), FieldDef::id());
+        stage.fields.insert("name".into(), FieldDef::char("name"));
+        registry.set_model("x.stage", Arc::new(stage));
+
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        let mut name = FieldDef::char("name");
+        name.setup_attrs("res.partner", "name");
+        class.fields.insert("name".into(), name);
+        let mut state = FieldDef::selection(
+            "state",
+            SelectionSpec::Static(vec![("draft".into(), "Draft".into()), ("posted".into(), "Posted".into())]),
+        )
+        .group_expand(true);
+        state.setup_attrs("res.partner", "state");
+        class.fields.insert("state".into(), state);
+        let mut stage_id = FieldDef::many2one("stage_id", "x.stage").group_expand("_expand_stages");
+        stage_id.setup_attrs("res.partner", "stage_id");
+        class.fields.insert("stage_id".into(), stage_id);
+        class.methods.insert(
+            "_expand_stages".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_expand_stages", expand_stages)])),
+        );
+        registry.set_model("res.partner", Arc::new(class));
+        Environment::detached(Arc::new(registry)).model("res.partner")
+    }
+
+    fn group_ids(groups: &Records) -> Vec<Option<i64>> {
+        groups.ids().iter().map(Id::as_i64).collect()
+    }
+
+    #[tokio::test]
+    async fn test_group_expand_selection_default() {
+        let recs = group_expand_recs();
+        let state = recs.class().get_field("state").unwrap().clone();
+        let name = recs.class().get_field("name").unwrap().clone();
+        assert!(state.has_group_expand());
+        assert!(!name.has_group_expand());
+        assert!(!FieldDef::char("name").group_expand(false).has_group_expand());
+        let domain = Domain::new(&v!([])).unwrap();
+        // `group_expand=True`: a group per selection option, in definition order
+        let expanded =
+            determine_group_expand(&state, &recs, GroupValues::Values(vec![v!("draft")]), &domain).await.unwrap();
+        let ExpandedGroups::Values(values) = expanded else { panic!("values expected") };
+        assert_eq!(values, vec![v!("draft"), v!("posted")]);
+        // a field without group_expand raises
+        assert!(determine_group_expand(&name, &recs, GroupValues::Values(vec![]), &domain).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn test_group_expand_method_and_closure() {
+        let recs = group_expand_recs();
+        let stage_id = recs.class().get_field("stage_id").unwrap().clone();
+        assert!(stage_id.has_group_expand());
+        let domain = Domain::new(&v!([])).unwrap();
+        let stage = recs.model("x.stage");
+        // the method form: the ids found travel, the ids of all the groups come back
+        let expanded =
+            determine_group_expand(&stage_id, &recs, GroupValues::Records(stage.browse(vec![2_i64])), &domain)
+                .await
+                .unwrap();
+        let ExpandedGroups::Records(groups) = expanded else { panic!("records expected") };
+        assert_eq!(groups.model_name(), "x.stage");
+        assert_eq!(group_ids(&groups), vec![Some(3), Some(1), Some(2)]);
+        let expanded =
+            determine_group_expand(&stage_id, &recs, GroupValues::Records(stage.browse(vec![7_i64])), &domain)
+                .await
+                .unwrap();
+        let ExpandedGroups::Records(groups) = expanded else { panic!("records expected") };
+        assert_eq!(group_ids(&groups), vec![Some(3), Some(1), Some(2), Some(7)]);
+
+        // the closure form receives the groups themselves
+        let closure: GroupExpandFn = Arc::new(|_recs, values, _domain| {
+            Box::pin(async move {
+                let GroupValues::Records(groups) = values else { panic!("records expected") };
+                Ok(ExpandedGroups::Records(groups))
+            })
+        });
+        let mut field = stage_id.clone();
+        field.group_expand = Some(closure.into());
+        let expanded =
+            determine_group_expand(&field, &recs, GroupValues::Records(stage.browse(vec![5_i64, 9_i64])), &domain)
+                .await
+                .unwrap();
+        let ExpandedGroups::Records(groups) = expanded else { panic!("records expected") };
+        assert_eq!(group_ids(&groups), vec![Some(5), Some(9)]);
     }
 
     #[tokio::test]

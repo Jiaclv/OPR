@@ -22,7 +22,7 @@
 ## Dropped (no Rust equivalent needed)
 - `_check_field_access`'s `@deprecated` decorator — the port keeps the method (it forwards to `check_field_access`) but has no deprecation machinery.
 - `_compute_display_name`'s dynamic `@api.depends(lambda self: ...)` — `MethodFlags.depends` is static; the registry composition owns display_name's dependencies (`char_get_depends` already adds `lang` there).
-- `fields_get` description attributes not carried by `FieldDef`: `falsy_value_label` (skipped, None in Python too when unset), `change_default`/`default_export_compatible`/`group_expand` emitted as the Python class defaults `False`, `compute_sql` in `searchable` (dropped with the SQL-computed fields across the port).
+- `fields_get` description attributes not carried by `FieldDef`: `falsy_value_label` (skipped, None in Python too when unset), `change_default`/`default_export_compatible` emitted as the Python class defaults `False`; `group_expand` (`bool(self.group_expand)`) and `searchable` with `compute_sql` are now computed from the field (2026-12-22).
 - `fetch`'s per-field flush metadata (`SQL("%s", sql, to_flush=...)`) — the port's `SQL` carries no `to_flush` (odoo-tools status file), so the field SQL terms are used as is in `_fetch_query`.
 ## Deviations from the Python behaviour
 - `get_description` (fields.py:996) is ported in models_fields_access.rs, not fields.rs — fields.rs belongs to unit orm-fields-1/2.

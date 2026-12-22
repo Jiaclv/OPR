@@ -124,9 +124,12 @@
   orm-registry) walks the related field instead.
 - `Monetary.write_sequence = 10` — flush ordering belongs to the write/flush machinery
   (unit orm-crud); the port's Cache has no per-field write order yet.
-- `Selection._get_attrs` `group_expand=True` default — the port's FieldDef has no
-  `group_expand` parameter yet; `selection_default_group_expand` is provided for when it
-  is added (unit orm-read-group).
+- `Selection._get_attrs` `group_expand=True` default — done 2026-12-22: `FieldDef::group_expand(GroupExpandSpec)`
+  with `From<bool>` (`true` → `GroupExpandSpec::SelectionDefault`, resolved by
+  `determine_group_expand` through `selection_default_group_expand`; `false` → `Off`), plus the
+  `Name` (model method: receives the group ids and the legacy domain, returns ids/values or a
+  recordset) and `Closure` forms; `has_group_expand()` feeds `_description_group_expand`, and
+  `merge_field_into` carries `group_expand`/`compute_sql` across field overrides.
 - `Selection._selection_modules` — needs the per-override module tracking
   (`field._module`) that the port's FieldDef does not keep; ir.model.fields will rely on
   registry data (unit orm-registry).
