@@ -443,6 +443,36 @@ pub fn get_expression_field_names(expression: &str) -> OdooResult<HashSet<String
     Ok(value_names)
 }
 
+/// `get_dict_asts(expr)`: check that the string represents a dict expression
+/// where all keys are string literals, and return it as a (key, value AST)
+/// list in source order — a repeated key keeps its last value, like a Python
+/// dict (`ValueError` otherwise).
+pub fn get_dict_asts(expr: &str) -> OdooResult<Vec<(String, Expr)>> {
+    // expr = ast.parse(expr.strip(), mode='eval').body
+    let code = parser::parse(expr.trim(), "<unknown>", EvalMode::Eval)?;
+    let expr_ast = code.expression.expect("eval mode yields an expression");
+    let Expr::Dict { keys, values } = expr_ast else {
+        return Err(OdooError::internal("Non-dict expression"));
+    };
+    let mut out: Vec<(String, Expr)> = Vec::with_capacity(keys.len());
+    for (key, value) in keys.into_iter().zip(values) {
+        let key = match key {
+            Some(key) => key,
+            // `**mapping` has no key
+            None => return Err(OdooError::internal("Non-string literal dict key")),
+        };
+        let Expr::Constant(Value::Str(key)) = key else {
+            return Err(OdooError::internal("Non-string literal dict key"));
+        };
+        if let Some(slot) = out.iter_mut().find(|(k, _)| *k == key) {
+            slot.1 = value;
+        } else {
+            out.push((key, value));
+        }
+    }
+    Ok(out)
+}
+
 /// The common tail of the analyses: keep `parent`-rooted names whole, drop
 /// names rooted in [`IGNORED_IN_EXPRESSION`], reduce the other names to their
 /// root.
@@ -544,6 +574,27 @@ pub fn schema_valid(_arch: &XmlNode, _kwargs: &Vals) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_get_dict_asts() {
+        // {'group_by': 'date:month', 'x': 1}: string keys, values kept as ASTs
+        let asts = get_dict_asts("{'group_by': 'date:month', 'x': 1 + 2}").unwrap();
+        assert_eq!(asts.len(), 2);
+        assert_eq!(asts[0].0, "group_by");
+        assert!(matches!(&asts[0].1, Expr::Constant(Value::Str(s)) if s == "date:month"));
+        assert_eq!(asts[1].0, "x");
+        assert!(matches!(&asts[1].1, Expr::BinOp { .. }));
+        // a repeated key keeps its last value
+        let asts = get_dict_asts("{'a': 1, 'a': 2}").unwrap();
+        assert_eq!(asts.len(), 1);
+        assert!(matches!(&asts[0].1, Expr::Constant(Value::Int(2))));
+        // non-dict expression / non-string literal key
+        assert!(get_dict_asts("dict(a=1)").unwrap_err().to_string().contains("Non-dict expression"));
+        assert!(get_dict_asts("{1: 2}").unwrap_err().to_string().contains("Non-string literal dict key"));
+        assert!(get_dict_asts("{'a': 1, **other}").unwrap_err().to_string().contains("Non-string literal dict key"));
+        // a syntax error is the parser's
+        assert!(get_dict_asts("{'a': }").is_err());
+    }
 
     #[test]
     fn test_get_domain_value_names_list() {

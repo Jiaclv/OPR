@@ -17,7 +17,8 @@ use odoo_orm::fields::FieldType;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
 use regex::Regex;
-use odoo_tools::view_validation::{get_domain_value_names, get_expression_field_names};
+use odoo_tools::safe_eval::ast::Expr;
+use odoo_tools::view_validation::{get_dict_asts, get_domain_value_names, get_expression_field_names};
 use odoo_tools::xml_utils::tree::XmlNode;
 
 use super::{
@@ -983,14 +984,39 @@ pub async fn _validate_attributes<'d>(
                     v!(format!("context ({expr})")),
                 )?;
             }
-            // for key, val_ast in get_dict_asts(expr).items(): ... â€" the
-            // helper is not ported in odoo-tools yet (the `group_by` checks
-            // of ir_ui_view.py:2259-2273 follow it).
-            let _ = (attr, expr);
-            todo!(
-                "TODO(port): ir_ui_view.py:2258 uses tools.view_validation.get_dict_asts \
-                 (not ported in odoo-tools)"
-            );
+            // for key, val_ast in get_dict_asts(expr).items():
+            for (key, val_ast) in get_dict_asts(&expr)? {
+                if key == "group_by" {
+                    // only in context
+                    let group_by = match &val_ast {
+                        Expr::Constant(Value::Str(group_by)) => group_by.clone(),
+                        _ => {
+                            // '"group_by" value must be a string %(attribute)s="%(value)s"'
+                            return view_error(
+                                recs,
+                                format!("\"group_by\" value must be a string {attr}=\u{201c}{expr}\u{201d}"),
+                                Some(&node),
+                            )
+                            .await;
+                        }
+                    };
+                    let fname = group_by.split(':').next().unwrap_or("");
+                    let name_manager = nm_of(node_info)?;
+                    if !name_manager.model().class().fields.contains_key(fname) {
+                        // 'Unknown field "%(field)s" in "group_by" value in
+                        // %(attribute)s="%(value)s"'
+                        return view_error(
+                            recs,
+                            format!(
+                                "Unknown field \u{201c}{fname}\u{201d} in \"group_by\" value in \
+                                 {attr}=\u{201c}{expr}\u{201d}"
+                            ),
+                            Some(&node),
+                        )
+                        .await;
+                    }
+                }
+            }
         } else if attr == "col" || attr == "colspan" {
             // col check is mainly there for the tag 'group', but previous
             // check was generic in view form
@@ -2028,6 +2054,28 @@ mod tests {
         testutil::block_on(async {
             let recs = testutil::view_recs();
             check_attr(&recs, "<div decoration-info=\"state == 'x'\"/>", true).await.unwrap();
+        });
+    }
+
+    /// a `context` attribute's `group_by` reaches the model field lookup
+    /// (ir_ui_view.py:2268) -- the fixture carries no NameManager
+    #[test]
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_attributes_context_group_by_needs_name_manager() {
+        testutil::block_on(async {
+            let recs = testutil::view_recs();
+            check_attr(&recs, "<field context=\"{'group_by': 'date:month'}\"/>", true).await.unwrap();
+        });
+    }
+
+    /// a `context` with a non-string `group_by` value is refused before the
+    /// model lookup (ir_ui_view.py:2260)
+    #[test]
+    fn test_validate_attributes_group_by_must_be_a_string() {
+        testutil::block_on(async {
+            let recs = testutil::view_recs();
+            let err = check_attr(&recs, "<field context=\"{'group_by': 1}\"/>", true).await.unwrap_err();
+            assert!(err.to_string().contains("\"group_by\" value must be a string"), "{err}");
         });
     }
 
