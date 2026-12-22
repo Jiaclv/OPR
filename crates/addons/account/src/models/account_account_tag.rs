@@ -525,6 +525,7 @@ mod tests {
     /// installed over the base ones.
     fn tag_class() -> ModelClass {
         let mut class = ModelClass::new("account.account.tag", AccountAccountTag.meta());
+        class.fields.insert("id".to_string(), defined("account.account.tag", FieldDef::id()));
         for field in AccountAccountTag.fields() {
             class.fields.insert(field.name.clone(), defined("account.account.tag", field));
         }
@@ -624,14 +625,7 @@ mod tests {
     /// `_get_tax_tags` searches without the active test and in `en_US`, then
     /// restores the original language (account_account_tag.py:77). The null
     /// cursor returns no rows: the result is empty.
-    ///
-    /// Ignored until the `odoo-orm` domain bug is fixed: the search of this
-    /// method runs `_search` on a multi-leaf domain, and
-    /// `NaryDomain::optimize_step` (domains/domain.rs) discards the re-leveled
-    /// children when they are structurally equal (condition equality ignores
-    /// `opt_level`), so `to_sql` then refuses the not fully optimized leaves.
     #[tokio::test]
-    #[ignore = "blocked by the odoo-orm nary optimize-level bug (see the status file)"]
     async fn test_get_tax_tags_restores_lang() {
         let env = test_env(vals! {"lang": "de_DE"});
         let recs = env.model("account.account.tag").browse(vec![Id::Db(1)]);
@@ -673,11 +667,7 @@ mod tests {
     /// `_get_related_tax_report_expressions` on a tag builds the
     /// `engine = 'tax_tags' & OR(...)` domain (account_account_tag.py:101) and
     /// searches the comodel; the null cursor returns no rows.
-    ///
-    /// Ignored until the `odoo-orm` domain bug is fixed (see
-    /// [`test_get_tax_tags_restores_lang`]).
     #[tokio::test]
-    #[ignore = "blocked by the odoo-orm nary optimize-level bug (see the status file)"]
     async fn test_get_related_tax_report_expressions_searches() {
         let env = test_env(Object::new());
         let tag = env.model("account.account.tag").browse(vec![Id::Db(1)]);
