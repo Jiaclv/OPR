@@ -3,14 +3,10 @@
 //! fields and method registration (unit account-mdl-account_payment). The
 //! method bodies live in the sibling submodules.
 //!
-//! Python class attributes with no `ModelMeta` equivalent yet (kept here for
-//! the integrator): `_explanation` ("Represents incoming (customer) or
-//! outgoing (vendor) payments. It handles the actual transfer of money and is
-//! used to reconcile open invoices or bills."). The `tracking=True` parameter
-//! of the fields has no `FieldDef` equivalent either (it belongs to the
-//! mail.track.mixin machinery), and the class-level `models.Index` objects
-//! (`_journal_id_company_id_idx`, `_unmatched_idx`, account_payment.py:239-240)
-//! have no slot in the port's `ModelDef` — see the status file.
+//! The Python class attributes are carried by the meta since 2026-12-22:
+//! `_explanation` (`ModelMeta::explanation`), the two class-level
+//! `models.Index` objects (`ModelMeta::index`, account_payment.py:239-240),
+//! and the `tracking=True` of the fields (`FieldDef::tracking`).
 
 use std::sync::Arc;
 
@@ -21,6 +17,7 @@ use odoo_orm::method::Method;
 use odoo_orm::model_class::{ModelMeta, SqlConstraint};
 use odoo_orm::prelude::*;
 use odoo_orm::records::Records;
+use odoo_orm::table_objects::TableObject;
 
 use super::{helpers, compute, crud, actions, selection};
 
@@ -82,6 +79,10 @@ impl ModelDef for AccountPayment {
             inherit: vec!["mail.thread.main.attachment".into(), "mail.activity.mixin".into()],
             ..ModelMeta::new("account.payment")
                 .description("Payment") // _description
+                // `_explanation` (account_payment.py:11)
+                .explanation(
+                    "Represents incoming (customer) or outgoing (vendor) payments. It handles the actual transfer of money and is used to reconcile open invoices or bills.",
+                )
                 .order("date desc, name desc") // _order
                 // `_check_company_auto = True` (account_payment.py:13)
                 .check_company_auto(true)
@@ -91,6 +92,11 @@ impl ModelDef for AccountPayment {
                     "CHECK(amount >= 0.0)",
                     "The payment amount cannot be negative.",
                 ))
+                // the class-level `models.Index` attributes (L239-240); the
+                // name of the SQL object is the attribute without its leading
+                // underscore (`TableObject.__set_name__`)
+                .index(TableObject::index("journal_id_company_id_idx", "(journal_id, company_id)"))
+                .index(TableObject::index("unmatched_idx", "(journal_id, company_id) WHERE is_matched IS NOT TRUE"))
         }
     }
 
@@ -98,9 +104,7 @@ impl ModelDef for AccountPayment {
         vec![
             // == Business fields ==
             FieldDef::char("name").string("Number").compute("_compute_name").store(true),
-            // `tracking=True` (account_payment.py:17) has no FieldDef
-            // parameter (mail.track.mixin) — see the status file.
-            FieldDef::date("date").required(true).default(date_context_today_default()),
+            FieldDef::date("date").required(true).default(date_context_today_default()).tracking(true), // `tracking=True` (account_payment.py:17)
             FieldDef::many2one("move_id", "account.move").string("Journal Entry")
                 .index(true)
                 .copy(false)
@@ -139,7 +143,8 @@ impl ModelDef for AccountPayment {
             .compute("_compute_state")
             .store(true)
             .readonly(false)
-            .copy(false), // `tracking=True` (account_payment.py:48)
+            .copy(false)
+            .tracking(true), // `tracking=True` (account_payment.py:48)
             FieldDef::boolean("is_reconciled").string("Is Reconciled").store(true)
                 .compute("_compute_reconciliation_status"),
             FieldDef::boolean("is_matched").string("Is Matched With a Bank Statement").store(true)
@@ -156,7 +161,8 @@ impl ModelDef for AccountPayment {
                 .compute("_compute_partner_bank_id")
                 .domain(DomainSpec::from("[('id', 'in', available_partner_bank_ids)]"))
                 .check_company(true)
-                .ondelete("restrict"), // `tracking=True` (account_payment.py:65)
+                .ondelete("restrict")
+                .tracking(true), // `tracking=True` (account_payment.py:65)
             FieldDef::many2one("return_partner_bank_id", "res.partner.bank")
                 .string("Returns Bank Account")
                 .compute("_compute_return_partner_bank_id")
@@ -192,13 +198,12 @@ impl ModelDef for AccountPayment {
                 "",
             )
             .compute("_compute_payment_method_line_fields"),
-            // `tracking=True` (account_payment.py:112) has no FieldDef
-            // parameter (mail.track.mixin).
             FieldDef::many2one("payment_method_id", "account.payment.method")
                 .string("Method")
                 .related("payment_method_line_id.payment_method_id")
                 .store(true)
-                .index(true),
+                .index(true)
+                .tracking(true), // `tracking=True` (account_payment.py:112)
             FieldDef::many2many("available_journal_ids", "account.journal", "", "", "")
                 .compute("_compute_available_journal_ids"),
             FieldDef::monetary("amount", "currency_id"),
@@ -208,17 +213,20 @@ impl ModelDef for AccountPayment {
             )
             .string("Payment Type")
             .default(v!("inbound"))
-            .required(true), // `tracking=True` (account_payment.py:125)
+            .required(true)
+            .tracking(true), // `tracking=True` (account_payment.py:125)
             FieldDef::selection(
                 "partner_type",
                 selection(&[("customer", "Customer"), ("supplier", "Vendor")]),
             )
             .default(v!("customer"))
-            .required(true), // `tracking=True` (account_payment.py:129)
-            FieldDef::char("memo").string("Memo").inverse("_inverse_memo"), // `tracking=True` (account_payment.py:130)
+            .required(true)
+            .tracking(true), // `tracking=True` (account_payment.py:129)
+            FieldDef::char("memo").string("Memo").inverse("_inverse_memo").tracking(true), // `tracking=True` (account_payment.py:130)
             FieldDef::char("payment_reference").string("Payment Reference")
                 .copy(false)
-                .help("Reference of the document used to issue this payment. Eg. check number, file name, etc."), // `tracking=True` (account_payment.py:131)
+                .help("Reference of the document used to issue this payment. Eg. check number, file name, etc.")
+                .tracking(true), // `tracking=True` (account_payment.py:131)
             FieldDef::many2one("currency_id", "res.currency")
                 .string("Currency")
                 .compute("_compute_currency_id")
@@ -232,7 +240,8 @@ impl ModelDef for AccountPayment {
             FieldDef::many2one("partner_id", "res.partner")
                 .string("Customer/Vendor")
                 .ondelete("restrict")
-                .check_company(true), // `tracking=True` (account_payment.py:143)
+                .check_company(true)
+                .tracking(true), // `tracking=True` (account_payment.py:143)
             FieldDef::many2one("commercial_partner_id", "res.partner")
                 .string("Commercial Entity")
                 .compute("_compute_commercial_partner_id")
@@ -317,7 +326,8 @@ impl ModelDef for AccountPayment {
             FieldDef::char("country_code").related("company_id.account_fiscal_country_id.code"),
             FieldDef::monetary("amount_signed", "currency_id")
                 .compute("_compute_amount_signed")
-                .help("Negative value of amount field if payment_type is outbound"), // `tracking=True` (account_payment.py:226)
+                .help("Negative value of amount field if payment_type is outbound")
+                .tracking(true), // `tracking=True` (account_payment.py:226)
             FieldDef::monetary("amount_company_currency_signed", "company_currency_id")
                 .compute("_compute_amount_company_currency_signed")
                 .store(true),

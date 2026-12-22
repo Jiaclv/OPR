@@ -79,16 +79,7 @@
 - (none — every symbol of both Python files has a ported body)
 
 ## Dropped (no Rust equivalent needed)
-- `_explanation` (account_payment.py:11) — no `ModelMeta` slot; kept in the module doc
-  of `model.rs`.
-- `tracking=True` on `date`, `state`, `partner_bank_id`, `payment_type`, `partner_type`,
-  `memo`, `payment_reference`, `partner_id`, `payment_method_id`, `amount_signed`
-  — belongs to the mail.track.mixin machinery; no `FieldDef` parameter (commented at
-  each field, as the committed account units do).
-- `_journal_id_company_id_idx = models.Index("(journal_id, company_id)")` and
-  `_unmatched_idx = models.Index("(journal_id, company_id) WHERE is_matched IS NOT
-  TRUE")` (account_payment.py:239-240) — `ModelDef` carries no class-level `models.Index`
-  objects (same gap as the other units).
+- (reconnected 2026-12-22 by the lead, nothing dropped any more for these) `_explanation` → `ModelMeta::explanation(..)`; the ten `tracking=True` fields (`date`, `state`, `partner_bank_id`, `payment_type`, `partner_type`, `memo`, `payment_reference`, `partner_id`, `payment_method_id`, `amount_signed`) → `FieldDef::tracking(true)`; `_journal_id_company_id_idx` / `_unmatched_idx` (account_payment.py:239-240) → `ModelMeta::index(TableObject::index(..))`.
 - `from odoo.fields import Domain` → `odoo_orm::domains::Domain` (`Domain.TRUE` →
   `Domain::true_()`, `&=`/`|` → `and_`/`or_`).
 

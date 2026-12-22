@@ -171,9 +171,8 @@ impl ModelDef for AccountMoveLine {
                 .bypass_search_access(true)
                 .ondelete("restrict")
                 .domain("[('account_type', '!=', 'off_balance')]")
-                .check_company(true),
-                // `tracking=True` (account_move_line.py:114) has no FieldDef
-                // equivalent; see the status file.
+                .check_company(true)
+                .tracking(true), // `tracking=True` (account_move_line.py:114)
             // Used for easy configuration of consolidation in the reports
             FieldDef::char("account_name").related("account_id.name"),
             // Used for easy configuration of consolidation in the reports
@@ -188,7 +187,8 @@ impl ModelDef for AccountMoveLine {
                 .compute("_compute_name")
                 .store(true)
                 .readonly(false)
-                .precompute(true), // `tracking=True` (account_move_line.py:123)
+                .precompute(true)
+                .tracking(true), // `tracking=True` (account_move_line.py:123)
             FieldDef::text("label")
                 .string("Label")
                 .compute("_compute_label")
@@ -307,7 +307,8 @@ impl ModelDef for AccountMoveLine {
             .readonly(false)
             .precompute(true)
             .context(vals! {"active_test": false, "hide_original_tax_ids": true})
-            .check_company(true), // `tracking=True` (account_move_line.py:235)
+            .check_company(true)
+            .tracking(true), // `tracking=True` (account_move_line.py:235)
             FieldDef::many2one("group_tax_id", "account.tax")
                 .string("Originator Group of Taxes")
                 .index(IndexSpec::BTreeNotNull)
@@ -348,7 +349,8 @@ impl ModelDef for AccountMoveLine {
             )
             .string("Tags")
             .ondelete("restrict")
-            .context(vals! {"active_test": false}) // `tracking=True` (account_move_line.py:272)
+            .context(vals! {"active_test": false})
+            .tracking(true) // `tracking=True` (account_move_line.py:272)
             .help("Tags assigned to this line by the tax creating it, if any. It determines its impact on financial reports."),
             // Technical field holding custom data for the taxes computation engine.
             FieldDef::json("extra_tax_data"),
@@ -537,7 +539,8 @@ impl ModelDef for AccountMoveLine {
                 .index(IndexSpec::BTreeNotNull),
             FieldDef::date("date_maturity")
                 .string("Due Date")
-                .index(true) // `tracking=True` (account_move_line.py:451)
+                .index(true)
+                .tracking(true) // `tracking=True` (account_move_line.py:451)
                 .help("This field is used for payable and receivable journal entries. You can put the limit date for the payment of this line."),
 
             // === Price fields === (account_move_line.py:456)

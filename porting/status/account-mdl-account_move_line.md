@@ -110,8 +110,8 @@
 - `_explanation` ("An individual line item within an account.move. …") and
   `_rec_names_search = ('name', 'move_id', 'product_id')` have no `ModelMeta` slot yet —
   add them when the registry carries them (same gap as `account_move`).
-- `tracking=True` on `account_id`, `name`, `balance`, `tax_ids`, `tax_tag_ids`,
-  `date_maturity` has no `FieldDef` parameter (mail.track.mixin machinery).
+- (reconnected 2026-12-22 by the lead) `tracking=True` on `account_id`, `name`, `balance`, `tax_ids`,
+  `tax_tag_ids`, `date_maturity` is carried by `FieldDef::tracking(true)`.
 - `_get_view` needs the web addon's `Base._get_view` contract (unit web-base-1) to finish the
   lxml part; the sibling units of account.move (`_get_lang` at account_move.py:8255,
   `_prepare_product_base_line_for_taxes_computation` at :1683, `is_entry` at :7411,
