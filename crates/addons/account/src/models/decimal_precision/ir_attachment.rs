@@ -77,9 +77,37 @@ odoo_orm::method! {
         -> OdooResult<Ret>
     {
         Params::new(args, kwargs).done()?;
-        // `zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED)` —
-        // the `zip` crate is not a dependency of this unit's manifest
-        todo!("TODO(port): ir_attachment.py:12 builds the zip with Python zipfile (needs the zip crate in the crate manifest)")
+        // `buffer = io.BytesIO()`; `zipfile.ZipFile(buffer, 'w',
+        // compression=zipfile.ZIP_DEFLATED)`
+        let buffer = std::io::Cursor::new(Vec::new());
+        let mut zipfile_obj = zip::ZipWriter::new(buffer);
+        for attachment in recs.iter() {
+            // `zipfile_obj.writestr(attachment.display_name, attachment.raw.content)`
+            let display_name = attachment.get("display_name").await?.to_string();
+            let content = match attachment.get("raw").await? {
+                Value::Binary(bytes) => bytes,
+                other => {
+                    // Python: `attachment.raw` is `False` without a file, and
+                    // `.content` on it raises AttributeError
+                    return Err(OdooError::internal(format!(
+                        "'bool' object has no attribute 'content' (the attachment {display_name:?} has no raw content): {other}"
+                    )));
+                }
+            };
+            let options =
+                zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+            zipfile_obj
+                .start_file(display_name, options)
+                .map_err(|error| OdooError::internal(format!("zip error: {error}")))?;
+            std::io::Write::write_all(&mut zipfile_obj, &content)
+                .map_err(|error| OdooError::internal(format!("zip error: {error}")))?;
+        }
+        // `return buffer.getvalue()`
+        let bytes = zipfile_obj
+            .finish()
+            .map_err(|error| OdooError::internal(format!("zip error: {error}")))?
+            .into_inner();
+        Ok(Ret::Value(Value::binary(bytes)))
     }
 }
 
@@ -330,6 +358,8 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
 
     #[test]
@@ -404,5 +434,78 @@ mod tests {
         // no dot / a leading dot: no extension split
         assert_eq!(format_name("noname"), "noname (detached by Mitchell Admin on 12/22/2026)");
         assert_eq!(format_name(".hidden"), ".hidden (detached by Mitchell Admin on 12/22/2026)");
+    }
+
+    /// The zip of two attachments, read back entry by entry
+    /// (`zipfile.ZipFile(buffer, 'w', ZIP_DEFLATED)` +
+    /// `writestr(attachment.display_name, attachment.raw.content)`).
+    #[tokio::test]
+    async fn test_build_zip_from_attachments_round_trips() {
+        use odoo_orm::environments::Environment;
+        use odoo_orm::model_class::{MethodChain, ModelClass};
+        use odoo_orm::registry::Registry;
+
+        // a registry with `ir.attachment` (the fields the method reads) and
+        // the account override installed
+        let mut registry = Registry::init("test_db_zip", Vec::new());
+        let mut class = ModelClass::new("ir.attachment", ModelMeta::new("ir.attachment"));
+        class.fields.insert("id".into(), FieldDef::id());
+        class.fields.insert("name".into(), FieldDef::char("name"));
+        class.fields.insert("display_name".into(), FieldDef::char("display_name"));
+        class.fields.insert("raw".into(), FieldDef::binary("raw"));
+        let mut chains: HashMap<String, Vec<Method>> = HashMap::new();
+        for method in odoo_orm::models::base_model_methods() {
+            chains.entry(method.name.to_string()).or_default().push(method);
+        }
+        chains
+            .entry("_build_zip_from_attachments".to_string())
+            .or_default()
+            .insert(0, Method::new("_build_zip_from_attachments", build_zip_from_attachments));
+        class.methods = chains
+            .into_iter()
+            .map(|(name, methods)| (name, Arc::new(MethodChain::from_methods(methods))))
+            .collect();
+        registry.set_model("ir.attachment", Arc::new(class));
+        let env = Environment::null_cursor(Arc::new(registry));
+
+        // two seeded attachments: `bill_1.pdf` (a fake pdf header) and
+        // `bill_2.xml` (some markup)
+        let recs = env
+            .model("ir.attachment")
+            .browse(vec![Id::Db(1), Id::Db(2)]);
+        recs.browse(vec![Id::Db(1)])
+            .update_cache(vals! {"display_name": "bill_1.pdf", "raw": Value::binary(b"%PDF-1.4 bill".to_vec())}, false)
+            .await
+            .expect("seed attachment 1");
+        recs.browse(vec![Id::Db(2)])
+            .update_cache(vals! {"display_name": "bill_2.xml", "raw": Value::binary(b"<invoice/>".to_vec())}, false)
+            .await
+            .expect("seed attachment 2");
+
+        let bytes = call_value(
+            recs.call("_build_zip_from_attachments", &[], &Object::new()).await.unwrap(),
+            "_build_zip_from_attachments",
+        )
+        .unwrap();
+        let bytes = match bytes {
+            Value::Binary(bytes) => bytes,
+            other => panic!("expected bytes, got {other}"),
+        };
+
+        // the archive carries the two attachments, deflated, with their
+        // display names as entry names and the raw bytes as contents
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).expect("a valid zip");
+        assert_eq!(archive.len(), 2);
+        let mut names = archive.file_names().map(str::to_string).collect::<Vec<_>>();
+        names.sort();
+        assert_eq!(names, vec!["bill_1.pdf".to_string(), "bill_2.xml".to_string()]);
+        let mut read_entry = |name: &str| -> Vec<u8> {
+            let mut file = archive.by_name(name).expect("the entry");
+            let mut content = Vec::new();
+            std::io::Read::read_to_end(&mut file, &mut content).expect("read the entry");
+            content
+        };
+        assert_eq!(read_entry("bill_1.pdf"), b"%PDF-1.4 bill".to_vec());
+        assert_eq!(read_entry("bill_2.xml"), b"<invoice/>".to_vec());
     }
 }
