@@ -897,7 +897,7 @@ mod tests {
     use crate::domains::Domain;
     use crate::domains::value::CondValue;
     use crate::fields::ComputeSqlFn;
-    use crate::method::Method;
+    use crate::method::{Method, Params};
     use crate::model_class::{MethodChain, ModelClass, ModelMeta};
     use crate::registry::Registry;
     use std::sync::Arc;
@@ -905,10 +905,12 @@ mod tests {
     crate::method! {
         /// `_compute_sql_lower(table)`: the lower-cased `name` column — the
         /// method form of `compute_sql`, which receives the table as a token.
-        async fn compute_sql_lower(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+        async fn compute_sql_lower(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
             -> OdooResult<Ret>
         {
-            let table = TableSQL::from_token(&args[0])?;
+            let mut p = Params::new(args, kwargs);
+            let table = TableSQL::from_token(&p.get::<Value>("table", Value::Null)?)?;
+            p.done()?;
             Ok(Ret::Value(v!(format!("LOWER(\"{}\".\"name\")", table.alias()))))
         }
     }
@@ -916,10 +918,12 @@ mod tests {
     crate::method! {
         /// `_compute_sql_company_name(table)`: the name of the company, joined
         /// through the query (`table.company_id.name`).
-        async fn compute_sql_company_name(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+        async fn compute_sql_company_name(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
             -> OdooResult<Ret>
         {
-            let table = TableSQL::from_token(&args[0])?;
+            let mut p = Params::new(args, kwargs);
+            let table = TableSQL::from_token(&p.get::<Value>("table", Value::Null)?)?;
+            p.done()?;
             let (sql, params) = table.get_path_sql("company_id.name").await?.sql_tuple();
             Ok(Ret::Value(v!([sql, v!(params)])))
         }
