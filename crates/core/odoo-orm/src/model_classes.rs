@@ -994,6 +994,9 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
     let mut parent_store = false;
     let mut allow_sudo_commands = None;
     let mut check_company_auto = None;
+    let mut rec_names_search = None;
+    let mut explanation: Option<String> = None;
+    let mut fold_name: Option<String> = None;
     let mut inherits = IndexMap::new();
     let mut depends: IndexMap<String, Vec<String>> = IndexMap::new();
 
@@ -1009,6 +1012,15 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         }
         if def_meta.check_company_auto.is_some() {
             check_company_auto = def_meta.check_company_auto;
+        }
+        if def_meta.rec_names_search.is_some() {
+            rec_names_search = def_meta.rec_names_search;
+        }
+        if def_meta.explanation.is_some() {
+            explanation = def_meta.explanation;
+        }
+        if def_meta.fold_name.is_some() {
+            fold_name = def_meta.fold_name;
         }
         if let Some(def_description) = def_meta.description {
             if !def_description.is_empty() {
@@ -1056,6 +1068,9 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         model_cls.meta.parent_store = parent_store;
         model_cls.meta.allow_sudo_commands = allow_sudo_commands;
         model_cls.meta.check_company_auto = check_company_auto;
+        model_cls.meta.rec_names_search = rec_names_search;
+        model_cls.meta.explanation = explanation;
+        model_cls.meta.fold_name = fold_name;
         model_cls.meta.inherits.clear();
         model_cls.inherits.clear();
         for (comodel, field) in inherits {

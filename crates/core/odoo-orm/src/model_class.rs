@@ -123,6 +123,16 @@ pub struct ModelMeta {
     /// `None` means "unset" (the extension metas), like
     /// [`ModelMeta::allow_sudo_commands`].
     pub check_company_auto: Option<bool>,
+    /// `_rec_names_search` (models.py:469, default `()`): the fields to
+    /// consider in `name_search`; empty means `_rec_name` only. `None` means
+    /// "unset" (the extension metas).
+    pub rec_names_search: Option<Vec<String>>,
+    /// `_explanation` (models.py:430): the model's verbose explanation of the
+    /// purpose it serves; `None` when unset.
+    pub explanation: Option<String>,
+    /// `_fold_name` (models.py:484, default `'fold'`): the field that
+    /// determines folded groups in kanban views. `None` means "unset".
+    pub fold_name: Option<String>,
     /// The SQL constraints (`_sql_constraints`).
     pub sql_constraints: Vec<SqlConstraint>,
 }
@@ -147,6 +157,9 @@ impl ModelMeta {
             auto: true,
             allow_sudo_commands: None,
             check_company_auto: Some(false),
+            rec_names_search: Some(Vec::new()),
+            explanation: None,
+            fold_name: None,
             sql_constraints: Vec::new(),
         }
     }
@@ -230,6 +243,24 @@ impl ModelMeta {
     /// Set `_check_company_auto`.
     pub fn check_company_auto(mut self, check: bool) -> ModelMeta {
         self.check_company_auto = Some(check);
+        self
+    }
+
+    /// Set `_rec_names_search`.
+    pub fn rec_names_search(mut self, field_names: &[&str]) -> ModelMeta {
+        self.rec_names_search = Some(field_names.iter().map(|name| name.to_string()).collect());
+        self
+    }
+
+    /// Set `_explanation`.
+    pub fn explanation(mut self, explanation: impl Into<String>) -> ModelMeta {
+        self.explanation = Some(explanation.into());
+        self
+    }
+
+    /// Set `_fold_name`.
+    pub fn fold_name(mut self, fold_name: impl Into<String>) -> ModelMeta {
+        self.fold_name = Some(fold_name.into());
         self
     }
 
@@ -422,6 +453,22 @@ impl ModelClass {
     /// (`_check_company_auto`; the default is `False`).
     pub fn check_company_auto(&self) -> bool {
         self.meta.check_company_auto.unwrap_or(false)
+    }
+
+    /// `_rec_names_search` (models.py:469; the default is the empty tuple:
+    /// `_search_display_name` then searches `_rec_name` only).
+    pub fn rec_names_search(&self) -> &[String] {
+        self.meta.rec_names_search.as_deref().unwrap_or(&[])
+    }
+
+    /// `_explanation` (models.py:430): `None` when the model declares none.
+    pub fn explanation(&self) -> Option<&str> {
+        self.meta.explanation.as_deref()
+    }
+
+    /// `_fold_name` (models.py:484; the default is `'fold'`).
+    pub fn fold_name(&self) -> &str {
+        self.meta.fold_name.as_deref().unwrap_or("fold")
     }
 }
 

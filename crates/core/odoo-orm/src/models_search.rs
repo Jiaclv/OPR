@@ -149,14 +149,13 @@ impl Records {
     /// matching the records whose display name matches the given pattern.
     /// Searches `_rec_names_search` or `_rec_name`.
     pub async fn _search_display_name(&self, operator: &str, value: &Value) -> OdooResult<Domain> {
-        // Python: `self._rec_names_search or [self._rec_name]` — the
-        // `_rec_names_search` attribute is not carried by `ModelMeta` yet
-        // (contract gap, see the status file); the port reads only
-        // `_rec_name`.
-        let search_fnames: Vec<String> = match self.class().rec_name() {
-            Some(rec_name) => vec![rec_name.to_string()],
-            None => Vec::new(),
-        };
+        // Python: `self._rec_names_search or ([self._rec_name] if self._rec_name else [])`
+        let mut search_fnames: Vec<String> = self.class().rec_names_search().to_vec();
+        if search_fnames.is_empty() {
+            if let Some(rec_name) = self.class().rec_name() {
+                search_fnames.push(rec_name.to_string());
+            }
+        }
         if search_fnames.is_empty() {
             log::warn!(
                 "Cannot search on display_name, no _rec_name or _rec_names_search defined on {}",
@@ -1423,6 +1422,34 @@ mod tests {
         let recs2 = env2.model("res.city");
         let domain = recs2._search_display_name("ilike", &v!("x")).await.unwrap();
         assert!(domain.is_true());
+    }
+
+    /// `_rec_names_search` (models.py:469): the display-name search covers
+    /// every field it lists, with OR; `_rec_name` is only the fallback.
+    #[tokio::test]
+    async fn test_search_display_name_rec_names_search() {
+        let mut registry = Registry::init("search_test_db4", Vec::new());
+        let mut class = ModelClass::new(
+            "res.partner",
+            ModelMeta::new("res.partner").rec_name("name").rec_names_search(&["code", "name"]),
+        );
+        class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
+        class.fields.insert("name".into(), defined("res.partner", FieldDef::char("name").store(true)));
+        class.fields.insert("code".into(), defined("res.partner", FieldDef::char("code").store(true)));
+        registry.set_model("res.partner", Arc::new(install_base_methods(class)));
+        let env = Environment::detached(Arc::new(registry));
+        let recs = env.model("res.partner");
+        assert_eq!(recs.class().rec_names_search(), ["code", "name"]);
+        assert_eq!(recs.class().fold_name(), "fold");
+        assert_eq!(recs.class().explanation(), None);
+        let domain = recs._search_display_name("=", &v!("foo")).await.unwrap();
+        let nary = domain.as_nary().expect("an OR of the leaves");
+        assert_eq!(nary.kind, crate::domains::NaryKind::Or);
+        let leaves: Vec<Value> = nary.children.iter().map(|child| child.iter_legacy()[0].clone()).collect();
+        assert_eq!(
+            leaves,
+            vec![v!(["code", "=", "foo"]), v!(["name", "=", "foo"])]
+        );
     }
 
     #[tokio::test]
