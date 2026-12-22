@@ -6,6 +6,8 @@ use odoo::prelude::*;
 use odoo_orm::fields_temporal::date_context_today;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
+use odoo_orm::query::TableSQL;
+use odoo_tools::sql::{SqlArg, SQL};
 
 use super::{
     f64_of, format_lang_with_currency, id_or_false, into_value, rec_ids_value, ret_value,
@@ -91,17 +93,90 @@ method! {
     /// `_compute_sql_currency_id(self, table)` (account_payment_term.py:59):
     /// `SQL("COALESCE(%s, %s)", table.company_id.currency_id,
     /// self.env.company.currency_id.id)` — the SQL term computing
-    /// `currency_id` in database (Python:
-    /// `compute_sql='_compute_sql_currency_id'`; the port's `FieldDef` has no
-    /// `compute_sql` slot yet — see the status file).
+    /// `currency_id` in database (the `compute_sql` hook of the field; the
+    /// table travels as a token).
     pub async fn _compute_sql_currency_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
+        let table_value: Value = p.get("table", Value::Null)?;
         p.done()?;
-        let _ = (recs, table);
-        todo!("TODO(port): account_payment_term.py:60 uses table.company_id.currency_id field-path SQL (unit orm-search _field_to_sql)")
+        let table = TableSQL::from_token(&table_value)?;
+        // Python: `table.company_id.currency_id` — the company table is joined
+        let company_currency = table.get_path_sql("company_id.currency_id").await?;
+        // Python: `self.env.company.currency_id.id`
+        let currency = recs.env().company().await?.recs("currency_id").await?;
+        let currency_id = match currency.ids() {
+            [id] => id.as_i64().unwrap_or_default(),
+            _ => 0,
+        };
+        let (sql, params) = SQL::format(
+            "COALESCE(%s, %s)",
+            [SqlArg::Sql(company_currency), SqlArg::Value(Value::Int(currency_id))],
+        )?
+        .sql_tuple();
+        Ok(Ret::Value(v!([sql, v!(params)])))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use odoo_orm::environments::Environment;
+    use odoo_orm::model_class::{MethodChain, ModelClass, ModelMeta};
+    use odoo_orm::query::Query;
+    use odoo_orm::registry::Registry;
+
+    fn defined(model: &str, mut field: odoo_orm::fields::FieldDef) -> odoo_orm::fields::FieldDef {
+        let name = field.name.clone();
+        field.setup_attrs(model, &name);
+        field
+    }
+
+    #[tokio::test]
+    async fn test_compute_sql_currency_id() {
+        // res.currency(id), res.company(id, currency_id), account.payment.term(id, company_id, currency_id)
+        let mut registry = Registry::init("payment_term_sql", Vec::new());
+        let mut currency = ModelClass::new("res.currency", ModelMeta::new("res.currency"));
+        currency.fields.insert("id".into(), odoo_orm::fields::FieldDef::id());
+        registry.set_model("res.currency", std::sync::Arc::new(currency));
+        let mut company = ModelClass::new("res.company", ModelMeta::new("res.company"));
+        company.fields.insert("id".into(), odoo_orm::fields::FieldDef::id());
+        company.fields.insert("currency_id".into(), defined("res.company", FieldDef::many2one("currency_id", "res.currency")));
+        registry.set_model("res.company", std::sync::Arc::new(company));
+        let mut term = ModelClass::new("account.payment.term", ModelMeta::new("account.payment.term"));
+        term.fields.insert("id".into(), odoo_orm::fields::FieldDef::id());
+        term.fields.insert("company_id".into(), defined("account.payment.term", FieldDef::many2one("company_id", "res.company")));
+        let currency_id = FieldDef::many2one("currency_id", "res.currency")
+            .compute("_compute_currency_id")
+            .compute_sudo(true)
+            .compute_sql("_compute_sql_currency_id");
+        term.fields.insert("currency_id".into(), defined("account.payment.term", currency_id));
+        term.methods.insert(
+            "_compute_sql_currency_id".into(),
+            std::sync::Arc::new(MethodChain::from_methods(vec![odoo_orm::method::Method::new(
+                "_compute_sql_currency_id",
+                _compute_sql_currency_id,
+            )])),
+        );
+        registry.set_model("account.payment.term", std::sync::Arc::new(term));
+
+        let env = Environment::detached(std::sync::Arc::new(registry));
+        // the current company (context) uses currency 5
+        let company = env.model("res.company").browse(vec![1_i64]);
+        let field = company.class().get_field("currency_id").unwrap().clone();
+        env.cache().set(&company, &field, v!(5), false).await.unwrap();
+        let recs = env.model("account.payment.term").with_context(vals! {"allowed_company_ids": v!([1])});
+
+        let query = Query::new(Some(&recs), None, None).unwrap();
+        let currency_id = recs.class().get_field("currency_id").unwrap();
+        let sql = odoo_orm::models_search::field_sql::field_to_sql(currency_id, &query.table()).await.unwrap();
+        let (text, params) = sql.sql_tuple();
+        let company_alias = odoo_orm::query::_generate_table_alias(query.table().alias(), "company_id");
+        assert_eq!(text, format!("COALESCE(\"{company_alias}\".\"currency_id\", %s)"));
+        assert_eq!(params, vec![v!(5)]);
+        let from = query.from_clause().unwrap().sql_tuple().0;
+        assert!(from.contains("LEFT JOIN") && from.contains("res_company"), "{from}");
     }
 }
 

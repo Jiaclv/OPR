@@ -294,11 +294,10 @@ impl ModelDef for AccountPaymentTerm {
             FieldDef::many2one("company_id", "res.company").string("Company"),
             FieldDef::char("fiscal_country_codes").compute("_compute_fiscal_country_codes"),
             FieldDef::integer("sequence").required(true).default(v!(10)),
-            // `compute_sql='_compute_sql_currency_id'` has no `FieldDef` slot
-            // yet; the method is registered (see the status file).
             FieldDef::many2one("currency_id", "res.currency")
                 .compute("_compute_currency_id")
-                .compute_sudo(true),
+                .compute_sudo(true)
+                .compute_sql("_compute_sql_currency_id"),
             FieldDef::boolean("display_on_invoice").string("Show installment dates").default(v!(true)),
             FieldDef::monetary("example_amount", "currency_id")
                 .default(v!(1000))
