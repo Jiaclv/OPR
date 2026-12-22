@@ -899,8 +899,8 @@ crate::method! {
     }
 
     /// `_search(domain, offset=0, limit=None, order=None, active_test=True,
-    /// bypass_access=False)` (models.py:4863): the built `Query` cannot
-    /// travel in a `Ret`; the registered form returns the SQL of its select.
+    /// bypass_access=False)` (models.py:4863): the built `Query`, as a token
+    /// (the caller takes it back with `Query::from_token`).
     pub async fn _search(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -922,7 +922,7 @@ crate::method! {
                 bypass_access,
             )
             .await?;
-        Ok(Ret::Value(Value::from(query.select(&[])?.sql_tuple().0)))
+        Ok(Ret::Value(query.to_token()))
     }
 
     /// `search_read(domain=None, fields=None, offset=0, limit=None,

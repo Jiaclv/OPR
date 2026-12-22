@@ -88,6 +88,28 @@ fn table_tokens() -> &'static Mutex<(i64, std::collections::HashMap<i64, TableSQ
     TOKENS.get_or_init(|| Mutex::new((0, std::collections::HashMap::new())))
 }
 
+/// The key of a query token value: `{"__odoo_query__": <number>}`.
+pub const QUERY_TOKEN_KEY: &str = "__odoo_query__";
+
+/// The queries handed out as tokens (see [`Query::to_token`]): the next
+/// number and the live tokens.
+fn query_tokens() -> &'static Mutex<(i64, std::collections::HashMap<i64, Query>)> {
+    static TOKENS: std::sync::OnceLock<Mutex<(i64, std::collections::HashMap<i64, Query>)>> = std::sync::OnceLock::new();
+    TOKENS.get_or_init(|| Mutex::new((0, std::collections::HashMap::new())))
+}
+
+/// Forget the tokens nobody holds any more once this many are live: a token
+/// that is never taken back would otherwise keep its query (and its
+/// transaction) alive. The most recent [`QUERY_TOKEN_RECENT`] are kept — they
+/// may still be in transit between a method and its caller.
+const QUERY_TOKEN_SWEEP: usize = 256;
+const QUERY_TOKEN_RECENT: i64 = 32;
+
+fn sweep_query_tokens(tokens: &mut (i64, std::collections::HashMap<i64, Query>)) {
+    let oldest_kept = tokens.0.saturating_sub(QUERY_TOKEN_RECENT);
+    tokens.1.retain(|number, query| *number > oldest_kept || Arc::strong_count(&query.state) > 1);
+}
+
 /// Generate a standard table alias name (`_generate_table_alias`). An alias
 /// is generated as following:
 ///
@@ -906,7 +928,60 @@ impl TableSQL {
             }
         }
     }
+}
 
+impl Query {
+    /// Whether two handles share the same query (Python: `a is b`).
+    pub fn ptr_eq(&self, other: &Query) -> bool {
+        Arc::ptr_eq(&self.state, &other.state)
+    }
+
+    /// A token standing for this query in the result of a dynamic call —
+    /// Python returns the `Query` object itself (`_search`, the search methods
+    /// with `[('id', 'in', query)]`); a `Query` is not a `Value`. The caller
+    /// takes the query back with [`Query::from_token`]. A token stays valid
+    /// while the query lives somewhere (in a condition value) and is swept
+    /// once many unused tokens pile up.
+    pub fn to_token(&self) -> Value {
+        let mut tokens = query_tokens().lock().unwrap_or_else(|e| e.into_inner());
+        if tokens.1.len() >= QUERY_TOKEN_SWEEP {
+            sweep_query_tokens(&mut tokens);
+        }
+        tokens.0 += 1;
+        let number = tokens.0;
+        tokens.1.insert(number, self.clone());
+        let mut token = Object::new();
+        token.insert(QUERY_TOKEN_KEY.to_string(), Value::Int(number));
+        Value::Object(token)
+    }
+
+    /// Whether the value is a query token ([`Query::to_token`]).
+    pub fn is_token(value: &Value) -> bool {
+        matches!(value, Value::Object(object) if object.contains_key(QUERY_TOKEN_KEY))
+    }
+
+    /// The query a token stands for ([`Query::to_token`]), `None` if the
+    /// value is not a token or its query was swept.
+    pub fn from_token(value: &Value) -> Option<Query> {
+        let number = match value {
+            Value::Object(object) => object.get(QUERY_TOKEN_KEY).and_then(Value::as_i64),
+            _ => None,
+        }?;
+        query_tokens().lock().unwrap_or_else(|e| e.into_inner()).1.get(&number).cloned()
+    }
+
+    /// Forget a token (its query lives on wherever it was taken).
+    pub fn release_token(value: &Value) {
+        if let Some(number) = match value {
+            Value::Object(object) => object.get(QUERY_TOKEN_KEY).and_then(Value::as_i64),
+            _ => None,
+        } {
+            query_tokens().lock().unwrap_or_else(|e| e.into_inner()).1.remove(&number);
+        }
+    }
+}
+
+impl TableSQL {
     /// Join a table (`TableSQL._join`): given a field, use its `Field.join`
     /// to join to another model (query.py:368).
     pub async fn join_field(&self, field_name: &str) -> OdooResult<TableSQL> {
@@ -1187,5 +1262,44 @@ mod tests {
         q.add_where(SQL::new("TRUE").unwrap()).unwrap();
         let text = format!("{q}");
         assert!(text.starts_with("<Query: SELECT"), "{text}");
+    }
+
+    /// A search method returns its `Query` as a token; the caller takes the
+    /// same query back, a plain value is not a token, an unknown token is
+    /// `None`.
+    #[test]
+    fn query_token_round_trip() {
+        let q = query();
+        q.add_where(SQL::new("\"res_users\".active").unwrap()).unwrap();
+        let token = q.to_token();
+        assert!(Query::is_token(&token));
+        let taken = Query::from_token(&token).expect("the token resolves");
+        // the same query, not a copy: a clause added to one shows on the other
+        taken.add_where(SQL::new("FALSE").unwrap()).unwrap();
+        assert_eq!(q.where_clause().unwrap().sql_tuple().0, "\"res_users\".active AND FALSE");
+        Query::release_token(&token);
+        assert!(Query::from_token(&token).is_none());
+        assert!(!Query::is_token(&v!({"id": 1})));
+        assert!(Query::from_token(&Value::from("SELECT id FROM res_users")).is_none());
+    }
+
+    /// Unused tokens are swept once many pile up (the most recent ones and
+    /// the ones whose query is held elsewhere stay).
+    #[test]
+    fn query_token_sweep() {
+        let held = query();
+        let held_token = held.to_token();
+        let held_query = Query::from_token(&held_token).expect("the token resolves");
+        let old_token = query().to_token();
+        assert!(Query::from_token(&old_token).is_some());
+        for _ in 0..QUERY_TOKEN_SWEEP {
+            query().to_token();
+        }
+        // the held query stays resolvable, the unused old one is gone
+        assert!(Query::from_token(&held_token).is_some());
+        assert!(Query::from_token(&old_token).is_none());
+        let live = query_tokens().lock().unwrap().1.len();
+        assert!(live <= QUERY_TOKEN_SWEEP, "{live} tokens live");
+        drop(held_query);
     }
 }

@@ -195,9 +195,12 @@ impl Domain {
     pub fn leaf(field_expr: &Value, operator: &Value, value: &Value) -> OdooResult<Domain> {
         if let Some(field_expr) = field_expr.as_str() {
             let operator = operator.to_string();
-            return DomainCondition::new(field_expr, operator, CondValue::Value(value.clone()))
-                .checked()
-                .map(Domain::Condition);
+            // a query token stands for the `Query` of a search method (Python keeps the object)
+            let value = match crate::query::Query::from_token(value) {
+                Some(query) => CondValue::Query(query),
+                None => CondValue::Value(value.clone()),
+            };
+            return DomainCondition::new(field_expr, operator, value).checked().map(Domain::Condition);
         }
         // special cases like True/False constants
         if is_true_leaf(field_expr, &operator.to_string(), value) {
@@ -1212,6 +1215,31 @@ mod tests {
         assert!(Domain::new(&v!((1, "=", 1))).is_err());
         assert!(Domain::new(&v!(5)).is_err());
         assert!(Domain::leaf(&v!(5), &v!("="), &v!(5)).is_err());
+    }
+
+    /// A search method's `[('id', 'in', query)]`: the query token in the
+    /// legacy list becomes the condition's query, and the legacy list of that
+    /// condition carries the query again as a token.
+    #[test]
+    fn parse_query_token() {
+        let query = crate::query::Query::from_table("account_account", SQL::identifier("account_account").unwrap()).unwrap();
+        let domain = Domain::new_internal(&vlist(&[triple("id", "in", query.to_token())])).unwrap();
+        let condition = domain.as_condition().expect("one condition");
+        assert_eq!(condition.operator, "in");
+        let CondValue::Query(taken) = &condition.value else { panic!("the token is the query") };
+        assert!(taken.ptr_eq(&query));
+        let legacy = domain.iter_legacy();
+        assert_eq!(legacy.len(), 1);
+        let triple = match &legacy[0] {
+            Value::Array(items) => items.clone(),
+            other => panic!("a triple, got {other:?}"),
+        };
+        assert_eq!(triple[1], v!("in"));
+        assert!(crate::query::Query::is_token(&triple[2]));
+        // the legacy list parses back to the same query
+        let reparsed = Domain::new_internal(&vlist(&legacy)).unwrap();
+        let CondValue::Query(again) = &reparsed.as_condition().unwrap().value else { panic!("the query again") };
+        assert!(again.ptr_eq(&query));
     }
 
     #[test]

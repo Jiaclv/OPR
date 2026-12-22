@@ -157,14 +157,14 @@ impl CondValue {
     }
 
     /// `list(value)` for the legacy list form: collections become lists, a
-    /// domain becomes its legacy list; queries and SQL render as their repr
-    /// strings (Python keeps the objects in the list).
+    /// domain becomes its legacy list, a query becomes its token (Python
+    /// keeps the objects in the list), SQL renders as its repr string.
     pub fn to_legacy(&self) -> Value {
         match self {
             CondValue::Value(v) => v.clone(),
             CondValue::Set(set) => Value::from_vec(set.iter().cloned()),
             CondValue::Domain(d) => Value::from_vec(d.iter_legacy()),
-            CondValue::Query(q) => Value::from(format!("{q:?}")),
+            CondValue::Query(q) => q.to_token(),
             CondValue::Sql(s) => Value::from(format!("{:?}", s.sql_tuple().0)),
         }
     }
