@@ -614,7 +614,7 @@ impl ModelDef for AccountMoveLine {
             FieldDef::date("payment_date")
                 .string("Next Payment Date")
                 .compute("_compute_payment_date")
-                // `compute_sql='_compute_sql_payment_date'` (account_move_line.py:532)
+                .compute_sql("_compute_sql_payment_date") // account_move_line.py:532 (the method: unit account_move_line_2)
                 .compute_sudo(true)
                 .search("_search_payment_date"),
 
