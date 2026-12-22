@@ -418,12 +418,21 @@ impl Query {
     /// the join kind SQL otherwise. The m2o join uses it to upgrade a
     /// LEFT JOIN to a JOIN (fields_relational.py:576).
     pub fn join_kind(&self, alias: &str) -> OdooResult<Option<SQL>> {
-        let state = self.lock();
-        let join = state
-            .joins
-            .get(alias)
-            .ok_or_else(|| OdooError::internal(format!("Alias {alias:?} not in {self}")))?;
-        Ok(if join.kind.is_truthy() { Some(join.kind.clone()) } else { None })
+        let kind = {
+            let state = self.lock();
+            state
+                .joins
+                .get(alias)
+                .map(|join| join.kind.is_truthy().then(|| join.kind.clone()))
+        };
+        // the error message shows the query (`Display` takes the same lock)
+        kind.ok_or_else(|| OdooError::internal(format!("Alias {alias:?} not in {self}")))
+    }
+
+    /// `alias in query._joins`: whether the alias is joined (or is the FROM
+    /// table) — [`Query::join_kind`] without its error on an unknown alias.
+    pub fn has_join(&self, alias: &str) -> bool {
+        self.lock().joins.contains_key(alias)
     }
 
     /// The FROM clause of the query, without the FROM keyword
@@ -1262,6 +1271,25 @@ mod tests {
         q.add_where(SQL::new("TRUE").unwrap()).unwrap();
         let text = format!("{q}");
         assert!(text.starts_with("<Query: SELECT"), "{text}");
+    }
+
+    /// `alias in query._joins` (`has_join`); `join_kind` answers for a joined
+    /// alias and errors on an unknown one — without deadlocking on the lock
+    /// its error message used to take again through `Display`.
+    #[test]
+    fn join_kind_and_has_join() {
+        let q = query();
+        // the FROM table is in the joins, with no join kind
+        assert!(q.has_join("res_users"));
+        assert_eq!(q.join_kind("res_users").unwrap(), None);
+        q.join("res_users", "id", "res_partner", "id", "partner_id").unwrap();
+        let alias = _generate_table_alias("res_users", "partner_id");
+        assert!(q.has_join(&alias));
+        assert_eq!(q.join_kind(&alias).unwrap().map(|kind| kind.sql_tuple().0), Some("JOIN".to_string()));
+        // an unknown alias: an error, not a hang
+        assert!(!q.has_join("nope"));
+        let error = q.join_kind("nope").unwrap_err().to_string();
+        assert!(error.contains("Alias \"nope\" not in"), "{error}");
     }
 
     /// A search method returns its `Query` as a token; the caller takes the
