@@ -2,13 +2,14 @@
 //! account-mdl-account_account_tag).
 //!
 //! The Python fields `report_expression_id` / `balance_negate` carry an
-//! explicit `compute_sql=` parameter; the port's `FieldDef` has no such
-//! parameter (the SQL-computed fields were dropped from the contract, see
-//! `orm/fields_relational/sql.rs`), so the three `compute_sql` methods are
-//! ported as plain helper functions on [`AccountAccountTag`] instead of
-//! registered methods, and the compute method
-//! [`_compute_report_expression_id`] calls them directly where the Python ORM
-//! dispatches them through `TableSQL.__getattr__`.
+//! explicit `compute_sql=` parameter: the three `compute_sql` helpers are
+//! ported as plain functions on [`AccountAccountTag`] (a `TableSQL` cannot
+//! travel through `call`), registered as the methods
+//! `_compute_sql_report_expression_id` / `_compute_sql_balance_negate` that
+//! take their table back from a token, and wired into the fields with
+//! `FieldDef::compute_sql`; the compute method
+//! [`_compute_report_expression_id`] reads them through the ORM like the
+//! Python ORM dispatches them through `TableSQL.__getattr__`.
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -36,9 +37,8 @@ pub struct AccountAccountTag;
 impl AccountAccountTag {
     /// `_join_report_expression(table)` (account_account_tag.py:51): LEFT JOIN
     /// the `account.report.expression` row whose formula matches the tag name
-    /// (after its sign), and return the joined table. Not a registered method:
-    /// the port has no `compute_sql=` hook, this is called directly by the
-    /// compute method (see the module documentation).
+    /// (after its sign), and return the joined table. The body shared by the
+    /// two `compute_sql` methods below.
     fn join_report_expression(recs: &Records, table: &TableSQL) -> OdooResult<TableSQL> {
         let expr_t = table
             .make_alias("expression")
@@ -112,16 +112,14 @@ impl ModelDef for AccountAccountTag {
             // engine, these fields allow getting the sign of the report line
             // used to display the amount. If balance_negate is true then it
             // means we use `-balance` instead of `balance`.
-            // Deviation: the Python `compute_sql=` parameters
-            // (`_compute_sql_report_expression_id` /
-            // `_compute_sql_balance_negate`) have no `FieldDef` counterpart;
-            // see the module documentation.
             FieldDef::many2one("report_expression_id", "account.report.expression")
                 .compute("_compute_report_expression_id")
-                .compute_sudo(false),
+                .compute_sudo(false)
+                .compute_sql("_compute_sql_report_expression_id"),
             FieldDef::boolean("balance_negate")
                 .compute("_compute_report_expression_id")
-                .compute_sudo(false),
+                .compute_sudo(false)
+                .compute_sql("_compute_sql_balance_negate"),
         ]
     }
 
@@ -131,6 +129,8 @@ impl ModelDef for AccountAccountTag {
                 .depends(&["applicability", "country_id"])
                 .depends_context(&["company"]),
             Method::new("_compute_report_expression_id", _compute_report_expression_id).depends(&["name"]),
+            Method::new("_compute_sql_report_expression_id", _compute_sql_report_expression_id),
+            Method::new("_compute_sql_balance_negate", _compute_sql_balance_negate),
             Method::new("create", create).create_multi(),
             Method::new("_get_tax_tags", _get_tax_tags).model(),
             Method::new("_get_tax_tags_domain", _get_tax_tags_domain),
@@ -199,8 +199,8 @@ odoo_orm::method! {
         // `query.table.balance_negate` evaluate through the fields'
         // `compute_sql` methods, each of which (re-)adds the same LEFT JOIN to
         // `query` (`Query.add_join` is a no-op for an identical join).
-        let expression_id_sql = AccountAccountTag::compute_sql_report_expression_id(recs, &table)?;
-        let balance_negate_sql = AccountAccountTag::compute_sql_balance_negate(recs, &table)?;
+        let expression_id_sql = table.get_field_sql("report_expression_id").await?;
+        let balance_negate_sql = table.get_field_sql("balance_negate").await?;
         let select_sql = query.select(&[table.id()?, expression_id_sql, balance_negate_sql])?;
         // id2expression = {tag_id: vals for tag_id, *vals in
         //                  self.env.execute_query(query.select(...))}
@@ -230,6 +230,38 @@ odoo_orm::method! {
             tag.set("balance_negate", balance_negate).await?;
         }
         Ok(Ret::None)
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_report_expression_id(self, table)` (account_account_tag.py:62):
+    /// the SQL of the joined expression's `id` — the `compute_sql` hook of the
+    /// `report_expression_id` field, which receives its table as a token.
+    pub async fn _compute_sql_report_expression_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let mut p = Params::new(args, kwargs);
+        let table_value: Value = p.get("table", Value::Null)?;
+        p.done()?;
+        let table = TableSQL::from_token(&table_value)?;
+        let (sql, params) = AccountAccountTag::compute_sql_report_expression_id(recs, &table)?.sql_tuple();
+        Ok(Ret::Value(v!([sql, v!(params)])))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_balance_negate(self, table)` (account_account_tag.py:65):
+    /// whether the formula of the joined expression starts with a sign — the
+    /// `compute_sql` hook of the `balance_negate` field.
+    pub async fn _compute_sql_balance_negate(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let mut p = Params::new(args, kwargs);
+        let table_value: Value = p.get("table", Value::Null)?;
+        p.done()?;
+        let table = TableSQL::from_token(&table_value)?;
+        let (sql, params) = AccountAccountTag::compute_sql_balance_negate(recs, &table)?.sql_tuple();
+        Ok(Ret::Value(v!([sql, v!(params)])))
     }
 }
 
@@ -711,6 +743,26 @@ mod tests {
         let tag = recs.browse(vec![Id::Db(1)]);
         assert!(!tag.get("report_expression_id").await.expect("value").is_truthy());
         assert_eq!(tag.get("balance_negate").await.expect("value"), v!(false));
+    }
+
+    /// The `compute_sql` hooks of `report_expression_id` / `balance_negate`
+    /// (account_account_tag.py:62-66) resolve through the ORM, like
+    /// `query.table.report_expression_id` in Python: the same LEFT JOIN on the
+    /// matching report expression, qualified by its alias.
+    #[tokio::test]
+    async fn test_compute_sql_fields_join_the_expression() {
+        let env = test_env(Object::new());
+        let recs = env.model("account.account.tag");
+        let query = odoo_orm::query::Query::new(Some(&recs), None, None).unwrap();
+        let table = query.table();
+        let expression_id = table.get_field_sql("report_expression_id").await.unwrap().sql_tuple();
+        let expression_alias = odoo_orm::query::_generate_table_alias(table.alias(), "expression");
+        assert_eq!(expression_id.0, format!("\"{expression_alias}\".\"id\""));
+        assert!(expression_id.1.is_empty());
+        let balance_negate = table.get_field_sql("balance_negate").await.unwrap().sql_tuple();
+        assert_eq!(balance_negate.0, format!("STARTS_WITH(\"{expression_alias}\".\"formula\", '-')"));
+        let from = query.from_clause().unwrap().sql_tuple().0;
+        assert!(from.contains("LEFT JOIN") && from.contains("account_report_expression"), "{from}");
     }
 
     /// `_compute_display_name` (account_account_tag.py:29): a tax tag of a
