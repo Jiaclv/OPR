@@ -33,6 +33,24 @@
 - `Registry::new` must call the loader hook from a blocking context (`block_in_place`, multi-thread runtime)
 ### odoo-orm (models_access, unit orm-access)
 - replace the local `get_public_method` of service-rpc/model.rs by the port of `odoo.models.get_public_method`
+### odoo-orm ↔ odoo-tests (unit tests-integration, 2026-12-22)
+- `odoo_orm::test_support`: the flushing cursor's simulate-commit branch (state stack swap, `cr._closing`, the ormcache parent layer), a public `wrote` setter on the cursor, the Registry test-cursor mode (`registry_test_mode`)
+- the `Cursor` query-recording hook (`assertQueries`) and the unaccent hook (crate `odoo` / odoo-orm)
+- `get_view_refs` needs an lxml-node argument convention
+### odoo-tests ↔ lower crates (unit tests-integration)
+- odoo-modules: `_check_faketime_mode` must become `pub`
+- odoo-service: a global handle on the running threaded server (`http_spawn`)
+- odoo-http: router hooks for the profiler; a websocket client (`_open_websocket`) and an xml-rpc client (`Transport::request`) — two new crates
+- design debt: the runner builds plain `TestCase`s; the per-entry `setUp` overrides of `BaseCase`/`TransactionCase`/`HttpCase` need a per-entry factory + hook mechanism (see tests-integration.md)
+### odoo-service (unit cli-base / tools-g)
+- `DuplicateEnv`/`DuplicateModel`/`DuplicateField` adapters over `Environment`/`ModelClass` for `odoo_tools::duplicate::duplicate_models` (cli_duplicate.rs; a benchmark data tool, low priority)
+### account crate (cross-unit conventions, for account-integration)
+- **`@contextmanager` methods**: every unit ported them as `*_impl` free functions taking the with-body as a closure (`account_move_4::sync_*`, `account_move_5::{_get_edi_creation, _disable_discount_precision}`, `account_move_7::tooling::{disable_recursion, conditional_add_to_compute}`, `account_move_7::hooks::send_only_when_ready`, `account_move_line_3::{_prepare_analytic_distribution_line, _conditional_add_to_compute}`); the registered bodies are `todo!()`. Within the integrated crate the callers use the `*_impl` functions directly (no dynamic call) — replace the `todo!()` call sites of `create`/`write`/`_sync_dynamic_lines`/`_reconcile_plan` with them.
+- **callable parameters** that cannot travel in a `Value`: `_prepare_invoice_aggregated_taxes` (4 callables), `aggregate_base_lines_tax_details` (grouping function — agree a convention with the `account_tax_*` units), `message_new`'s `_partner_find_from_emails_single(filter_found=...)` (mail).
+- **ORM slots that exist since 2026-12-22** (reconnect what the units dropped or parked): `FieldDef::compute_sql(..)` (account_account `compute_sql_*`, account_move_2 alias→text methods, account_payment_term `_compute_sql_currency_id`, the local `compute_sql_*` free functions), `ModelMeta::index(TableObject)` (the `CLASS_INDEXES` of account_move_2 / account_move_line and the two `models.Index` dropped in account_payment), `ModelMeta::explanation(..)` (account_payment), `FieldDef::group_expand(..)`, `ModelMeta::rec_names_search(..)`.
+- **local transcriptions to point back to their owner**: `MAX_HASH_VERSION` / `LOGGER_NAME` / `type_reverse_map` → `account_move`; the two `sequence.mixin` regexes → the res_currency unit (`sequence_mixin.py`); `ACCOUNT_TYPE_SELECTION` → account_account; `TYPE_TAX_USE` → account_tax; the `get_lang`/`formatLang`/`format_date` helpers duplicated per unit.
+- **dropped `tracking=True`** on fields everywhere (mail's field parameter; `FieldDef` has no `tracking` slot yet) — belongs to the mail integration; `odoo_tools::misc::get_lang` is itself a `todo!()` (needs res.lang).
+- third-party / missing units: `account/tools/structured_reference.py` needs `python-stdnum` (unit account-tools-structured_reference, planned 2026-12-22); lxml HTML parser for `_set_links_to_new_tab`; `RedirectWarning` has no `OdooError` variant; `clean_action` is a web unit; `current_test` lives in odoo-tests (`CurrentTest`); `odoo_tools::i18n::format_list`.
 ## Dropped (no Rust equivalent needed)
 - (nothing here yet)
 ## Deviations from the Python behaviour
