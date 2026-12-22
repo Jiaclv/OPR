@@ -144,8 +144,9 @@
   (`_check_company_domain`), `res.lang._get_data`, `res.users.has_group`.
 - The 11 `company_default_for` fields of the class
   (`COMPANY_DEFAULT_FOR`) carry the todo-ing compute/inverse/compute_sql
-  closures and `compute_sudo=true`; `write_sequence=-10` (inverse-before-other-fields)
-  has no `FieldDef` slot — when `FieldDef` gains it, wire it here.
+  closures and `compute_sudo=true`. (The `write_sequence=-10` note that stood
+  here was wrong: neither `base/models/res_company.py:19` nor the account
+  fields declare such a parameter — checked by the lead on 2026-12-22.)
 - `_with_locked_records` needs a `(model, ids)` encoding for its `records`
   argument (or a generic-recordset `Value`) before any caller can use it.
 - The tests build a stub `res.company` fixture (`Registry::init` +
