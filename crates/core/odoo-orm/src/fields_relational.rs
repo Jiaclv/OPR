@@ -34,18 +34,22 @@
 
 use std::sync::Arc;
 
+use indexmap::IndexMap;
 use odoo::prelude::*;
+use odoo::sql_db::BoxFuture;
 
 use odoo_tools::misc::collections::{Collector, OrderedSet};
+use odoo_tools::sql::{CursorSqlExt, SqlArg, SQL};
 
 use crate::commands::Command;
+use crate::domains::value::CondValue;
 use crate::domains::Domain;
 use crate::environments::Environment;
 use crate::fields::{field_key, ClosureFn, DomainSpec, FieldArgs, FieldDef, FieldKey, FieldType};
 use crate::identifiers::{Id, NewId};
 use crate::method::{MethodCtx, Ret};
 use crate::model_class::{MethodChain, ModelClass};
-use crate::records::{ContextReplace, Records};
+use crate::records::Records;
 use crate::registry::Registry;
 use crate::utils::check_pg_name;
 
@@ -816,8 +820,9 @@ async fn multi_convert_to_cache(field: &FieldDef, value: &Value, recs: &Records,
                                 // don't update real records, otherwise some
                                 // subsequent write() won't do the actual update
                                 if line.is_new() {
-                                    let _ = values;
-                                    todo!("TODO(port): fields_relational.py:674 uses Field._update_cache (unit orm-records)");
+                                    // Python: `line._update_cache(command[2], validate)`
+                                    let record = comodel.browse(vec![line.clone()]);
+                                    record.update_cache(values.as_object().cloned().unwrap_or_default(), validate).await?;
                                 }
                                 ids.add(line);
                             }
@@ -1010,26 +1015,21 @@ pub async fn convert_to_write(field: &FieldDef, value: &Value, recs: &Records) -
                 value.py_repr()
             ))),
         },
-        FieldType::One2many | FieldType::Many2many => multi_convert_to_write(field, value),
+        FieldType::One2many | FieldType::Many2many => multi_convert_to_write(field, value, recs).await,
         _ => Err(OdooError::internal(format!("{} is not a relational field", field.display_name()))),
     }
 }
 
 /// `_RelationalMulti.convert_to_write` (fields_relational.py:737).
-fn multi_convert_to_write(field: &FieldDef, value: &Value) -> OdooResult<Value> {
+async fn multi_convert_to_write(field: &FieldDef, value: &Value, recs: &Records) -> OdooResult<Value> {
     match value {
         Value::Tuple(items) => {
             // a tuple of ids, this is the cache format: make result with new
-            // and existing records. Real records give `[Command.set(ids)]`;
-            // new records need the recordset machinery of the Python source.
-            let ids = items
-                .iter()
-                .map(|id| id_of(id).and_then(|id| id.as_i64()))
-                .collect::<Option<Vec<_>>>();
-            match ids {
-                Some(ids) => Ok(Value::from_vec(vec![set_command_value(ids)])),
-                None => todo!("TODO(port): fields_relational.py:742 convert_to_write of new records uses record._convert_to_write (unit orm-records)"),
-            }
+            // and existing records (Box::pin cuts the async cycle: the record
+            // conversions go through `convert_to_write` again)
+            let ids = items.iter().map(Id::from_value).collect::<OdooResult<Vec<_>>>()?;
+            let comodel = recs.env().model(field.comodel().unwrap_or_default()).browse(ids);
+            Box::pin(multi_convert_to_write_records(field, &comodel)).await
         }
         Value::Bool(false) | Value::Null => Ok(Value::from_vec(vec![clear_command_value()])),
         Value::Array(_) => Ok(value.clone()),
@@ -1039,6 +1039,82 @@ fn multi_convert_to_write(field: &FieldDef, value: &Value) -> OdooResult<Value> 
             value.py_repr()
         ))),
     }
+}
+
+/// The recordset branch of `_RelationalMulti.convert_to_write`
+/// (fields_relational.py:742-768): a command list mixing the existing records
+/// (`Command.set` of their origin ids) and the new records (`Command.create`
+/// of their write-format values).
+async fn multi_convert_to_write_records(field: &FieldDef, value: &Records) -> OdooResult<Value> {
+    let registry = value.env().registry();
+    let inverses = registry.field_inverses()?;
+    let inv_names: Vec<String> = inverses
+        .get(&field_key(&field.model_name, &field.name))
+        .iter()
+        .map(|key| key.1.clone())
+        .collect();
+    // the ids of the existing records (`result[0][2]`)
+    let mut origin_ids: Vec<i64> = Vec::new();
+    let mut result: Vec<Value> = Vec::new();
+    for record in value.iter() {
+        let origin = record.origin();
+        if origin.is_empty() {
+            // Python: `values = record._convert_to_write({name: record[name]
+            // for name in record._cache if name not in inv_names})`
+            let cache = record.cache()?;
+            let mut vals = Object::new();
+            for name in cache.iter().await? {
+                if inv_names.contains(&name) {
+                    continue;
+                }
+                vals.insert(name.clone(), cache.get(&name).await?);
+            }
+            let values = record.convert_to_write_values(&vals).await?;
+            result.push(Value::Tuple(vec![
+                Value::Int(Command::Create.code()),
+                Value::Int(0),
+                Value::Object(values),
+            ]));
+        } else {
+            let origin_id = origin.ids()[0].as_i64().ok_or_else(|| {
+                OdooError::internal("the origin of a record must hold a database id")
+            })?;
+            origin_ids.push(origin_id);
+            // Python: `record != origin` — the port compares the id sets
+            let not_equal = matches!(record.py_cmp(&origin)?, None | Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Less));
+            if not_equal {
+                // Python: the diff of the cached values against the origin
+                let cache = record.cache()?;
+                let origin_cache = origin.cache()?;
+                let mut vals = Object::new();
+                for name in cache.iter().await? {
+                    if inv_names.contains(&name) {
+                        continue;
+                    }
+                    let record_value = cache.get(&name).await?;
+                    let origin_value = origin_cache.get(&name).await?;
+                    // Python: `get_origin(record[name]) != origin[name]` — the
+                    // origin of each value is compared (a record reads as its
+                    // id in the port)
+                    let record_value = id_of(&record_value).map(|id| id.to_value()).unwrap_or(record_value);
+                    if !record_value.py_eq(&origin_value) {
+                        vals.insert(name.clone(), record_value);
+                    }
+                }
+                let values = record.convert_to_write_values(&vals).await?;
+                if !values.is_empty() {
+                    result.push(Value::Tuple(vec![
+                        Value::Int(Command::Update.code()),
+                        Value::Int(origin_id),
+                        Value::Object(values),
+                    ]));
+                }
+            }
+        }
+    }
+    let mut commands = vec![set_command_value(origin_ids)];
+    commands.append(&mut result);
+    Ok(Value::from_vec(commands))
 }
 
 /// `Command.set(ids)` as a `Value` triple.
@@ -1126,8 +1202,18 @@ pub async fn write(field: &FieldDef, records: &Records, value: &Value) -> OdooRe
                     return Err(err);
                 }
             }
-            let _ = cache_value;
-            todo!("TODO(port): fields_relational.py:412 uses Field._filter_not_equal/_remove_inverses/_update_cache/_update_inverses (unit orm-records)")
+            // discard the records that are not modified (fields_relational.py:412)
+            let records = records.filter_not_equal(field, records, &cache_value).await?;
+            if records.is_empty() {
+                return Ok(());
+            }
+            // remove records from the cache of one2many fields of old corecords
+            remove_inverses(field, &records, &cache_value).await?;
+            // update the cache of self (Python: `self._update_cache(records,
+            // cache_value, dirty=True)`)
+            records.env().cache().set(&records, field, cache_value.clone(), true).await?;
+            // update the cache of one2many fields of new corecord
+            update_inverses(field, &records, &cache_value).await
         }
         FieldType::One2many | FieldType::Many2many => {
             // discard recomputation of self on records
@@ -1140,25 +1226,184 @@ pub async fn write(field: &FieldDef, records: &Records, value: &Value) -> OdooRe
     }
 }
 
-/// `_Relational._update_inverse(records, value)` (fields_relational.py:73):
-/// update the cached value of the field for `records` with `value`.
+/// `_update_inverse(records, value)` (fields_relational.py:319 for Many2one,
+/// `:596` for the x2many fields): update the cached value of ``self`` for
+/// ``records`` with ``value``.
 pub async fn update_inverse(field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
-    let _ = (field, records, value);
-    todo!("TODO(port): fields_relational.py:73 uses Field._update_cache/convert_to_cache on the record cache (unit orm-records)")
+    match field.ty {
+        FieldType::Many2one => {
+            // Python: `for record in records:
+            // self._update_cache(record, self.convert_to_cache(value, record,
+            // validate=False))`
+            let cache = records.env().cache();
+            for record in records.iter() {
+                let cache_value = convert_to_cache(field, value, &record, false).await?;
+                cache.set(&record, field, cache_value, false).await?;
+            }
+            Ok(())
+        }
+        _ => {
+            // Python (fields_relational.py:596-606): the new record's id is
+            // appended to the cached values, or patched for later when the
+            // records are not in cache yet (`field_data_patches`)
+            let value_id = Id::from_value(value)?;
+            let Some(new_id) = Some(value_id).filter(|id| id.is_new()) else {
+                return Err(OdooError::internal(
+                    "Field._update_inverse can only be called with a new id",
+                ));
+            };
+            let cache = records.env().cache();
+            for record in records.iter() {
+                let record_id = record.ids()[0].clone();
+                if record_id.is_truthy() {
+                    return Err(OdooError::internal(
+                        "Field._update_inverse can only be called with new records",
+                    ));
+                }
+                // Python: `cache_value = field_cache.get(record_id, SENTINEL)`
+                let cached = match cache.get(&record, field).await {
+                    Ok(value) => Some(value),
+                    Err(err) if matches!(err, OdooError::CacheMiss(_)) => None,
+                    Err(err) => return Err(err),
+                };
+                match cached {
+                    Some(cached) if !cached.is_null() => {
+                        // Python: `field_cache[record_id] = tuple(unique(cache_value + (new_id,)))`
+                        let mut ids: Vec<Value> = cached.as_slice().unwrap_or_default().to_vec();
+                        if !ids.iter().any(|id| id.py_eq(&new_id.to_value())) {
+                            ids.push(new_id.to_value());
+                        }
+                        cache.set(&record, field, Value::from_vec(ids), false).await?;
+                    }
+                    _ => {
+                        // Python: `field_data_patches[self][record_id].append(new_id)`
+                        let mut data = records.env().transaction().lock();
+                        data.field_data_patches
+                            .entry(field_key(&field.model_name, &field.name))
+                            .or_default()
+                            .entry(record_id)
+                            .or_default()
+                            .push(new_id.clone());
+                    }
+                }
+            }
+            Ok(())
+        }
+    }
+}
+
+/// The inverse fields of ``field`` (`registry.field_inverses[self]`), resolved
+/// to their composed fields.
+fn inverse_fields_of(model: &Records, field: &FieldDef) -> OdooResult<Vec<FieldDef>> {
+    let registry = model.env().registry();
+    let inverses = registry.field_inverses()?;
+    let mut result = Vec::new();
+    for key in inverses.get(&field_key(&field.model_name, &field.name)) {
+        let class = registry.get_model(&key.0)?;
+        let invf = class
+            .field(&key.1)
+            .ok_or_else(|| OdooError::internal(format!("{} has no field {:?}", key.0, key.1)))?
+            .clone();
+        result.push(invf);
+    }
+    Ok(result)
 }
 
 /// `Many2one._remove_inverses(records, value)` (fields_relational.py:425):
 /// remove `records` from the cached values of the inverse fields (o2m).
 pub async fn remove_inverses(field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
-    let _ = (field, records, value);
-    todo!("TODO(port): fields_relational.py:425 uses registry.field_inverses and the field cache (units orm-registry/orm-records)")
+    let _ = value;
+    let inverse_fields = inverse_fields_of(records, field)?;
+    if inverse_fields.is_empty() {
+        return Ok(());
+    }
+    let record_ids: Vec<Id> = records.ids().to_vec();
+    // align(id) returns a NewId if records are new, a real id otherwise
+    let align_new = !record_ids.iter().all(Id::is_truthy);
+    let cache = records.env().cache();
+    // the comodel records currently cached as the field's value
+    let mut corecord_ids: Vec<Id> = Vec::new();
+    for record in records.iter() {
+        if let Ok(cached) = cache.get(&record, field).await {
+            if let Some(id) = id_of(&cached) {
+                corecord_ids.push(if align_new { align_new_id(id) } else { id });
+            }
+        }
+    }
+    let corecords = records.env().model(field.comodel().unwrap_or_default()).browse(corecord_ids);
+
+    for invf in &inverse_fields {
+        for corecord in corecords.iter() {
+            // Python: `ids0 = inv_cache.get(corecord.id)` — absent values are
+            // skipped (a CacheMiss in the port)
+            let ids0 = match cache.get(&corecord, invf).await {
+                Ok(ids) => ids,
+                Err(err) if matches!(err, OdooError::CacheMiss(_)) => continue,
+                Err(err) => return Err(err),
+            };
+            let ids1: Vec<Value> = ids0
+                .as_slice()
+                .unwrap_or_default()
+                .iter()
+                .filter(|id| id_of(id).map_or(true, |id| !record_ids.contains(&id)))
+                .cloned()
+                .collect();
+            // Python: `invf._update_cache(corecord, ids1)`
+            cache.set(&corecord, invf, Value::from_vec(ids1), false).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `Many2one._update_inverses(records, value)` (fields_relational.py:448):
 /// add `records` to the cached values of the inverse fields (o2m).
 pub async fn update_inverses(field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
-    let _ = (field, records, value);
-    todo!("TODO(port): fields_relational.py:448 uses registry.field_inverses, filtered_domain and the field cache (units orm-records/orm-access)")
+    if value.is_null() {
+        return Ok(());
+    }
+    // Python: `corecord = self.convert_to_record(value, records)` — the m2o
+    // value as a comodel record; the port keeps ids in the cache, so the
+    // record is browsed from the value's id
+    let Some(corecord_id) = id_of(value) else {
+        return Ok(());
+    };
+    let corecord = records
+        .env()
+        .model(field.comodel().unwrap_or_default())
+        .browse(vec![corecord_id.clone()]);
+    let inverse_fields = inverse_fields_of(records, field)?;
+    let cache = records.env().cache();
+    for invf in &inverse_fields {
+        let domain = get_comodel_domain(invf, &corecord).await?;
+        let valid_records = records.filtered_domain(&domain).await?;
+        if valid_records.is_empty() {
+            continue;
+        }
+        // Python: `ids0 = invf._get_cache(corecord.env).get(corecord.id)` —
+        // if the value for the corecord is not in cache, but this is a new
+        // record, assign it anyway, as you won't be able to fetch it from
+        // database
+        let ids0 = match cache.get(&corecord, invf).await {
+            Ok(ids) => Some(ids),
+            Err(err) if matches!(err, OdooError::CacheMiss(_)) => None,
+            Err(err) => return Err(err),
+        };
+        if ids0.is_some() || !corecord_id.is_truthy() {
+            let mut ids1: Vec<Value> = ids0.and_then(|ids| ids.as_slice().map(<[Value]>::to_vec)).unwrap_or_default();
+            let mut new_ids: Vec<Value> = valid_records.ids().iter().map(|id| id.to_value()).collect();
+            ids1.append(&mut new_ids);
+            // Python: `tuple(unique(...))` — deduplicate, keeping the order
+            let mut unique_ids: Vec<Value> = Vec::with_capacity(ids1.len());
+            for id in ids1 {
+                if !unique_ids.iter().any(|seen| seen.py_eq(&id)) {
+                    unique_ids.push(id);
+                }
+            }
+            // Python: `invf._update_cache(corecord, ids1)`
+            cache.set(&corecord, invf, Value::from_vec(unique_ids), false).await?;
+        }
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -1167,31 +1412,135 @@ pub async fn update_inverses(field: &FieldDef, records: &Records, value: &Value)
 /// `_parse_write_commands` (`:811`).
 // ---------------------------------------------------------------------------
 
+/// `read(records)` dispatched by type: `One2many.read` (fields_relational.py:1002)
+/// and `Many2many.read` (`:1432`).
+pub async fn read(field: &FieldDef, records: &Records) -> OdooResult<()> {
+    match field.ty {
+        FieldType::One2many => one2many_read(field, records).await,
+        FieldType::Many2many => many2many_read(field, records).await,
+        _ => Err(OdooError::internal(format!("{} is not an x2many field", field.display_name()))),
+    }
+}
+
 /// `One2many.read(records)` (fields_relational.py:1002): retrieve the lines in
 /// the comodel, and store the result in cache.
-pub async fn read(field: &FieldDef, records: &Records) -> OdooResult<()> {
+async fn one2many_read(field: &FieldDef, records: &Records) -> OdooResult<()> {
     let Some(inverse) = one2many_inverse_name(field) else {
         return Err(OdooError::internal(format!("{} has no inverse_name", field.display_name())));
     };
-    let mut context = vals! {"active_test": false};
-    if let Some(field_context) = context_of(field) {
-        for (key, value) in field_context {
-            context.insert(key.clone(), value.clone());
-        }
-    }
-    let _comodel = records.model(field.comodel().unwrap_or_default()).with_context(ContextReplace(context));
+    let comodel = field_comodel(field, records).with_context(vals! {"active_test": false});
 
     // optimization: fetch the inverse and active fields with search()
-    let domain = get_comodel_domain_full(field, records).await?;
-    let _ = domain;
-    let mut field_names = vec![inverse];
-    let comodel_class = records.env().registry().get_model(field.comodel().unwrap_or_default())?;
-    if comodel_class.field("active").is_some() {
+    let mut domain = get_comodel_domain_full(field, records).await?;
+    domain = domain.and_(Domain::condition(&inverse, "in", ids_cond_value(records.ids())));
+    let mut field_names: Vec<String> = vec![inverse.clone()];
+    if comodel.class().active_name().is_some() {
         // add the active field
         field_names.push("active".to_string());
     }
-    let _ = field_names;
-    todo!("TODO(port): fields_relational.py:1020 uses Records::search_fetch and the field cache (units orm-search/orm-records)")
+    if !records.env().su() {
+        // add fields for security rules (fields_relational.py:1016-1019)
+        let sec_domain = comodel.access_domain("read").await?;
+        for condition in sec_domain.optimize(&comodel.sudo(true)).await?.iter_conditions().iter() {
+            let name = condition.field_expr.clone();
+            if !field_names.contains(&name) {
+                field_names.push(name);
+            }
+        }
+    }
+    let field_names: Vec<&str> = field_names.iter().map(String::as_str).collect();
+    // Box::pin cuts the async cycle: search_fetch fetches the missing fields,
+    // which reads the x2many fields through `read` again
+    let lines = Box::pin(comodel.sudo(true).search_fetch(
+        &Value::from_vec(domain.iter_legacy()),
+        Some(&field_names),
+        0,
+        None,
+        None,
+    ))
+    .await?;
+
+    // group lines by inverse field (without prefetching other fields);
+    // Python: `get_id = (lambda rec: rec.id) if inverse_field.type == 'many2one' else int`
+    let mut group: IndexMap<Id, Vec<Id>> = IndexMap::new();
+    for line in lines.iter() {
+        let line_id = line.ids()[0].clone();
+        let value = line.get(&inverse).await?;
+        let Some(key) = id_of(&value) else {
+            return Err(OdooError::internal(format!(
+                "cannot read the inverse {} of {} on {}",
+                inverse,
+                field.display_name(),
+                line,
+            )));
+        };
+        group.entry(key).or_default().push(line_id);
+    }
+
+    // store result in cache (Python: `self._insert_cache(records, values)` —
+    // a setdefault that keeps the pending updates)
+    let cache = records.env().cache();
+    for record in records.iter() {
+        let record_id = record.ids()[0].clone();
+        let values = Value::from_vec(group.get(&record_id).into_iter().flatten().map(Id::to_value));
+        if !cache.contains(&record, field).await? {
+            cache.set(&record, field, values, false).await?;
+        }
+    }
+    Ok(())
+}
+
+/// `Many2many.read(records)` (fields_relational.py:1432): select the pairs of
+/// the relation table, and group them by record.
+async fn many2many_read(field: &FieldDef, records: &Records) -> OdooResult<()> {
+    let FieldArgs::Many2many { relation: Some(rel_table), column1: Some(rel_id1), column2: Some(rel_id2), .. } =
+        &field.args
+    else {
+        return Err(OdooError::internal(format!("{} has no relation table", field.display_name())));
+    };
+    let comodel = field_comodel(field, records).sudo(true);
+    // make the query for the lines (bypass_access set because of context
+    // management in ir.attachment)
+    let domain = get_comodel_domain(field, records).await?;
+    let query = comodel
+        ._search(&domain, 0, None, Some(&comodel.class().order()), true, true)
+        .await?;
+    // join with many2many relation table
+    let sql_id1 = SQL::identifier_sub(rel_table, rel_id1)?;
+    let sql_id2 = SQL::identifier_sub(rel_table, rel_id2)?;
+    let comodel_table = comodel.class().table();
+    let condition = SQL::format(
+        "%s = %s",
+        [
+            SqlArg::Sql(sql_id2.clone()),
+            SqlArg::Sql(SQL::identifier_sub(&comodel_table, "id")?),
+        ],
+    )?;
+    query.add_join("JOIN", rel_table.to_string(), None, condition)?;
+    query.add_where(SQL::format(
+        "%s IN %s",
+        [SqlArg::Sql(sql_id1.clone()), SqlArg::Value(Value::Tuple(records.int_ids()?.into_iter().map(Value::Int).collect()))],
+    )?)?;
+
+    // retrieve pairs (record, line) and group by record
+    let rows = records.env().execute_query(&query.select(&[sql_id1, sql_id2])?).await?;
+    let mut group: IndexMap<i64, Vec<i64>> = IndexMap::new();
+    for row in rows {
+        let id1 = row.first().and_then(Value::as_i64).unwrap_or_default();
+        let id2 = row.get(1).and_then(Value::as_i64).unwrap_or_default();
+        group.entry(id1).or_default().push(id2);
+    }
+
+    // store result in cache (Python: `self._insert_cache(records, values)`)
+    let cache = records.env().cache();
+    for record in records.iter() {
+        let record_id = record.ids()[0].as_i64().unwrap_or_default();
+        let values = Value::from_vec(group.get(&record_id).into_iter().flatten().map(|id| Value::Int(*id)));
+        if !cache.contains(&record, field).await? {
+            cache.set(&record, field, values, false).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `get_comodel_domain` dispatched for the field type (the One2many override
@@ -1206,15 +1555,776 @@ pub async fn get_comodel_domain_full(field: &FieldDef, model: &Records) -> OdooR
 /// `_RelationalMulti.create(record_values)` (fields_relational.py:794): write
 /// the value of the field on the given records, which have just been created.
 pub async fn create(field: &FieldDef, record_values: &[(Records, Value)]) -> OdooResult<()> {
-    let _ = (field, record_values);
-    todo!("TODO(port): fields_relational.py:801 uses write_batch, i.e. the write machinery of the comodel (units orm-crud/orm-records)")
+    // Python: `self.write_batch(record_values, create=True)`
+    // boxed: the one2many batch creates comodel lines, which comes back here
+    // through `_create` → `field_create`
+    Box::pin(write_batch(field, record_values, true)).await
 }
 
 /// `_RelationalMulti.write_batch(records_commands_list, create=False)`
 /// (fields_relational.py:808 for One2many, `:1461` for Many2many).
 pub async fn write_batch(field: &FieldDef, records_commands_list: &[(Records, Value)], create: bool) -> OdooResult<()> {
-    let _ = (field, records_commands_list, create);
-    todo!("TODO(port): fields_relational.py:808 write_batch drives the whole comodel write/create/unlink machinery (units orm-crud/orm-records)")
+    match field.ty {
+        FieldType::One2many => one2many_write_batch(field, records_commands_list, create).await,
+        FieldType::Many2many => many2many_write_batch(field, records_commands_list, create).await,
+        _ => Err(OdooError::internal(format!("{} is not an x2many field", field.display_name()))),
+    }
+}
+
+/// The comodel of the field, with the field's context
+/// (`model.env[self.comodel_name].with_context(**self.context)`).
+fn field_comodel(field: &FieldDef, model: &Records) -> Records {
+    match context_of(field) {
+        Some(context) => model.env().model(field.comodel().unwrap_or_default()).with_context(context),
+        None => model.env().model(field.comodel().unwrap_or_default()),
+    }
+}
+
+/// `One2many.write_batch` (fields_relational.py:1033).
+async fn one2many_write_batch(field: &FieldDef, records_commands_list: &[(Records, Value)], create: bool) -> OdooResult<()> {
+    let (records, records_commands_list) = parse_write_commands(field, records_commands_list.to_vec())?;
+    let Some(records) = records.filter(|records| !records.is_empty()) else {
+        return Ok(());
+    };
+    let records_commands_list: Vec<(Records, Vec<Value>)> = records_commands_list
+        .into_iter()
+        .map(|(recs, value)| {
+            let commands = match value {
+                Value::Null | Value::Bool(false) => Vec::new(),
+                other => other.as_slice().unwrap_or(&[]).to_vec(),
+            };
+            (recs, commands)
+        })
+        .collect();
+
+    let is_real = records.ids().iter().any(Id::is_truthy);
+    let model = records.browse(());
+    let comodel = check_sudo_commands(&field_comodel(field, &model))?;
+
+    // Python: `browse = comodel.browse`, or the new-id wrapping when the
+    // records are new
+    let browse_ids = |ids: Vec<Id>| -> Records {
+        if is_real {
+            comodel.browse(ids)
+        } else {
+            comodel.browse(ids.into_iter().map(align_new_id).collect::<Vec<_>>())
+        }
+    };
+    let browse_raw = |raw: &Value| -> OdooResult<Records> {
+        let id = Id::from_value(raw)?;
+        Ok(browse_ids(vec![id]))
+    };
+    if !is_real {
+        // make sure self is in cache (Python: `records[self.name]`)
+        records.get(&field.name).await?;
+    }
+
+    let inverse = one2many_inverse_name(field).unwrap_or_default().to_string();
+    let inverse_field = comodel.class().get_field(&inverse)?.clone();
+    let cache = records.env().cache();
+
+    if field.store == Some(true) && is_real {
+        let mut to_create: Vec<Object> = Vec::new(); // line vals to create
+        let mut to_delete: Vec<Id> = Vec::new(); // line ids to delete
+        let mut to_link: IndexMap<Id, Vec<Value>> = IndexMap::new(); // {record_id: line_ids}
+        let mut allow_full_delete = !create;
+        let comodel_domain = get_comodel_domain(field, &model).await?.optimize_dynamic(&comodel).await?;
+
+        // `unlink(lines)`: cascade deletes the lines, else nulls the inverse
+        macro_rules! unlink_lines {
+            ($lines:expr) => {{
+                if inverse_field_ondelete(&inverse_field) == Some("cascade") {
+                    to_delete.extend($lines.ids().iter().cloned());
+                } else {
+                    $lines.set(&inverse, Value::Bool(false)).await?;
+                }
+            }};
+        }
+        // `flush()`: apply the pending operations
+        macro_rules! flush {
+            () => {{
+                let mut before: IndexMap<Id, Records> = IndexMap::new();
+                if !to_link.is_empty() {
+                    for record_id in to_link.keys() {
+                        let record = records.browse(vec![record_id.clone()]);
+                        // Python: `before = {record: record[self.name] ...}` —
+                        // the current value of the field, as a recordset
+                        let value = record.get(&field.name).await?;
+                        let value_lines = browse_ids(value.as_slice().unwrap_or_default().iter().filter_map(id_of).collect());
+                        before.insert(record_id.clone(), value_lines);
+                    }
+                }
+                if !to_delete.is_empty() {
+                    // unlink() will remove the lines from the cache
+                    browse_ids(std::mem::take(&mut to_delete)).unlink().await?;
+                }
+                if !to_create.is_empty() {
+                    // create() will add the new lines to the cache of records
+                    let lines = comodel.create(std::mem::take(&mut to_create)).await?;
+                    if lines.filtered_domain(&comodel_domain).await?.len() < lines.len() {
+                        return Err(OdooError::internal(format!(
+                            "Cannot link inaccessible records in {} ({})",
+                            field.display_name(),
+                            comodel_domain,
+                        )));
+                    }
+                }
+                for (record_id, line_ids) in to_link.drain(..) {
+                    let lines = browse_ids(line_ids.iter().filter_map(|raw| id_of(raw)).collect());
+                    let lines = lines.difference(before.get(&record_id).unwrap_or(&records.browse(())))?;
+                    // linking missing lines should fail (Python: `lines.mapped(inverse)`)
+                    lines.recs(&inverse).await?;
+                    if lines.filtered_domain(&comodel_domain).await?.len() < lines.len() {
+                        return Err(OdooError::internal(format!(
+                            "Cannot link inaccessible records in {} ({})",
+                            field.display_name(),
+                            comodel_domain,
+                        )));
+                    }
+                    lines.set(&inverse, Value::Int(record_id.as_i64().unwrap_or_default())).await?;
+                }
+            }};
+        }
+
+        for (recs, commands) in &records_commands_list {
+            for command in commands {
+                let (code, id, values) = parse_command_args(command)?;
+                match code {
+                    Command::Create => {
+                        for record in recs.iter() {
+                            let mut vals = values.as_object().cloned().unwrap_or_default();
+                            vals.insert(inverse.clone(), record.id()?.to_value());
+                            to_create.push(vals);
+                        }
+                        allow_full_delete = false;
+                    }
+                    Command::Update => {
+                        // Python: `browse((command[1],)).with_prefetch(prefetch_ids).write(command[2])`
+                        browse_raw(&Value::Int(id))?.write(values.as_object().cloned().unwrap_or_default()).await?;
+                    }
+                    Command::Delete => {
+                        to_delete.push(Id::from_value(&Value::Int(id))?);
+                    }
+                    Command::Unlink => {
+                        unlink_lines!(browse_raw(&Value::Int(id))?);
+                    }
+                    Command::Link => {
+                        to_link.entry(recs.ids().last().cloned().unwrap_or_default()).or_default().push(Value::Int(id));
+                        allow_full_delete = false;
+                    }
+                    Command::Clear | Command::Set => {
+                        let line_ids: Vec<Value> = if code == Command::Set {
+                            values.as_slice().unwrap_or_default().to_vec()
+                        } else {
+                            Vec::new()
+                        };
+                        if !allow_full_delete {
+                            // do not try to delete anything in creation mode if
+                            // nothing has been created before
+                            if !line_ids.is_empty() {
+                                // equivalent to Command.LINK
+                                let entry = to_link.entry(recs.ids().last().cloned().unwrap_or_default()).or_default();
+                                entry.extend(line_ids);
+                                allow_full_delete = false;
+                            }
+                            continue;
+                        }
+                        flush!();
+                        // assign the given lines to the last record only
+                        let lines = browse_ids(line_ids.iter().filter_map(|raw| id_of(raw)).collect());
+                        let domain = get_comodel_domain(field, &model)
+                            .await?
+                            .and_(Domain::condition(&inverse, "in", ids_cond_value(recs.ids())))
+                            .and_(Domain::condition("id", "not in", ids_cond_value(lines.ids())));
+                        let unlinked = comodel.search(&Value::from_vec(domain.iter_legacy()), 0, None, None).await?;
+                        unlink_lines!(unlinked);
+                        lines.set(&inverse, Value::Int(recs.ids().last().and_then(Id::as_i64).unwrap_or_default())).await?;
+                    }
+                }
+            }
+        }
+        flush!();
+    } else if field.store == Some(true) {
+        // stored and new records (fields_relational.py:1124)
+        // make sure self's inverse is in cache
+        for record in records.iter() {
+            // Python: `inverse_field._update_cache(record[self.name], record.id)`
+            let value = record.get(&field.name).await?;
+            let line_ids: Vec<Id> = value.as_slice().unwrap_or_default().iter().filter_map(id_of).collect();
+            let record_id = record.ids()[0].clone();
+            for line_id in line_ids {
+                let line = comodel.browse(vec![align_new_id(line_id)]);
+                cache.set(&line, &inverse_field, record_id.to_value(), false).await?;
+            }
+        }
+
+        for (recs, commands) in &records_commands_list {
+            for command in commands {
+                let (code, id, values) = parse_command_args(command)?;
+                match code {
+                    Command::Create => {
+                        for record in recs.iter() {
+                            let ref_ = command_ref(command.idx(1));
+                            let line = comodel.new_record(values.as_object().cloned().unwrap_or_default(), None, ref_).await?;
+                            line.set(&inverse, record.id()?.to_value()).await?;
+                        }
+                    }
+                    Command::Update => {
+                        browse_raw(&Value::Int(id))?.update(values.as_object().cloned().unwrap_or_default()).await?;
+                    }
+                    Command::Delete | Command::Unlink => {
+                        browse_raw(&Value::Int(id))?.set(&inverse, Value::Bool(false)).await?;
+                    }
+                    Command::Link => {
+                        let last = recs.ids().last().cloned().unwrap_or_default();
+                        browse_raw(&Value::Int(id))?.set(&inverse, Value::Int(last.as_i64().unwrap_or_default())).await?;
+                    }
+                    Command::Clear => {
+                        for record in recs.iter() {
+                            cache.set(&record, field, Value::from_vec(Vec::<Value>::new()), false).await?;
+                        }
+                    }
+                    Command::Set => {
+                        // assign the given lines to the last record only
+                        for record in recs.iter() {
+                            cache.set(&record, field, Value::from_vec(Vec::<Value>::new()), false).await?;
+                        }
+                        let last_id = recs.ids().last().cloned().unwrap_or_default();
+                        let last = recs.browse(vec![last_id.clone()]);
+                        let lines = browse_ids(values.as_slice().unwrap_or_default().iter().filter_map(id_of).collect());
+                        cache.set(&last, field, Value::from_vec(lines.ids().iter().map(Id::to_value)), false).await?;
+                        cache.set(&lines, &inverse_field, last_id.to_value(), false).await?;
+                    }
+                }
+            }
+        }
+    } else {
+        // not stored (fields_relational.py:1153)
+        for (recs, commands) in &records_commands_list {
+            for command in commands {
+                let (code, id, values) = parse_command_args(command)?;
+                match code {
+                    Command::Set => {
+                        // assign the given lines to the last record only
+                        for record in recs.iter() {
+                            cache.set(&record, field, Value::from_vec(Vec::<Value>::new()), false).await?;
+                        }
+                        let lines = browse_ids(values.as_slice().unwrap_or_default().iter().filter_map(id_of).collect());
+                        let last = recs.browse(vec![recs.ids().last().cloned().unwrap_or_default()]);
+                        cache.set(&last, field, Value::from_vec(lines.ids().iter().map(Id::to_value)), false).await?;
+                    }
+                    Command::Clear => {
+                        for record in recs.iter() {
+                            cache.set(&record, field, Value::from_vec(Vec::<Value>::new()), false).await?;
+                        }
+                    }
+                    Command::Link => {
+                        let last = recs.browse(vec![recs.ids().last().cloned().unwrap_or_default()]);
+                        link_lines(field, &last, &browse_raw(&Value::Int(id))?, &cache).await?;
+                    }
+                    Command::Create => {
+                        for record in recs.iter() {
+                            let ref_ = command_ref(command.idx(1));
+                            let line = comodel.new_record(values.as_object().cloned().unwrap_or_default(), None, ref_).await?;
+                            link_lines(field, &record, &line, &cache).await?;
+                        }
+                    }
+                    Command::Update => {
+                        let lines = browse_raw(&Value::Int(id))?;
+                        if is_real {
+                            lines.write(values.as_object().cloned().unwrap_or_default()).await?;
+                        } else {
+                            lines.update(values.as_object().cloned().unwrap_or_default()).await?;
+                        }
+                    }
+                    Command::Delete | Command::Unlink => {
+                        let lines = browse_raw(&Value::Int(id))?;
+                        // Python: `self._update_cache(record, (record[self.name] - lines)._ids)`
+                        for record in records.iter() {
+                            let value = record.get(&field.name).await?;
+                            let before = browse_ids(value.as_slice().unwrap_or_default().iter().filter_map(id_of).collect());
+                            let after = before.difference(&lines)?;
+                            cache.set(&record, field, Value::from_vec(after.ids().iter().map(Id::to_value)), false).await?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `Many2many.write_batch` (fields_relational.py:1461): maintain the relation
+/// through the comodel write/create/unlink machinery, then update the relation
+/// table and the caches of the fields sharing it.
+async fn many2many_write_batch(field: &FieldDef, records_commands_list: &[(Records, Value)], create: bool) -> OdooResult<()> {
+    let _ = create;
+    let (records, records_commands_list) = parse_write_commands(field, records_commands_list.to_vec())?;
+    let Some(records) = records.filter(|records| !records.is_empty()) else {
+        return Ok(());
+    };
+    let records_commands_list: Vec<(Records, Vec<Value>)> = records_commands_list
+        .into_iter()
+        .map(|(recs, value)| {
+            let commands = match value {
+                Value::Null | Value::Bool(false) => Vec::new(),
+                other => other.as_slice().unwrap_or(&[]).to_vec(),
+            };
+            (recs, commands)
+        })
+        .collect();
+
+    let is_real = records.ids().iter().any(Id::is_truthy);
+    let model = records.browse(());
+    let comodel = check_sudo_commands(&field_comodel(field, &model))?;
+    let cr = model.env().cr();
+    let cache = records.env().cache();
+
+    if is_real && field.store == Some(true) {
+        // shortcut the first of the two queries `record[self.name]` would
+        // generate (fields_relational.py:1472-1480)
+        let missing_ids = cache.get_missing_ids(&records, field).await?;
+        if !missing_ids.is_empty() {
+            crate::fields_relational::read(field, &records.browse(missing_ids)).await?;
+        }
+    }
+
+    // determine old and new relation {x: ys}. Deviation inherited from
+    // `convert_to_record` (contract §6): the port's cached values hold ALL the
+    // ids (inactive records are not filtered out), so Python's
+    // `old_inactive_relation` is empty by construction and
+    // `inaccessible_coids` always is too.
+    let relation_records = if field.store == Some(true) { records.sudo(true) } else { records.clone() };
+    let mut old_relation: IndexMap<Id, OrderedSet<Id>> = IndexMap::new();
+    for record in relation_records.iter() {
+        let value = record.get(&field.name).await?;
+        old_relation.insert(record.ids()[0].clone(), OrderedSet::new(value.as_slice().unwrap_or_default().iter().filter_map(id_of)));
+    }
+    let mut new_relation: IndexMap<Id, OrderedSet<Id>> =
+        old_relation.iter().map(|(id, ys)| (id.clone(), ys.clone())).collect();
+    let mut added_ids: OrderedSet<Id> = OrderedSet::new(Vec::new());
+
+    macro_rules! relation_add {
+        ($xs:expr, $y:expr) => {{
+            added_ids.add($y.clone());
+            for x in $xs.iter() {
+                if let Some(ys) = new_relation.get_mut(x) {
+                    ys.add($y.clone());
+                }
+            }
+        }};
+    }
+    macro_rules! relation_remove {
+        ($xs:expr, $y:expr) => {{
+            for x in $xs.iter() {
+                if let Some(ys) = new_relation.get_mut(x) {
+                    ys.discard(&$y);
+                }
+            }
+        }};
+    }
+    macro_rules! relation_set {
+        ($xs:expr, $ys:expr) => {{
+            for y in $ys.iter() {
+                added_ids.add(y.clone());
+            }
+            for x in $xs.iter() {
+                if let Some(ys) = new_relation.get_mut(x) {
+                    *ys = OrderedSet::new($ys.iter().cloned());
+                }
+            }
+        }};
+    }
+    macro_rules! relation_delete {
+        ($ys:expr) => {{
+            let ys: Vec<Id> = $ys;
+            for ys1 in new_relation.values_mut() {
+                for y in &ys {
+                    ys1.discard(y);
+                }
+            }
+            for ys1 in old_relation.values_mut() {
+                for y in &ys {
+                    ys1.discard(y);
+                }
+            }
+        }};
+    }
+
+    for (recs, commands) in &records_commands_list {
+        let mut to_create: Vec<(Vec<Id>, Object)> = Vec::new(); // line vals to create
+        let mut to_delete: Vec<Id> = Vec::new(); // line ids to delete
+        for command in commands {
+            let (code, id, values) = parse_command_args(command)?;
+            match code {
+                Command::Create => {
+                    if is_real {
+                        to_create.push((recs.ids().to_vec(), values.as_object().cloned().unwrap_or_default()));
+                    } else {
+                        let ref_ = command_ref(command.idx(1));
+                        let line_id = comodel.new_record(values.as_object().cloned().unwrap_or_default(), None, ref_).await?;
+                        relation_add!(recs.ids(), line_id.ids()[0].clone());
+                    }
+                }
+                Command::Update => {
+                    let raw_id = Value::Int(id);
+                    if is_real && id != 0 {
+                        comodel.browse(vec![Id::from_value(&raw_id)?]).write(values.as_object().cloned().unwrap_or_default()).await?;
+                    } else {
+                        let line_id = if id != 0 { align_new_id(Id::Db(id)) } else { Id::Db(0) };
+                        comodel.browse(vec![line_id]).update(values.as_object().cloned().unwrap_or_default()).await?;
+                    }
+                }
+                Command::Delete => {
+                    if is_real && id != 0 {
+                        to_delete.push(Id::Db(id));
+                    } else {
+                        let line_id = if id != 0 { align_new_id(Id::Db(id)) } else { Id::Db(0) };
+                        relation_delete!(vec![line_id]);
+                    }
+                }
+                Command::Unlink => {
+                    let line_id = if !is_real && id != 0 { align_new_id(Id::Db(id)) } else { Id::Db(id) };
+                    relation_remove!(recs.ids(), line_id);
+                }
+                Command::Link => {
+                    let line_id = if !is_real && id != 0 { align_new_id(Id::Db(id)) } else { Id::Db(id) };
+                    relation_add!(recs.ids(), line_id);
+                }
+                Command::Clear | Command::Set => {
+                    // new lines must no longer be linked to records
+                    let recs_ids: OrderedSet<Id> = OrderedSet::new(recs.ids().iter().cloned());
+                    to_create = to_create
+                        .into_iter()
+                        .map(|(ids, vals)| {
+                            let mut kept_set = OrderedSet::new(ids);
+                            kept_set.difference_update(recs_ids.iter().cloned());
+                            (kept_set.iter().cloned().collect::<Vec<Id>>(), vals)
+                        })
+                        .collect();
+                        let line_ids: Vec<Id> = if code == Command::Set {
+                        values
+                            .as_slice()
+                            .unwrap_or_default()
+                            .iter()
+                            .filter(|raw| !raw.is_null() && **raw != Value::Bool(false))
+                            .filter_map(id_of)
+                            .map(|id| if !is_real { align_new_id(id) } else { id })
+                            .collect()
+                    } else {
+                        Vec::new()
+                    };
+                    relation_set!(recs.ids(), line_ids);
+                }
+            }
+        }
+
+        if !to_create.is_empty() {
+            // create lines in batch, and link them
+            let vals_list: Vec<Object> = to_create.iter().map(|(_ids, vals)| vals.clone()).collect();
+            let lines = comodel.create(vals_list).await?;
+            for (line, (ids, _vals)) in lines.iter().zip(to_create.iter()) {
+                relation_add!(ids, line.ids()[0].clone());
+            }
+        }
+        if !to_delete.is_empty() {
+            // delete lines in batch
+            comodel.browse(to_delete.clone()).unlink().await?;
+            relation_delete!(to_delete);
+        }
+    }
+
+    // check comodel access of added records
+    let lines = comodel.browse(added_ids.iter().cloned().collect::<Vec<_>>());
+    if !model.env().su() {
+        if let Err(err) = lines.call("check_access", &[Value::from("read")], &Object::new()).await {
+            if err.exception_type() == "AccessError" {
+                return Err(OdooError::access(format!(
+                    "Failed to write field {}\n{err}",
+                    field.display_name()
+                )));
+            }
+            return Err(err);
+        }
+    }
+    if is_real {
+        let comodel_domain = get_comodel_domain(field, &model).await?;
+        if lines.filtered_domain(&comodel_domain).await?.len() < lines.len() {
+            return Err(OdooError::internal(format!(
+                "Cannot link inaccessible records in {} ({})",
+                field.display_name(),
+                comodel_domain,
+            )));
+        }
+    }
+
+    if new_relation == old_relation {
+        return Ok(());
+    }
+
+    // update the cache of self
+    for record in records.iter() {
+        let record_id = record.ids()[0].clone();
+        let new_ids = new_relation.get(&record_id).cloned().unwrap_or_default();
+        // Python adds `old_inactive_relation[record.id]` — empty in the port
+        // (the cached values are not active-filtered, see above)
+        cache.set(&record, field, Value::from_vec(new_ids.iter().map(Id::to_value)), false).await?;
+    }
+
+    // determine pairs to add and to remove in the relation
+    let mut add_pairs: Vec<(Id, Id)> = Vec::new();
+    let mut remove_pairs: Vec<(Id, Id)> = Vec::new();
+    for (x, ys) in &new_relation {
+        if let Some(old) = old_relation.get(x) {
+            for y in ys.iter() {
+                if !old.contains(y) {
+                    add_pairs.push((x.clone(), y.clone()));
+                }
+            }
+        }
+    }
+    for (x, ys) in &old_relation {
+        if let Some(new) = new_relation.get(x) {
+            for y in ys.iter() {
+                if !new.contains(y) {
+                    remove_pairs.push((x.clone(), y.clone()));
+                }
+            }
+        }
+    }
+
+    if is_real && field.store == Some(true) {
+        let FieldArgs::Many2many { relation: Some(rel_table), column1: Some(rel_id1), column2: Some(rel_id2), .. } =
+            &field.args
+        else {
+            return Err(OdooError::internal(format!("{} has no relation table", field.display_name())));
+        };
+        if !add_pairs.is_empty() {
+            let sql = SQL::format(
+                "INSERT INTO %s (%s, %s) SELECT * FROM UNNEST(%s, %s) ON CONFLICT DO NOTHING",
+                [
+                    SqlArg::Sql(SQL::identifier(rel_table)?),
+                    SqlArg::Sql(SQL::identifier(rel_id1)?),
+                    SqlArg::Sql(SQL::identifier(rel_id2)?),
+                    SqlArg::Value(Value::from_vec(add_pairs.iter().map(|(x, _y)| x.to_value()))),
+                    SqlArg::Value(Value::from_vec(add_pairs.iter().map(|(_x, y)| y.to_value()))),
+                ],
+            )?;
+            cr.execute_sql(&sql).await?;
+        }
+        if !remove_pairs.is_empty() {
+            let sql = SQL::format(
+                "DELETE FROM %s WHERE (%s, %s) IN (SELECT * FROM UNNEST(%s, %s))",
+                [
+                    SqlArg::Sql(SQL::identifier(rel_table)?),
+                    SqlArg::Sql(SQL::identifier(rel_id1)?),
+                    SqlArg::Sql(SQL::identifier(rel_id2)?),
+                    SqlArg::Value(Value::from_vec(remove_pairs.iter().map(|(x, _y)| x.to_value()))),
+                    SqlArg::Value(Value::from_vec(remove_pairs.iter().map(|(_x, y)| y.to_value()))),
+                ],
+            )?;
+            cr.execute_sql(&sql).await?;
+        }
+    }
+
+    update_relation_dependents(field, &model, &comodel, &records, &add_pairs, &remove_pairs).await
+}
+
+/// The tail of `Many2many.write_batch` (fields_relational.py:1636-1706):
+/// update the cache of the other fields using the same relation (the sibling
+/// m2m fields and the inverse o2m/m2o fields), then trigger `modified` on the
+/// impacted records.
+async fn update_relation_dependents(
+    field: &FieldDef,
+    model: &Records,
+    comodel: &Records,
+    records: &Records,
+    add_pairs: &[(Id, Id)],
+    remove_pairs: &[(Id, Id)],
+) -> OdooResult<()> {
+    let registry = model.env().registry().clone();
+    let FieldArgs::Many2many { relation: Some(rel_table), column1: Some(rel_id1), column2: Some(rel_id2), .. } =
+        &field.args
+    else {
+        return Ok(());
+    };
+    // modified {model_name: (ids, field_names)}
+    let mut modified: IndexMap<String, (OrderedSet<Id>, Vec<String>)> = IndexMap::new();
+
+    // the sibling fields using the same relation
+    let key = (rel_table.clone(), rel_id1.clone(), rel_id2.clone());
+    let mut sibling_fields: Vec<FieldDef> = Vec::new();
+    for (model_name, field_name) in registry.many2many_relations.get(&key).map(Vec::as_slice).unwrap_or(&[]) {
+        let sibling = registry.get_model(model_name)?.get_field(field_name)?.clone();
+        if sibling.model_name == field.model_name && sibling.name == field.name {
+            continue;
+        }
+        sibling_fields.push(sibling);
+    }
+    if !sibling_fields.is_empty() {
+        // group coids to add/remove by id
+        let mut more: IndexMap<Id, OrderedSet<Id>> = IndexMap::new();
+        let mut less: IndexMap<Id, OrderedSet<Id>> = IndexMap::new();
+        for (x, y) in add_pairs {
+            more.entry(y.clone()).or_default().add(x.clone());
+        }
+        for (x, y) in remove_pairs {
+            less.entry(y.clone()).or_default().add(x.clone());
+        }
+        let mut ids: OrderedSet<Id> = OrderedSet::new(Vec::new());
+        for id in more.keys().chain(less.keys()) {
+            ids.add(id.clone());
+        }
+        let cache = model.env().cache();
+        for sibling in &sibling_fields {
+            let entry = modified.entry(sibling.model_name.clone()).or_default();
+            for id in ids.iter() {
+                entry.0.add(id.clone());
+            }
+            entry.1.push(sibling.name.clone());
+            if sibling.model_name != field.model_name || sibling.comodel() != field.comodel() {
+                // this may happen when the relation is reused with an SQL view
+                let spec: crate::environments::InvalidateSpec =
+                    vec![(field_key(&sibling.model_name, &sibling.name), Some(ids.iter().cloned().collect()))];
+                model.env().cache().invalidate(Some(spec)).await?;
+                continue;
+            }
+            let domain = get_comodel_domain(sibling, model).await?.optimize_dynamic(comodel).await?;
+            for id in ids.iter() {
+                let record = model.browse(vec![id.clone()]);
+                if !cache.contains(&record, sibling).await? {
+                    continue;
+                }
+                let value = OrderedSet::new(
+                    cache.get(&record, sibling).await?.as_slice().unwrap_or_default().iter().filter_map(id_of),
+                );
+                let mut value = value;
+                if let Some(ys) = more.get(id) {
+                    let browsed = comodel.browse(ys.iter().cloned().collect::<Vec<_>>());
+                    for id in browsed.filtered_domain(&domain).await?.ids() {
+                        value.add(id.clone());
+                    }
+                }
+                if let Some(ys) = less.get(id) {
+                    for y in ys.iter() {
+                        value.discard(y);
+                    }
+                }
+                cache.set(&record, sibling, Value::from_vec(value.iter().map(Id::to_value)), false).await?;
+            }
+        }
+    }
+
+    // the inverse fields of self
+    let inverse_keys = registry.field_inverses()?.get(&field_key(&field.model_name, &field.name)).to_vec();
+    if !inverse_keys.is_empty() {
+        // group ids to add/remove by coid
+        let mut more: IndexMap<Id, OrderedSet<Id>> = IndexMap::new();
+        let mut less: IndexMap<Id, OrderedSet<Id>> = IndexMap::new();
+        for (x, y) in add_pairs {
+            more.entry(x.clone()).or_default().add(y.clone());
+        }
+        for (x, y) in remove_pairs {
+            less.entry(x.clone()).or_default().add(y.clone());
+        }
+        let mut ids: OrderedSet<Id> = OrderedSet::new(Vec::new());
+        for id in more.keys().chain(less.keys()) {
+            ids.add(id.clone());
+        }
+        let cache = comodel.env().cache();
+        for key in &inverse_keys {
+            let inverse = registry.get_model(&key.0)?.get_field(&key.1)?.clone();
+            let entry = modified.entry(inverse.model_name.clone()).or_default();
+            for id in ids.iter() {
+                entry.0.add(id.clone());
+            }
+            entry.1.push(inverse.name.clone());
+            if inverse.model_name != field.comodel().unwrap_or_default() || inverse.comodel() != Some(field.model_name.as_str()) {
+                // this may happen when the relation is reused with an SQL view
+                let spec: crate::environments::InvalidateSpec =
+                    vec![(field_key(&inverse.model_name, &inverse.name), Some(ids.iter().cloned().collect()))];
+                comodel.env().cache().invalidate(Some(spec)).await?;
+                continue;
+            }
+            let domain = get_comodel_domain(&inverse, comodel).await?.optimize_dynamic(model).await?;
+            let valid_ids: OrderedSet<Id> = OrderedSet::new(records.filtered_domain(&domain).await?.ids().iter().cloned());
+            if valid_ids.is_empty() {
+                continue;
+            }
+            for coid in ids.iter() {
+                let corecord = comodel.browse(vec![coid.clone()]);
+                if !cache.contains(&corecord, &inverse).await? {
+                    continue;
+                }
+                let value = OrderedSet::new(
+                    cache.get(&corecord, &inverse).await?.as_slice().unwrap_or_default().iter().filter_map(id_of),
+                );
+                let mut value = value;
+                if let Some(xs) = more.get(coid) {
+                    for x in xs.iter() {
+                        if valid_ids.contains(x) {
+                            value.add(x.clone());
+                        }
+                    }
+                }
+                if let Some(xs) = less.get(coid) {
+                    for x in xs.iter() {
+                        value.discard(x);
+                    }
+                }
+                cache.set(&corecord, &inverse, Value::from_vec(value.iter().map(Id::to_value)), false).await?;
+            }
+        }
+    }
+
+    // trigger the recomputation of fields that depend on the inverse fields of
+    // self on the modified corecords and on sibling fields
+    for (model_name, (ids, field_names)) in modified {
+        let fnames: Vec<&str> = field_names.iter().map(String::as_str).collect();
+        model.env().model(&model_name).browse(ids.iter().cloned().collect::<Vec<_>>()).modified(&fnames, false, false).await?;
+    }
+    Ok(())
+}
+
+/// `link(record, lines)` of the non-stored branch (fields_relational.py:1154):
+/// the cached ids of ``record`` extended with the ids of ``lines``.
+async fn link_lines(field: &FieldDef, record: &Records, lines: &Records, cache: &crate::environments::cache::Cache) -> OdooResult<()> {
+    let value = record.get(&field.name).await?;
+    let mut ids: Vec<Value> = value.as_slice().unwrap_or_default().to_vec();
+    for id in lines.ids() {
+        let value = id.to_value();
+        if !ids.iter().any(|seen| seen.py_eq(&value)) {
+            ids.push(value);
+        }
+    }
+    cache.set(record, field, Value::from_vec(ids), false).await
+}
+
+/// The `ondelete` of a `Many2one` field (the inverse of an o2m).
+fn inverse_field_ondelete(field: &FieldDef) -> Option<&str> {
+    match &field.args {
+        FieldArgs::Many2one { ondelete, .. } => ondelete.as_deref().filter(|ondelete| !ondelete.is_empty()),
+        _ => None,
+    }
+}
+
+/// The ids of a recordset as a condition value (`'in'` domain values).
+fn ids_cond_value(ids: &[Id]) -> CondValue {
+    CondValue::Set(crate::domains::value::OrderedSet::new(ids.iter().map(Id::to_value)))
+}
+
+/// `(code, id, values)` out of a command triple (the elements of
+/// `parse_command`, on already-normalized commands).
+fn parse_command_args(command: &Value) -> OdooResult<(Command, i64, Value)> {
+    let parts = command.as_slice().unwrap_or_default();
+    let code = parts.first().and_then(Value::as_i64).unwrap_or_default();
+    let id = parts.get(1).and_then(Value::as_i64).unwrap_or_default();
+    let values = parts.get(2).cloned().unwrap_or(Value::Bool(false));
+    let command = [Command::Create, Command::Update, Command::Delete, Command::Unlink, Command::Link, Command::Clear, Command::Set]
+        .into_iter()
+        .find(|command| command.code() == code)
+        .ok_or_else(|| OdooError::internal(format!("Wrong command code {code}")))?;
+    Ok((command, id, values))
 }
 
 /// `_RelationalMulti._parse_write_commands` (fields_relational.py:811): mutate
@@ -1280,14 +2390,24 @@ pub fn parse_write_commands(field: &FieldDef, records_commands_list: Vec<(Record
 }
 
 /// `_check_sudo_commands(comodel)` (fields_relational.py:835): if the model
-/// doesn't accept sudo commands, disable sudo and reset the transaction
-/// origin user.
-///
-/// The `_allow_sudo_commands` attribute and `with_user()` belong to the
-/// recordset layer, so the check is `todo!()` (see the status file).
-pub async fn check_sudo_commands(comodel: &Records) -> OdooResult<Records> {
-    let _ = comodel;
-    todo!("TODO(port): fields_relational.py:835 uses comodel._allow_sudo_commands and with_user (unit orm-records)")
+/// doesn't accept sudo commands (`_allow_sudo_commands`, models.py:499),
+/// disable sudo and reset the transaction origin user.
+pub fn check_sudo_commands(comodel: &Records) -> OdooResult<Records> {
+    if !comodel.class().allow_sudo_commands() {
+        // Python: `comodel.sudo(False).with_user(comodel.env.transaction.default_env.uid)`
+        let uid = comodel
+            .env()
+            .transaction()
+            .lock()
+            .default_env
+            .as_ref()
+            .and_then(std::sync::Weak::upgrade)
+            .map(crate::environments::Environment)
+            .map(|env| env.uid())
+            .unwrap_or_else(|| comodel.env().uid());
+        return Ok(comodel.sudo(false).with_user(uid));
+    }
+    Ok(comodel.clone())
 }
 
 // ---------------------------------------------------------------------------
@@ -1300,14 +2420,13 @@ pub async fn update_db(field: &FieldDef, model: &Records, columns: &Object) -> O
     match field.ty {
         FieldType::Many2one => many2one_update_db(field, model, columns).await,
         FieldType::One2many => one2many_update_db(field, model),
-        FieldType::Many2many => many2many_update_db(field, model),
+        FieldType::Many2many => many2many_update_db(field, model).await,
         _ => Err(OdooError::internal(format!("{} is not a relational field", field.display_name()))),
     }
 }
 
 /// `Many2one.update_db` (fields_relational.py:293).
 pub async fn many2one_update_db(field: &FieldDef, model: &Records, columns: &Object) -> OdooResult<bool> {
-    let _ = columns;
     let comodel = model.env().registry().get_model(field.comodel().unwrap_or_default())?;
     if !model.class().is_transient() && comodel.is_transient() {
         return Err(OdooError::internal(format!(
@@ -1315,9 +2434,61 @@ pub async fn many2one_update_db(field: &FieldDef, model: &Records, columns: &Obj
             field.display_name()
         )));
     }
-    // return super().update_db(model, columns) — the base column creation and
-    // the foreign key bookkeeping belong to the schema machinery
-    todo!("TODO(port): fields_relational.py:297 uses Field.update_db/update_db_column (units orm-crud/orm-fields-1)")
+    // Python: `super().update_db(model, columns)` — the column, then the
+    // `update_db_column` override (fields_relational.py:299) posts the foreign
+    // key creation, and the base tail handles the values and the NOT NULL
+    let column = columns.get(&field.name).cloned();
+    let changed = field.update_db_column_generic(model, column.as_ref()).await?;
+    // Python: `model.pool.post_init(self.update_db_foreign_key, model, column)`.
+    // `self._module` is not carried by `FieldDef`; the empty module name is
+    // the port's stand-in (the foreign key bookkeeping only logs it).
+    let module = String::new();
+    let env = model.env().clone();
+    let model_name = model.model_name().to_string();
+    let field_name = field.name.clone();
+    model.env().registry().post_init(Arc::new(move || {
+        let env = env.clone();
+        let model_name = model_name.clone();
+        let field_name = field_name.clone();
+        let module = module.clone();
+        Box::pin(async move {
+            let model = env.model(&model_name);
+            let field = model.class().get_field(&field_name)?.clone();
+            // Python: `update_db_foreign_key(self, model, column)`
+            if field.company_dependent {
+                return Ok(());
+            }
+            let comodel = model.env().model(field.comodel().unwrap_or_default());
+            // foreign keys do not work on views, and users can define custom
+            // models on sql views
+            if !crate::registry_init::_is_an_ordinary_table(&model).await?
+                || !crate::registry_init::_is_an_ordinary_table(&comodel).await?
+            {
+                return Ok(());
+            }
+            // ir_actions is inherited, so foreign key doesn't work on it
+            let comodel_class = comodel.class();
+            if !comodel_class.is_auto() || comodel_class.table() == "ir_actions" {
+                return Ok(());
+            }
+            // create/update the foreign key, and reflect it in
+            // 'ir.model.constraint'
+            let ondelete =
+                inverse_field_ondelete(&field).unwrap_or("set null").to_string();
+            model.env().registry().add_foreign_key(
+                &model.class().table(),
+                &field.name,
+                &comodel_class.table(),
+                "id",
+                &ondelete,
+                model.model_name(),
+                &module,
+                false,
+            );
+            Ok(())
+        }) as BoxFuture<'static, OdooResult<()>>
+    }));
+    field.update_db_null_handling(model, column.as_ref(), changed).await
 }
 
 /// `One2many.update_db` (fields_relational.py:964).
@@ -1339,8 +2510,7 @@ pub fn one2many_update_db(field: &FieldDef, model: &Records) -> OdooResult<bool>
 
 /// `Many2many.update_db` (fields_relational.py:1374): create the relation
 /// table when missing.
-pub fn many2many_update_db(field: &FieldDef, model: &Records) -> OdooResult<bool> {
-    let _ = model;
+pub async fn many2many_update_db(field: &FieldDef, model: &Records) -> OdooResult<bool> {
     let FieldArgs::Many2many { relation: Some(relation), column1: Some(column1), column2: Some(column2), .. } = &field.args
     else {
         return Err(OdooError::internal(format!(
@@ -1348,10 +2518,98 @@ pub fn many2many_update_db(field: &FieldDef, model: &Records) -> OdooResult<bool
             field.display_name()
         )));
     };
-    let _ = (relation, column1, column2);
-    // The DDL itself (CREATE TABLE + index) and the reflection in
-    // ir.model.relation are post-init work of the schema machinery.
-    todo!("TODO(port): fields_relational.py:1374 uses model.pool.post_init and ir.model.relation._reflect_relation (units orm-crud/orm-registry)")
+    let cr = model.env().cr();
+    // Python: `if not self.manual: model.pool.post_init(
+    // model.env['ir.model.relation']._reflect_relation, model, self.relation,
+    // self._module)` — `ir.model.relation` is a base-addon model and the
+    // `_reflect_relation` argument is a recordset, which cannot travel through
+    // the calling convention; the reflection waits for the base addon
+    // integration.
+    if !field.manual {
+        todo!("TODO(port): fields_relational.py:1380 uses ir.model.relation._reflect_relation (base addon ir.model; the model argument cannot travel in a Value)")
+    }
+    let comodel = field_comodel(field, model);
+    if !odoo_tools::sql::table_exists(&cr, relation).await? {
+        let comment = format!("RELATION BETWEEN {} AND {}", model.class().table(), comodel.class().table());
+        let sql = SQL::format(
+            r#" CREATE TABLE %s (%s INTEGER NOT NULL,
+                                      %s INTEGER NOT NULL,
+                                      PRIMARY KEY(%s, %s));
+                COMMENT ON TABLE %s IS %s;
+                CREATE INDEX ON %s (%s, %s); "#,
+            [
+                SqlArg::Sql(SQL::identifier(relation)?),
+                SqlArg::Sql(SQL::identifier(column1)?),
+                SqlArg::Sql(SQL::identifier(column2)?),
+                SqlArg::Sql(SQL::identifier(column1)?),
+                SqlArg::Sql(SQL::identifier(column2)?),
+                SqlArg::Sql(SQL::identifier(relation)?),
+                SqlArg::Value(Value::from(comment)),
+                SqlArg::Sql(SQL::identifier(relation)?),
+                SqlArg::Sql(SQL::identifier(column2)?),
+                SqlArg::Sql(SQL::identifier(column1)?),
+            ],
+        )?;
+        cr.execute_sql(&sql).await?;
+        log::debug!(
+            "Create table {:?}: m2m relation between {:?} and {:?}",
+            relation,
+            model.class().table(),
+            comodel.class().table()
+        );
+        model.env().registry().post_init(post_init_foreign_keys(field.clone(), model.clone()));
+    }
+    // Python posts `update_db_foreign_keys` unconditionally at the end
+    model.env().registry().post_init(post_init_foreign_keys(field.clone(), model.clone()));
+    Ok(false)
+}
+
+/// `Many2many.update_db_foreign_keys` (fields_relational.py:1418) as a
+/// post-init closure: add the foreign keys corresponding to the relation
+/// table.
+fn post_init_foreign_keys(field: FieldDef, model: Records) -> crate::registry_init::PostInitFn {
+    Arc::new(move || {
+        let field = field.clone();
+        let model = model.clone();
+        Box::pin(async move {
+            // Python: `update_db_foreign_keys(self, model)`
+            let FieldArgs::Many2many { relation: Some(relation), column1: Some(column1), column2: Some(column2), .. } =
+                &field.args
+            else {
+                return Ok(());
+            };
+            let comodel = model.env().model(field.comodel().unwrap_or_default());
+            if crate::registry_init::_is_an_ordinary_table(&model).await? {
+                model.env().registry().add_foreign_key(
+                    relation,
+                    column1,
+                    &model.class().table(),
+                    "id",
+                    "cascade",
+                    model.model_name(),
+                    "",
+                    false,
+                );
+            }
+            if crate::registry_init::_is_an_ordinary_table(&comodel).await? {
+                let ondelete = match &field.args {
+                    FieldArgs::Many2many { ondelete: Some(ondelete), .. } => ondelete.as_str(),
+                    _ => "set null",
+                };
+                model.env().registry().add_foreign_key(
+                    relation,
+                    column2,
+                    &comodel.class().table(),
+                    "id",
+                    ondelete,
+                    model.model_name(),
+                    "",
+                    false,
+                );
+            }
+            Ok(())
+        }) as BoxFuture<'static, OdooResult<()>>
+    })
 }
 
 #[cfg(test)]

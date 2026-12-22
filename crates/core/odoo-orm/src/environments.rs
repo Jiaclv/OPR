@@ -219,6 +219,16 @@ impl Environment {
         Environment::new(Cursor::detached(db_name), uid, Object::new(), su, registry).expect("detached environment")
     }
 
+    /// [`Environment::detached`] on an open connection-less cursor
+    /// (`odoo::sql_db::Cursor::null`): every statement succeeds and selects
+    /// nothing, for the test fixtures whose code paths go through savepoints,
+    /// flushes and commits.
+    pub fn null_cursor(registry: Arc<Registry>) -> Environment {
+        let db_name = registry.db_name.clone();
+        Environment::new(Cursor::null(db_name), SUPERUSER_ID, Object::new(), true, registry)
+            .expect("null-cursor environment")
+    }
+
     /// Build the environment from its parts and register it on the
     /// transaction (Python: `object.__new__` + `transaction.add_env(self)`).
     pub(crate) fn from_parts(

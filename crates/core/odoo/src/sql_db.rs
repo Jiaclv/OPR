@@ -1103,8 +1103,14 @@ impl Cursor {
     /// `cr.now()`: the transaction's timestamp `NOW() AT TIME ZONE 'UTC'`.
     pub async fn now(&self) -> OdooResult<NaiveDateTime> {
         {
-            let inner = self.inner.lock().await;
+            let mut inner = self.inner.lock().await;
             if let Some(now) = inner.now {
+                return Ok(now);
+            }
+            // the null cursor selects no `NOW()`: the UTC clock stands in
+            if inner.null {
+                let now = chrono::Utc::now().naive_utc();
+                inner.now = Some(now);
                 return Ok(now);
             }
         }
@@ -1545,6 +1551,11 @@ mod tests {
         cr.execute("SELECT id FROM res_partner", &[]).await.unwrap();
         assert_eq!(cr.fetchone().await.unwrap(), None);
         assert_eq!(cr.last_query().await.as_deref(), Some("SELECT id FROM res_partner"));
+        // `now()` has no `NOW()` to read: the UTC clock, memoized like the
+        // transaction timestamp
+        let now = cr.now().await.unwrap();
+        assert_eq!(cr.now().await.unwrap(), now);
+        assert!((chrono::Utc::now().naive_utc() - now).num_seconds().abs() < 60);
         let mut sp = cr.savepoint(false).await.unwrap();
         sp.release().await.unwrap();
         let mut sp = cr.savepoint(true).await.unwrap();

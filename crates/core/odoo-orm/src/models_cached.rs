@@ -116,18 +116,44 @@ pub async fn _cached_data(recs: &Records, spec: &CachedSpec) -> OdooResult<Value
     // languages, so that the cached data does not depend on 'env.lang'
     let kwargs = vals! {"order": "id", "context": vals! {"active_test": false, "prefetch_langs": true}};
     let fields = Value::from_vec(fnames.iter().map(|name| Value::from(name.as_str())));
-    let result = recs
-        .sudo(true)
-        .call("search_fetch", &[spec.cached_data_domain.clone(), fields], &kwargs)
-        .await?;
-    // each field is mapped to the per-record cached values; Python reads them
-    // back from the record cache (`Field._get_cache`), the port keeps the
-    // fetched values (the mapping shape is the one `exists` and `_fetch_field`
-    // consume)
-    Ok(match result {
-        Ret::Value(value) => value,
-        _ => null,
-    })
+    let records = match recs.sudo(true).call("search_fetch", &[spec.cached_data_domain.clone(), fields], &kwargs).await? {
+        Ret::Records(records) => records,
+        _ => return Err(OdooError::internal("search_fetch did not return a recordset")),
+    };
+
+    // each field is mapped to the per-record cached values (Python reads them
+    // back through `Field._get_cache`; the port reads `Cache::get`, which
+    // raises `CacheMiss` like the missing cache entry would)
+    let env = recs.env();
+    let mut result = Object::new();
+    result.insert(
+        "id".to_string(),
+        Value::from_vec(records.ids().iter().map(Id::to_value).collect::<Vec<_>>()),
+    );
+    for fname in fnames {
+        let field = recs.class().get_field(fname)?;
+        let mut values = Vec::with_capacity(records.len());
+        for record in records.iter() {
+            values.push(env.cache().get(&record, field).await?);
+        }
+        result.insert(fname.clone(), Value::from_vec(values));
+    }
+    Ok(Value::Object(result))
+}
+
+/// `Field._insert_cache(records, values)` (fields.py:1789): update the cache
+/// of the given records with the corresponding values, *keeping* the values
+/// already in cache (`setdefault` semantics). The port has no `_insert_cache`
+/// on `FieldDef` (fields.rs belongs to another unit), so the same loop goes
+/// through `Cache::contains` / `Cache::set`.
+async fn insert_cache(field: &FieldDef, records: &Records, values: &[Value]) -> OdooResult<()> {
+    let cache = records.env().cache();
+    for (record, value) in records.iter().zip(values) {
+        if !cache.contains(&record, field).await? {
+            cache.set(&record, field, value.clone(), false).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `_fetch_field(self, field)` (models_cached.py:75): the cache-aware fetch.
@@ -146,10 +172,32 @@ pub async fn _fetch_field(recs: &Records, field: &FieldDef, cx: &mut MethodCtx) 
     if !use_cached_data(recs, &spec).await? {
         return cx.call_super(recs, &[], &Object::new()).await.map(|_| ());
     }
-    // Python: `self.check_field_access(field, 'read')` (unit orm-read),
-    // `self._cached_data()`, `field._insert_cache(records, ...)` — the cache
-    // fill needs the field-cache machinery of the fields units
-    todo!("TODO(port): models_cached.py:77 uses Records::check_field_access and Field::_insert_cache (units orm-read / orm-fields-1)")
+    // Python: `self.check_field_access(field, 'read')`
+    recs.check_field_access(field, "read").await?;
+    let data = _cached_data(recs, &spec).await?;
+    let data_ids: Vec<Id> = data
+        .get("id")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(Value::as_i64).map(Id::Db).collect())
+        .unwrap_or_default();
+    let mut records = recs.browse(data_ids.clone());
+    // Python: `if field.translate: records = records.with_context(prefetch_langs=True)`
+    if field.is_translated() {
+        records = records.with_context(vals! {"prefetch_langs": true});
+    }
+    let values = data
+        .get(field.name.as_str())
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    insert_cache(field, &records, &values).await?;
+    let data_id_set: std::collections::HashSet<Id> = data_ids.into_iter().collect();
+    if recs.ids().iter().all(|id| data_id_set.contains(id)) {
+        // Python: `self.check_access('read')`
+        crate::models_write::check_access(recs, "read").await?;
+        return Ok(());
+    }
+    cx.call_super(recs, &[], &Object::new()).await.map(|_| ())
 }
 
 /// `exists(self)` (models_cached.py:89): the cached data tells which records

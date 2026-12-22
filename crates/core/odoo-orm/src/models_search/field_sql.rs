@@ -80,7 +80,7 @@ fn value_debug(value: &CondValue) -> String {
 /// Python's method resolution did.
 pub async fn field_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL> {
     match field.ty {
-        FieldType::Many2one => return crate::fields_relational::sql::many2one_to_sql(field, table),
+        FieldType::Many2one => return crate::fields_relational::sql::many2one_to_sql(field, table).await,
         FieldType::One2many | FieldType::Many2many => {
             return crate::fields_relational::sql::multi_to_sql(field);
         }
@@ -203,10 +203,9 @@ pub async fn property_to_sql(field: &FieldDef, field_sql: &FieldSQL, property_na
         }
         FieldType::Properties => {
             // Python: the JOIN on the JSON array of the property
-            // (fields_properties.py:686), which needs
-            // `model.get_property_definition` (unit orm-crud).
-            let _ = (field_sql, property_name);
-            todo!("TODO(port): fields_properties.py:686 property_to_sql uses get_property_definition (unit orm-crud)")
+            // (fields_properties.py:686); `get_property_definition` is landed
+            // (models_schema.rs) and called through the chain
+            crate::fields_properties::property_to_sql(field, field_sql, property_name).await
         }
         _ => Err(OdooError::internal(format!(
             "Invalid field property {property_name:?} on {}",
@@ -217,8 +216,10 @@ pub async fn property_to_sql(field: &FieldDef, field_sql: &FieldSQL, property_na
 
 /// `Date/Datetime._generic_property_to_sql(ftype, sql_expr, property_name,
 /// model)` (fields_temporal.py:86): a granularity applied to a date/datetime
-/// expression.
-fn generic_property_to_sql(ftype: &str, mut sql_expr: SQL, property_name: &str, model: &Records) -> OdooResult<SQL> {
+/// expression. `pub(crate)` so the Properties branches (`fields_properties.
+/// py:772/783`, unit orm-fields-2) can call it through
+/// `SQLWithProperty.property_func`.
+pub(crate) fn generic_property_to_sql(ftype: &str, mut sql_expr: SQL, property_name: &str, model: &Records) -> OdooResult<SQL> {
     if ftype == "datetime" {
         if let Some(timezone) = model.env().context().get("tz").and_then(Value::as_str) {
             // only use the timezone from the context
@@ -244,10 +245,10 @@ fn generic_property_to_sql(ftype: &str, mut sql_expr: SQL, property_name: &str, 
     }
     if property_name == "week" {
         // Python: first_week_day = int(get_lang(model.env).week_start) - 1 —
-        // the lang record is not reachable yet (odoo_tools::get_lang is a
-        // todo, unit tools-a / orm-read).
+        // `get_lang` reads the `res.lang` records (the base addon, not ported
+        // yet).
         let _ = model;
-        todo!("TODO(port): fields_temporal.py:102 week granularity uses get_lang(model.env).week_start (unit orm-read)")
+        todo!("TODO(port): fields_temporal.py:102 week granularity uses get_lang(model.env).week_start (base addon res.lang)")
     }
     if READ_GROUP_TIME_GRANULARITY.contains_key(property_name) {
         sql_expr = SQL::format(

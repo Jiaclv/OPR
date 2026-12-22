@@ -515,9 +515,13 @@ pub async fn write(field: &FieldDef, records: &Records, value: &Value) -> OdooRe
                             object.shift_remove("value");
                         }
                     }
-                    container
-                        .set(definition_record_field, Value::from_vec(properties_definition))
-                        .await?;
+                    // boxed: `set` leads back here through `field_write_by_type`
+                    // (a properties field of a container of a properties field)
+                    Box::pin(container.set(
+                        definition_record_field,
+                        Value::from_vec(properties_definition),
+                    ))
+                    .await?;
                     log::info!(
                         "Properties field: User #{} changed definition of {}",
                         records.env().uid(),

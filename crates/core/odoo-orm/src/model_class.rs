@@ -114,6 +114,15 @@ pub struct ModelMeta {
     pub log_access: bool,
     /// `_auto`: whether a database table should be created. Default `true`.
     pub auto: bool,
+    /// `_allow_sudo_commands` (models.py:499, default `True`): whether the
+    /// x2many fields may write the comodel as superuser. `None` means
+    /// "unset" (the extension metas), the accessor applies the default.
+    pub allow_sudo_commands: Option<bool>,
+    /// `_check_company_auto` (models.py:493, default `False`): whether
+    /// `write()` and `_create()` check the consistency of the company fields.
+    /// `None` means "unset" (the extension metas), like
+    /// [`ModelMeta::allow_sudo_commands`].
+    pub check_company_auto: Option<bool>,
     /// The SQL constraints (`_sql_constraints`).
     pub sql_constraints: Vec<SqlConstraint>,
 }
@@ -136,6 +145,8 @@ impl ModelMeta {
             transient: false,
             log_access: true,
             auto: true,
+            allow_sudo_commands: None,
+            check_company_auto: Some(false),
             sql_constraints: Vec::new(),
         }
     }
@@ -207,6 +218,18 @@ impl ModelMeta {
     /// Set `_auto`.
     pub fn auto(mut self, auto: bool) -> ModelMeta {
         self.auto = auto;
+        self
+    }
+
+    /// Set `_allow_sudo_commands`.
+    pub fn allow_sudo_commands(mut self, allow: bool) -> ModelMeta {
+        self.allow_sudo_commands = Some(allow);
+        self
+    }
+
+    /// Set `_check_company_auto`.
+    pub fn check_company_auto(mut self, check: bool) -> ModelMeta {
+        self.check_company_auto = Some(check);
         self
     }
 
@@ -387,6 +410,18 @@ impl ModelClass {
     /// Whether a database table should be created (`_auto`).
     pub fn is_auto(&self) -> bool {
         self.meta.auto
+    }
+
+    /// Whether the x2many fields may write the comodel as superuser
+    /// (`_allow_sudo_commands`, models.py:499; the default is `True`).
+    pub fn allow_sudo_commands(&self) -> bool {
+        self.meta.allow_sudo_commands.unwrap_or(true)
+    }
+
+    /// Whether `write()` / `_create()` check the company fields
+    /// (`_check_company_auto`; the default is `False`).
+    pub fn check_company_auto(&self) -> bool {
+        self.meta.check_company_auto.unwrap_or(false)
     }
 }
 

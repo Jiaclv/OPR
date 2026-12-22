@@ -574,9 +574,11 @@ impl Records {
     pub async fn get(&self, field: &str) -> OdooResult<Value> {
         // models.py:6191 `__getitem__` with a string key: one must call the
         // field's getter (`Field.__get__`, fields.py:1816 — implemented in
-        // models_recordset.rs)
+        // models_recordset.rs). Box::pin cuts the async cycle: the cache-miss
+        // path of `field_get` fetches from the database, whose reads go
+        // through `get` again (the sort keys, e.g.)
         let field = self.class.get_field(field)?;
-        self.field_get(&field).await
+        Box::pin(self.field_get(&field)).await
     }
 
     /// `rec.relational_field`: the value of a relational field as a
@@ -643,9 +645,12 @@ impl Records {
         // The flags that only advertise information to the RPC layer
         // (`readonly`, `private`, `model`, `create_multi`) need no wrapping at
         // dispatch; `ormcache` wraps the call with the registry caches
-        // (orm/cache.py).
-        if first.flags.ormcache.is_some() {
-            todo!("TODO(port): call dispatch uses the ormcache wrapper (orm/cache.py, unit orm-core)");
+        // (orm/cache.py): the port builds the method's `OrmCache` at each call
+        // (Python binds it once, at decoration time) and goes through
+        // `lookup` — cache hit, else compute and store.
+        if let Some(spec) = &first.flags.ormcache {
+            let cache = crate::cache::OrmCache::new(spec.clone(), first.name, first.func);
+            return cache.lookup(self, args, kwargs).await;
         }
         let first_func = first.func;
         let mut cx = MethodCtx::new(chain, 0);
@@ -928,14 +933,16 @@ mod tests {
     }
 
     crate::method! {
-        /// An ormcache-decorated method: the dispatcher defers to the
-        /// registry caches (unit orm-core), so the call is refused for now.
-        async fn call_cached(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+        /// An ormcache-decorated method: counts its runs in `CACHED_RUNS`.
+        async fn call_cached(_recs: &Records, _args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
             -> OdooResult<Ret>
         {
-            Ok(Ret::None)
+            let runs = CACHED_RUNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            let greeting = kwargs.get("greeting").cloned().unwrap_or(Value::Null);
+            Ok(Ret::Value(v!({"greeting": greeting, "runs": runs})))
         }
     }
+    static CACHED_RUNS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
     #[tokio::test]
     async fn test_call_dispatch_and_super() {
@@ -973,12 +980,12 @@ mod tests {
         assert!(err.to_string().contains("has no attribute"), "{err}");
     }
 
-    /// An ormcache method is wrapped with the registry caches
-    /// (orm/cache.py, unit orm-core) — a `todo!` until the dispatcher is
-    /// wired, which panics.
+    /// An ormcache method is wrapped with the registry caches (orm/cache.py):
+    /// the first call runs the method and stores its value, the second one
+    /// with the same key is served from the cache layer of the transaction.
     #[tokio::test]
-    #[should_panic(expected = "call dispatch uses the ormcache wrapper")]
-    async fn test_call_defers_ormcache_wrapping() {
+    async fn test_call_goes_through_the_ormcache_wrapper() {
+        use std::sync::atomic::Ordering::SeqCst;
         let mut registry = Registry::init("test_db_ormcache", Vec::new());
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), FieldDef::id());
@@ -991,9 +998,26 @@ mod tests {
             .ormcache("default", &["greeting"])])),
         );
         registry.set_model("res.partner", Arc::new(class));
+        // the registry cache `setup_signaling` would create
+        registry.registry_caches().insert(
+            "default".to_string(),
+            (0, Arc::new(crate::environments::CacheData::new(8192))),
+        );
         let env = Environment::detached(Arc::new(registry));
         let class = env.registry().get_model("res.partner").unwrap();
         let recs = Records::new(env, class, vec![Id::Db(1)]);
-        recs.call("cached", &[], &Object::new()).await.unwrap();
+        let before = CACHED_RUNS.load(SeqCst);
+        let ret = recs.call("cached", &[], &vals! {"greeting": "hi"}).await.unwrap();
+        let Ret::Value(first) = ret else { panic!("expected a value") };
+        assert_eq!(first.get("greeting").and_then(Value::as_str), Some("hi"));
+        assert_eq!(CACHED_RUNS.load(SeqCst), before + 1);
+        // the same key: served from the cache, the method does not run again
+        let ret = recs.call("cached", &[], &vals! {"greeting": "hi"}).await.unwrap();
+        let Ret::Value(second) = ret else { panic!("expected a value") };
+        assert_eq!(second, first);
+        assert_eq!(CACHED_RUNS.load(SeqCst), before + 1);
+        // another key runs the method again
+        recs.call("cached", &[], &vals! {"greeting": "ho"}).await.unwrap();
+        assert_eq!(CACHED_RUNS.load(SeqCst), before + 2);
     }
 }

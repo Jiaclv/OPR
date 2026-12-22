@@ -28,6 +28,7 @@ use odoo_tools::sql::{SqlArg, SQL};
 use crate::environments::Environment;
 use crate::fields::{field_key, FieldArgs, FieldDef, FieldType};
 use crate::method::Ret;
+use crate::prelude::Id;
 use crate::query::TableOrName;
 use crate::records::Records;
 
@@ -237,8 +238,9 @@ pub async fn update_cache(field: &FieldDef, records: &Records, cache_value: Valu
         // cache_value.size — check if exists and raise if we have issues
         let _size = binary_content(&cache_value).map(<[u8]>::len);
     }
-    let _ = (records, dirty);
-    todo!("TODO(port): fields_binary.py:123 uses Field._update_cache (unit orm-records)")
+    // Python: `Field._update_cache(records, cache_value, dirty)` — the port:
+    // `Cache::set`
+    records.env().cache().set(records, field, cache_value, dirty).await
 }
 
 /// `Binary.convert_to_export` (fields_binary.py:125): the value as base64.
@@ -320,8 +322,19 @@ pub async fn read(field: &FieldDef, records: &Records) -> OdooResult<()> {
         let res_id = attachment.get("res_id").await?.as_i64().unwrap_or_default();
         data.insert(res_id, value.to_value().await?);
     }
-    let _ = data;
-    todo!("TODO(port): fields_binary.py:160 uses Field._insert_cache (unit orm-records)")
+    // Python: `field._insert_cache(records, values)` — a per-record
+    // `setdefault` that keeps the pending (dirty) values
+    let cache = records.env().cache();
+    for record in records.iter() {
+        let record_id = record.ids()[0].as_i64().unwrap_or_default();
+        let Some(value) = data.get(&record_id) else {
+            continue;
+        };
+        if !cache.contains(&record, field).await? {
+            cache.set(&record, field, value.clone(), false).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `Binary.create(record_values)` (fields_binary.py:162): create the
@@ -365,7 +378,18 @@ pub async fn create(field: &FieldDef, record_values: &[(Records, Value)]) -> Odo
 pub async fn write(field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
     if !is_attachment(field) {
         // the value lives in a bytea column: the base Field.write
-        todo!("TODO(port): fields.py Field.write base for a column binary (units orm-fields-1/orm-records)");
+        // (fields.py:1675) — remove_to_compute, convert_to_cache,
+        // _filter_not_equal, then `_update_cache` (the Binary override,
+        // `update_cache` above) with dirty=True
+        records
+            .env()
+            .remove_to_compute(&field_key(&field.model_name, &field.name), records)?;
+        let cache_value = convert_to_cache(field, value, records, true).await?;
+        let records = records.filter_not_equal(field, records, &cache_value).await?;
+        if records.is_empty() {
+            return Ok(());
+        }
+        return update_cache(field, &records, cache_value, true).await;
     }
     // discard recomputation of self on records
     records
@@ -374,11 +398,75 @@ pub async fn write(field: &FieldDef, records: &Records, value: &Value) -> OdooRe
 
     // update the cache, and discard the records that are not modified
     let cache_value = convert_to_cache(field, value, records, true).await?;
-    todo!(
-        "TODO(port): fields_binary.py:190 uses Field._filter_not_equal/_update_cache and the ir.attachment \
-         search/write/create/unlink (cache_value={}; units orm-records/orm-crud)",
-        if cache_value.is_null() { "None" } else { "<binary>" }
-    )
+    let records = records.filter_not_equal(field, records, &cache_value).await?;
+    if records.is_empty() {
+        return Ok(());
+    }
+    let not_null = if field.store == Some(true) {
+        // determine records that are known to be not null
+        Some(records.filter_not_equal(field, &records, &Value::Null).await?)
+    } else {
+        None
+    };
+    update_cache(field, &records, cache_value.clone(), false).await?;
+
+    // retrieve the attachments that store the values, and adapt them
+    if field.store == Some(true) && records.ids().iter().any(Id::is_truthy) {
+        let real_records = records.filtered_field("id").await?;
+        let attachments = records.env().model("ir.attachment").sudo(true);
+        let attachments = if not_null.as_ref().is_some_and(|not_null| !not_null.is_empty()) {
+            let domain = v!([
+                v!(["res_model", "=", field.model_name.as_str()]),
+                v!(["res_field", "=", field.name.as_str()]),
+                v!(["res_id", "in", real_records.int_ids()?]),
+            ]);
+            let found = ret_records(
+                attachments.call("search", &[domain], &Object::new()).await?,
+                "search",
+            )?;
+            found
+        } else {
+            attachments
+        };
+        if binary_is_truthy(&cache_value) {
+            // update the existing attachments
+            attachments
+                .call(
+                    "write",
+                    &[vals! {"raw": cache_value.clone()}.into()],
+                    &Object::new(),
+                )
+                .await?;
+            // Python: atts_records = records.browse(atts.mapped('res_id'))
+            let atts_res_ids = attachments.get("res_id").await?;
+            let atts_ids: Vec<Id> = atts_res_ids
+                .as_slice()
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|id| id.as_i64())
+                .map(Id::Db)
+                .collect();
+            let atts_records = records.browse(atts_ids);
+            // create the missing attachments
+            let missing = real_records.difference(&atts_records)?;
+            if !missing.is_empty() {
+                let mut vals_list: Vec<Value> = Vec::new();
+                for record in missing.iter() {
+                    vals_list.push(vals! {
+                        "res_model": field.model_name.as_str(),
+                        "res_field": field.name.as_str(),
+                        "res_id": record.id()?.to_value(),
+                        "type": "binary",
+                        "raw": cache_value.clone(),
+                    }.into());
+                }
+                attachments.call("create", &[Value::Array(vals_list)], &Object::new()).await?;
+            }
+        } else {
+            attachments.call("unlink", &[], &Object::new()).await?;
+        }
+    }
+    Ok(())
 }
 
 /// `Binary.update_db(model, columns)` (fields_binary.py:56) — the

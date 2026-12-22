@@ -21,7 +21,7 @@ use crate::records::Records;
 
 /// The type of the `to_sql` closure of a [`DomainCustom`]
 /// (`Callable[[TableSQL], SQL]`).
-pub type CustomSql = Arc<dyn Fn(&TableSQL) -> OdooResult<SQL> + Send + Sync>;
+pub type CustomSql = Arc<dyn for<'a> Fn(&'a TableSQL) -> BoxedFieldFuture<'a, SQL> + Send + Sync>;
 
 /// The type of the `predicate` closure of a [`DomainCustom`]
 /// (`Callable[[BaseModel], bool]` — takes a single record).
@@ -659,25 +659,34 @@ impl Domain {
 
     /// Build the SQL to inject into the query (`_to_sql`). The domain should
     /// be optimized first.
-    pub fn to_sql(&self, table: &TableSQL) -> OdooResult<SQL> {
-        match self {
-            Domain::Bool(true) => SQL::new("TRUE"),
-            Domain::Bool(false) => SQL::new("FALSE"),
-            Domain::Not(not) => SQL::format("(%s) IS NOT TRUE", [SqlArg::Sql(not.child.to_sql(table)?)]),
-            Domain::Nary(nary) => {
-                let mut parts: Vec<SqlArg> = Vec::with_capacity(nary.children.len() * 2 - 1);
-                for (index, child) in nary.children.iter().enumerate() {
-                    if index > 0 {
-                        parts.push(SqlArg::Sql(nary.kind.operator_sql()?));
-                    }
-                    parts.push(SqlArg::Sql(child.to_sql(table)?));
+    ///
+    /// The async form is required by the condition leaves: the port's
+    /// `check_field_access` and `Field.condition_to_sql` are `async` (the
+    /// relational conditions add joins to the query). The recursion is boxed
+    /// (an async fn cannot recurse).
+    pub fn to_sql<'a>(&'a self, table: &'a TableSQL) -> crate::fields::BoxedFieldFuture<'a, SQL> {
+        Box::pin(async move {
+            match self {
+                Domain::Bool(true) => SQL::new("TRUE"),
+                Domain::Bool(false) => SQL::new("FALSE"),
+                Domain::Not(not) => {
+                    SQL::format("(%s) IS NOT TRUE", [SqlArg::Sql(not.child.to_sql(table).await?)])
                 }
-                let joined = SQL::new(" ")?.join(parts)?;
-                SQL::format("(%s)", [SqlArg::Sql(joined)])
+                Domain::Nary(nary) => {
+                    let mut parts: Vec<SqlArg> = Vec::with_capacity(nary.children.len() * 2 - 1);
+                    for (index, child) in nary.children.iter().enumerate() {
+                        if index > 0 {
+                            parts.push(SqlArg::Sql(nary.kind.operator_sql()?));
+                        }
+                        parts.push(SqlArg::Sql(child.to_sql(table).await?));
+                    }
+                    let joined = SQL::new(" ")?.join(parts)?;
+                    SQL::format("(%s)", [SqlArg::Sql(joined)])
+                }
+                Domain::Custom(custom) => custom.to_sql(table).await,
+                Domain::Condition(condition) => condition.to_sql(table).await,
             }
-            Domain::Custom(custom) => custom.to_sql(table),
-            Domain::Condition(condition) => condition.to_sql(table),
-        }
+        })
     }
 
     /// Validates that the current domain is correct or raises an exception
@@ -686,7 +695,7 @@ impl Domain {
         // just execute the optimization code that goes through all the fields;
         // the search domain is set to False to avoid performing searches
         let table = Query::new(Some(model), None, None)?.table();
-        let sql = self.optimize_full(model, Some(Domain::false_())).await?.to_sql(&table)?;
+        let sql = self.optimize_full(model, Some(Domain::false_())).await?.to_sql(&table).await?;
         let _ = sql;
         Ok(())
     }
@@ -821,11 +830,15 @@ impl DomainCustom {
     }
 
     /// `_to_sql`: the custom SQL (asserts the domain was fully optimized).
-    pub(crate) fn to_sql(&self, table: &TableSQL) -> OdooResult<SQL> {
-        match &self.sql {
-            Some(sql) => sql(table),
-            None => Err(OdooError::internal("Must fully optimize before generating the query")),
-        }
+    /// `async` like the rest of the field SQL (the custom closures may run
+    /// searches — the restricted-`search_domain` one does).
+    pub(crate) fn to_sql<'a>(&'a self, table: &'a TableSQL) -> BoxedFieldFuture<'a, SQL> {
+        Box::pin(async move {
+            match &self.sql {
+                Some(sql) => sql(table).await,
+                None => Err(OdooError::internal("Must fully optimize before generating the query")),
+            }
+        })
     }
 }
 
@@ -1294,17 +1307,17 @@ mod tests {
         assert_eq!(not.iter_legacy(), vec![v!("!"), triple("a", "=", v!(1))]);
     }
 
-    #[test]
-    fn nary_sql() {
+    #[tokio::test]
+    async fn nary_sql() {
         let table = crate::query::Query::from_table("res_users", SQL::identifier("res_users").unwrap())
             .unwrap()
             .table();
         // conditions need the ORM fields of orm-core to produce SQL; the
         // booleans and the NOT wrapper are testable
         let negated = Domain::not_of(Domain::true_());
-        assert_eq!(negated.to_sql(&table).unwrap().sql_tuple().0, "(TRUE) IS NOT TRUE");
-        assert_eq!(Domain::true_().to_sql(&table).unwrap().sql_tuple().0, "TRUE");
-        assert_eq!(Domain::false_().to_sql(&table).unwrap().sql_tuple().0, "FALSE");
+        assert_eq!(negated.to_sql(&table).await.unwrap().sql_tuple().0, "(TRUE) IS NOT TRUE");
+        assert_eq!(Domain::true_().to_sql(&table).await.unwrap().sql_tuple().0, "TRUE");
+        assert_eq!(Domain::false_().to_sql(&table).await.unwrap().sql_tuple().0, "FALSE");
     }
 
     #[test]

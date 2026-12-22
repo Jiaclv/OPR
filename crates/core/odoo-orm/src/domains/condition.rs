@@ -2,10 +2,10 @@
 //! orm-domain): `DomainCondition._optimize_step`, `__get_field` / `_field`,
 //! `_optimize_field_search_method`, `_as_predicate` and `_to_sql`.
 //!
-//! The field-dependent steps that still miss their counterparts in the port
-//! carry a `todo!()` with the owning unit: `Records.check_field_access`
-//! (unit orm-access), `Records._search` (unit orm-search),
-//! `FieldDef::condition_to_sql` / `filter_function` (unit orm-fields).
+//! The field-dependent steps go through the search/access/fields units:
+//! `Records::check_field_access` (orm-access), `Records::_search`
+//! (orm-search), `FieldDef::condition_to_sql` / `filter_function`
+//! (`models_search::field_sql`).
 
 use std::sync::Arc;
 
@@ -220,9 +220,8 @@ impl DomainCondition {
 
             if !model.env().su() {
                 if !matches!(operator.as_str(), "any!" | "not any!") {
-                    // Python: model.check_field_access(field, 'read') — the
-                    // field access checks of unit orm-access
-                    todo!("TODO(port): orm/domains.py:1047 needs Records.check_field_access (unit orm-access)")
+                    // Python: model.check_field_access(field, 'read')
+                    model.check_field_access(field, "read").await?;
                 }
                 if field.compute_sudo == Some(true) {
                     // run search in sudo because the compute is done in sudo as well
@@ -231,9 +230,7 @@ impl DomainCondition {
             }
 
             // Python rebinds `value = DomainCondition('id', 'any!', query)`
-            // on the any-branch (unreachable until orm-search lands, hence
-            // the allow)
-            #[allow(unused_mut)]
+            // on the any-branch
             let mut value = self.value.clone();
             if matches!(operator.as_str(), "any" | "not any" | "any!" | "not any!")
                 && field.ty.is_relational()
@@ -245,12 +242,27 @@ impl DomainCondition {
                 let comodel_name = field
                     .comodel()
                     .ok_or_else(|| self._raise("Cannot determine the comodel relation"))?;
-                let comodel = model.env().try_model(comodel_name)?;
+                let mut comodel = model.env().try_model(comodel_name)?;
                 // Python: comodel = comodel.with_context(**field.context) for
                 // x2many fields, with_context(active_test=False) otherwise;
                 // then query = comodel._search(value, bypass_access=bypass)
-                let _ = (comodel, field_context(field), field_bypass_search_access(field));
-                todo!("TODO(port): orm/domains.py:1064 needs Records._search (unit orm-search)")
+                if matches!(field.ty, FieldType::Many2many | FieldType::One2many) {
+                    comodel = comodel.with_context(field_context(field));
+                } else {
+                    comodel = comodel.with_context(vals! {"active_test": false});
+                }
+                let bypass_access = operator.contains('!') || field_bypass_search_access(field);
+                let query = comodel
+                    ._search(
+                        self.domain_value().expect("checked above"),
+                        0,
+                        None,
+                        None,
+                        true,
+                        bypass_access,
+                    )
+                    .await?;
+                value = CondValue::Query(query);
             }
 
             // use the `Field.search` function
@@ -374,19 +386,33 @@ impl DomainCondition {
                 STANDARD_CONDITION_OPERATORS.contains(operator.as_str()),
                 "Expecting a sub-set of operators"
             );
+            let mut operator = operator;
             let mut field_expr = self.field_expr.clone();
-            let value = self.value.clone();
-            let positive_operator = super::operators::NEGATIVE_CONDITION_OPERATORS
+            let mut value = self.value.clone();
+            let mut positive_operator = super::operators::NEGATIVE_CONDITION_OPERATORS
                 .get(operator.as_str())
                 .copied()
                 .unwrap_or(operator.as_str())
                 .to_string();
 
             if matches!(value, CondValue::Sql(_)) {
-                // transform into a Query value:
-                //   value = records._filtered_access('read')._as_query(ordered=False)
-                //   value.add_where(condition.optimize_full(...)._to_sql(...))
-                todo!("TODO(port): orm/domains.py:1146 needs Records._filtered_access/_as_query (unit orm-access/orm-search)")
+                // transform into a Query value: similar to a search with
+                // [('id', 'in', records.ids), *condition]
+                let (condition, any_operator) = if positive_operator == operator {
+                    (Domain::Condition(self.clone()), "any!".to_string())
+                } else {
+                    (Domain::not_of(Domain::Condition(self.clone())), "not any!".to_string())
+                };
+                operator = any_operator.clone();
+                positive_operator = "any!".to_string();
+                field_expr = "id".to_string();
+                // Python: records._filtered_access('read')._as_query(ordered=False)
+                let accessible = records.filtered_access("read").await?;
+                let query = accessible._as_query(false)?;
+                let search_domain = Domain::condition("id", "any!", CondValue::Query(query.clone()));
+                let optimized = condition.optimize_full(records, Some(search_domain)).await?;
+                query.add_where(optimized.to_sql(&query.table()).await?)?;
+                value = CondValue::Query(query);
             }
 
             if matches!(value, CondValue::Query(_)) {
@@ -428,20 +454,24 @@ impl DomainCondition {
 
             // Python: func = field.filter_function(records, field_expr,
             //             positive_operator, value); return func, or its
-            // negation for the negative operators — the per-type predicate
-            // dispatch of unit orm-fields
-            let _ = field;
-            todo!(
-                "TODO(port): orm/domains.py:1168 needs FieldDef::filter_function for {field_expr} {} {} (unit orm-fields)",
-                positive_operator,
-                self.value_debug()
-            );
+            // negation for the negative operators
+            let func = crate::models_search::filter_function(field, records, &field_expr, &positive_operator, &value).await?;
+            if positive_operator == operator {
+                Ok(func)
+            } else {
+                Ok(Arc::new(move |record: &Records| {
+                    let func = Arc::clone(&func);
+                    Box::pin(async move { func(record).await.map(|keep| !keep) })
+                }))
+            }
         })
     }
 
     /// `_to_sql`: build the SQL of the condition. The domain should be
-    /// optimized first.
-    pub(crate) fn to_sql(&self, table: &TableSQL) -> OdooResult<SQL> {
+    /// optimized first. `async` in the port: the access check and the
+    /// per-type `condition_to_sql` are `async` (the relational conditions add
+    /// joins to the query).
+    pub(crate) async fn to_sql(&self, table: &TableSQL) -> OdooResult<SQL> {
         let field_expr = &self.field_expr;
         let operator = self.operator.as_str();
         if !STANDARD_CONDITION_OPERATORS.contains(operator) {
@@ -467,8 +497,10 @@ impl DomainCondition {
         let field = self.field(model)?;
         // Python: model.check_field_access(field, 'read') then
         // field.condition_to_sql(table, field_expr, operator, value)
-        let _ = field;
-        todo!("TODO(port): orm/domains.py:1181 needs Records.check_field_access (unit orm-access) and FieldDef::condition_to_sql (unit orm-fields)")
+        if !model.env().su() {
+            model.check_field_access(field, "read").await?;
+        }
+        crate::models_search::condition_to_sql(field, table, field_expr, operator, &self.value).await
     }
 }
 

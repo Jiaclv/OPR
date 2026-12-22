@@ -477,7 +477,7 @@ mod tests {
                 FieldDef::char("computed_translated").translate(true).compute("_compute_translated"),
             ),
         );
-        class.fields.insert("plain".into(), defined("res.partner", FieldDef::char("plain")));
+        class.fields.insert("plain".into(), defined("res.partner", FieldDef::char("plain").store(false)));
         let class = Arc::new(install_base_methods_with(class, &[
             ("_compute_translated", dummy),
             ("check_access", check_access_ok),
@@ -588,9 +588,10 @@ mod tests {
     }
 
     /// The no-drop path assigns through `Field.__set__`, which writes real
-    /// records through `write` (unit orm-write) — a `todo!()`, which panics.
+    /// records through `write` (unit orm-write, landed): the write reaches
+    /// the database and fails on the connection-less cursor.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::write (unit orm-write)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_update_field_translations_write_needs_write() {
         let (env, class) = test_env();
         let record = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -599,9 +600,10 @@ mod tests {
 
     /// `title` is a non-stored related translated field: the update is
     /// delegated to the mapped path, i.e. `name` — whose assignment goes
-    /// through the write machinery todo (unit orm-write), which panics.
+    /// through the write machinery (unit orm-write, landed) and fails on the
+    /// connection-less cursor.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::write (unit orm-write)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_update_field_translations_related_redirects() {
         let (env, class) = test_env();
         let record = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);

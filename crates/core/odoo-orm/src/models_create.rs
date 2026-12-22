@@ -8,9 +8,10 @@
 //! `SQL_DEFAULT` sentinel of Python (models.py:112, a `psycopg2` `AsIs`) is
 //! rendered inline as the `DEFAULT` keyword when the INSERT rows are built.
 //!
-//! Call sites that need another porting unit keep their Python structure and go
-//! through the `todo!()` stubs of `models_write.rs` and this file (see the
-//! status file, "For the integrator").
+//! Call sites that need a not-yet-landed dependency (the `ir.default`
+//! fallbacks of company-dependent columns) keep their Python structure and go
+//! through the `todo!()` stubs of this file (see the status file, "Not
+//! ported").
 
 use indexmap::IndexMap;
 use odoo::prelude::*;
@@ -1284,10 +1285,20 @@ fn split_xml_id(xml_id: &str) -> (&str, bool, &str) {
 }
 
 /// `self.env['ir.module.module'].sudo().search([]).mapped('name')`
-/// (models.py:4703) - `search` is a base method of unit orm-search.
+/// (models.py:4703) - `search` is a base method of unit orm-search, called
+/// through the chain like Python's dynamic lookup.
 async fn existing_module_names(env: &crate::environments::Environment) -> OdooResult<Vec<String>> {
-    let _ = env;
-    todo!("TODO(port): models.py:4703 uses search (unit orm-search)")
+    let ret = env
+        .model("ir.module.module")
+        .sudo(true)
+        .call("search", &[v!([])], &Object::new())
+        .await?;
+    let records = match ret {
+        Ret::Records(records) => records,
+        _ => return Err(OdooError::internal("search() did not return a recordset")),
+    };
+    let names = records.mapped("name").await?;
+    Ok(names.iter().filter_map(Value::as_str).map(str::to_string).collect())
 }
 
 /// The `_inherits` model a field is inherited from (Python:
@@ -1391,8 +1402,13 @@ async fn field_create(field: &FieldDef, record_values: Vec<(Records, Value)>) ->
         FieldType::Binary => crate::fields_binary::create(field, &record_values).await,
         FieldType::Image => crate::fields_binary::image_create(field, &record_values).await,
         FieldType::Properties => {
-            let _ = &record_values;
-            todo!("TODO(port): models.py:4440 uses Properties.create (unit orm-fields-2)")
+            // Python: `Properties` has no `create` override; the base
+            // `Field.create` (fields.py:1665) writes each value, reaching
+            // `Properties.write` (the definition/container update)
+            for (record, value) in &record_values {
+                crate::fields_properties::write(field, record, value).await?;
+            }
+            Ok(())
         }
         // the base Field.create: `write()` every value
         _ => {
@@ -1410,16 +1426,16 @@ async fn field_create(field: &FieldDef, record_values: Vec<(Records, Value)>) ->
 // bodies (see the status file, "For the integrator").
 // ---------------------------------------------------------------------------
 
-/// `self._add_missing_default_values(vals)` (models.py:4287) - unit orm-read.
+/// `self._add_missing_default_values(vals)` (models.py:4287) - unit orm-read
+/// (`models_defaults.rs`).
 async fn add_missing_default_values(recs: &Records, vals: Object) -> OdooResult<Object> {
-    let _ = (recs, vals);
-    todo!("TODO(port): models.py:4287 uses Records::_add_missing_default_values (unit orm-read)")
+    recs._add_missing_default_values(vals).await
 }
 
 /// `fields[0].determine_inverse(real_recs)` (models.py:4220): call the field's
 /// inverse method (`fields.py:2109`, `determine` at fields.py:67). A named
-/// inverse resolves through the method chain; a closure inverse needs the
-/// method-chain machinery (units orm-fields-1/2).
+/// inverse resolves through the method chain; a closure is called with the
+/// recordset (the same shape as `_compute_field_value`).
 async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()> {
     let Some(inverse) = field.inverse.clone() else {
         return Err(OdooError::internal(format!(
@@ -1432,8 +1448,11 @@ async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()
             records.call(name, &[], &Object::new()).await?;
             Ok(())
         }
-        MethodSpec::Closure(_) => {
-            todo!("TODO(port): models.py:4220 uses Field::determine_inverse with a closure (units orm-fields-1/2)")
+        MethodSpec::Closure(func) => {
+            let chain = Arc::new(MethodChain::from_methods(Vec::new()));
+            let mut cx = MethodCtx::new(chain, 0);
+            func(records, &[], &Object::new(), &mut cx).await?;
+            Ok(())
         }
         MethodSpec::Static(_) | MethodSpec::Default(_) => Err(OdooError::internal(format!(
             "{}: inverse is not a method",
@@ -1442,11 +1461,14 @@ async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()
     }
 }
 
-/// `self.pool.field_inverses[field]` (models.py:4421) - the inverse-fields
-/// table is unit orm-registry.
-fn field_inverses_of(_registry: &crate::registry::Registry, field: &FieldDef) -> bool {
-    let _ = field;
-    todo!("TODO(port): models.py:4421 uses Registry::field_inverses (unit orm-registry)")
+/// `self.pool.field_inverses[field]` (models.py:4421) - whether the field has
+/// inverse fields (registry_setup.rs, unit orm-registry).
+fn field_inverses_of(registry: &Arc<crate::registry::Registry>, field: &FieldDef) -> bool {
+    let key = crate::fields::field_key(&field.model_name, &field.name);
+    registry
+        .field_inverses()
+        .map(|inverses| !inverses.get(&key).is_empty())
+        .unwrap_or(false)
 }
 
 /// The key `determine_inverses` groups fields by - same canonicalization as
@@ -1739,10 +1761,43 @@ mod tests {
         field
     }
 
+    /// A `check_access` override that denies everything.
+    fn deny_access<'a>(_recs: &'a Records, _args: &'a [Value], _kwargs: &'a Object, _cx: &'a mut MethodCtx)
+        -> crate::method::BoxedMethod<'a>
+    {
+        Box::pin(async { Err(OdooError::access("access denied by the test fixture")) })
+    }
+
+    /// An `ir.default` model whose `_get_model_defaults` returns an empty dict
+    /// (the base addon is not ported; the defaults of `default_get` then come
+    /// from the context and the field defaults only).
+    fn register_empty_ir_default(registry: &mut Registry) {
+        let mut ir_default = ModelClass::new("ir.default", ModelMeta::new("ir.default"));
+        crate::method! {
+            async fn _get_model_defaults(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+                -> OdooResult<Ret>
+            {
+                Ok(Ret::Value(Value::Object(Object::new())))
+            }
+        }
+        ir_default.methods.insert(
+            "_get_model_defaults".to_string(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_get_model_defaults", _get_model_defaults)])),
+        );
+        registry.set_model("ir.default", Arc::new(ir_default));
+    }
+
     /// A registry with `res.partner(name, active, compute_src)` where
     /// `compute_src` is a stored computed field computed by `_compute_src`
-    /// (which copies `name`), and the base method chains installed.
+    /// (which copies `name`), and the base method chains installed. With
+    /// `deny_access`, a `check_access` override denies everything (the port's
+    /// `check_access` calls go through the chain, like Python's dynamic calls;
+    /// the real `check_access` needs the base addon `ir.access`).
     fn test_env() -> (Environment, Arc<ModelClass>) {
+        test_env_with(false)
+    }
+
+    fn test_env_with(deny: bool) -> (Environment, Arc<ModelClass>) {
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
         class.fields
@@ -1753,6 +1808,9 @@ mod tests {
             defined("res.partner", FieldDef::char("compute_src").compute("_compute_src").store(true)),
         );
         let mut registry = Registry::init("test_db", Vec::new());
+        // `default_get` consults `ir.default` (the base addon provides the
+        // model); the stub returns no defaults
+        register_empty_ir_default(&mut registry);
         registry.set_model("res.partner", Arc::new(class.clone()));
         // _load_records resolves ir.model.data (the base addon provides the
         // model); the empty class makes `env['ir.model.data']` resolve, the
@@ -1782,6 +1840,12 @@ mod tests {
             .entry("_compute_src".to_string())
             .or_default()
             .push(Method::new("_compute_src", _compute_src));
+        if deny {
+            chains
+                .entry("check_access".to_string())
+                .or_default()
+                .insert(0, Method::new("check_access", deny_access));
+        }
         for (name, methods) in chains {
             class.methods.insert(name, Arc::new(MethodChain::from_methods(methods)));
         }
@@ -1815,46 +1879,84 @@ mod tests {
         assert!(records.is_empty());
     }
 
-    /// The access check blocks `create` on non-empty values (models.py:4119,
-    /// unit orm-access) - a `todo!`, which panics.
+    /// The access check blocks `create` on non-empty values (models.py:4119):
+    /// the denial of the fixture `check_access` override propagates before
+    /// anything else runs.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
     async fn test_create_needs_check_access() {
-        let (env, class) = test_env();
+        let (env, class) = test_env_with(true);
         let model = Records::new(env, class, ());
-        model.create(vec![vals! {"name": "x"}]).await.unwrap();
+        let err = model.create(vec![vals! {"name": "x"}]).await.unwrap_err();
+        assert!(matches!(err, OdooError::AccessError(_)), "{err}");
     }
 
     /// An unknown field in the values is refused after the access check - the
     /// access check still comes first (Python order).
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
     async fn test_create_unknown_field_checks_access_first() {
-        let (env, class) = test_env();
+        let (env, class) = test_env_with(true);
         let model = Records::new(env, class, ());
-        model.create(vec![vals! {"nope": "x"}]).await.unwrap();
+        let err = model.create(vec![vals! {"nope": "x"}]).await.unwrap_err();
+        assert!(matches!(err, OdooError::AccessError(_)), "{err}");
     }
 
     /// `_prepare_create_values` starts with `_add_missing_default_values`
-    /// (models.py:4287, unit orm-read) - a `todo!`, which panics.
+    /// (models.py:4287, landed): the vals are completed with the defaults of
+    /// the fields they do not mention (none here: no default on the fixture
+    /// fields), and the magic `id` is discarded. `_log_access` is off so the
+    /// magic columns stay out (they would need a database `now()`).
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_add_missing_default_values (unit orm-read)")]
-    async fn test_prepare_create_values_needs_defaults() {
-        let (env, class) = test_env();
-        let model = Records::new(env, class, ());
-        model._prepare_create_values(vec![vals! {"name": "x"}]).await.unwrap();
+    async fn test_prepare_create_values_adds_defaults() {
+        let mut registry = Registry::init("test_db_prepare", Vec::new());
+        register_empty_ir_default(&mut registry);
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.meta.log_access = false;
+        class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
+        class.fields.insert("name".into(), defined("res.partner", FieldDef::char("name").store(true)));
+        registry.set_model("res.partner", Arc::new(class));
+        let env = Environment::detached(Arc::new(registry));
+        let model = env.model("res.partner");
+        let prepared = model._prepare_create_values(vec![vals! {"name": "x", "id": 1}]).await.unwrap();
+        assert_eq!(prepared.len(), 1);
+        let vals = &prepared[0];
+        assert_eq!(vals.get("name").and_then(Value::as_str), Some("x"));
+        // the magic fields are removed (models.py:4290-4291)
+        assert!(vals.get("id").is_none(), "{vals:?}");
+        assert!(vals.get("parent_path").is_none(), "{vals:?}");
     }
 
     /// The registered form keeps the same flow.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_add_missing_default_values (unit orm-read)")]
-    async fn test_prepare_create_values_registered_needs_defaults() {
-        let (env, class) = test_env();
-        let model = Records::new(env, class, ());
-        model
-            .call("_prepare_create_values", &[v!([v!({"name": "x", "id": 1})])], &Object::new())
+    async fn test_prepare_create_values_registered_adds_defaults() {
+        let mut registry = Registry::init("test_db_prepare_reg", Vec::new());
+        register_empty_ir_default(&mut registry);
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.meta.log_access = false;
+        class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
+        class.fields.insert("name".into(), defined("res.partner", FieldDef::char("name").store(true)));
+        install_chains(&mut class);
+        registry.set_model("res.partner", Arc::new(class));
+        let env = Environment::detached(Arc::new(registry));
+        let model = env.model("res.partner");
+        let ret = model
+            .call("_prepare_create_values", &[v!([v!({"name": "x"})])], &Object::new())
             .await
             .unwrap();
+        let Ret::Value(value) = ret else { panic!("expected a value") };
+        let first = value.idx(0).expect("one vals");
+        assert_eq!(first.get("name").and_then(Value::as_str), Some("x"));
+    }
+
+    /// Install the base model method chains on a class (what the registry
+    /// composition does), so that the registered forms can be called.
+    fn install_chains(class: &mut ModelClass) {
+        let mut chains: indexmap::IndexMap<String, Vec<Method>> = indexmap::IndexMap::new();
+        for method in crate::models::base_model_methods() {
+            chains.entry(method.name.to_string()).or_default().push(method);
+        }
+        for (name, methods) in chains {
+            class.methods.insert(name, Arc::new(MethodChain::from_methods(methods)));
+        }
     }
 
     /// `_add_precomputed_values` returns immediately when the model has no
@@ -1870,12 +1972,11 @@ mod tests {
         assert!(vals_list[0].get("__precomputed__").is_none());
     }
 
-    /// With a precompute field, the same-compute grouping needs the registry
-    /// `field_computed` table (models.py:4322, unit orm-registry) - a `todo!`,
-    /// which panics.
+    /// With a precompute field, giving one field of a same-compute group
+    /// resets the others to `False` through the registry `field_computed`
+    /// table (models.py:4322, landed).
     #[tokio::test]
-    #[should_panic(expected = "uses Registry::field_computed (unit orm-registry)")]
-    async fn test_add_precomputed_values_needs_field_computed() {
+    async fn test_add_precomputed_values_same_compute_group() {
         let mut registry = Registry::init("test_db_precompute", Vec::new());
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
@@ -1886,11 +1987,21 @@ mod tests {
                 FieldDef::char("src").compute("_compute_src").store(true).precompute(true),
             ),
         );
+        class.fields.insert(
+            "other".into(),
+            defined(
+                "res.partner",
+                FieldDef::char("other").compute("_compute_src").store(true).precompute(true),
+            ),
+        );
         registry.set_model("res.partner", Arc::new(class));
         let env = Environment::detached(Arc::new(registry));
         let model = env.model("res.partner");
         let mut vals_list = vec![vals! {"src": "x"}];
         model._add_precomputed_values(&mut vals_list).await.unwrap();
+        // the same-compute sibling is set to False (models.py:4323)
+        assert_eq!(vals_list[0].get("src").and_then(Value::as_str), Some("x"));
+        assert_eq!(vals_list[0].get("other"), Some(&Value::Bool(false)), "{:?}", vals_list[0]);
     }
 
     /// `_create` on an abstract model is refused (models.py:4352).
@@ -1931,11 +2042,11 @@ mod tests {
     }
 
     /// `_compute_field_value` on a stored field with real ids first runs the
-    /// compute, whose `name` read needs the database fetch (fields.py:1876,
-    /// unit orm-read) - a `todo!`, which panics before the validation is
-    /// reached.
+    /// compute, whose `name` read fetches from the database (fields.py:1876,
+    /// unit orm-read) — that fails on the connection-less cursor, before
+    /// the validation is reached.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_compute_field_value_validates_on_real_records() {
         let (env, class) = test_env();
         let record = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);

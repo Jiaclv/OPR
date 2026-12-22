@@ -590,18 +590,14 @@ impl Cache {
     pub async fn get_records(&self, model: &Records, field: &FieldDef, all_contexts: bool) -> OdooResult<Records> {
         let field_key = crate::fields::field_key(&field.model_name, &field.name);
         let contextual = self.is_context_dependent(&field_key);
+        // the cache key is resolved before the lock is taken (the lock must
+        // never be held across an await)
+        let key = if all_contexts && contextual { None } else { self.field_cache_key(model.env(), field).await? };
         let ids: Vec<Id> = {
             let data = self.transaction.lock();
             match data.field_data.get(&field_key) {
                 None => Vec::new(),
-                Some(cache) => {
-                    if all_contexts && contextual {
-                        cache.ids(None)
-                    } else {
-                        let key = self.field_cache_key(model.env(), field).await?;
-                        cache.ids(key.as_ref())
-                    }
-                }
+                Some(cache) => cache.ids(key.as_ref()),
             }
         };
         Ok(model.browse(ids))

@@ -74,12 +74,10 @@ fn id_any_query(domain: &Domain) -> Option<Query> {
 }
 
 /// Python `table._query._order_groupby.append(sql_field)`
-/// (models.py:4821/4830/4833/4858/2260): `query.rs` carries the field but
-/// exposes no public accessor yet (unit orm-domain); the integrator adds
-/// `push_order_groupby` / `order_groupby` / `clear_order_groupby` to `Query`
-/// and wires the call sites marked with this helper (see the status file).
-fn push_order_groupby(_table: &TableSQL, _sql: SQL) -> OdooResult<()> {
-    todo!("TODO(port): models.py:4858 uses Query._order_groupby (add push/clear accessors to query.rs, unit orm-domain; see the status file)")
+/// (models.py:4821/4830/4833/4858/2260).
+fn push_order_groupby(table: &TableSQL, sql: SQL) -> OdooResult<()> {
+    table.query().push_order_groupby(sql);
+    Ok(())
 }
 
 impl Records {
@@ -99,7 +97,7 @@ impl Records {
     /// the records satisfying the domain. A high-level method; the
     /// implementation is `search_fetch`.
     pub async fn search(&self, domain: &Value, offset: i64, limit: Option<i64>, order: Option<&str>) -> OdooResult<Records> {
-        self.search_fetch(domain, &[], offset, limit, order).await
+        self.search_fetch(domain, None, offset, limit, order).await
     }
 
     /// `search_fetch(domain, field_names=None, offset=0, limit=None,
@@ -108,12 +106,11 @@ impl Records {
     pub async fn search_fetch(
         &self,
         domain: &Value,
-        field_names: &[&str],
+        field_names: Option<&[&str]>,
         offset: i64,
         limit: Option<i64>,
         order: Option<&str>,
     ) -> OdooResult<Records> {
-        let _ = field_names; // read by the fetch part below (unit orm-read)
         // first determine a query that satisfies the domain and access rules
         let order = match order {
             Some(order) if !order.is_empty() => order.to_string(),
@@ -126,16 +123,26 @@ impl Records {
             if !self.env().su() {
                 // Python: self._determine_fields_to_fetch(field_names) —
                 // check access to the fields
-                todo!("TODO(port): models.py:1482 uses Records::_determine_fields_to_fetch (unit orm-read)");
+                self._determine_fields_to_fetch(field_names, false).await?;
             }
             return Ok(self.browse(()));
         }
-        // Python: fields_to_fetch = self._determine_fields_to_fetch(field_names);
-        // fetched = self._fetch_query(query, fields_to_fetch);
-        // if not self.env.su: self.env._add_to_access_cache(fetched);
-        // for field_name in (field_names or ()): ... force computation of
-        // non-stored fields
-        todo!("TODO(port): models.py:1485 uses Records::_determine_fields_to_fetch and Records::_fetch_query (unit orm-read)");
+        let fields_to_fetch = self._determine_fields_to_fetch(field_names, false).await?;
+        let fetched = self._fetch_query(&query, &fields_to_fetch).await?;
+        // Python: `if not self.env.su: self.env._add_to_access_cache(fetched)`
+        // — a warm-up of the read-access cache (environments.py); the port
+        // keeps no such method (the same skip as `fetch`): skipping it only
+        // misses the cache, never a permission.
+        // force computation of fields
+        for field_name in field_names.into_iter().flatten() {
+            let field = self.class().get_field(field_name)?;
+            if field.store != Some(true)
+                && !self.env().cache().get_missing_ids(&fetched, field).await?.is_empty()
+            {
+                let _ = fetched.mapped(field_name).await?;
+            }
+        }
+        Ok(fetched)
     }
 
     /// `_search_display_name(operator, value)` (models.py:1521): a domain
@@ -260,7 +267,7 @@ impl Records {
         let full = Domain::leaf(&v!("display_name"), &Value::from(operator), &Value::from(name))?.and_(rest);
         let domain_value = Value::from_vec(full.iter_legacy());
         let records = self
-            .search_fetch(&domain_value, &["display_name"], 0, Some(limit), None)
+            .search_fetch(&domain_value, Some(&["display_name"]), 0, Some(limit), None)
             .await?;
         let records = records.sudo(true);
         let mut pairs = Vec::with_capacity(records.len());
@@ -517,7 +524,7 @@ impl Records {
         }
         let query = Query::new(Some(self), None, None)?;
         if !domain.is_true() {
-            query.add_where(domain.to_sql(&query.table())?)?;
+            query.add_where(domain.to_sql(&query.table()).await?)?;
         }
 
         // security access domain
@@ -552,7 +559,7 @@ impl Records {
                 return records._as_query(order.is_some());
             }
             if !sec_domain.is_true() {
-                query.add_where(sec_domain.to_sql(&query.table().with_model(self_sudo))?)?;
+                query.add_where(sec_domain.to_sql(&query.table().with_model(self_sudo)).await?)?;
             }
         }
 
@@ -765,10 +772,11 @@ impl Records {
             }
         };
         let empty_domain = v!([]);
+        let names = fields.iter().map(String::as_str).collect::<Vec<_>>();
         let records = self
             .search_fetch(
                 domain.filter(|domain| domain.is_truthy()).unwrap_or(&empty_domain),
-                &fields.iter().map(String::as_str).collect::<Vec<_>>(),
+                Some(&names),
                 offset,
                 limit,
                 order,
@@ -846,11 +854,11 @@ crate::method! {
         let limit: Option<Value> = p.opt("limit")?;
         let order: Option<String> = p.opt("order")?;
         p.done()?;
-        let names: Vec<String> = field_names.unwrap_or_default();
+        let names = field_names.as_deref().map(|names| names.iter().map(String::as_str).collect::<Vec<_>>());
         let records = recs
             .search_fetch(
                 &domain,
-                &names.iter().map(String::as_str).collect::<Vec<_>>(),
+                names.as_deref(),
                 offset,
                 rpc_limit(limit.as_ref()),
                 order.as_deref(),
@@ -1092,7 +1100,7 @@ pub async fn child_of_domain(comodel: &Records, parent: &str) -> OdooResult<Hier
                 CondValue::from_value(Value::from_vec(comodel.ids().iter().map(Id::to_value).collect::<Vec<_>>())),
             );
             let optimized = condition.optimize_full(&comodel, None).await?;
-            query.add_where(optimized.to_sql(&query.table())?)?;
+            query.add_where(optimized.to_sql(&query.table()).await?)?;
             // Python: comodel.browse(OrderedSet(query.get_result_ids()) - child_ids)
             let next_ids = OrderedSet::new(
                 query.get_result_ids().await?.into_iter().map(|id| Value::Int(id)).collect::<Vec<_>>(),
@@ -1265,15 +1273,18 @@ mod tests {
         assert!(err.to_string().contains("Invalid field \"nope\" on model"), "{err}");
     }
 
-    /// The happy-path order SQL needs the `Query._order_groupby` accessor of
-    /// `query.rs` (see the status file) — pinned by the panic message.
+    /// The happy-path order SQL (query.rs: the `id` expression through
+    /// `FieldDef::to_sql`, the `_order_groupby` accessor of the query).
     #[tokio::test]
-    #[should_panic(expected = "uses Query._order_groupby")]
-    async fn test_order_to_sql_needs_the_order_groupby_accessor() {
+    async fn test_order_to_sql() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), ());
         let table = Query::new(Some(&recs), None, None).unwrap().table();
-        recs._order_to_sql(&table, "name desc, id", false).await.unwrap();
+        let sql = recs._order_to_sql(&table, "name desc, id", false).await.unwrap();
+        assert!(sql.is_truthy());
+        let (text, _) = sql.sql_tuple();
+        assert!(text.contains("DESC"), "{text}");
+        assert!(text.contains("id"), "{text}");
     }
 
     #[tokio::test]
@@ -1291,14 +1302,16 @@ mod tests {
     }
 
     /// The ordered `_as_query` sets the result ids on a model-bound query,
-    /// whose `id` expression needs `FieldDef::to_sql` (query.rs:747, wired by
-    /// the integrator) — pinned by the panic message.
+    /// whose `id` expression comes from `FieldDef::to_sql` (query.rs): the
+    /// SELECT is built on the model's table.
     #[tokio::test]
-    #[should_panic(expected = "orm/query.py:330 needs FieldDef::to_sql")]
-    async fn test_as_query_ordered_needs_field_to_sql() {
+    async fn test_as_query_ordered_select() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
-        recs._as_query(true).unwrap();
+        let query = recs._as_query(true).unwrap();
+        let (sql, _) = query.select(&[]).unwrap().sql_tuple();
+        assert!(sql.contains("res_partner"), "{sql}");
+        assert!(sql.contains("ORDER BY"), "{sql}");
     }
 
     /// A model without an `active` field, so that `_search` keeps a TRUE
@@ -1341,10 +1354,10 @@ mod tests {
     }
 
     /// A non-superuser `_search` needs the access domain, whose permissions
-    /// come from the `ir.access` model of the base addon (models_access.rs,
-    /// unit orm-access).
+    /// come from the `ir.access` model of the base addon (models_access.rs):
+    /// the dynamic lookup fails on a registry without it.
     #[tokio::test]
-    #[should_panic(expected = "uses IrAccess._get_all_access")]
+    #[should_panic(expected = "not found in registry")]
     async fn test_search_without_superuser_needs_access_domain() {
         let (_, class) = test_env();
         let mut registry = Registry::init("search_test_db2", Vec::new());
@@ -1355,15 +1368,15 @@ mod tests {
         recs._search(&Domain::true_(), 0, None, None, true, false).await.unwrap();
     }
 
-    /// The active_test auto-condition makes the domain non-TRUE, whose SQL
-    /// generation goes through `DomainCondition::to_sql`
-    /// (domains/condition.rs, wired by the integrator).
+    /// The active_test auto-condition adds `active = True` to a TRUE domain
+    /// (domains/condition.rs): the query carries it in its WHERE clause.
     #[tokio::test]
-    #[should_panic(expected = "orm/domains.py:1181 needs Records.check_field_access")]
-    async fn test_search_active_test_needs_condition_to_sql() {
+    async fn test_search_active_test_condition() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), ());
-        recs._search(&Domain::true_(), 0, None, None, true, false).await.unwrap();
+        let query = recs._search(&Domain::true_(), 0, None, None, true, false).await.unwrap();
+        let where_clause = query.where_clause().unwrap();
+        assert!(where_clause.to_string().contains("active"), "{where_clause}");
     }
 
     #[tokio::test]
@@ -1435,8 +1448,8 @@ mod tests {
         let name = class.get_field("name").unwrap();
         let sql = field_to_sql(&name, &table).await.unwrap();
         assert_eq!(sql.sql_tuple().0, "\"res_partner\".\"name\"");
-        // a non-stored field is refused
-        let nick = defined("res.partner", FieldDef::char("nick"));
+        // a non-stored field is refused (Python: `store=False`)
+        let nick = defined("res.partner", FieldDef::char("nick").store(false));
         let err = field_to_sql(&nick, &table).await.unwrap_err();
         assert!(err.to_string().contains("because it is not stored"), "{err}");
         // an x2many field cannot produce SQL
@@ -1655,14 +1668,15 @@ mod tests {
         recs.try_lock_for_update(false, Some(1)).await.unwrap();
     }
 
-    /// `search_read` reaches the field fetch of `search_fetch` through
-    /// `_search`, whose domain SQL needs the condition_to_sql wiring
-    /// (domains/condition.rs, integrator).
+    /// `search_read` goes through `_search` and the field fetch of
+    /// `search_fetch`: on the null cursor the query selects nothing, so the
+    /// result is empty.
     #[tokio::test]
-    #[should_panic(expected = "orm/domains.py:1181 needs Records.check_field_access")]
-    async fn test_search_read_needs_fields_get() {
+    async fn test_search_read_without_rows() {
         let (env, class) = test_env();
+        let env = Environment::null_cursor(Arc::clone(env.registry()));
         let recs = Records::new(env, Arc::clone(&class), ());
-        recs.search_read(None, None, 0, None, None, Object::new()).await.unwrap();
+        let rows = recs.search_read(None, None, 0, None, None, Object::new()).await.unwrap();
+        assert!(rows.is_empty());
     }
 }

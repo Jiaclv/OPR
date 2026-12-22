@@ -1,8 +1,8 @@
 //! Port of `odoo/orm/registry.py` — the `Registry` type (unit: orm-core,
 //! first part). The setup of models and fields, the trigger trees and the
 //! signaling live in `registry_setup.rs` / `registry_init.rs` (unit
-//! orm-registry); the functions that need them keep their signature here and
-//! are `todo!()`.
+//! orm-registry); the loading/setup entry points below bridge the synchronous
+//! `Registry` API to those implementations.
 //!
 //! The registry is essentially a mapping between model names and composed
 //! model classes ([`ModelClass`]). There is one registry instance per
@@ -34,6 +34,7 @@ use crate::model_classes::ModelComposition;
 use crate::registry_init::{ConstraintFn, ForeignKeySpec, PostInitFn};
 use crate::registry_setup::TriggerTree;
 
+use crate::addon::ModelDef;
 use crate::environments::CacheData;
 use crate::fields::FieldKey;
 use crate::model_class::ModelClass;
@@ -252,6 +253,54 @@ static REGISTRIES: Lazy<Mutex<odoo_tools::lru::Lru<String, Arc<Registry>>>> =
 /// dropped by [`Registry::drop_idle`] (0 disables the mechanism).
 pub static IDLE_TIMEOUT: Lazy<Mutex<Duration>> = Lazy::new(|| Mutex::new(Duration::from_secs(0)));
 
+/// The model definitions registered per module (`models.MetaModel.
+/// _module_to_models__`, models.py:232). Python fills it in the metaclass
+/// when `odoo.addons.<module>` is imported; in the port the addon import
+/// layer (the crate that resolves an addon name to its `AddonDef`) calls
+/// [`register_module_models`], and [`Registry::load`] reads the definitions
+/// back.
+static MODULE_TO_MODELS: Lazy<Mutex<IndexMap<String, Vec<Arc<dyn ModelDef>>>>> =
+    Lazy::new(|| Mutex::new(IndexMap::new()));
+
+/// Register the model definitions of a module (Python: the metaclass
+/// appends every model class to `MetaModel._module_to_models__[module]` at
+/// import time, models.py:291). Calling it twice for the same module
+/// replaces the previous definitions, like a re-imported module.
+pub fn register_module_models(module: &str, model_defs: Vec<Arc<dyn ModelDef>>) {
+    MODULE_TO_MODELS
+        .lock()
+        .expect("module_to_models lock")
+        .insert(module.to_string(), model_defs);
+}
+
+/// `_module_to_models__.get(module, [])`: the definitions registered for a
+/// module (an empty list for a module that registered none).
+pub fn module_model_defs(module: &str) -> Vec<Arc<dyn ModelDef>> {
+    MODULE_TO_MODELS
+        .lock()
+        .expect("module_to_models lock")
+        .get(module)
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Drive a registry-loading future to completion from the synchronous
+/// [`Registry::new`] / [`Registry::setup_models`] — the same bridge as the
+/// module loader's `block_on_loading` of `odoo-modules`: on a running
+/// runtime the current handle blocks (`block_in_place` keeps the other
+/// workers alive; it needs the multi-thread flavour); without a runtime
+/// (early server startup) a temporary one drives the future.
+fn block_on_registry<T>(future: impl std::future::Future<Output = OdooResult<T>>) -> OdooResult<T> {
+    match tokio::runtime::Handle::try_current() {
+        Ok(handle) => tokio::task::block_in_place(|| handle.block_on(future)),
+        Err(_) => tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| OdooError::internal(format!("cannot start a runtime for the registry loading: {error}")))?
+            .block_on(future),
+    }
+}
+
 impl Registry {
     /// `Registry(db_name)` (`__new__`): return the registry for the given
     /// database name, creating it when there is none.
@@ -270,9 +319,10 @@ impl Registry {
 
     /// `Registry.new(db_name, ...)` (registry.py:119): create and return a
     /// new registry for the given database name — load the modules, set up
-    /// the models, and signal the change. The whole loading machinery needs
-    /// the module loader hook and the schema setup; it belongs to unit
-    /// orm-registry.
+    /// the models, and signal the change. The loading machinery lives in
+    /// [`crate::registry_init::Registry::new_registry`]; Python drives it from
+    /// the synchronous `Registry.new`, the port blocks on the async body (see
+    /// [`block_on_registry`]).
     pub fn new(
         db_name: String,
         install_modules: Vec<String>,
@@ -281,8 +331,14 @@ impl Registry {
         new_db_demo: Option<bool>,
         lock_wait: u64,
     ) -> OdooResult<Arc<Registry>> {
-        let _ = (db_name, install_modules, upgrade_modules, reinit_modules, new_db_demo, lock_wait);
-        todo!("TODO(port): registry.py:119 unit orm-registry")
+        block_on_registry(Registry::new_registry(
+            db_name,
+            install_modules,
+            upgrade_modules,
+            reinit_modules,
+            new_db_demo,
+            lock_wait,
+        ))
     }
 
     /// `Registry.init(db_name, models_to_check=None)` (registry.py:289):
@@ -444,29 +500,40 @@ impl Registry {
 
     /// `registry.descendants(model_names, *kinds)` (registry.py:417): the
     /// models corresponding to ``model_names`` and all those that inherit or
-    /// delegate to them. Needs the `_inherit_children` / `_inherits_children`
-    /// sets maintained by unit orm-registry.
+    /// delegate to them. The body lives in
+    /// [`crate::model_classes::descendants_of`] (unit orm-registry).
     pub fn descendants(&self, model_names: &[String], kinds: &[&str]) -> OdooResult<Vec<String>> {
-        let _ = (model_names, kinds);
-        todo!("TODO(port): registry.py:417 needs model._inherit_children/_inherits_children (unit orm-registry)")
+        crate::model_classes::descendants_of(self, model_names, kinds)
     }
 
     //
-    // Loading and setup — the bodies belong to unit orm-registry.
+    // Loading and setup — the bodies live in registry_setup.rs (unit
+    // orm-registry); these are the synchronous entry points the module loader
+    // calls.
     //
 
     /// `registry.load(module)` (registry.py:435): load a module in the
     /// registry, and return the names of the directly modified models.
+    ///
+    /// Python reads the model definitions from
+    /// `models.MetaModel._module_to_models__`, the map the metaclass fills
+    /// when the module is imported; the port keeps the same map next to the
+    /// registry ([`module_to_models`], filled by
+    /// [`register_module_models`] from the addon import layer) and hands the
+    /// definitions to [`crate::registry_setup::Registry::load_module`].
     pub fn load(&mut self, module: &str) -> OdooResult<Vec<String>> {
-        let _ = module;
-        todo!("TODO(port): registry.py:435 needs model_classes.add_to_registry (unit orm-registry)")
+        let model_defs = module_model_defs(module);
+        self.load_module(module, &model_defs)
     }
 
     /// `registry._setup_models__(cr, model_names=None)` (registry.py:467):
-    /// perform the setup of models.
+    /// perform the setup of models. The async body lives in
+    /// [`crate::registry_setup::Registry::_setup_models`]; the module loading
+    /// drives it from synchronous code, so the port blocks on it (see
+    /// [`block_on_registry`]).
     pub fn setup_models(&mut self, cr: &Cursor, model_names: Option<&[String]>) -> OdooResult<()> {
-        let _ = (cr, model_names);
-        todo!("TODO(port): registry.py:467 unit orm-registry (registry_setup.rs)")
+        let model_names = model_names.map(<[String]>::to_vec);
+        block_on_registry(self._setup_models(cr, model_names.as_deref()))
     }
 
     /// `registry_sequence` (an `AtomicI64` in the port because the signaling
@@ -779,6 +846,7 @@ impl Registry {
 mod tests {
     use super::*;
     use crate::fields::FieldDef;
+    use crate::method::{Method, Ret};
     use crate::model_class::ModelMeta;
 
     fn partner() -> Arc<ModelClass> {
@@ -786,6 +854,98 @@ mod tests {
         class.fields.insert("id".into(), FieldDef::id());
         class.fields.insert("name".into(), FieldDef::char("name"));
         Arc::new(class)
+    }
+
+    /// The `base` model, registered before every test model (abstract, like
+    /// `base.models.Base`).
+    struct BaseDef;
+    impl ModelDef for BaseDef {
+        fn module(&self) -> &'static str {
+            "base"
+        }
+        fn meta(&self) -> ModelMeta {
+            ModelMeta::new("base").description("Base").abstract_()
+        }
+    }
+
+    /// A definition the load test registers (`_name = 'zz_load_a'`).
+    struct DefA;
+    impl ModelDef for DefA {
+        fn module(&self) -> &'static str {
+            "zz_load_mod"
+        }
+        fn meta(&self) -> ModelMeta {
+            ModelMeta::new("zz_load_a").description("Model A")
+        }
+        fn fields(&self) -> Vec<FieldDef> {
+            vec![FieldDef::char("name").string("Name")]
+        }
+        fn methods(&self) -> Vec<Method> {
+            vec![Method::new("create", |_, _, _, _| Box::pin(async { Ok(Ret::None) }))]
+        }
+    }
+
+    /// A pure extension of `zz_load_a` (`_inherit = 'zz_load_a'`, no `_name`).
+    struct ExtA;
+    impl ModelDef for ExtA {
+        fn module(&self) -> &'static str {
+            "zz_load_mod"
+        }
+        fn meta(&self) -> ModelMeta {
+            ModelMeta::extending(&["zz_load_a"])
+        }
+        fn fields(&self) -> Vec<FieldDef> {
+            vec![FieldDef::boolean("active")]
+        }
+    }
+
+    #[test]
+    fn test_module_to_models_bookkeeping() {
+        // a unique module name: the map is global and the tests run in
+        // parallel
+        let module = "zz_module_to_models_test";
+        assert!(module_model_defs(module).is_empty());
+        register_module_models(module, vec![Arc::new(DefA) as Arc<dyn ModelDef>]);
+        let defs = module_model_defs(module);
+        assert_eq!(defs.len(), 1);
+        assert_eq!(defs[0].module(), "zz_load_mod");
+        // registering again replaces, like a re-imported module
+        register_module_models(module, vec![Arc::new(DefA), Arc::new(ExtA)]);
+        assert_eq!(module_model_defs(module).len(), 2);
+        // an unregistered module yields the empty list (`.get(name, [])`)
+        assert!(module_model_defs("zz_no_such_module_test").is_empty());
+    }
+
+    #[test]
+    fn test_load_and_descendants() {
+        let module = "zz_load_mod_test";
+        register_module_models(module, vec![Arc::new(BaseDef) as Arc<dyn ModelDef>, Arc::new(DefA), Arc::new(ExtA)]);
+        let mut registry = Registry::init("test_db_load", Vec::new());
+        assert!(!registry.ready);
+        // loading the module registers its models in load order: one name
+        // per definition, the pure extension included (Python appends
+        // `model_cls._name` for every model of the module, registry.py:462)
+        let model_names = registry.load(module).unwrap();
+        assert_eq!(model_names, vec!["base".to_string(), "zz_load_a".to_string(), "zz_load_a".to_string()]);
+        assert!(registry.contains("zz_load_a"));
+        // a pure extension added the field to the composed class
+        let class = registry.get_model("zz_load_a").unwrap();
+        assert!(class.fields.contains_key("active"));
+        // loading when the registry is ready fails (registry.py:443)
+        registry.ready = true;
+        let err = registry.load(module).unwrap_err();
+        assert!(err.to_string().contains("Cannot load() when registry is ready"), "{err}");
+        registry.ready = false;
+        // descendants follows the _inherit children bookkeeping
+        let descendants = registry
+            .descendants(&["zz_load_a".to_string()], &["_inherit", "_inherits"])
+            .unwrap();
+        assert_eq!(descendants, vec!["zz_load_a".to_string()]);
+        let descendants = registry.descendants(&["base".to_string()], &["_inherit"]).unwrap();
+        assert!(descendants.contains(&"zz_load_a".to_string()), "{descendants:?}");
+        // an unknown model yields an empty set, like Python
+        let descendants = registry.descendants(&["zz_no_such_model".to_string()], &["_inherit"]).unwrap();
+        assert!(descendants.is_empty());
     }
 
     #[test]

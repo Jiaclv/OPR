@@ -211,10 +211,9 @@ async fn res_lang_active_codes(env: &crate::environments::Environment) -> OdooRe
 }
 
 /// `record[name]._filtered_access('read').ids` (models.py:5018) - the access
-/// filtering is unit orm-access.
+/// filtering of unit orm-access (`models_access.rs`).
 async fn filtered_access_read(recs: &Records) -> OdooResult<Records> {
-    let _ = recs;
-    todo!("TODO(port): models.py:5018 uses Records::_filtered_access (unit orm-access)")
+    recs.filtered_access("read").await
 }
 
 /// `Command.set(ids)` as a value: the command triple travels as
@@ -232,15 +231,23 @@ fn commands_set(vals: &mut Object, name: &str, ids: Vec<i64>) {
 
 /// `translations = record._get_stored_translations(name)` and the
 /// `translations.normalize(...)` / `translations.translated(...)` calls
-/// (models.py:5020-5028) - unit orm-read (`models_translations.py` part).
-/// Returns `False` (as a value) when the record has no stored translations.
+/// (models.py:5020-5028) - the stored translations come from unit orm-read
+/// (`models_translations.rs`), the StoredTranslations methods from
+/// odoo-modules (translate.rs, unit modules-translate). Returns `False` (as a
+/// value) when the record has no stored translations.
 async fn translated_copy_value(
     field: &FieldDef,
     record: &Records,
     active_langs: &[String],
 ) -> OdooResult<Value> {
-    let _ = (field, record, active_langs);
-    todo!("TODO(port): models.py:5020 uses Records::_get_stored_translations (unit orm-read)")
+    let Some(translations) = record._get_stored_translations(&field.name).await? else {
+        return Ok(Value::Bool(false));
+    };
+    // Python: `translations.normalize(record.env, field)` when `field.translate
+    // is True`, else `translations.translated(record.env, field, 'en_US',
+    // {lang: {} for lang in active_langs})`
+    let _ = (field, active_langs, translations);
+    todo!("TODO(port): models.py:5024 uses StoredTranslations.normalize/translated (odoo-modules translate.rs, unit modules-translate)")
 }
 
 /// The seen map carried in the context (Python: `defaultdict(set)`): the model

@@ -16,7 +16,6 @@ use odoo_tools::sql::{CursorSqlExt as _, SQL, SqlArg};
 
 use crate::fields::FieldDef;
 use crate::method::{Method, Params, Ret};
-use crate::model_class::ModelClass;
 use crate::records::Records;
 use crate::utils::check_object_name;
 
@@ -380,12 +379,21 @@ impl Records {
 
     /// `_add_sql_constraints()` (models.py:2599): modify this model's database
     /// table objects so they match the one in `_table_objects`. The table
-    /// objects themselves are collected by the registry composition
-    /// (model_classes.py, unit orm-registry), which [`ModelClass`] does not
-    /// carry yet.
+    /// objects are collected on the model composition by the registry
+    /// composition (model_classes.py, unit orm-registry).
     pub async fn _add_sql_constraints(&self) -> OdooResult<()> {
-        let _ = self;
-        todo!("TODO(port): models.py:2603 uses ModelClass::_table_objects (unit orm-registry)")
+        // Python: `for obj in self._table_objects.values(): obj.apply_to_database(self)`
+        let objects: Vec<crate::table_objects::TableObject> = {
+            let compositions = self.env().registry().models_meta();
+            match compositions.get(self.model_name()) {
+                Some(composition) => composition.table_objects.values().cloned().collect(),
+                None => Vec::new(),
+            }
+        };
+        for object in &objects {
+            object.apply_to_database(self).await?;
+        }
+        Ok(())
     }
 
     /// `_sql_error_to_message(exc)` (models.py:2607): convert a database
@@ -393,9 +401,8 @@ impl Records {
     ///
     /// Note that the cursor on self has to be in a valid state.
     pub async fn _sql_error_to_message(&self, exc: &SqlError) -> OdooResult<String> {
-        let class = self.class();
         if let Some(constraint_name) = &exc.constraint_name {
-            if let Some(cons) = table_object(class, constraint_name) {
+            if let Some(cons) = table_object(self, constraint_name) {
                 let domain = Value::from_vec(vec![
                     Value::from_vec(vec![
                         Value::from("name"),
@@ -493,7 +500,11 @@ impl Records {
         };
         info.insert("field_display".to_string(), Value::from(field_display));
 
-        Ok(sql_error_message_for_kind(exc.kind.clone(), &columns, &info, exc.detail.as_deref()))
+        // Python: "No good message can be created for
+        // psycopg2.errors.CheckViolation" and the like — `return
+        // exception_to_unicode(exc)`, the message of the exception
+        let message = sql_error_message_for_kind(exc.kind.clone(), &columns, &info, exc.detail.as_deref());
+        Ok(if message.is_empty() { exc.message.clone() } else { message })
     }
 }
 
@@ -516,10 +527,11 @@ fn object_of_maps(columns: &indexmap::IndexMap<String, Object>) -> OdooResult<Ob
 }
 
 /// `_table_objects.get(constraint_name)` (models.py:2612): the table object of
-/// the model named ``constraint_name`` - collected by the registry composition
-/// (unit orm-registry), which [`ModelClass`] does not carry yet.
-fn table_object(_class: &ModelClass, _constraint_name: &str) -> Option<crate::table_objects::TableObject> {
-    todo!("TODO(port): models.py:2612 uses ModelClass::_table_objects (unit orm-registry)")
+/// the model named ``constraint_name`` - collected on the model composition by
+/// the registry composition (model_classes.py, unit orm-registry).
+fn table_object(recs: &Records, constraint_name: &str) -> Option<crate::table_objects::TableObject> {
+    let compositions = recs.env().registry().models_meta();
+    compositions.get(recs.model_name())?.table_objects.get(constraint_name).cloned()
 }
 
 /// `capitalize(name)` of `_description_string` (fields.py:1092).
@@ -808,7 +820,7 @@ mod tests {
     use crate::environments::Environment;
     use crate::fields::FieldDef;
     use crate::identifiers::Id;
-    use crate::model_class::{MethodChain, ModelMeta};
+    use crate::model_class::{MethodChain, ModelClass, ModelMeta};
     use crate::registry::Registry;
     use std::sync::Arc;
 
@@ -823,7 +835,7 @@ mod tests {
 
     /// A registry with `res.partner(name)` and `res.category(parent_id,
     /// parent_path)`, and the base method chains.
-    fn test_env() -> (Environment, Arc<ModelClass>) {
+    fn test_registry() -> (Arc<Registry>, Arc<ModelClass>) {
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
         class.fields.insert("name".into(), defined("res.partner", FieldDef::char("name").store(true)));
@@ -842,13 +854,34 @@ mod tests {
         registry.set_model("res.partner", Arc::clone(&class));
         registry.set_model("res.category", Arc::new(install_base_methods(category)));
         // _sql_error_to_message_generic resolves ir.model (the base addon
-        // provides the model); the empty class makes `env['ir.model']` resolve,
-        // the `_get` call is what fails
-        registry.set_model(
-            "ir.model",
-            Arc::new(install_base_methods(ModelClass::new("ir.model", ModelMeta::new("ir.model")))),
+        // provides the model); the stub `_get` returns an empty recordset
+        let mut ir_model = install_base_methods(ModelClass::new("ir.model", ModelMeta::new("ir.model")));
+        ir_model.fields.insert("name".into(), defined("ir.model", FieldDef::char("name")));
+        crate::method! {
+            async fn ir_model_get(recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+                -> OdooResult<Ret>
+            {
+                Ok(Ret::Records(recs.browse(())))
+            }
+        }
+        ir_model.methods.insert(
+            "_get".to_string(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_get", ir_model_get)])),
         );
-        (Environment::detached(Arc::new(registry)), class)
+        registry.set_model("ir.model", Arc::new(ir_model));
+        (Arc::new(registry), class)
+    }
+
+    fn test_env() -> (Environment, Arc<ModelClass>) {
+        let (registry, class) = test_registry();
+        (Environment::detached(registry), class)
+    }
+
+    /// The same registry on a `Cursor::null`: the diagnostics lookups of
+    /// `_sql_error_to_message_generic` succeed and select nothing.
+    fn null_env() -> (Environment, Arc<ModelClass>) {
+        let (registry, class) = test_registry();
+        (Environment::null_cursor(registry), class)
     }
 
     /// Install the BaseModel method chains on a model class, like the registry
@@ -957,32 +990,37 @@ mod tests {
         assert!(err.to_string().contains("Invalid object name"), "{err}");
     }
 
-    /// `get_property_definition` refuses an unknown field after the access
-    /// check (models.py:2406), which itself is unit orm-access - a `todo!`.
+    /// `get_property_definition` refuses a field without a definition record,
+    /// after the access check (models.py:2406, landed; the fixture env is
+    /// superuser, so the check passes).
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
-    async fn test_get_property_definition_needs_check_access() {
+    async fn test_get_property_definition_refuses_plain_field() {
         let (env, class) = test_env();
         let recs = Records::new(env, class, vec![Id::Db(1)]);
-        recs.get_property_definition("name.x").await.unwrap();
+        // 'name' is not a properties field: no definition record
+        let err = recs.get_property_definition("name.x").await.unwrap_err();
+        assert!(err.to_string().contains("no definition record"), "{err}");
+        // the registered form too
+        let err = recs.call("get_property_definition", &[v!("name.x")], &Object::new()).await.unwrap_err();
+        assert!(err.to_string().contains("no definition record"), "{err}");
     }
 
-    /// `_add_sql_constraints` needs the table objects collected by the
-    /// registry composition (models.py:2603, unit orm-registry) - a `todo!`.
+    /// `_add_sql_constraints` applies the table objects collected on the model
+    /// composition (models.py:2603, landed); without any, nothing runs.
     #[tokio::test]
-    #[should_panic(expected = "uses ModelClass::_table_objects (unit orm-registry)")]
-    async fn test_add_sql_constraints_needs_table_objects() {
+    async fn test_add_sql_constraints_without_table_objects() {
         let (env, class) = test_env();
         let recs = Records::new(env, class, vec![Id::Db(1)]);
+        // the fixture registry carries no ModelComposition: no table objects
         recs._add_sql_constraints().await.unwrap();
+        recs.call("_add_sql_constraints", &[], &Object::new()).await.unwrap();
     }
 
-    /// `_sql_error_to_message` needs the table objects for the constraint
-    /// lookup (models.py:2612, unit orm-registry) - a `todo!`.
+    /// `_sql_error_to_message` falls back on the generic message when the
+    /// constraint is not one of the model's table objects (models.py:2622).
     #[tokio::test]
-    #[should_panic(expected = "uses ModelClass::_table_objects (unit orm-registry)")]
-    async fn test_sql_error_to_message_needs_table_objects() {
-        let (env, class) = test_env();
+    async fn test_sql_error_to_message_generic_fallback() {
+        let (env, class) = null_env();
         let recs = Records::new(env, class, vec![Id::Db(1)]);
         let exc = SqlError {
             message: "duplicate key".into(),
@@ -994,7 +1032,50 @@ mod tests {
             detail: None,
             hint: None,
         };
-        recs._sql_error_to_message(&exc).await.unwrap();
+        // no matching table object, and the diagnostics lookup of the null
+        // cursor yields no column: the generic message falls back on the
+        // exception text
+        let message = recs._sql_error_to_message(&exc).await.unwrap();
+        assert_eq!(message, "duplicate key");
+        // the registered form carries the diagnostics as a dict (a `SqlError`
+        // cannot travel in a `Value`) and returns the same message
+        let exc_value = vals! {
+            "message": "duplicate key",
+            "code": "23505",
+            "constraint_name": "res_partner_name_uniq",
+            "table_name": "res_partner",
+        };
+        let ret = recs
+            .call("_sql_error_to_message", &[exc_value.into()], &Object::new())
+            .await
+            .unwrap();
+        let Ret::Value(same) = ret else { panic!("expected a value") };
+        assert_eq!(same.as_str(), Some("duplicate key"));
+    }
+
+    /// `_sql_error_to_message_generic` resolves `ir.model._get` (the stub of
+    /// the fixture returns an empty recordset, so the model display is the
+    /// description), then formats the NotNullViolation with the field
+    /// display (models.py:2648).
+    #[tokio::test]
+    async fn test_sql_error_to_message_generic_not_null() {
+        let (env, class) = null_env();
+        let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
+        let exc = SqlError {
+            message: 'x'.into(),
+            code: "23502".into(),
+            kind: SqlErrorKind::NotNullViolation,
+            constraint_name: None,
+            table_name: Some("res_partner".into()),
+            column_name: Some("name".into()),
+            detail: None,
+            hint: None,
+        };
+        let message = recs._sql_error_to_message_generic(&exc).await.unwrap();
+        assert_eq!(
+            message,
+            "Missing required field 'Name' (name) for model 'res.partner' (res.partner)"
+        );
     }
 
     /// `get_columns_from_sql_diagnostics` (models.py:6604): the column name of
@@ -1065,27 +1146,12 @@ mod tests {
         assert_eq!(message, "");
     }
 
-    /// `_sql_error_to_message_generic` builds the info dict and dispatches on
-    /// the error kind; the `ir.model._get` lookup is an addon method (the
-    /// `base` addon), which fails on an empty registry - the model display
-    /// falls back to the description through the error path.
+    /// The registered form passes the diagnostics as a dict (a `SqlError`
+    /// cannot travel in a `Value`) and returns the same message.
     #[tokio::test]
-    async fn test_sql_error_to_message_generic_needs_ir_model() {
-        let (env, class) = test_env();
-        let recs = Records::new(env.clone(), Arc::clone(&class), vec![Id::Db(1)]);
-        let exc = SqlError {
-            message: 'x'.into(),
-            code: "23502".into(),
-            kind: SqlErrorKind::NotNullViolation,
-            constraint_name: None,
-            table_name: Some("res_partner".into()),
-            column_name: Some("name".into()),
-            detail: None,
-            hint: None,
-        };
-        let err = recs._sql_error_to_message_generic(&exc).await.unwrap_err();
-        assert!(err.to_string().contains("_get"), "{err}");
-        // the registered form passes the diagnostics as a dict
+    async fn test_sql_error_to_message_generic_registered() {
+        let (env, class) = null_env();
+        let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
         let kwargs = vals! {
             "exc": v!({
                 "message": "null value",
@@ -1094,8 +1160,11 @@ mod tests {
                 "column_name": "name",
             })
         };
-        let err = recs.call("_sql_error_to_message_generic", &[], &kwargs).await.unwrap_err();
-        assert!(err.to_string().contains("_get"), "{err}");
-        let _ = env;
+        let ret = recs.call("_sql_error_to_message_generic", &[], &kwargs).await.unwrap();
+        let Ret::Value(message) = ret else { panic!("expected a value") };
+        assert_eq!(
+            message.as_str(),
+            Some("Missing required field 'Name' (name) for model 'res.partner' (res.partner)")
+        );
     }
 }

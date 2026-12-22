@@ -10,10 +10,10 @@
 //! `models_recordset.rs` (unit orm-records owns those lines); registering it a
 //! second time would duplicate a base method, so this unit ports nothing for it.
 //!
-//! Call sites that need another unit (access rights, field access checks,
-//! default values, the registry tables, search) keep their Python structure and
-//! go through the `todo!()` stubs at the bottom of this file; the integrator
-//! replaces them (see the status file, "For the integrator").
+//! Call sites that need a not-yet-landed dependency (the ondelete method's
+//! defining module, the `_check_company_auto` class attribute) keep their
+//! Python structure and go through the `todo!()` stubs at the bottom of this
+//! file (see the status file, "Not ported").
 
 use indexmap::IndexMap;
 use odoo::prelude::*;
@@ -761,38 +761,56 @@ fn write_update_sql(table: &str, assignments: Vec<SQL>, rows: Vec<Value>, column
 // ---------------------------------------------------------------------------
 
 /// `self.check_access(operation)` (models.py:3669, 3851, 4119, 4451) — the
-/// access machinery is unit orm-access.
+/// access machinery of unit orm-access (`models_access.rs`), through the
+/// method chain so addon overrides are honored like Python's dynamic call.
 pub(crate) async fn check_access(recs: &Records, operation: &str) -> OdooResult<()> {
-    let _ = (recs, operation);
-    todo!("TODO(port): models.py:3669 uses Records::check_access (unit orm-access)")
+    recs.call("check_access", &[Value::from(operation)], &Object::new()).await.map(|_| ())
 }
 
 /// `self.check_field_access(field, operation)` (models.py:3854, 4134) — unit
-/// orm-read.
+/// orm-read (`models_fields_access.rs`); the field travels by name (contract
+/// §13).
 pub(crate) async fn check_field_access(recs: &Records, field: &FieldDef, operation: &str) -> OdooResult<()> {
-    let _ = (recs, field, operation);
-    todo!("TODO(port): models.py:3854 uses Records::check_field_access (unit orm-read)")
+    recs
+        .call(
+            "check_field_access",
+            &[Value::from(field.name.as_str()), Value::from(operation)],
+            &Object::new(),
+        )
+        .await
+        .map(|_| ())
 }
 
 /// `self.pool.is_modifying_relations(field)` (models.py:3889) — the registry
-/// table of relation-modifying fields is unit orm-registry.
-fn is_modifying_relations(_registry: &crate::registry::Registry, field: &FieldDef) -> bool {
-    let _ = field;
-    todo!("TODO(port): models.py:3889 uses Registry::is_modifying_relations (unit orm-registry)")
+/// table of relation-modifying fields (registry_setup.rs, unit orm-registry).
+fn is_modifying_relations(registry: &Arc<crate::registry::Registry>, field: &FieldDef) -> bool {
+    registry
+        .is_modifying_relation(&field_key(&field.model_name, &field.name))
+        .unwrap_or(false)
 }
 
 /// `self.pool.field_computed.get(field, [field])` (models.py:3902, 4169,
-/// 4459) — the computed-fields table is unit orm-registry.
-pub(crate) fn field_computed_of(_registry: &crate::registry::Registry, field: &FieldDef) -> Vec<FieldDef> {
-    let _ = field;
-    todo!("TODO(port): models.py:3902 uses Registry::field_computed (unit orm-registry)")
+/// 4459) — the computed-fields table (registry_setup.rs, unit orm-registry).
+pub(crate) fn field_computed_of(registry: &Arc<crate::registry::Registry>, field: &FieldDef) -> Vec<FieldDef> {
+    let key = field_key(&field.model_name, &field.name);
+    let computed = match registry.field_computed() {
+        Ok(computed) => computed,
+        Err(_) => return vec![field.clone()],
+    };
+    let keys = computed.get(&key).cloned().unwrap_or_else(|| vec![key.clone()]);
+    keys.iter()
+        .filter_map(|key| registry.get_model(&key.0).ok()?.get_field(&key.1).ok().cloned())
+        .collect()
 }
 
-/// `field._cache_missing_ids(real_recs)` (models.py:3964) — the per-field
-/// cache introspection is units orm-fields-1/2.
+/// `field._cache_missing_ids(real_recs)` (models.py:3964, fields.py:1745) —
+/// the BaseString override keeps the `prefetch_langs` behaviour
+/// (fields_textual.py:254).
 async fn cache_missing_ids(field: &FieldDef, records: &Records) -> OdooResult<Vec<Id>> {
-    let _ = (field, records);
-    todo!("TODO(port): models.py:3964 uses Field::_cache_missing_ids (units orm-fields-1/2)")
+    if field.is_translated() {
+        return crate::fields_textual::base_string_cache_missing_ids(field, records).await;
+    }
+    records.env().cache().get_missing_ids(records, field).await
 }
 
 /// `fields[0].determine_inverse(real_recs)` (models.py:3969): call the field's
@@ -811,8 +829,14 @@ async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()
             records.call(name, &[], &Object::new()).await?;
             Ok(())
         }
-        MethodSpec::Closure(_) => {
-            todo!("TODO(port): models.py:3969 uses Field::determine_inverse with a closure (units orm-fields-1/2)")
+        MethodSpec::Closure(func) => {
+            // Python: `determine(self.inverse, records)` (fields.py:67): the
+            // callable takes the recordset; the closure has the full calling
+            // convention (the same shape as `_compute_field_value`)
+            let chain = Arc::new(crate::model_class::MethodChain::from_methods(Vec::new()));
+            let mut cx = crate::method::MethodCtx::new(chain, 0);
+            func(records, &[], &Object::new(), &mut cx).await?;
+            Ok(())
         }
         MethodSpec::Static(_) | MethodSpec::Default(_) => Err(OdooError::internal(format!(
             "{}: inverse is not a method",
@@ -822,39 +846,51 @@ async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()
 }
 
 /// `self._clear_cache_name` / `_clear_cache_on_fields` (models.py:3982): the
-/// registry-cache invalidation names declared by `models_cached.py` (unit
-/// orm-registry). Returns the cache name to invalidate for these ``vals``,
-/// `None` when the model clears nothing.
+/// cache to invalidate for these ``vals`` — the constants live on
+/// `CachedModel` (`_clear_cache_name = 'stable'`, the property
+/// `_clear_cache_on_fields` returning `_cached_data_fields`,
+/// models_cached.py:21/31); the port keeps them as the registered
+/// [`crate::models_cached::CachedSpec`]. Returns `None` when nothing is
+/// invalidated (an empty `_clear_cache_on_fields` never invalidates: Python's
+/// `vals.keys().isdisjoint(())` is `True`).
 fn clear_cache_on_fields(class: &crate::model_class::ModelClass, vals: &Object) -> Option<String> {
-    let _ = (class, vals);
-    todo!("TODO(port): models.py:3982 uses ModelClass::_clear_cache_name/_clear_cache_on_fields (unit orm-registry)")
+    let spec = crate::models_cached::cached_spec(&class.name)?;
+    let on_fields = spec.clear_cache_on_fields();
+    if on_fields.iter().any(|field| vals.contains_key(field.as_str())) {
+        Some(crate::models_cached::CLEAR_CACHE_NAME.to_string())
+    } else {
+        None
+    }
 }
 
-/// `self._clear_cache_name` (models.py:3799, 4227) — declared by
-/// `models_cached.py` (unit orm-registry).
+/// `self._clear_cache_name` (models.py:3799, 4227) — `''` (no invalidation) on
+/// a plain model, `'stable'` on a `CachedModel` subclass (models_cached.py:21).
 pub(crate) fn clear_cache_name(class: &crate::model_class::ModelClass) -> Option<String> {
-    let _ = class;
-    todo!("TODO(port): models.py:3799 uses ModelClass::_clear_cache_name (unit orm-registry)")
+    crate::models_cached::cached_spec(&class.name)
+        .map(|_| crate::models_cached::CLEAR_CACHE_NAME.to_string())
 }
 
-/// `self._check_company_auto` (models.py:3991, 4234) — declared on the model
-/// class by unit orm-search (`models_company.py` part).
+/// `self._check_company_auto` (models.py:3991, 4234) — a `BaseModel` class
+/// attribute (`False` by default, models.py:493) that addons override on
+/// their class; [`crate::model_class::ModelMeta::check_company_auto`].
 pub(crate) fn check_company_auto(class: &crate::model_class::ModelClass) -> bool {
-    let _ = class;
-    todo!("TODO(port): models.py:3991 uses ModelClass::_check_company_auto (unit orm-search)")
+    class.check_company_auto()
 }
 
-/// `self._check_company(fnames)` (models.py:3992, 4234) — unit orm-search.
+/// `self._check_company(fnames)` (models.py:3992, 4234) — unit orm-search
+/// (`models_company.rs`).
 pub(crate) async fn check_company(recs: &Records, fnames: &[&str]) -> OdooResult<()> {
-    let _ = (recs, fnames);
-    todo!("TODO(port): models.py:3992 uses Records::_check_company (unit orm-search)")
+    recs.check_company(Some(fnames)).await
 }
 
 /// `Data.search(domain, **kwargs)` (models.py:3718, 4703) — `search` is a base
-/// method of unit orm-search.
+/// method of unit orm-search; the dynamic call dispatches through the chain,
+/// like Python's attribute lookup.
 pub(crate) async fn search_records(recs: &Records, domain: &Value, kwargs: &Object) -> OdooResult<Records> {
-    let _ = (recs, domain, kwargs);
-    todo!("TODO(port): models.py:3718 uses search (unit orm-search)")
+    match recs.call("search", &[domain.clone()], kwargs).await? {
+        Ret::Records(records) => Ok(records),
+        _ => Err(OdooError::internal("search() did not return a recordset")),
+    }
 }
 
 /// The value of a `Ret`, for the model methods that return one.
@@ -954,6 +990,13 @@ mod tests {
         Box::pin(async { Ok(Ret::None) })
     }
 
+    /// A `check_access` override that denies everything.
+    fn deny_access<'a>(_recs: &'a Records, _args: &'a [Value], _kwargs: &'a Object, _cx: &'a mut MethodCtx)
+        -> crate::method::BoxedMethod<'a>
+    {
+        Box::pin(async { Err(OdooError::access("access denied by the test fixture")) })
+    }
+
     /// Set the field up on its model (`Field._setup_attrs__`), like the
     /// registry composition does.
     fn defined(model: &str, field: FieldDef) -> FieldDef {
@@ -964,8 +1007,15 @@ mod tests {
     }
 
     /// A registry with `res.partner(name, active)` and the base method chains,
-    /// plus a write override standing for an addon's one.
+    /// plus a write override standing for an addon's one. With
+    /// `deny_access`, a `check_access` override denies everything (the port's
+    /// `check_access` calls go through the chain, like Python's dynamic
+    /// calls; the real `check_access` needs the base addon `ir.access`).
     fn test_env() -> (Environment, Arc<ModelClass>) {
+        test_env_with(false)
+    }
+
+    fn test_env_with(deny: bool) -> (Environment, Arc<ModelClass>) {
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
         class.fields
@@ -979,6 +1029,12 @@ mod tests {
             chains.entry(method.name.to_string()).or_default().push(method);
         }
         chains.entry("write".to_string()).or_default().push(Method::new("write", dummy));
+        if deny {
+            chains
+                .entry("check_access".to_string())
+                .or_default()
+                .insert(0, Method::new("check_access", deny_access));
+        }
         for (name, methods) in chains {
             class.methods.insert(name, Arc::new(MethodChain::from_methods(methods)));
         }
@@ -1022,32 +1078,33 @@ mod tests {
         let _ = env;
     }
 
-    /// The access check blocks `write` on real records (models.py:3851, unit
-    /// orm-access) — a `todo!`, which panics.
+    /// The access check blocks `write` on real records (models.py:3851): the
+    /// denial of the fixture `check_access` override propagates before
+    /// anything else runs.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
-    async fn test_write_needs_check_access() {
-        let (env, class) = test_env();
+    async fn test_write_runs_check_access() {
+        let (env, class) = test_env_with(true);
         let recs = Records::new(env, class, vec![Id::Db(1)]);
-        recs.write(vals! {"name": "x"}).await.unwrap();
+        let err = recs.write(vals! {"name": "x"}).await.unwrap_err();
+        assert!(matches!(err, OdooError::AccessError(_)), "{err}");
     }
 
     /// An unknown field in the values is refused after the access check —
     /// the access check still comes first (Python order).
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
     async fn test_write_unknown_field_checks_access_first() {
-        let (env, class) = test_env();
+        let (env, class) = test_env_with(true);
         let recs = Records::new(env, class, vec![Id::Db(1)]);
-        recs.write(vals! {"nope": "x"}).await.unwrap();
+        let err = recs.write(vals! {"nope": "x"}).await.unwrap_err();
+        assert!(matches!(err, OdooError::AccessError(_)), "{err}");
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
     async fn test_unlink_needs_check_access() {
-        let (env, class) = test_env();
+        let (env, class) = test_env_with(true);
         let recs = Records::new(env, class, vec![Id::Db(1)]);
-        recs.unlink().await.unwrap();
+        let err = recs.unlink().await.unwrap_err();
+        assert!(matches!(err, OdooError::AccessError(_)), "{err}");
     }
 
     #[tokio::test]
@@ -1098,29 +1155,5 @@ mod tests {
         assert!(rendered.contains(r#"WHERE "res_partner"."id" = "__tmp"."id""#), "{rendered}");
         // field names and values never travel inside the SQL text
         assert!(!rendered.contains("foo := "), "{rendered}");
-    }
-
-    /// `write` sorts the values by the field update order: monetary before
-    /// x2many, plain columns first (models.py:3871-3874).
-    #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access (unit orm-access)")]
-    async fn test_write_sorts_fields_by_update_order() {
-        let mut registry = Registry::init("test_db_order", Vec::new());
-        let mut class = ModelClass::new("sale.order", ModelMeta::new("sale.order"));
-        class.fields.insert("id".into(), defined("sale.order", FieldDef::id()));
-        // declared in "wrong" order on purpose: the x2many first
-        class.fields.insert(
-            "line_ids".into(),
-            defined("sale.order", FieldDef::one2many("line_ids", "sale.order.line", "order_id")),
-        );
-        class.fields.insert(
-            "amount".into(),
-            defined("sale.order", FieldDef::monetary("amount", "currency_id")),
-        );
-        class.fields.insert("name".into(), defined("sale.order", FieldDef::char("name").store(true)));
-        registry.set_model("sale.order", Arc::new(class));
-        let env = Environment::detached(Arc::new(registry));
-        let recs = env.model("sale.order").browse(vec![Id::Db(1)]);
-        recs.write(vals! {"line_ids": v!([]), "amount": 1.0, "name": "x"}).await.unwrap();
     }
 }

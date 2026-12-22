@@ -4,11 +4,12 @@
 //! `_access_domain` and `_make_access_error_message` (unit: orm-access).
 //!
 //! The access checks read the permissions of the current user from the
-//! `ir.access` model (`base/models/ir_access.py`, a base addon not ported
-//! yet): the domain computation stops at that model lookup with a `todo!()`.
-//! The control flow around it — the superuser bypass, the read-access cache
-//! of the transaction (`env._access_cache`), the batched cache filling and
-//! the filtering — is ported in full.
+//! `ir.access` model (`base/models/ir_access.py`, a base addon): the calls
+//! run through the dynamic dispatcher (`env.try_model("ir.access").call(..)`)
+//! like every model-to-model call, with the wire shapes documented at the
+//! call sites. The control flow around them — the superuser bypass, the
+//! read-access cache of the transaction (`env._access_cache`), the batched
+//! cache filling and the filtering — is ported in full.
 //!
 //! The `IN_SELECTION` table the operation argument is checked against is
 //! reproduced from the base addon (it is a plain constant, and the assert on
@@ -366,16 +367,28 @@ impl Records {
                 .cloned()
                 .collect()
         };
-        let records = self.browse(ids_to_check).sudo(true).with_context(vals! {"active_test": false});
+        let mut records = self.browse(ids_to_check).sudo(true).with_context(vals! {"active_test": false});
 
         // Check access
         let accessible = match records.filtered_domain(domain).await {
             Ok(accessible) => accessible,
             Err(err) if matches!(err, OdooError::MissingError(_)) => {
-                // Python: `existing = records.exists()`; missing ids that
-                // intersect the initial ones are re-raised, the others are
-                // dropped from the check.
-                todo!("TODO(port): models.py:3561 uses Records::exists (unit orm-search)");
+                // Python: `existing = records.exists()`; the missing ids that
+                // intersect the initial ones re-raise the error, the others
+                // are dropped from the check.
+                let existing = records.exists().await?;
+                let existing_ids: std::collections::HashSet<Id> = existing.ids().iter().cloned().collect();
+                let initial_ids: std::collections::HashSet<Id> = self.ids().iter().cloned().collect();
+                let intersects = records
+                    .ids()
+                    .iter()
+                    .any(|id| !existing_ids.contains(id) && initial_ids.contains(id));
+                if intersects {
+                    return Err(err);
+                }
+                // Python: `records = existing; accessible = records.filtered_domain(domain)`
+                records = existing;
+                records.filtered_domain(domain).await?
             }
             Err(err) => return Err(err),
         };
@@ -476,17 +489,86 @@ impl Records {
             ));
         }
 
-        // Python: `IrAccess = self.env['ir.access']`, then the loop over
-        // `IrAccess._get_all_access().get(self._name, ())` filling
-        // `permissions` / `restrictions` from the access records whose
-        // operation and group match the current user's (models.py:3632-3647).
-        // The ir.access model is a base addon; its `_get_all_access` returns
-        // `AccessInfo` records whose domains are `Domain` objects, which
-        // cannot travel through a dynamic call, and `_get_group_ids` /
-        // `_eval_context` are base-addon methods as well.
-        let _ = (&mut permissions, &restrictions);
-        todo!("TODO(port): models.py:3632 uses IrAccess._get_all_access/_eval_context and res.users._get_group_ids (base addon ir.access)");
+        // Python: `IrAccess = self.env['ir.access']` — a dynamic model lookup
+        // (`KeyError` when the base addon did not build the model); its
+        // methods run through the dispatcher like every model-to-model call.
+        let ir_access = self.env().try_model("ir.access")?;
+
+        // Python: `group_ids = {*self.env.user._get_group_ids(), False}` —
+        // False is included to catch global rules (the port stands `None` for
+        // it); the `res.users` method is called dynamically and returns the
+        // group ids as a list.
+        let user_group_ids = match self.env().user().call("_get_group_ids", &[], &Object::new()).await? {
+            Ret::Value(value) => value,
+            _ => return Err(OdooError::internal("res.users._get_group_ids did not return a value")),
+        };
+        let mut group_ids: std::collections::HashSet<Option<i64>> = user_group_ids
+            .as_slice()
+            .map(|ids| ids.iter().map(|id| id.as_i64()).collect())
+            .unwrap_or_default();
+        group_ids.insert(None);
+
+        // some domains have been pre-evaluated, evaluate only if needed
+        // (Python: `eval_context = None`, built on the first string domain)
+        let mut eval_context: Option<Object> = None;
+        // Python: `for access in IrAccess._get_all_access().get(self._name, ())`
+        // — the wire shape of `_get_all_access` is
+        // `{model_name: [[id, group_id, operation, domain], ...]}`; `group_id`
+        // travels as `false` when unset, and `domain` as the legacy list of
+        // the pre-evaluated `Domain`, or as the raw string Python kept when
+        // the pre-evaluation failed.
+        let all_access = match ir_access.call("_get_all_access", &[], &Object::new()).await? {
+            Ret::Value(value) => value,
+            _ => return Err(OdooError::internal("ir.access._get_all_access did not return a value")),
+        };
+        let malformed = || OdooError::internal("ir.access._get_all_access: malformed access info");
+        let accesses = all_access.as_object().and_then(|by_model| by_model.get(self.model_name()));
+        for access in accesses.and_then(Value::as_slice).unwrap_or(&[]) {
+            let parts = access.as_slice().ok_or_else(malformed)?;
+            let [id, group_value, operation_value, domain_value] = parts else {
+                return Err(malformed());
+            };
+            let _ = id;
+            // Python: `access.group_id` — `false` (unset) stands for Python's
+            // `False`, an `Int` for a real group id.
+            let group_id = match group_value {
+                Value::Bool(false) | Value::Null => None,
+                value => Some(value.as_i64().ok_or_else(malformed)?),
+            };
+            let operation = operation_value.as_str().ok_or_else(malformed)?;
+            if !operations.contains(&operation) || !group_ids.contains(&group_id) {
+                continue;
+            }
+            // Python: `domain = access.domain; if not isinstance(domain, Domain): ...`
+            let domain = match domain_value {
+                Value::Array(_) => Domain::new(domain_value)?,
+                Value::Str(domain_str) => {
+                    if eval_context.is_none() {
+                        // Python: `eval_context = IrAccess._eval_context()`
+                        eval_context = Some(match ir_access.call("_eval_context", &[], &Object::new()).await? {
+                            Ret::Value(Value::Object(context)) => context,
+                            _ => return Err(malformed()),
+                        });
+                    }
+                    let evaluated = odoo_tools::safe_eval::safe_eval(domain_str, eval_context.as_mut(), "eval", None)?;
+                    Domain::new(&evaluated)?
+                }
+                other => {
+                    return Err(OdooError::internal(format!(
+                        "ir.access._get_all_access: unsupported domain {}",
+                        other.py_repr()
+                    )))
+                }
+            };
+            // Python: `if access.group_id: permissions.append(domain) else: restrictions.append(domain)`
+            if matches!(group_id, Some(id) if id != 0) {
+                permissions.push(domain);
+            } else {
+                restrictions.push(domain);
+            }
+        }
         // Python: `return Domain.OR(permissions) & Domain.AND(restrictions)`
+        Ok(Domain::or_all(permissions).and_(Domain::and_all(restrictions)))
     }
 
     /// `_make_access_error_message(operation, domain)` (models.py:3651):
@@ -494,15 +576,39 @@ impl Records {
     ///
     /// Python *returns* the `AccessError` object; the port returns it as the
     /// error value the callers raise. The message is built by the `ir.access`
-    /// model of the base addon.
+    /// model of the base addon, called dynamically: the methods return the
+    /// message string, the port wraps it in `OdooError::access`. (Python's
+    /// `_make_record_access_error` passes the recordset; over the wire the
+    /// call carries `(model_name, ids, operation)`, and the `context`
+    /// attribute Python attaches to the exception is not carried — see the
+    /// porting status.)
     pub async fn make_access_error_message(&self, operation: &str, domain: &Domain) -> OdooResult<OdooError> {
-        let _ = operation;
-        if domain.is_false() {
+        let ir_access = self.env().try_model("ir.access")?;
+        let message = if domain.is_false() {
             // Python: `self.env['ir.access']._make_model_access_error(self._name, operation)`
-            todo!("TODO(port): models.py:3657 uses IrAccess._make_model_access_error (base addon ir.access)");
-        }
-        // Python: `self.env['ir.access']._make_record_access_error(self, operation)`
-        todo!("TODO(port): models.py:3658 uses IrAccess._make_record_access_error (base addon ir.access)");
+            let args = [Value::from(self.model_name()), Value::from(operation)];
+            match ir_access.call("_make_model_access_error", &args, &Object::new()).await? {
+                Ret::Value(message) => message,
+                _ => return Err(OdooError::internal("ir.access._make_model_access_error did not return a message")),
+            }
+        } else {
+            // Python: `self.env['ir.access']._make_record_access_error(self, operation)`
+            let ids = self.ids().iter().map(Id::to_value).collect::<Vec<_>>();
+            let args = [Value::from(self.model_name()), Value::from_vec(ids), Value::from(operation)];
+            match ir_access.call("_make_record_access_error", &args, &Object::new()).await? {
+                Ret::Value(message) => message,
+                _ => return Err(OdooError::internal("ir.access._make_record_access_error did not return a message")),
+            }
+        };
+        Ok(match message {
+            Value::Str(message) => OdooError::access(message),
+            other => {
+                return Err(OdooError::internal(format!(
+                    "ir.access did not return an access error message: {}",
+                    other.py_repr()
+                )))
+            }
+        })
     }
 }
 
@@ -785,33 +891,34 @@ mod tests {
     }
 
     /// Without su, the model access path needs the base-addon `ir.access`
-    /// model — a `todo!()`, which panics.
+    /// model: the dynamic lookup fails like Python's `KeyError`.
     #[tokio::test]
-    #[should_panic(expected = "base addon ir.access")]
     async fn test_has_access_needs_ir_access() {
         let env = Environment::detached_as(test_registry("test_access_nosu"), 2, false);
         let empty = env.model("res.partner");
-        empty.has_access("read").await.unwrap();
+        let err = empty.has_access("read").await.unwrap_err();
+        assert!(err.to_string().contains("ir.access"), "{err}");
     }
 
     /// `_make_access_error_message` builds the error with the base-addon
-    /// `ir.access` model — a `todo!()`, which panics.
+    /// `ir.access` model: the dynamic lookup fails like Python's `KeyError`.
     #[tokio::test]
-    #[should_panic(expected = "base addon ir.access")]
     async fn test_make_access_error_message_needs_ir_access() {
         let env = Environment::detached(test_registry("test_access_msg"));
         let recs = env.model("res.partner").browse(vec![1_i64]);
-        recs.make_access_error_message("read", &Domain::false_()).await.unwrap();
+        let err = recs.make_access_error_message("read", &Domain::false_()).await.unwrap_err();
+        assert!(err.to_string().contains("ir.access"), "{err}");
     }
 
     /// `_check_access` on a forbidden (FALSE) domain returns the recordset
-    /// and the domain — but computing the domain needs `ir.access`.
+    /// and the domain — but computing the domain needs `ir.access`: the
+    /// dynamic lookup fails like Python's `KeyError`.
     #[tokio::test]
-    #[should_panic(expected = "base addon ir.access")]
     async fn test_check_access_deprecated_needs_ir_access() {
         let env = Environment::detached(test_registry("test_access_deprecated"));
         let recs = env.model("res.partner").browse(vec![1_i64]);
-        recs.check_access_deprecated("read").await.unwrap();
+        let err = recs.check_access_deprecated("read").await.unwrap_err();
+        assert!(err.to_string().contains("ir.access"), "{err}");
     }
 
     #[tokio::test]

@@ -566,11 +566,22 @@ impl Records {
         };
 
         if field.ty == FieldType::Properties {
-            // Python: `sql_expr = table[fname][seq_fnames]`, optionally
-            // `[granularity]` — the property SQL needs
-            // `get_property_definition` (unit orm-crud).
-            let _ = (seq_fnames, granularity);
-            todo!("TODO(port): models.py:2138 property groupby needs get_property_definition and the property property_to_sql (units orm-crud/orm-search)")
+            // Python: `sql_expr = table[fname][seq_fnames]` — the property SQL
+            // (`fields_properties::property_to_sql`; `get_property_definition`
+            // is landed and called through the chain)
+            let fname_field_sql = field_to_sql_of(field, &table).await?;
+            let field_sql = FieldSQL::new(table.clone(), field, fname_field_sql);
+            let sql_expr =
+                crate::fields_properties::property_to_sql(field, &field_sql, &seq_fnames.unwrap_or_default()).await?;
+            if granularity.is_none() {
+                return Ok(sql_expr);
+            }
+            // Python: `sql_expr[granularity]` — only a date/datetime property
+            // carries the granularity accessor (`SQLWithProperty`); the plain
+            // SQL result has no subscript (a `TypeError` in Python, refused as
+            // an invalid granularity). The date/datetime branch of
+            // `property_to_sql` does not return `SQLWithProperty` yet.
+            todo!("TODO(port): models.py:2140 property groupby granularity needs SQLWithProperty, which fields_properties::property_to_sql does not return yet (fields_properties.py:772)")
         } else if let Some(seq_fnames) = &seq_fnames {
             if field.ty != FieldType::Many2one {
                 return Err(OdooError::internal(format!(
@@ -758,11 +769,19 @@ impl Records {
                 if let Ok(sql_order) = self._order_to_sql(table, &order_str, false).await {
                     if sql_order.is_truthy() {
                         orderby_terms.push(sql_order);
-                        // Python: `if query._order_groupby:
-                        // query._order_groupby.insert(0, groupby_terms[term]);
-                        // groupby_terms[term] = SQL(", ").join(...)` — the
-                        // order-groupby bookkeeping needs the accessor of
-                        // `query.rs` (see the status file of orm-search).
+                        // Python (models.py:2258-2262): the order terms that
+                        // the traversed many2one pushed on the query's
+                        // `_order_groupby` become the groupby term of the
+                        // field (the first one, prefixed with the term itself)
+                        let query = table.query();
+                        let mut order_groupby = query.order_groupby();
+                        if !order_groupby.is_empty() {
+                            order_groupby.insert(0, groupby_terms.get(&term).cloned().unwrap_or_default());
+                            let joined = SQL::new(", ")?
+                                .join(order_groupby.into_iter().map(SqlArg::Sql))?;
+                            groupby_terms.insert(term.clone(), joined);
+                            query.clear_order_groupby();
+                        }
                     }
                 }
             } else if field.as_ref().is_some_and(|field| field.ty == FieldType::Selection) && !order_by_key {
@@ -787,8 +806,9 @@ impl Records {
                 // Day offset relative to the first day of week in the user
                 // lang: ((7 - first_week_day) + day_in_SQL) % 7.
                 // Python: first_week_day = int(get_lang(self.env).week_start)
-                // — the lang record is not reachable yet.
-                todo!("TODO(port): models.py:2284 day_of_week ordering uses get_lang(self.env).week_start (unit orm-read)")
+                // — `get_lang` reads the `res.lang` records (the base addon,
+                // not ported yet).
+                todo!("TODO(port): models.py:2284 day_of_week ordering uses get_lang(self.env).week_start (base addon res.lang)")
             } else {
                 let sql_expr = groupby_terms.get(&term).cloned().expect("term in groupby_terms");
                 orderby_terms.push(SQL::format(
@@ -1426,12 +1446,11 @@ mod tests {
         assert_eq!(sql.sql_tuple().1, vec![v!("month")]);
     }
 
-    /// The many2many groupby joins the relation table (the comodel search of
-    /// `fields_relational/sql.rs` is wired by the integrator) — pinned by the
-    /// panic message.
+    /// The many2many groupby joins the relation table (`field.join(table,
+    /// only_ids=True).id`): the groupby expression is the id column of the
+    /// relation table, LEFT JOINed to the query.
     #[tokio::test]
-    #[should_panic(expected = "uses comodel._search (unit orm-search)")]
-    async fn test_read_group_groupby_m2m_needs_the_comodel_search() {
+    async fn test_read_group_groupby_m2m() {
         let mut registry = Registry::init("read_group_test_db2", Vec::new());
         let mut class2 = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class2.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
@@ -1439,14 +1458,24 @@ mod tests {
             "tag_ids".into(),
             defined(
                 "res.partner",
-                FieldDef::many2many("tag_ids", "res.tag", "res_partner_tag_rel", "partner_id", "tag_id"),
+                FieldDef::many2many("tag_ids", "res.tag", "res_partner_tag_rel", "partner_id", "tag_id")
+                    .store(true),
             ),
         );
+        let mut tag = ModelClass::new("res.tag", ModelMeta::new("res.tag"));
+        tag.fields.insert("id".into(), defined("res.tag", FieldDef::id()));
+        tag.fields.insert("name".into(), defined("res.tag", FieldDef::char("name").store(true)));
         registry.set_model("res.partner", Arc::new(install_base_methods(class2)));
+        registry.set_model("res.tag", Arc::new(install_base_methods(tag)));
         let env = Environment::detached(Arc::new(registry));
         let recs = env.model("res.partner");
         let table = Query::new(Some(&recs), None, None).unwrap().table();
-        Box::pin(recs._read_group_groupby(&table, "tag_ids")).await.unwrap();
+        let sql = Box::pin(recs._read_group_groupby(&table, "tag_ids")).await.unwrap();
+        let (code, params) = sql.sql_tuple();
+        assert_eq!(code, "\"res_partner__tag_ids__rel\".\"tag_id\"");
+        assert!(params.is_empty(), "{params:?}");
+        let from = table.query().from_clause().unwrap().sql_tuple().0;
+        assert!(from.contains("res_partner_tag_rel"), "{from}");
     }
 
     /// One having-domain leaf as a `Value`.
@@ -1523,18 +1552,32 @@ mod tests {
 
     /// The m2o order of `_read_group_orderby` delegates to `_order_to_sql`,
     /// whose m2o field SQL goes through `Many2one.to_sql` (the base
-    /// `Field.to_sql` of fields_relational/sql.rs, wired by the integrator).
+    /// `Field.to_sql` of fields_relational/sql.rs): with a comodel ordered
+    /// by another field, the order term is that field on the joined table
+    /// (models.py:2252-2262), and the groupby term gains the order terms
+    /// pushed on the query's `_order_groupby`.
     #[tokio::test]
-    #[should_panic(expected = "fields.py:1357 Field.to_sql base")]
-    async fn test_read_group_orderby_m2o_needs_the_field_sql() {
+    async fn test_read_group_orderby_m2o() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), ());
         let table = Query::new(Some(&recs), None, None).unwrap().table();
         let mut groupby_terms = IndexMap::new();
         groupby_terms.insert("company_id".to_string(), SQL::identifier_sub(table.alias(), "company_id").unwrap());
-        recs._read_group_orderby(&table, Some("company_id desc"), &mut groupby_terms)
+        let sql = recs
+            ._read_group_orderby(&table, Some("company_id desc"), &mut groupby_terms)
             .await
             .unwrap();
+        let (code, params) = sql.sql_tuple();
+        assert_eq!(code, "\"res_partner__company_id\".\"name\" DESC ");
+        assert!(params.is_empty(), "{params:?}");
+        // `query._order_groupby` held the comodel order fields: prefixed with
+        // the groupby term itself, and cleared
+        let term = groupby_terms.get("company_id").unwrap().sql_tuple().0;
+        assert!(
+            term.starts_with("\"res_partner\".\"company_id\", ") && term.contains("\"res_partner__company_id\".\"name\""),
+            "{term}"
+        );
+        assert!(table.query().order_groupby().is_empty());
     }
 
     /// The selection order goes through `array_position` (the selection keys

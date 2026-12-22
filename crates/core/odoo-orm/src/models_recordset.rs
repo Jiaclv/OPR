@@ -29,7 +29,7 @@ use regex::Regex;
 use odoo::prelude::*;
 
 use crate::domains::Domain;
-use crate::fields::{field_key, FieldArgs, FieldDef, FieldType};
+use crate::fields::{field_key, FieldArgs, FieldDef, FieldKey, FieldType};
 use crate::identifiers::{Id, NewId};
 use crate::method::{Method, Params, Ret};
 use crate::records::Records;
@@ -358,12 +358,33 @@ impl Records {
             let cache_value = Box::pin(field.convert_to_cache(&value, self, validate)).await?;
             // Python: `field._update_cache(self, value)` (fields.py:1783) —
             // the port: `Cache::set`
-            self.env().cache().set(self, &field, cache_value, false).await?;
+            self.env().cache().set(self, &field, cache_value.clone(), false).await?;
             // set inverse fields on new records in the comodel
-            // (models.py:5566-5573) — needs the record conversion and
-            // `registry.field_inverses`
+            // (models.py:5566-5573)
             if field.ty.is_relational() {
-                todo!("TODO(port): models.py:5567 uses Field::convert_to_record and Registry::field_inverses (units orm-fields-2/orm-registry)");
+                // Python: `inv_recs = field.convert_to_record(value, self).
+                // filtered(lambda r: not r.id)` — the new ids of the value,
+                // as a comodel recordset
+                let record_value = field.convert_to_record(&cache_value, self).await?;
+                let new_ids: Vec<Id> = match record_value.as_slice() {
+                    Some(items) => items.iter().filter_map(NewId::from_value).map(Id::New).collect(),
+                    None => NewId::from_value(&record_value).map(|id| vec![Id::New(id)]).unwrap_or_default(),
+                };
+                let inv_recs = self.env().model(field.comodel().unwrap_or_default()).browse(new_ids);
+                if !inv_recs.is_empty() {
+                    // we need to adapt the value of the inverse fields to
+                    // integrate self into it: x2many fields should add self,
+                    // while many2one fields should replace with self
+                    let key = field_key(&field.model_name, &field.name);
+                    let inverses = self.env().registry().field_inverses()?.get(&key).to_vec();
+                    for invf_key in inverses {
+                        let invf = self.env().registry().get_model(&invf_key.0)?.get_field(&invf_key.1)?.clone();
+                        todo!(
+                            "TODO(port): models.py:5573 uses Field._update_inverse of {} (fields_relational.rs, unit orm-fields-2)",
+                            invf.display_name()
+                        );
+                    }
+                }
             }
         }
         Ok(())
@@ -402,16 +423,35 @@ impl Records {
 
     /// `Field.__get__(record)` (fields.py:1816): the value of ``field`` on a
     /// singleton recordset — the cache, a computation, a database fetch or a
-    /// default. A relational field returns its ids (`Int`, a list of `Int`,
+    /// default.
+    ///
+    /// The body sits behind a `dyn` future: reading an origin recurses into
+    /// `field_get` (`rec_origin[self.name]`, fields.py:1899), and a concrete
+    /// future type would make the recursion an unprovable `Send` cycle.
+    /// A relational field returns its ids (`Int`, a list of `Int`,
     /// or a new-id object): Python's `convert_to_record` returns a recordset,
     /// which cannot travel in a `Value` (contract §6) — use
     /// [`Records::recs`] to navigate.
-    pub async fn field_get(&self, field: &FieldDef) -> OdooResult<Value> {
+    pub fn field_get<'a>(&'a self, field: &'a FieldDef) -> crate::fields::BoxedFieldFuture<'a, Value> {
+        Box::pin(self.field_get_inner(field))
+    }
+
+    async fn field_get_inner(&self, field: &FieldDef) -> OdooResult<Value> {
+        // `Id.__get__` (fields_misc.py:102) is its own getter, "written to
+        // make record.id as quick as possible": the record id itself, without
+        // access check, cache or fetch
+        if field.ty == FieldType::Id {
+            if self.is_empty() {
+                return Ok(Value::Bool(false));
+            }
+            self.ensure_one()?;
+            return Ok(self.ids()[0].to_value());
+        }
         let env = self.env();
         // check field access (fields.py:1823):
         // `env.su or field in env._field_access_memo or record.check_field_access(field, 'read')`
         if !env.su() && !env.is_field_access_memoized(&field_key(&field.model_name, &field.name)) {
-            todo!("TODO(port): fields.py:1823 uses Records::check_field_access (unit orm-read)");
+            self.check_field_access(field, "read").await?;
         }
         let record_len = self.len();
         if record_len != 1 {
@@ -428,13 +468,9 @@ impl Records {
         }
         let key = field_key(&field.model_name, &field.name);
         // pending computations (fields.py:1835)
-        if field.compute.is_some()
-            && field.store == Some(true)
-            && env.fields_to_compute().contains(&key)
-        {
-            // Python: `self.recompute(record)` — the Field machinery of
-            // fields.py:2037 belongs to units orm-fields-1/2
-            todo!("TODO(port): fields.py:1837 uses Field::recompute (units orm-fields-1/2)");
+        if field.compute.is_some() && field.store == Some(true) && !env.records_to_compute(&key)?.is_empty() {
+            // Python: `self.recompute(record)` (fields.py:2037)
+            crate::models_recompute::field_recompute(field, self).await?;
         }
         // cache hit (fields.py:1839-1852)
         let cache = env.cache();
@@ -450,19 +486,150 @@ impl Records {
         let record_id = &self.ids()[0];
         if field.store == Some(true) && record_id.is_truthy() {
             // real record: fetch from database (fields.py:1872-1889)
-            todo!("TODO(port): fields.py:1876 uses Records::_fetch_field (unit orm-read)");
+            let recs = to_prefetch(field, self).await?;
+            let fallback_single = match recs._fetch_field(field).await {
+                Ok(()) => false,
+                // Python: `except AccessError: if len(recs) == 1: raise`
+                Err(err) if matches!(err, OdooError::AccessError(_)) => {
+                    if recs.len() == 1 {
+                        return Err(err);
+                    }
+                    true
+                }
+                Err(err) => return Err(err),
+            };
+            if fallback_single {
+                self._fetch_field(field).await?;
+            }
+            let value = match cache.contains(self, field).await {
+                Ok(true) => cache.get(self, field).await?,
+                _ => {
+                    return Err(OdooError::missing(format!(
+                        "Record does not exist or has been deleted.\n(Record: {}, User: {})",
+                        self,
+                        env.uid(),
+                    )));
+                }
+            };
+            return if field.ty.is_relational() {
+                Ok(value)
+            } else {
+                field.convert_to_record(&value, self).await
+            };
         }
         if field.store == Some(true)
             && record_id.origin().is_some()
             && !(field.compute.is_some() && field.readonly == Some(true))
         {
-            // new record with origin: fetch from origin (fields.py:1891-1910)
-            todo!("TODO(port): fields.py:1895 uses Field::_to_prefetch (units orm-fields-1/2)");
+            // new record with origin: fetch from origin, and assign the
+            // records to prefetch in cache (which is necessary for relational
+            // fields to "map" prefetching ids to their value)
+            // (fields.py:1891-1910)
+            let recs = to_prefetch(field, self).await?;
+            let mut fallback_single = false;
+            // Python catches `(AccessError, KeyError, MissingError)`
+            if let Err(err) = read_origins(field, env, &recs).await {
+                if matches!(err, OdooError::AccessError(_) | OdooError::CacheMiss(_) | OdooError::MissingError(_)) {
+                    if recs.len() == 1 {
+                        return Err(err);
+                    }
+                    fallback_single = true;
+                } else {
+                    return Err(err);
+                }
+            }
+            if fallback_single {
+                let origin_value = self.origin().field_get(field).await?;
+                let value = field.convert_to_cache(&origin_value, self, false).await?;
+                env.cache().set(self, field, value, false).await?;
+            }
+            // get the final value (see patches in x2many fields)
+            let value = cache.get(self, field).await?;
+            return if field.ty.is_relational() {
+                Ok(value)
+            } else {
+                field.convert_to_record(&value, self).await
+            };
         }
         if field.compute.is_some() {
             // non-stored field or new record without origin: compute
             // (fields.py:1912-1951)
-            todo!("TODO(port): fields.py:1912 uses Field::compute_value (units orm-fields-1/2)");
+            if env.is_protected(&key, self)? {
+                let value = field.convert_to_cache(&v!(false), self, false).await?;
+                env.cache().set(self, field, value, false).await?;
+            } else {
+                let mut recs = if field.recursive == Some(true) {
+                    self.clone()
+                } else {
+                    to_prefetch(field, self).await?
+                };
+                // at most three iterations
+                let recs0 = recs.clone();
+                let mut first_iteration = true;
+                loop {
+                    match crate::models_recompute::field_compute_value(field, &recs).await {
+                        Ok(()) => break,
+                        Err(err) if matches!(err, OdooError::AccessError(_) | OdooError::MissingError(_)) => {
+                            if recs.len() == 1 {
+                                return Err(err);
+                            }
+                            if first_iteration {
+                                first_iteration = false;
+                                // Python: `recs = recs.exists()._filtered_access('read')`
+                                // — the private method is reached by name, like
+                                // every model-to-model call (this also cuts the
+                                // async type cycle with `filtered_field`)
+                                let ret = recs
+                                    .exists()
+                                    .await?
+                                    .call("_filtered_access", &[v!("read")], &Object::new())
+                                    .await?;
+                                let Ret::Records(accessible) = ret else {
+                                    return Err(OdooError::internal("_filtered_access did not return a recordset"));
+                                };
+                                let removed = recs.difference(&accessible)?;
+                                removed.invalidate_recordset(None, false).await?;
+                                if !accessible.contains(self)? {
+                                    return Err(err);
+                                }
+                                recs = accessible;
+                                if recs0.len() == recs.len() {
+                                    recs = self.clone();
+                                }
+                            } else {
+                                // second iteration only
+                                recs = self.clone();
+                            }
+                        }
+                        Err(err) => return Err(err),
+                    }
+                }
+
+                let missing_ids = env.cache().get_missing_ids(&recs, field).await?;
+                if !missing_ids.is_empty() {
+                    let missing_recs = self.browse(missing_ids);
+                    if field.readonly == Some(true) && field.store != Some(true) {
+                        return Err(OdooError::internal(format!(
+                            "Compute method failed to assign {}.{}",
+                            missing_recs,
+                            field.name,
+                        )));
+                    }
+                    // fallback to null value if compute gives nothing, do it
+                    // for every unset record
+                    let false_value = field.convert_to_cache(&v!(false), self, false).await?;
+                    env.cache().update(&missing_recs, field, vec![false_value; missing_recs.len()], false).await?;
+                }
+
+                // cache could have been entirely invalidated by compute as
+                // some compute methods call indirectly env.invalidate_all()
+                let value = cache.get(self, field).await?;
+                return if field.ty.is_relational() {
+                    Ok(value)
+                } else {
+                    field.convert_to_record(&value, self).await
+                };
+            }
         }
         if field.ty == FieldType::Many2one
             && matches!(&field.args, FieldArgs::Many2one { delegate: Some(true), .. })
@@ -470,11 +637,67 @@ impl Records {
         {
             // parent record of a new record: a new record with the same values
             // for the inherited fields (fields.py:1953-1973)
-            todo!("TODO(port): fields.py:1960 uses Records::new and Registry::field_inverses (units orm-fields-2/orm-registry)");
+            let is_inherited_field = |name: &str| -> OdooResult<bool> {
+                let inherited = self.class().get_field(name)?;
+                let parent_fname = inherited.related.as_deref().and_then(|related| related.split('.').next());
+                Ok(inherited.inherited && parent_fname == Some(field.name.as_str()))
+            };
+            let mut values = Object::new();
+            for cached in env.cache().get_fields(self).await? {
+                if is_inherited_field(&cached.name)? {
+                    let value = env.cache().get(self, &cached).await?;
+                    values.insert(cached.name.clone(), value);
+                }
+            }
+            let parent = self.env().model(field.comodel().unwrap_or_default()).new_record(values, None, None).await?;
+            // Python: `self.convert_to_cache(parent, record)` — a recordset
+            // value travels as its (new) id
+            let value = field.convert_to_cache(&parent.id()?.to_value(), self, false).await?;
+            env.cache().set(self, field, value, false).await?;
+            // set inverse fields on new records in the comodel
+            // (fields.py:1967-1970)
+            let inv_recs = parent
+                .filtered(|rec| Box::pin(async move { Ok(!rec.id()?.is_truthy()) }))
+                .await?;
+            if !inv_recs.is_empty() {
+                let inverses = env.registry().field_inverses()?.get(&key).to_vec();
+                for invf_key in inverses {
+                    let invf = env.registry().get_model(&invf_key.0)?.get_field(&invf_key.1)?.clone();
+                    todo!("TODO(port): fields.py:1970 uses Field._update_inverse of {} (units orm-fields-1/2)", invf.display_name());
+                }
+            }
+            // get the final value (see patches in x2many fields)
+            let value = cache.get(self, field).await?;
+            return if field.ty.is_relational() {
+                Ok(value)
+            } else {
+                field.convert_to_record(&value, self).await
+            };
         }
         // non-stored field or stored field on new record: default value
         // (fields.py:1975-1990)
-        todo!("TODO(port): fields.py:1979 uses Records::default_get (unit orm-defaults)")
+        {
+            let value = field.convert_to_cache(&v!(false), self, false).await?;
+            env.cache().set(self, field, value, false).await?;
+            let defaults = self.default_get(&[field.name.as_str()]).await?;
+            if let Some(default) = defaults.get(field.name.as_str()) {
+                // The null value above is necessary to convert x2many field
+                // values. For instance, converting [(Command.LINK, id)]
+                // accesses the field's current value, then adds the given id.
+                // Without an initial value, the conversion ends up here to
+                // determine the field's value, and generates an infinite
+                // recursion.
+                let value = field.convert_to_cache(default, self, true).await?;
+                env.cache().set(self, field, value, false).await?;
+            }
+            // get the final value (see patches in x2many fields)
+            let value = cache.get(self, field).await?;
+            return if field.ty.is_relational() {
+                Ok(value)
+            } else {
+                field.convert_to_record(&value, self).await
+            };
+        }
     }
 
     /// `Field.__set__(records, value)` (fields.py:1994): assign ``value`` to
@@ -483,6 +706,10 @@ impl Records {
     /// logic), and the real records (full business logic, through
     /// `Records::write`).
     pub async fn field_set(&self, field: &FieldDef, value: Value) -> OdooResult<()> {
+        // `Id.__set__` (fields_misc.py:117)
+        if field.ty == FieldType::Id {
+            return Err(OdooError::internal("field 'id' cannot be assigned"));
+        }
         let env = self.env();
         let key = field_key(&field.model_name, &field.name);
         let mut protected_ids = Vec::new();
@@ -506,20 +733,46 @@ impl Records {
         }
         if !new_ids.is_empty() {
             // new records: no business logic (fields.py:2012-2019). Python
-            // wraps the writes in `env.protecting(pool.field_computed.get(self,
-            // [self]), new_records)` — the computed-field table is registry
-            // data (unit orm-registry).
-            let _ = self.browse(new_ids);
-            todo!("TODO(port): fields.py:2015 uses Registry::field_computed (unit orm-registry)");
+            // wraps the writes in `env.protecting(records.pool.field_computed.
+            // get(self, [self]), new_records)` — the fields computed by the
+            // same method are protected with the records.
+            let new_records = self.browse(new_ids);
+            let computed = crate::models_recompute::field_computed_group(env.registry(), field).await?;
+            env.protecting(vec![(computed, new_records.clone())], || async {
+                if field.ty.is_relational() {
+                    new_records.modified(&[field.name.as_str()], false, true).await?;
+                }
+                self.field_write(field, &new_records, &value).await?;
+                new_records.modified(&[field.name.as_str()], false, false).await?;
+                Ok(())
+            })
+            .await?;
+
+            if field.inherited {
+                // special case: also assign parent records if they are new
+                // (fields.py:2021-2023)
+                let parent_fname = field
+                    .related
+                    .as_deref()
+                    .and_then(|related| related.split('.').next())
+                    .unwrap_or_default();
+                let parents = new_records.recs(parent_fname).await?;
+                let new_parents = parents
+                    .filtered(|rec| Box::pin(async move { Ok(!rec.id()?.is_truthy()) }))
+                    .await?;
+                // boxed: the parent's `set` comes back here through `field_set`
+                Box::pin(new_parents.set(field.name.as_str(), value.clone())).await?;
+            }
         }
         if !other_ids.is_empty() {
             // base case: full business logic (fields.py:2026-2030)
             let other_records = self.browse(other_ids);
             // fields.py:2029: `write_value = self.convert_to_write(value, records)`
-            let _write_value = field.convert_to_write(&value, &other_records).await?;
-            // fields.py:2030: `records.write({self.name: write_value})` —
-            // `Records::write` is ported by unit orm-write
-            todo!("TODO(port): fields.py:2030 uses Records::write (unit orm-write)");
+            let write_value = field.convert_to_write(&value, &other_records).await?;
+            // fields.py:2030: `records.write({self.name: write_value})`
+            let mut vals = Object::new();
+            vals.insert(field.name.clone(), write_value);
+            other_records.write(vals).await?;
         }
         Ok(())
     }
@@ -530,7 +783,9 @@ impl Records {
     /// own write (fields_relational.rs), like the Python subclasses do.
     pub async fn field_write(&self, field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
         if field.ty.is_relational() {
-            return crate::fields_relational::write(field, records, value).await;
+            // boxed: the x2many write calls `Records::write` on the comodel,
+            // which leads back here through `field_write_by_type`
+            return Box::pin(crate::fields_relational::write(field, records, value)).await;
         }
         // discard recomputation of self on records (fields.py:1683)
         records
@@ -958,13 +1213,81 @@ impl Records {
     /// `_flush()` (models.py:5870): pop the dirty fields and their record ids
     /// from the cache, and write them to the database in batches through
     /// `_write_multi`.
+    ///
+    /// Deviation: Python reads the column values with `Field.get_column_update`
+    /// (fields.py:1148), which for context-dependent and company-dependent
+    /// fields picks the value to flush among the cached contexts; the port has
+    /// no `get_column_update` yet, so the value of the current context is
+    /// converted with `convert_to_column(validate=False)` — the common
+    /// stored-column case.
     pub async fn _flush(&self) -> OdooResult<()> {
-        // Python pops `env._field_dirty` per field, reads the column updates
-        // (`Field.get_column_update`) and calls `model.browse(some_ids)
-        // ._write_multi(vals_list)` — the dirty-map consumption belongs to the
-        // transaction internals (unit orm-core step 2), the column updates to
-        // the field units, and `_write_multi` to unit orm-write.
-        todo!("TODO(port): models.py:5870 uses transaction.field_dirty pop, Field::get_column_update and Records::_write_multi (units orm-core/orm-fields-1-2/orm-write)")
+        // pop dirty fields and their corresponding record ids from cache
+        let env = self.env();
+        let mut dirty_field_ids: indexmap::IndexMap<FieldKey, odoo_tools::misc::OrderedSet<Id>> = indexmap::IndexMap::new();
+        {
+            let mut data = env.transaction().lock();
+            for field in self.class().fields.values() {
+                let key = field_key(&field.model_name, &field.name);
+                if let Some(ids) = data.field_dirty.remove(&key) {
+                    if !ids.is_empty() {
+                        dirty_field_ids.insert(key, ids);
+                    }
+                }
+            }
+        }
+        if dirty_field_ids.is_empty() {
+            return Ok(());
+        }
+
+        // sort dirty record ids so that records with the same set of modified
+        // fields are grouped together; for that purpose, map each dirty id to
+        // an integer that represents its subset of dirty fields (bitmask)
+        let dirty_ids: odoo_tools::misc::OrderedSet<Id> =
+            dirty_field_ids.values().flat_map(|ids| ids.iter().cloned()).collect();
+        let mut masked: Vec<(usize, &Id)> = Vec::with_capacity(dirty_ids.len());
+        for id in dirty_ids.iter() {
+            let mut bits = 0usize;
+            for (field_index, ids) in dirty_field_ids.values().enumerate() {
+                if ids.contains(id) {
+                    bits |= 1 << field_index;
+                }
+            }
+            masked.push((bits, id));
+        }
+        masked.sort_by_key(|(bits, _)| *bits);
+        let dirty_ids: Vec<Id> = masked.into_iter().map(|(_, id)| id.clone()).collect();
+
+        // perform updates in batches in order to limit memory footprint
+        const BATCH_SIZE: usize = 1000;
+        for some_ids in dirty_ids.chunks(BATCH_SIZE) {
+            let mut vals_list: Vec<Object> = Vec::with_capacity(some_ids.len());
+            for id in some_ids {
+                let record = self.browse(vec![id.clone()]);
+                let mut vals = Object::new();
+                for (key, ids) in &dirty_field_ids {
+                    if ids.contains(id) {
+                        let field = self.class().get_field(&key.1)?;
+                        // Python: `f.get_column_update(record)` — the cached
+                        // value as an SQL parameter for UPDATE queries
+                        let value = env.cache().get(&record, field).await?;
+                        let column_value = field.convert_to_column(&value, &record, false).await?;
+                        vals.insert(key.1.clone(), column_value);
+                    }
+                }
+                vals_list.push(vals);
+            }
+            // Python: `model.browse(some_ids)._write_multi(vals_list)` — the
+            // private method is reached by name, like every model-to-model
+            // call (this also cuts the async type cycle of flush → write)
+            self.browse(some_ids.to_vec())
+                .call(
+                    "_write_multi",
+                    &[Value::from_vec(vals_list.into_iter().map(Value::Object))],
+                    &Object::new(),
+                )
+                .await?;
+        }
+        Ok(())
     }
 
     /// `self._cache` (models.py:6221): the cache of ``self``, mapping field
@@ -1006,17 +1329,24 @@ impl Records {
             // Python: `field._invalidate_cache(env, ids)` (fields.py:1723) —
             // the port: `Cache::invalidate` with the `(field, ids)` spec
             let key = field_key(&field.model_name, &field.name);
-            let spec: crate::environments::InvalidateSpec = vec![(key, ids.map(<[Id]>::to_vec))];
+            let spec: crate::environments::InvalidateSpec = vec![(key.clone(), ids.map(<[Id]>::to_vec))];
             env.cache().invalidate(Some(spec)).await?;
             if field.ty == FieldType::One2many {
                 // skip invalidation of inverse for o2m fields
                 // (o2m is "computed" from m2o)
                 continue;
             }
-            // Python: `for invf in self.pool.field_inverses[field]: ...` — the
-            // inverse fields are maintained by the registry composition
-            // (unit orm-registry)
-            todo!("TODO(port): models.py:6272 uses Registry::field_inverses (unit orm-registry)");
+            // Python: `for invf in self.pool.field_inverses[field]`
+            let inverses = env.registry().field_inverses()?.get(&key).to_vec();
+            for invf_key in inverses {
+                let invf = env.registry().get_model(&invf_key.0)?.get_field(&invf_key.1)?.clone();
+                // Python: `self.env[invf.model_name].flush_model([invf.name])`
+                env.model(&invf.model_name).flush_model(Some(&[invf.name.as_str()])).await?;
+                // Python: `invf._invalidate_cache(env)` (fields.py:1723) —
+                // the port: `Cache::invalidate` over the whole field
+                let spec: crate::environments::InvalidateSpec = vec![(field_key(&invf.model_name, &invf.name), None)];
+                env.cache().invalidate(Some(spec)).await?;
+            }
         }
         env.transaction().invalidate_access_cache(self.model_name());
         Ok(())
@@ -1030,6 +1360,31 @@ fn split_field_path(func: &str) -> (Vec<&str>, &str) {
         Some((prefix, field_name)) => (prefix.split('.').collect(), field_name),
         None => (Vec::new(), func),
     }
+}
+
+/// `Field._to_prefetch(record)` (fields.py:1762): the recordset including
+/// ``record`` to prefetch the field — the ids that have no value in cache.
+/// The port keeps no prefetch sequence on recordsets, so the group is the
+/// recordset's own ids (see the status file).
+async fn to_prefetch(field: &FieldDef, record: &Records) -> OdooResult<Records> {
+    let ids = record.env().cache().get_missing_ids(record, field).await?;
+    Ok(record.browse(ids))
+}
+
+/// The origin reads of `Field.__get__`'s new-record branch
+/// (fields.py:1896-1901): for every record to prefetch with an origin, read
+/// ``field`` on the origin and cache it on the record.
+async fn read_origins(field: &FieldDef, env: &crate::environments::Environment, recs: &Records) -> OdooResult<()> {
+    for rec in recs.iter() {
+        let origin = rec.origin();
+        if origin.is_empty() {
+            continue;
+        }
+        let origin_value = origin.field_get(field).await?;
+        let value = field.convert_to_cache(&origin_value, &rec, false).await?;
+        env.cache().set(&rec, field, value, false).await?;
+    }
+    Ok(())
 }
 
 /// `RecordCache` (models.py:6540): a mapping from field names to values, to
@@ -1287,8 +1642,11 @@ mod tests {
 
     /// A registry with `res.partner(active, name, company_id)` and
     /// `res.users(name)`, with the base method chains installed.
-    fn test_env() -> (Environment, Arc<ModelClass>) {
+    fn test_registry() -> (Arc<Registry>, Arc<ModelClass>) {
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        // the fixture declares no log-access columns (the registry
+        // composition adds them to a `_log_access` model)
+        class.meta.log_access = false;
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
         class.fields
             .insert("active".into(), defined("res.partner", FieldDef::boolean("active").store(true)));
@@ -1309,7 +1667,19 @@ mod tests {
         registry.set_model("res.partner", Arc::clone(&class));
         registry.set_model("res.users", Arc::new(install_base_methods(users)));
         registry.set_model("res.company", Arc::new(install_base_methods(companies)));
-        (Environment::detached(Arc::new(registry)), class)
+        (Arc::new(registry), class)
+    }
+
+    fn test_env() -> (Environment, Arc<ModelClass>) {
+        let (registry, class) = test_registry();
+        (Environment::detached(registry), class)
+    }
+
+    /// The same registry on a `Cursor::null`: the statements succeed and
+    /// select nothing, so the write paths run to the end.
+    fn null_env() -> (Environment, Arc<ModelClass>) {
+        let (registry, class) = test_registry();
+        (Environment::null_cursor(registry), class)
     }
 
     /// Set the field up on its model (`Field._setup_attrs__`), like the
@@ -1324,9 +1694,17 @@ mod tests {
 
     /// Install the base method chains on a class, like the registry
     /// composition does.
-    fn install_base_methods(mut class: ModelClass) -> ModelClass {
+    fn install_base_methods(class: ModelClass) -> ModelClass {
+        install_base_methods_with(class, Vec::new())
+    }
+
+    /// Install the base method chains plus extra methods on a class.
+    fn install_base_methods_with(mut class: ModelClass, extra: Vec<Method>) -> ModelClass {
         let mut chains: IndexMap<String, Vec<Method>> = IndexMap::new();
         for method in crate::models::base_model_methods() {
+            chains.entry(method.name.to_string()).or_default().push(method);
+        }
+        for method in extra {
             chains.entry(method.name.to_string()).or_default().push(method);
         }
         for (name, methods) in chains {
@@ -1456,14 +1834,13 @@ mod tests {
     }
 
     /// `mapped_recs` through the comodel on a real record: the value fetch is
-    /// needed on the cache miss (fields.py:1876, unit orm-read) — a `todo!`,
-    /// which panics.
+    /// needed on the cache miss (fields.py:1876) — without a database the
+    /// fetch fails on the query.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
     async fn test_mapped_recs_fetches_missing_values() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
-        recs.mapped_recs("company_id").await.unwrap();
+        assert!(recs.mapped_recs("company_id").await.is_err());
     }
 
     #[tokio::test]
@@ -1578,23 +1955,20 @@ mod tests {
     }
 
     /// Sorting the records reads the fields on a cache miss: the stored field
-    /// is fetched from the database (fields.py:1876, unit orm-read) — a
-    /// `todo!`, which panics, both through the inherent method and the
-    /// registered one.
+    /// is fetched from the database (fields.py:1876) — without a database the
+    /// fetch fails, both through the inherent method and the registered one.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
     async fn test_sorted_fetches_field_values() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(2), Id::Db(1)]);
-        recs.sorted(Some("name"), false).await.unwrap();
+        assert!(recs.sorted(Some("name"), false).await.is_err());
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
     async fn test_sorted_registered_fetches_field_values() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(2), Id::Db(1)]);
-        recs.call("sorted", &[], &vals! {"key": "name"}).await.unwrap();
+        assert!(recs.call("sorted", &[], &vals! {"key": "name"}).await.is_err());
     }
 
     #[tokio::test]
@@ -1614,33 +1988,48 @@ mod tests {
     }
 
     /// `update` assigns each value through `set`: the real records are
-    /// written through `Records::write` (fields.py:2030, unit orm-write) — a
-    /// `todo!`, which panics.
+    /// written through `Records::write` (fields.py:2030) — the access check
+    /// passes (superuser), the statements of the null cursor succeed, and
+    /// the value lands in the cache.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::write (unit orm-write)")]
     async fn test_update_goes_through_set() {
-        let (env, class) = test_env();
-        let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
+        let (env, class) = null_env();
+        let recs = Records::new(env.clone(), Arc::clone(&class), vec![Id::Db(1)]);
         recs.update(vals! {"name": "x"}).await.unwrap();
+        assert_eq!(recs.get("name").await.unwrap(), v!("x"));
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Records::write (unit orm-write)")]
     async fn test_update_registered_goes_through_set() {
-        let (env, class) = test_env();
-        let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
+        let (env, class) = null_env();
+        let recs = Records::new(env.clone(), Arc::clone(&class), vec![Id::Db(1)]);
         recs.call("update", &[v!({"name": "x"})], &Object::new()).await.unwrap();
+        assert_eq!(recs.get("name").await.unwrap(), v!("x"));
     }
 
-    /// `flush_model(None)` always flushes (models.py:5846), and `_flush`
-    /// consumes the transaction's dirty map before writing through
-    /// `_write_multi` (unit orm-write) — a `todo!`, which panics.
+    /// `flush_model(None)` always flushes (models.py:5846): `_flush` pops the
+    /// transaction's dirty map — empty here, so nothing is written.
     #[tokio::test]
-    #[should_panic(expected = "uses transaction.field_dirty pop")]
     async fn test_flush_model_without_fnames_flushes() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
         recs.flush_model(None).await.unwrap();
+    }
+
+    /// `_flush` writes the dirty records through `_write_multi` (models.py:5870):
+    /// the dirty name of records 1 and 2 is popped and flushed — without a
+    /// database the UPDATE fails on the query.
+    #[tokio::test]
+    async fn test_flush_writes_dirty_records() {
+        let (env, class) = test_env();
+        let recs = Records::new(env.clone(), Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
+        let field = recs.class().get_field("name").unwrap().clone();
+        // mark both records dirty on `name`
+        env.cache().set(&recs, &field, v!("x"), true).await.unwrap();
+        assert!(!env.field_dirty().is_empty());
+        // the flush consumes the dirty map, then fails on the database
+        assert!(recs._flush().await.is_err());
+        assert!(env.field_dirty().is_empty());
     }
 
     #[tokio::test]
@@ -1668,10 +2057,10 @@ mod tests {
         recs.call("_invalidate_cache", &[], &vals! {"ids": v!([])}).await.unwrap();
     }
 
-    /// The whole-field invalidation reaches the inverse-field bookkeeping
-    /// (models.py:6272, unit orm-registry) — a `todo!`, which panics.
+    /// The whole-field invalidation reads the inverse-field bookkeeping
+    /// (models.py:6272): the fixture has no inverse fields, so the
+    /// invalidation completes (the inverse flush itself needs a database).
     #[tokio::test]
-    #[should_panic(expected = "uses Registry::field_inverses (unit orm-registry)")]
     async fn test_invalidate_recordset_needs_field_inverses() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
@@ -1679,7 +2068,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Registry::field_inverses (unit orm-registry)")]
     async fn test_invalidate_recordset_registered_needs_field_inverses() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
@@ -1687,7 +2075,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Registry::field_inverses (unit orm-registry)")]
     async fn test_invalidate_cache_one_field_needs_field_inverses() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -1718,13 +2105,12 @@ mod tests {
     }
 
     /// A cache miss on a stored real record needs the database fetch
-    /// (fields.py:1876, unit orm-read) — a `todo!`, which panics.
+    /// (fields.py:1876) — without a database the fetch fails on the query.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
     async fn test_get_fetches_stored_field_on_miss() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
-        recs.get("name").await.unwrap();
+        assert!(recs.get("name").await.is_err());
     }
 
     #[tokio::test]
@@ -1758,13 +2144,62 @@ mod tests {
     }
 
     /// Setting a field on real records writes through `Records::write`
-    /// (fields.py:2030, unit orm-write) — a `todo!`, which panics.
+    /// (fields.py:2030): the access check passes (superuser) and the
+    /// statements of the null cursor succeed.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::write (unit orm-write)")]
     async fn test_field_set_on_real_records() {
-        let (env, class) = test_env();
-        let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
+        let (env, class) = null_env();
+        let recs = Records::new(env.clone(), Arc::clone(&class), vec![Id::Db(1)]);
         recs.set("name", "x").await.unwrap();
+        assert_eq!(recs.get("name").await.unwrap(), v!("x"));
+    }
+
+    /// Setting a field on a new record goes through `Field.write` with the
+    /// computed group protected (fields.py:2012-2019): the value lands in
+    /// cache without any database access. (Python has no registered `set`
+    /// method: `Field.__set__` is the dunder of the field.)
+    #[tokio::test]
+    async fn test_field_set_on_new_records_writes_the_cache() {
+        let (env, _class) = test_env();
+        let recs = env.model("res.partner").browse(vec![Id::New(NewId::new())]);
+        recs.set("name", "x").await.unwrap();
+        let field = recs.class().get_field("name").unwrap();
+        assert_eq!(env.cache().get(&recs, field).await.unwrap(), v!("x"));
+    }
+
+    /// A cache miss on a computed field runs the compute method
+    /// (fields.py:1912-1951) and reads the computed value back.
+    #[tokio::test]
+    async fn test_field_get_computes_on_miss() {
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
+        class.fields.insert(
+            "size".into(),
+            defined("res.partner", FieldDef::integer("size").compute("_compute_size")),
+        );
+        let mut registry = Registry::init("test_field_get_compute", Vec::new());
+        let class = Arc::new(install_base_methods_with(class, vec![compute_size_method()]));
+        registry.set_model("res.partner", Arc::clone(&class));
+        let env = Environment::detached(Arc::new(registry));
+        // a new record without origin computes the field
+        let recs = Records::new(env, Arc::clone(&class), vec![Id::New(NewId::new())]);
+        let value = recs.get("size").await.unwrap();
+        assert_eq!(value, v!(42));
+        // the computed value is in cache now
+        let field = recs.class().get_field("size").unwrap().clone();
+        assert_eq!(recs.env().cache().get(&recs, &field).await.unwrap(), v!(42));
+    }
+
+    /// The `_compute_size` method of the compute test: stores 42 in cache.
+    fn compute_size_method() -> Method {
+        Method::new("_compute_size", |recs, _args, _kwargs, _cx| {
+            Box::pin(async move {
+                let field = recs.class().get_field("size")?;
+                let values = vec![v!(42); recs.len()];
+                recs.env().cache().update(recs, field, values, false).await?;
+                Ok(Ret::None)
+            })
+        })
     }
 
     #[tokio::test]

@@ -992,6 +992,8 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
     let mut order: Option<String> = None;
     let mut rec_name: Option<String> = None;
     let mut parent_store = false;
+    let mut allow_sudo_commands = None;
+    let mut check_company_auto = None;
     let mut inherits = IndexMap::new();
     let mut depends: IndexMap<String, Vec<String>> = IndexMap::new();
 
@@ -1001,6 +1003,12 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         let def_meta = def.meta();
         if !def_meta.inherit.iter().any(|inherit| inherit == name) && def_meta.description.is_none() {
             log::warn!("The model {name} has no _description");
+        }
+        if def_meta.allow_sudo_commands.is_some() {
+            allow_sudo_commands = def_meta.allow_sudo_commands;
+        }
+        if def_meta.check_company_auto.is_some() {
+            check_company_auto = def_meta.check_company_auto;
         }
         if let Some(def_description) = def_meta.description {
             if !def_description.is_empty() {
@@ -1046,6 +1054,8 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         model_cls.meta.auto = auto;
         model_cls.meta.log_access = log_access;
         model_cls.meta.parent_store = parent_store;
+        model_cls.meta.allow_sudo_commands = allow_sudo_commands;
+        model_cls.meta.check_company_auto = check_company_auto;
         model_cls.meta.inherits.clear();
         model_cls.inherits.clear();
         for (comodel, field) in inherits {

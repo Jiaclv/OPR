@@ -373,11 +373,15 @@ pub async fn base_string_compute_related(field: &FieldDef, records: &Records) ->
     todo!("TODO(port): fields_textual.py:44 needs base Field._compute_related (fields.py:731, unit orm-records)")
 }
 
-/// `BaseString.write(records, value)`: the translation-aware write of
-/// translated fields; it needs `StoredTranslations`, `ParsedTranslation` and
-/// `res.lang`.
-pub async fn base_string_write(_field: &FieldDef, _records: &Records, _value: &Value) -> OdooResult<()> {
-    todo!("TODO(port): fields_textual.py:323 needs StoredTranslations/ParsedTranslation + base Field.write (unit odoo-modules/orm-crud)")
+/// `BaseString.write(records, value)` (fields_textual.py:323): the
+/// non-translated fields — and a falsy value on any of them — use the base
+/// `Field.write`; the translation-aware write of a translated field needs
+/// `StoredTranslations`, `ParsedTranslation` and `res.lang`.
+pub async fn base_string_write(field: &FieldDef, records: &Records, value: &Value) -> OdooResult<()> {
+    if !field.is_translated() || matches!(value, Value::Bool(false) | Value::Null) {
+        return records.field_write(field, records, value).await;
+    }
+    todo!("TODO(port): fields_textual.py:328-380 the translation-aware write needs StoredTranslations/ParsedTranslation + res.lang (unit odoo-modules/orm-crud)")
 }
 
 /// `BaseString.to_sql(table)`: the SQL of a translated field — `COALESCE`

@@ -188,8 +188,13 @@ impl TransactionInner {
         }
         registry.set_registry_sequence(new_sequence);
         self.lock().registry_sequence = new_sequence;
-        // Python: `registry._setup_models__(cr)` (unit orm-registry)
-        todo!("TODO(port): environments.py:832 calls registry._setup_models__ (unit orm-registry)")
+        // Python: `registry._setup_models__(cr)` re-runs the model setup on
+        // the shared registry in place. The port's `Registry::setup_models`
+        // (registry.rs) takes `&mut self` while the transaction only holds an
+        // `Arc<Registry>` — the mutable setup state must become
+        // interior-mutable (or the setup must take `self: &Arc<Self>`)
+        // before this call can be made.
+        todo!("TODO(port): environments.py:832 calls registry._setup_models__ — Registry::setup_models takes &mut self but the transaction holds Arc<Registry> (registry.rs needs an Arc-based setup entry)")
     }
 
     /// `transaction.clear()`: clear the caches and pending computations,

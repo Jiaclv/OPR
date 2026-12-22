@@ -7,11 +7,15 @@
 //! get_description(env, attributes)` (fields.py:996). That function lives in
 //! `fields.py`, whose port (`crate::fields`) belongs to another unit, so it is
 //! ported here as [`get_description`]: it reads the same data the Python
-//! `_description_*` properties read, and the heavy paths (the sortability and
-//! groupability of non-stored fields, the monetary aggregator, the translated
-//! labels) are `todo!()` for the units porting them.
+//! `_description_*` properties read. The groupability and aggregator probes
+//! run the landed `_read_group_groupby` / `_read_group_select`; the
+//! sortability probe is still a `todo!()` (it bottoms out in the
+//! `Query._order_groupby` bookkeeping of `query.rs`, unit orm-domain), like
+//! the translated labels (ir.model.fields, the base addon).
 
 use odoo::prelude::*;
+
+use std::sync::Arc;
 
 use crate::fields::{field_key, FieldArgs, FieldDef, GroupsSpec, MethodSpec};
 use crate::method::{Method, Params, Ret};
@@ -92,9 +96,22 @@ impl Records {
                     )))
                 }
             },
-            GroupsSpec::Method(_) => {
-                todo!("TODO(port): models.py:2734 groups closures need ClosureFn/DefaultFn evaluation (unit orm-fields-1)")
+            GroupsSpec::Method(MethodSpec::Closure(func)) => {
+                // the closure form has the full method calling convention
+                // (the same shape as the Name form resolves through the chain)
+                let chain = Arc::new(crate::model_class::MethodChain::from_methods(Vec::new()));
+                let mut cx = crate::method::MethodCtx::new(chain, 0);
+                match func(self, &[], &Object::new(), &mut cx).await? {
+                    Ret::Value(value) => value.to_string(),
+                    _ => {
+                        return Err(OdooError::internal(format!(
+                            "groups method of field {} did not return a value",
+                            field.display_name(),
+                        )))
+                    }
+                }
             }
+            GroupsSpec::Method(MethodSpec::Default(func)) => func(self).await?.to_string(),
         };
         if xmlids == NO_ACCESS {
             return Ok(false);
@@ -139,8 +156,9 @@ impl Records {
         );
 
         // Python: `description = self.env['ir.model']._get(self._name).name`
+        // (Box::pin cuts the check_field_access → get → field_get recursion)
         let description = match env.model("ir.model").call("_get", &[Value::from(self.model_name())], &Object::new()).await? {
-            Ret::Records(model) => model.get("name").await?.to_string(),
+            Ret::Records(model) => Box::pin(model.get("name")).await?.to_string(),
             _ => return Err(OdooError::internal("ir.model._get() did not return a recordset")),
         };
 
@@ -180,10 +198,13 @@ impl Records {
                 }
                 let res_groups = env.model("res.groups");
                 let groups = res_groups.union(groups_list)?;
-                let groups = groups.sorted(Some("id"), false).await?;
+                // Box::pin cuts the check_field_access → sorted → get →
+                // field_get recursion (the recordset unit's `field_get` calls
+                // back into `check_field_access`)
+                let groups = Box::pin(groups.sorted(Some("id"), false)).await?;
                 let mut display_names = Vec::with_capacity(groups.len());
                 for group in groups.iter() {
-                    display_names.push(group.get("display_name").await?.py_repr());
+                    display_names.push(Box::pin(group.get("display_name")).await?.py_repr());
                 }
                 format!("allowed for groups {}", display_names.join(", "))
             };
@@ -216,16 +237,119 @@ fn groups_xmlids(field: &FieldDef) -> Vec<String> {
     }
 }
 
+/// Whether the model does not override the given read-group method (Python:
+/// `env.registry[model]._read_group_groupby is BaseModel._read_group_groupby`):
+/// the most-derived implementation is the base one registered by
+/// `base_model_methods()`.
+fn uses_base_method(model: &Records, name: &str, base: crate::method::MethodFn) -> bool {
+    match model.class().method_chain(name).and_then(|chain| chain.get(0)) {
+        // Python: the attribute lookup fails on a model without the method
+        None => true,
+        Some(method) => std::ptr::fn_addr_eq(method.func, base),
+    }
+}
+
+/// Whether a probe error means "not sortable/groupable/aggregable": Python
+/// catches `(ValueError, AccessError)`; the port raises `AccessError` for the
+/// field access and `Internal` where Python raises `ValueError` (invalid
+/// specs), so both are caught.
+fn is_probe_error(err: &OdooError) -> bool {
+    matches!(err, OdooError::AccessError(_) | OdooError::Internal(_))
+}
+
+/// `BaseField._description_groupable(env)` (fields.py:1050): whether the field
+/// can be used as a groupby — the shortcut, the inherited field, then the
+/// `_read_group_groupby` probe on `Query(model).table`.
+async fn description_groupable(field: &FieldDef, model: &Records) -> OdooResult<Value> {
+    let env = model.env();
+    // the shortcut: `self.column_type and (self.store or self.compute_sql)` —
+    // the port has no compute_sql (dropped with the SQL-computed fields)
+    if field.column_type().is_some() && field.store.unwrap_or(true) {
+        return Ok(Value::Bool(true));
+    }
+    if field.inherited {
+        // Python: `if self.inherited_field and self.inherited_field._description_groupable(env)`
+        if let Ok(base_field) = crate::models_defaults::related_base_field(field, env.registry()) {
+            let base_model = env.model(&base_field.model_name);
+            // Box::pin cuts the async recursion through the related chain
+            if Box::pin(description_groupable(&base_field, &base_model)).await?.is_truthy() {
+                return Ok(Value::Bool(true));
+            }
+        }
+    }
+    if field.ty != crate::fields::FieldType::Many2many
+        && uses_base_method(model, "_read_group_groupby", crate::models_read_group::_read_group_groupby)
+    {
+        // the default implementation has an edge case for many2many only
+        return Ok(Value::Bool(false));
+    }
+    // Python: `if self.relational and getattr(env[self.comodel_name],
+    // '_access_domain_heavy', False): return False` — the class attribute is
+    // not carried by ModelMeta yet (model_class.rs); the `getattr` default
+    // (False) applies, so comodels declaring `_access_domain_heavy` are not
+    // excluded (see the status file).
+    let groupby = if matches!(field.ty, crate::fields::FieldType::Date | crate::fields::FieldType::Datetime) {
+        format!("{}:month", field.name)
+    } else {
+        field.name.clone()
+    };
+    let query = crate::query::Query::new(Some(model), None, None)?;
+    match model._read_group_groupby(&query.table(), &groupby).await {
+        Ok(_) => Ok(Value::Bool(true)),
+        Err(err) if is_probe_error(&err) => Ok(Value::Bool(false)),
+        Err(err) => Err(err),
+    }
+}
+
+/// `BaseField._description_aggregator(env)` (fields.py:1071): the aggregator
+/// of the field — the shortcut, the inherited field, `False` when the model
+/// uses the base `_read_group_select`, then the `_read_group_select` probe on
+/// `model._as_query(ordered=False).table`.
+async fn description_aggregator(field: &FieldDef, model: &Records) -> OdooResult<Option<Value>> {
+    let env = model.env();
+    // the shortcut: `not self.aggregator or (self.column_type and (self.store or self.compute_sql))`
+    if field.aggregator.is_none() || (field.column_type().is_some() && field.store.unwrap_or(true)) {
+        return Ok(field.aggregator.clone().map(Value::from));
+    }
+    if field.inherited {
+        // Python: `if self.inherited_field and self.inherited_field._description_aggregator(env)`
+        if let Ok(base_field) = crate::models_defaults::related_base_field(field, env.registry()) {
+            let base_model = env.model(&base_field.model_name);
+            // Box::pin cuts the async recursion through the related chain
+            if Box::pin(description_aggregator(&base_field, &base_model))
+                .await?
+                .is_some_and(|value| value.is_truthy())
+            {
+                return Ok(base_field.aggregator.clone().map(Value::from));
+            }
+        }
+    }
+    // Python: `env.registry[model]._read_group_select is
+    // BaseModel._read_group_select` — the default implementation does not
+    // handle additional fields
+    if uses_base_method(model, "_read_group_select", crate::models_read_group::_read_group_select) {
+        return Ok(Some(Value::Bool(false)));
+    }
+    // the `_access_domain_heavy` comodel exclusion applies here too (see
+    // `description_groupable`)
+    let query = model._as_query(false)?;
+    let spec = format!("{}:{}", field.name, field.aggregator.clone().unwrap_or_default());
+    match model._read_group_select(&query.table(), &spec).await {
+        Ok(_) => Ok(field.aggregator.clone().map(Value::from)),
+        Err(err) if is_probe_error(&err) => Ok(None),
+        Err(err) => Err(err),
+    }
+}
+
 /// `Field.get_description(env, attributes=None)` (fields.py:996): return a
 /// dictionary that describes the field ``field``. The attributes are kept in
 /// the alphabetical order of the Python `description_attrs` (built from
 /// `dir()`), skipping the `None` values like Python does.
 ///
-/// The heavy paths are `todo!()` for the units porting them: the sortability
-/// and groupability of non-stored fields (`_order_field_to_sql`,
-/// `_read_group_groupby`, unit orm-search), the monetary aggregator (unit
-/// orm-search) and the translated labels (`ir.model.fields`, unit
-/// base-ir-model-fields).
+/// The remaining `todo!()` paths: the sortability of non-stored fields
+/// (fields.py:1033, needs the `Query._order_groupby` accessors of `query.rs`,
+/// unit orm-domain) and the translated labels (`ir.model.fields`, the base
+/// addon).
 async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&[String]>) -> OdooResult<Object> {
     let env = model.env();
     let registry = env.registry();
@@ -256,15 +380,11 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
         } else {
             None
         }
+    } else if wanted("aggregator") {
+        // the base `_description_aggregator` (fields.py:1071)
+        description_aggregator(field, model).await?
     } else {
-        let aggregator = field.aggregator.clone();
-        if aggregator.is_none() || shortcut {
-            aggregator.map(Value::from)
-        } else if wanted("aggregator") {
-            todo!("TODO(port): models.py:1071 uses model._as_query/_read_group_select (unit orm-search)")
-        } else {
-            None
-        }
+        None
     };
     desc_put!("aggregator", aggregator);
 
@@ -364,7 +484,8 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
     } else if shortcut {
         desc_put!("groupable", Some(Value::Bool(true)));
     } else if wanted("groupable") {
-        todo!("TODO(port): models.py:1050 uses model._read_group_groupby (unit orm-search)")
+        // the base `_description_groupable` (fields.py:1050)
+        desc_put!("groupable", Some(description_groupable(field, model).await?));
     }
 
     // -- groups -------------------------------------------------------------------------------
@@ -381,9 +502,21 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
                 desc_put!("groups", Some(value));
             }
         }
-        Some(GroupsSpec::Method(_)) => {
+        Some(GroupsSpec::Method(MethodSpec::Closure(func))) => {
             if wanted("groups") {
-                todo!("TODO(port): models.py:1021 groups closures need ClosureFn/DefaultFn evaluation (unit orm-fields-1)")
+                // the closure form has the full method calling convention
+                let chain = Arc::new(crate::model_class::MethodChain::from_methods(Vec::new()));
+                let mut cx = crate::method::MethodCtx::new(chain, 0);
+                let value = match func(model, &[], &Object::new(), &mut cx).await? {
+                    Ret::Value(value) => value,
+                    _ => return Err(OdooError::internal("groups method did not return a value")),
+                };
+                desc_put!("groups", Some(value));
+            }
+        }
+        Some(GroupsSpec::Method(MethodSpec::Default(func))) => {
+            if wanted("groups") {
+                desc_put!("groups", Some(func(model).await?));
             }
         }
         None => {}
@@ -480,7 +613,12 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
     } else if shortcut {
         desc_put!("sortable", Some(Value::Bool(true)));
     } else if wanted("sortable") {
-        todo!("TODO(port): models.py:1033 uses model._as_query/_order_field_to_sql (unit orm-search)")
+        // Python (fields.py:1033): the probe
+        // `model._order_field_to_sql(query.table, self.name, SQL(), SQL())`
+        // — the landed `_order_field_to_sql` still panics on the
+        // `Query._order_groupby` bookkeeping (query.rs, unit orm-domain), so
+        // the try/except of the probe cannot run yet
+        todo!("TODO(port): models.py:1033 sortable probe needs the Query._order_groupby accessors (query.rs, unit orm-domain)")
     }
 
     // -- store --------------------------------------------------------------------------------------------------------
@@ -1006,14 +1144,38 @@ mod tests {
         recs.fields_get(None, Some(&["aggregator".to_string()])).await.unwrap();
     }
 
-    /// A non-stored field's sortability needs `_order_field_to_sql`
-    /// (models.py:1033, unit orm-search) — the `display_name` of the fixture
-    /// is a non-stored computed field, so the `todo!` panics.
+    /// A non-stored field's sortability needs the `_order_field_to_sql` probe
+    /// (models.py:1033), which bottoms out in the `Query._order_groupby`
+    /// bookkeeping of `query.rs` (unit orm-domain) — the `todo!` panics. The
+    /// `display_name` of the fixture is a non-stored computed field.
     #[tokio::test]
-    #[should_panic(expected = "uses model._as_query/_order_field_to_sql (unit orm-search)")]
+    #[should_panic(expected = "Query._order_groupby accessors")]
     async fn test_fields_get_non_stored_sortable_needs_search() {
         let (env, class) = test_env(false);
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
         recs.fields_get(None, Some(&["sortable".to_string()])).await.unwrap();
+    }
+
+    /// A non-stored field's groupability runs the `_read_group_groupby` probe
+    /// (fields.py:1050, landed): the fixture model uses the base
+    /// implementation, and the probe of a non-stored field fails (not stored).
+    #[tokio::test]
+    async fn test_fields_get_non_stored_groupable() {
+        let (env, class) = test_env(false);
+        let mut class = (*class).clone();
+        // a stored column field gets the shortcut (`groupable = True`); an
+        // explicitly non-stored one goes through the probe
+        let mut note = crate::fields::FieldDef::char("note").string("Note").store(false);
+        note.setup_attrs("res.partner", "note");
+        class.fields.insert("note".into(), note);
+        let class = Arc::new(install_base_methods_with(class, &[]));
+        let recs = Records::new(env, class, vec![Id::Db(1)]);
+        let res = recs.fields_get(None, Some(&["groupable".to_string()])).await.unwrap();
+        let desc = res.get("name").and_then(Value::as_object).expect("the name description");
+        assert_eq!(desc.get("groupable"), Some(&Value::Bool(true)), "{desc:?}");
+        let desc = res.get("note").and_then(Value::as_object).expect("the note description");
+        // the base `_read_group_groupby` of the fixture model refuses it
+        // (the many2many edge case excepted)
+        assert_eq!(desc.get("groupable"), Some(&Value::Bool(false)), "{desc:?}");
     }
 }

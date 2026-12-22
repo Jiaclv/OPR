@@ -546,10 +546,10 @@ mod tests {
 
     /// Without explicit fnames (or with the company fields in the list), all
     /// the fields are checked — including `other_id`, which is read per
-    /// record (`record.sudo()[name]`): the field read needs the database
-    /// fetch of unit orm-read.
+    /// record (`record.sudo()[name]`): the field read fetches from the
+    /// database (unit orm-read), which fails on the connection-less cursor.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_check_company_needs_the_field_values() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -557,9 +557,10 @@ mod tests {
     }
 
     /// `_check_company` with only `company_id` in fnames still checks all
-    /// the fields (models.py:3367: the company fields extend the list).
+    /// the fields (models.py:3367: the company fields extend the list), so
+    /// the database is reached.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_check_company_fnames_extend_company_fields() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -567,9 +568,9 @@ mod tests {
     }
 
     /// A `check_company` field is read per record (`record.sudo()[name]`)
-    /// — the field read needs the database fetch of unit orm-read.
+    /// — the field read fetches from the database.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_check_company_explicit_check_company_field() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);

@@ -3,10 +3,11 @@
 //! `_add_missing_default_values` (unit: orm-read).
 //!
 //! The defaults of `ir.default` are read dynamically (`ir.default`, unit
-//! base-ir-default); `check_access` on the records touched by relational
-//! command defaults belongs to unit orm-access and is a `todo!()`.
+//! base-ir-default); the access checks of the relational command defaults go
+//! through the chain to `check_access` (unit orm-access).
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use indexmap::IndexMap;
 use odoo::prelude::*;
@@ -119,15 +120,35 @@ impl Records {
                     let record_id = parts.and_then(|items| items.get(1)).and_then(Value::as_i64).unwrap_or_default();
                     let corecord = self.env().model(&comodel_name).browse(vec![Id::Db(record_id)]);
                     if let Some(updated_fields) = updated_fields {
-                        // Python: `corecord.check_access('write')` then the
-                        // field checks on `updated_fields` — unit orm-access
-                        let _ = (corecord, updated_fields);
-                        todo!("TODO(port): models.py:1395 uses Records::check_access and Records::check_field_access (unit orm-access)");
+                        // Python: `corecord.check_access('write')` then
+                        // `corecord.check_field_access(corecord._fields[fname],
+                        // 'write')` for each field of `updated_fields` (the
+                        // values of an UPDATE command, or the inverse field of
+                        // a one2many LINK/UNLINK)
+                        corecord.check_access("write").await?;
+                        let updated: Vec<String> = if let Some(name) = updated_fields.as_str() {
+                            vec![name.to_string()]
+                        } else {
+                            match &updated_fields {
+                                // Command.UPDATE: `cmd[2]` is a values object
+                                Value::Object(object) => object.keys().cloned().collect(),
+                                // one2many LINK/UNLINK: `(field.inverse_name,)`
+                                items => items
+                                    .as_slice()
+                                    .unwrap_or_default()
+                                    .iter()
+                                    .filter_map(Value::as_str)
+                                    .map(str::to_string)
+                                    .collect(),
+                            }
+                        };
+                        for fname in &updated {
+                            let updated_field = corecord.class().get_field(fname)?;
+                            corecord.check_field_access(updated_field, "write").await?;
+                        }
                     } else if command_code == Some(Command::Delete.code()) {
-                        // Python: `corecord.check_access('unlink')` — unit
-                        // orm-access
-                        let _ = corecord;
-                        todo!("TODO(port): models.py:1399 uses Records::check_access (unit orm-access)");
+                        // Python: `corecord.check_access('unlink')`
+                        corecord.check_access("unlink").await?;
                     }
                 }
             }
@@ -269,8 +290,16 @@ async fn evaluate_default(default: &MethodSpec, recs: &Records) -> OdooResult<Va
             _ => Err(OdooError::internal(format!("default method {name:?} did not return a value"))),
         },
         MethodSpec::Default(func) => func(recs).await,
-        MethodSpec::Closure(_) => {
-            todo!("TODO(port): models.py:1354 default closures need ClosureFn evaluation (unit orm-fields-1)")
+        MethodSpec::Closure(func) => {
+            // Python: `determine(field.default, self)` (fields.py:67): the
+            // callable takes the recordset; the closure has the full calling
+            // convention
+            let chain = Arc::new(crate::model_class::MethodChain::from_methods(Vec::new()));
+            let mut cx = crate::method::MethodCtx::new(chain, 0);
+            match func(recs, &[], &Object::new(), &mut cx).await? {
+                Ret::Value(value) => Ok(value),
+                _ => Err(OdooError::internal("default closure did not return a value")),
+            }
         }
     }
 }

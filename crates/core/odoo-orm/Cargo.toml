@@ -25,3 +25,5 @@ tokio = { workspace = true }
 futures = { workspace = true }
 itertools = { workspace = true }
 lru = { workspace = true }
+sha1 = { workspace = true }
+hex = { workspace = true }

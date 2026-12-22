@@ -72,9 +72,107 @@ impl Records {
         if self.is_empty() {
             return Ok(Vec::new());
         }
-        // Python raises when the table is not an ordinary one (models.py:644):
-        // `self._is_an_ordinary_table()` needs the registry table bookkeeping.
-        todo!("TODO(port): models.py:644 uses Records::_is_an_ordinary_table (unit orm-registry)")
+        // Python raises when the table is not an ordinary one (models.py:644)
+        if !crate::registry_init::_is_an_ordinary_table(self).await? {
+            return Err(OdooError::internal(format!(
+                "You can not export the column ID of model {}, because the table {} is not an ordinary table.",
+                self.model_name(),
+                self.class().table(),
+            )));
+        }
+
+        let modname = "__export__";
+
+        let cr = self.env().cr();
+        cr.execute(
+            "SELECT res_id, module, name FROM ir_model_data WHERE model = %s AND res_id IN %s",
+            &[Value::from(self.model_name()), Value::Tuple(self.ids().iter().map(Id::to_value).collect())],
+        )
+        .await?;
+        let mut xids: indexmap::IndexMap<Id, (String, String)> = indexmap::IndexMap::new();
+        for row in cr.fetchall().await? {
+            let res_id = row.first().and_then(Value::as_i64).map(Id::Db);
+            let module = row.get(1).and_then(Value::as_str).unwrap_or_default().to_string();
+            let name = row.get(2).and_then(Value::as_str).unwrap_or_default().to_string();
+            if let Some(res_id) = res_id {
+                xids.insert(res_id, (module, name));
+        }
+        }
+        let to_xid = |xids: &indexmap::IndexMap<Id, (String, String)>, record_id: &Id| -> Option<String> {
+            xids.get(record_id).map(|(module, name)| {
+                if module.is_empty() {
+                    name.clone()
+                } else {
+                    format!("{module}.{name}")
+                }
+            })
+        };
+
+        // create missing xml ids
+        let xids_for_filter = xids.clone();
+        let missing = self
+            .filtered(|record| {
+                let xids = xids_for_filter.clone();
+                Box::pin(async move { Ok(!xids.contains_key(&record.id()?)) })
+            })
+            .await?;
+        if missing.is_empty() {
+            let mut pairs = Vec::with_capacity(self.len());
+            for record in self.iter() {
+                let id = record.id()?;
+                pairs.push((record, to_xid(&xids, &id)));
+            }
+            return Ok(pairs);
+        }
+
+        for record in missing.iter() {
+            let id = record.id()?;
+            xids.insert(
+                id.clone(),
+                (
+                    modname.to_string(),
+                    format!(
+                        "{}_{}_{}",
+                        self.class().table(),
+                        id.as_i64().unwrap_or_default(),
+                        &uuid::Uuid::new_v4().simple().to_string()[..8]
+                    ),
+                ),
+            );
+        }
+
+        // Python bulk-loads the missing xml ids with a COPY FROM (io.StringIO,
+        // psycopg2); the port has no COPY support, the same rows go through a
+        // regular multi-row INSERT
+        let mut rows: Vec<Value> = Vec::with_capacity(missing.len());
+        let mut placeholders: Vec<String> = Vec::with_capacity(missing.len());
+        for record in missing.iter() {
+            let id = record.id()?;
+            let (module, name) = xids.get(&id).cloned().unwrap_or_default();
+            rows.push(Value::Tuple(vec![
+                Value::from(module),
+                Value::from(self.model_name()),
+                Value::from(name),
+                id.to_value(),
+            ]));
+            placeholders.push("(%s, %s, %s, %s)".to_string());
+        }
+        cr.execute(
+            &format!("INSERT INTO ir_model_data (module, model, name, res_id) VALUES {}", placeholders.join(", ")),
+            &rows,
+        )
+        .await?;
+        self.env()
+            .model("ir.model.data")
+            .invalidate_model(Some(&["module", "model", "name", "res_id"]), false)
+            .await?;
+
+        let mut pairs = Vec::with_capacity(self.len());
+        for record in self.iter() {
+            let id = record.id()?;
+            pairs.push((record, to_xid(&xids, &id)));
+        }
+        Ok(pairs)
     }
 
     /// `_validate_fields(field_names, excluded_names=())` (models.py:1299):
@@ -517,11 +615,11 @@ mod tests {
     }
 
     /// `action_archive` first filters the active records — the field read on a
-    /// real record needs the database fetch (fields.py:1876, unit orm-read) —
-    /// a `todo!`, which panics, through the inherent method and the
-    /// registered one.
+    /// real record fetches from the database (fields.py:1876, unit orm-read),
+    /// which fails on the connection-less cursor, through the inherent
+    /// method and the registered one.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_action_archive_fetches_active() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -529,7 +627,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_action_unarchive_fetches_active() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -537,7 +635,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_fetch_field (unit orm-read)")]
+    #[should_panic(expected = "Cursor already closed")]
     async fn test_action_archive_registered_fetches_active() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1)]);
@@ -588,13 +686,16 @@ mod tests {
         assert!(empty.ensure_xml_id(false).await.unwrap().is_empty());
     }
 
-    /// Otherwise the ordinary-table bookkeeping is needed (models.py:644,
-    /// unit orm-registry) — a `todo!`, which panics.
+    /// The ordinary-table check runs before anything else (models.py:644):
+    /// without a database the `pg_class` lookup itself errors — the refusal
+    /// path proper needs PostgreSQL.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_is_an_ordinary_table (unit orm-registry)")]
     async fn test_ensure_xml_id_needs_an_ordinary_table() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), vec![Id::Db(1), Id::Db(2)]);
-        recs.ensure_xml_id(false).await.unwrap();
+        // the ordinary-table lookup runs before the export machinery
+        assert!(recs.ensure_xml_id(false).await.is_err());
+        // the registered form too
+        assert!(recs.call("__ensure_xml_id", &[], &Object::new()).await.is_err());
     }
 }

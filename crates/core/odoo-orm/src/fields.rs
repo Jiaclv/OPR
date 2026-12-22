@@ -23,6 +23,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use odoo::prelude::*;
+use odoo::sql_db::{BoxFuture, Cursor};
 
 use crate::method::{BoxedMethod, MethodCtx};
 use crate::model_class::ModelClass;
@@ -1355,6 +1356,12 @@ impl FieldDef {
             if self.readonly.is_none() {
                 self.readonly = Some(self.inverse.is_none());
             }
+        } else if self.store.is_none() {
+            // Python: `Field.store` is True by default (fields.py:289); only
+            // the computed and related fields default to False above. The
+            // flag is made concrete here, so that "stored" reads the same
+            // everywhere (`store == Some(true)` and `store.unwrap_or(true)`).
+            self.store = Some(true);
         }
 
         if self.precompute == Some(true) {
@@ -1856,18 +1863,6 @@ impl FieldDef {
         }
     }
 
-    /// `convert_to_onchange(value, record, names)`: convert to the onchange
-    /// format.
-    ///
-    /// Odoo 20 has no `convert_to_onchange` anywhere in `orm/` (upstream
-    /// removed it; the onchange snapshot converts with `convert_to_cache` /
-    /// `convert_to_record` in `models.py`): the method is kept because the
-    /// contract §8 declares it, and should be dropped by the integrator.
-    pub async fn convert_to_onchange(&self, value: &Value, recs: &Records, names: &Object) -> OdooResult<Value> {
-        let _ = (value, recs, names);
-        todo!("TODO(port): fields.py has no convert_to_onchange in Odoo 20 (removed upstream) — drop this method (contract §8)")
-    }
-
     /// `update_db(model, columns)`: update the schema of the model to
     /// implement this field; returns whether the schema changed.
     pub async fn update_db(&self, model: &Records, columns: &Object) -> OdooResult<bool> {
@@ -1892,21 +1887,101 @@ impl FieldDef {
             FieldType::Binary | FieldType::Image if crate::fields_binary::is_attachment(self) => {
                 crate::fields_binary::update_db(self, model, columns).await?
             }
+            // the relational overrides (fields_relational.py:293/:964/:1374)
+            FieldType::Many2one | FieldType::One2many | FieldType::Many2many => {
+                crate::fields_relational::update_db(self, model, columns).await?
+            }
             FieldType::Properties | FieldType::PropertiesDefinition => {
                 self.update_db_column_generic(model, column.as_ref()).await?
             }
             _ => self.update_db_column_generic(model, column.as_ref()).await?,
         };
-        // initialization of values and null handling (fields.py:1248): the
-        // NOT NULL constraint is added in the registry's post-init phase,
-        // after the values are initialized
+        changed = self.update_db_null_handling(model, column.as_ref(), changed).await?;
+        Ok(changed)
+    }
+
+    /// The tail of `Field.update_db` (fields.py:1248-1279): the initialization
+    /// of the values of a new column, and the NOT NULL constraint. The
+    /// relational `update_db` overrides call it too (they only wrap the
+    /// column machinery in Python).
+    pub(crate) async fn update_db_null_handling(
+        &self,
+        model: &Records,
+        column: Option<&Value>,
+        mut changed: bool,
+    ) -> OdooResult<bool> {
+        // initialization of values and null handling (fields.py:1248)
         let has_notnull = column
-            .as_ref()
             .and_then(Value::as_object)
             .map(|c| c.get("is_nullable").and_then(Value::as_str) == Some("NO"))
             .unwrap_or(false);
+        // Python: `if not column or (self.required and not has_notnull):
+        // self._init_column_data(model)` — the value initialization of a new
+        // column (fields.py:1299) is not ported yet (no `init_storage`
+        // parameter on `FieldDef`, and the default/compute fill needs the
+        // insert machinery)
+        if column.is_none() || (self.required == Some(true) && !has_notnull) {
+            todo!("TODO(port): fields.py:1253 calls Field._init_column_data (fields.py:1299, the value initialization of a new column) — not ported yet")
+        }
         if self.required == Some(true) && !has_notnull {
-            todo!("TODO(port): fields.py:1255 add NOT NULL in the registry post-init phase (unit orm-crud: models_schema)")
+            // _init_column_data may delay computations in post-init phase
+            // (fields.py:1256): the NOT NULL constraint is added in the
+            // registry's post-init phase, after the values are initialized.
+            // At that time the model's fields may have been reset, so the
+            // field is re-read from the class.
+            let env = model.env().clone();
+            let model_name = model.model_name().to_string();
+            let name = self.name.clone();
+            model.env().registry().post_init(Arc::new(move || {
+                let env = env.clone();
+                let model_name = model_name.clone();
+                let name = name.clone();
+                Box::pin(async move {
+                    let model = env.model(&model_name);
+                    let field = model.class().get_field(&name)?;
+                    if field.required != Some(true) || field.store != Some(true) {
+                        return Ok(());
+                    }
+                    if field.compute.is_some() {
+                        let query = crate::query::Query::new(Some(&model.sudo(true)), None, None)?;
+                        let sql_field = query.table().get_field_sql(&field.name).await?;
+                        query.add_where(odoo_tools::sql::SQL::format(
+                            "%s IS NULL",
+                            [odoo_tools::sql::SqlArg::Sql(sql_field)],
+                        )?)?;
+                        let rows = env.execute_query(&query.select(&[])?).await?;
+                        let ids = rows
+                            .iter()
+                            .map(|row| {
+                                row[0].to_i64().ok_or_else(|| {
+                                    OdooError::internal("non-integer id in the NULL records query")
+                                })
+                            })
+                            .collect::<OdooResult<Vec<i64>>>()?;
+                        env.add_to_compute(&field_key(model.model_name(), &field.name), &model.browse(ids))?;
+                    }
+                    // flush the values before adding the NOT NULL constraint
+                    model.flush_model(Some(&[field.name.as_str()])).await?;
+                    let table = model.class().table();
+                    let cr = env.cr();
+                    let key = format!("add_not_null:{table}:{}", field.name);
+                    let table_for_fn = table.clone();
+                    let column_for_fn = field.name.clone();
+                    env.registry()
+                        .post_constraint(
+                            &cr,
+                            Arc::new(move |cr: Cursor| {
+                                let table = table_for_fn.clone();
+                                let column = column_for_fn.clone();
+                                Box::pin(async move { odoo_tools::sql::set_not_null(&cr, &table, &column).await })
+                                    as BoxFuture<'static, OdooResult<()>>
+                            }),
+                            &key,
+                        )
+                        .await
+                }) as BoxFuture<'static, OdooResult<()>>
+            }));
+            changed = true;
         } else if self.required != Some(true) && has_notnull {
             odoo_tools::sql::drop_not_null(model.env().cr(), &model.class().table(), &self.name).await?;
             changed = true;
@@ -1917,7 +1992,7 @@ impl FieldDef {
     /// The generic `Field.update_db_column` (fields.py:1281) plus the base
     /// `_convert_db_column` (fields.py:1295): create the column when missing,
     /// convert it when the database type differs.
-    async fn update_db_column_generic(&self, model: &Records, column: Option<&Value>) -> OdooResult<bool> {
+    pub(crate) async fn update_db_column_generic(&self, model: &Records, column: Option<&Value>) -> OdooResult<bool> {
         let column_type = self.column_type().ok_or_else(|| {
             OdooError::internal(format!("override missing of update_db for {}", self.ty.python_name()))
         })?;

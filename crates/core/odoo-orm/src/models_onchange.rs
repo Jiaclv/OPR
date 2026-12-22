@@ -16,6 +16,28 @@ use crate::fields::FieldDef;
 use crate::method::{Method, MethodCtx, Params, Ret};
 use crate::records::Records;
 
+/// `field.base_field` (fields.py:905): the base field of an inherited field
+/// (the delegate model's field the chain mirrors), or the field itself. The
+/// port resolves it by walking the `_inherits` delegation: an inherited field
+/// carries `related = "{parent_fname}.{name}"` and its base field is the same
+/// field name on the delegate model, recursively.
+///
+/// (`FieldDef` belongs to another unit, so this walks instead of being a
+/// method on it; the walk mirrors what Python stores on
+/// `field.inherited_field` at setup.)
+fn base_field_key(registry: &crate::registry::Registry, mut field: FieldDef) -> crate::fields::FieldKey {
+    while field.inherited {
+        let Some(related) = &field.related else { break };
+        let Some((parent_fname, _)) = related.split_once('.') else { break };
+        let Ok(class) = registry.get_model(&field.model_name) else { break };
+        let Some(parent_model) = class.inherits().get(parent_fname) else { break };
+        let Ok(parent_class) = registry.get_model(parent_model) else { break };
+        let Ok(parent_field) = parent_class.get_field(&field.name) else { break };
+        field = parent_field.clone();
+    }
+    crate::fields::field_key(&field.model_name, &field.name)
+}
+
 impl Records {
     /// `_has_onchange(field, other_fields)` (models.py:6494): return whether
     /// ``field`` should trigger an onchange event in the presence of
@@ -26,11 +48,15 @@ impl Records {
         }
         // Python: `any(dep in other_fields for dep in
         // self.pool.get_dependent_fields(field.base_field))` — the dependent
-        // fields come from the registry's trigger trees (unit orm-registry);
-        // `field.base_field` (the related/inherited base field) has no
-        // accessor on `FieldDef` yet either.
-        let _ = other_fields;
-        todo!("TODO(port): models.py:6500 uses Registry::get_dependent_fields and Field::base_field (unit orm-registry)")
+        // fields come from the registry's trigger trees (the trigger keys are
+        // (model, field) pairs, the port's stand-in for field identity).
+        let registry = self.env().registry();
+        let base = base_field_key(registry, field.clone());
+        let dependent_fields = registry.get_dependent_fields(&base)?;
+        Ok(other_fields.iter().any(|other| {
+            let other_key = crate::fields::field_key(&other.model_name, &other.name);
+            dependent_fields.contains(&other_key)
+        }))
     }
 
     /// `_apply_onchange_methods(field_name, result, excluded_methods=())`
@@ -275,19 +301,26 @@ use std::sync::Arc;
         }
     }
 
-    /// A registry with `res.partner(id, name, upper)` and the onchange
-    /// methods registered on `name` / `upper`.
+    /// A registry with `res.partner(id, name, upper, mirror)` and the onchange
+    /// methods registered on `name` / `upper`. `mirror` computes from `name`
+    /// (the dependency is registered the way `_setup_models` does it).
     fn test_env() -> (Environment, Arc<ModelClass>) {
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), defined("res.partner", FieldDef::id()));
         class.fields.insert("name".into(), defined("res.partner", FieldDef::char("name")));
         class.fields.insert("upper".into(), defined("res.partner", FieldDef::char("upper")));
+        class.fields.insert("mirror".into(), defined("res.partner", FieldDef::char("mirror")));
         class.onchange_methods.insert("name".into(), vec!["_onchange_name"]);
         class.onchange_methods.insert("upper".into(), vec!["_onchange_silent", "_onchange_empty"]);
         class.onchange_methods.insert("no_warning".into(), vec!["_onchange_warn_only"]);
         class.onchange_methods.insert("skip".into(), vec!["_onchange_skip_keys"]);
         class.onchange_methods.insert("warn".into(), vec!["_onchange_warn_full"]);
         let mut registry = Registry::init("test_onchange", Vec::new());
+        // `mirror` depends on `name` (the `field_depends` entry the setup
+        // computes from the compute method's `@api.depends`)
+        registry
+            .field_depends
+            .insert(crate::fields::field_key("res.partner", "mirror"), vec!["name".to_string()]);
         // the method chains: the base ones plus the onchange methods
         let mut chains: indexmap::IndexMap<String, Vec<Method>> = indexmap::IndexMap::new();
         for method in crate::models::base_model_methods() {
@@ -329,17 +362,26 @@ use std::sync::Arc;
         assert!(recs.has_onchange(field, &[]).unwrap());
     }
 
-    /// A field without onchange methods needs the registry's dependent-field
-    /// trees (unit orm-registry) — a `todo!()`, which panics.
+    /// A field without onchange methods triggers an onchange iff one of the
+    /// fields depending on it (the registry's trigger trees) is in
+    /// `other_fields` (fields.py:6500).
     #[test]
-    #[should_panic(expected = "uses Registry::get_dependent_fields")]
-    fn test_has_onchange_needs_dependent_fields() {
+    fn test_has_onchange_dependent_fields() {
         let (env, class) = test_env();
         let recs = Records::new(env, Arc::clone(&class), ());
-        // `id` has no onchange methods registered in the fixture
-        let field = class.get_field("id").unwrap();
-        let other = vec![class.get_field("name").unwrap()];
-        recs.has_onchange(field, &other).unwrap();
+        let id_field = class.get_field("id").unwrap();
+        let name = class.get_field("name").unwrap();
+        let mirror = class.get_field("mirror").unwrap();
+        // nothing depends on `id`, and it has no onchange methods registered
+        assert!(!recs.has_onchange(id_field, &[name]).unwrap());
+        // `mirror` computes from `name`: modifying `name` triggers an onchange
+        // on `mirror`
+        assert!(recs.has_onchange(name, &[mirror]).unwrap());
+        // `name` has onchange methods of its own registered (`field.name in
+        // self._onchange_methods_`): true whatever the other fields
+        assert!(recs.has_onchange(name, &[]).unwrap());
+        // `mirror` has no onchange method and nothing depends on it
+        assert!(!recs.has_onchange(mirror, &[name]).unwrap());
     }
 
     #[tokio::test]
@@ -404,16 +446,18 @@ use std::sync::Arc;
         record.apply_onchange_methods("skip", &mut result, &[]).await.unwrap();
     }
 
-    /// The value assignment of an onchange method writes through `set` —
-    /// which needs the field-computed table of the registry for new records
-    /// (units orm-fields-1/2 / orm-registry) — a `todo!()`, which panics.
+    /// The value assignment of an onchange method writes through `set` — the
+    /// new-record branch protects the fields computed by the same method
+    /// (`Registry::field_computed`, unit orm-registry) and writes the cache.
     #[tokio::test]
-    #[should_panic(expected = "uses Registry::field_computed (unit orm-registry)")]
-    async fn test_apply_onchange_methods_value_assignment_needs_field_computed() {
+    async fn test_apply_onchange_methods_value_assignment_writes_the_cache() {
         let (env, class) = test_env();
         let record = new_record(&env, &class);
         let mut result = vals! {"warnings": v!([])};
         record.apply_onchange_methods("name", &mut result, &[]).await.unwrap();
+        // `_onchange_name` assigned `upper = "NAME"` through `set`
+        let upper = record.class().get_field("upper").unwrap();
+        assert_eq!(env.cache().get(&record, upper).await.unwrap(), v!("NAME"));
     }
 
     #[tokio::test]

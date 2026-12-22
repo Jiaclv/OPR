@@ -8,17 +8,20 @@
 //! (models.py:2604) iterates a mixed list calling `apply_to_database` on each.
 //!
 //! Gaps imposed by the porting order (see `porting/status/orm-tables.md`):
-//! * `Registry` and `Environment` belong to unit orm-core and cannot be
-//!   referenced from this unit yet, so [`TableObject::apply_to_database`] stops
-//!   at the `Registry.post_constraint` call, and the callable forms of
-//!   `ConstraintMessageType` / `IndexDefinitionType` are not carried;
-//! * for the same reason the database-facing methods take the cursor and the
-//!   table name instead of the model recordset.
+//! * the callable forms of `ConstraintMessageType` / `IndexDefinitionType`
+//!   are not carried (only the string forms);
+//! * the `Registry`/`Environment` gap of the unit phase is closed at
+//!   integration: the database-facing methods take the model recordset like
+//!   Python, and `apply_to_database` goes through `Registry::post_constraint`.
 
 use std::fmt;
 
 use odoo::prelude::*;
-use odoo::sql_db::Cursor;
+use odoo::sql_db::{BoxFuture, Cursor};
+
+use std::sync::Arc;
+
+use crate::records::Records;
 
 // The odoo-tools dependency: `odoo_tools` is an extern crate in the real crate
 // (see crates/core/odoo-orm/Cargo.toml); the unit scratch crate provides it as
@@ -224,19 +227,22 @@ impl TableObject {
     /// Port of `Constraint.apply_to_database` (table_objects.py:128) /
     /// `Index.apply_to_database` (table_objects.py:179): make the database
     /// match the declaration. The Python methods take the model recordset and
-    /// use its cursor, table name and registry; the port takes the cursor and
-    /// the table name.
-    pub async fn apply_to_database(&self, cr: &Cursor, table: &str) -> OdooResult<()> {
-        let conname = self.full_name(table)?;
+    /// use its cursor, table name and registry; so does the port now that the
+    /// registry is reachable.
+    pub async fn apply_to_database(&self, model: &Records) -> OdooResult<()> {
+        let cr = model.env().cr();
+        let table = model.class().table();
+        let registry = model.env().registry();
+        let conname = self.full_name(&table)?;
         match &self.kind {
             TableObjectKind::Constraint { definition } => {
-                let current_definition = constraint_definition(cr, table, &conname).await?;
+                let current_definition = constraint_definition(&cr, &table, &conname).await?;
                 if current_definition.as_deref() == Some(definition.as_str()) {
                     return Ok(());
                 }
                 if current_definition.as_deref().is_some_and(|d| !d.is_empty()) {
                     // constraint exists but its definition may have changed
-                    drop_constraint(cr, table, &conname).await?;
+                    drop_constraint(&cr, &table, &conname).await?;
                 }
                 // Python: model.pool.post_constraint(cr, lambda cr:
                 //     sql.add_constraint(cr, model._table, conname, definition), conname)
@@ -244,12 +250,27 @@ impl TableObject {
                 // (registry.py:790) runs the function now inside a savepoint, or
                 // queues it for `finalize_constraints` when it fails during an
                 // upgrade.
-                // TODO(port): table_objects.py:140 uses model.pool.post_constraint (unit orm-core)
-                todo!("TODO(port): table_objects.py:140 uses model.pool.post_constraint (unit orm-core)")
+                let conname_for_fn = conname.clone();
+                let table_for_fn = table.clone();
+                let definition_for_fn = definition.clone();
+                registry
+                    .post_constraint(
+                        &cr,
+                        Arc::new(move |cr: Cursor| {
+                            let conname = conname_for_fn.clone();
+                            let table = table_for_fn.clone();
+                            let definition = definition_for_fn.clone();
+                            Box::pin(async move {
+                                odoo_tools::sql::add_constraint(&cr, &table, &conname, &definition).await
+                            }) as BoxFuture<'static, OdooResult<()>>
+                        }),
+                        &conname,
+                    )
+                    .await
             }
-            TableObjectKind::Index { .. } => {
+            TableObjectKind::Index { unique, .. } => {
                 let definition = self.get_definition();
-                let (db_definition, db_comment) = index_definition(cr, &conname).await?;
+                let (db_definition, db_comment) = index_definition(&cr, &conname).await?;
                 if index_up_to_date(&definition, db_definition.as_deref(), db_comment.as_deref()) {
                     // keep when the definition matches the comment in the database
                     // or if we have an index without a comment (this is used by support to tweak indexes)
@@ -257,7 +278,7 @@ impl TableObject {
                 }
                 if db_definition.as_deref().is_some_and(|d| !d.is_empty()) {
                     // constraint exists but its definition may have changed
-                    drop_index(cr, &conname, table).await?;
+                    drop_index(&cr, &conname, &table).await?;
                 }
                 // Python re-resolves the definition clause (`Callable` or string);
                 // only the string form is carried, so it is the same value.
@@ -270,8 +291,34 @@ impl TableObject {
                 //     cr, conname, model._table, comment=definition,
                 //     definition=definition_clause, unique=self.unique), conname)
                 // (`odoo_tools::sql::add_index`), as above for the constraint.
-                // TODO(port): table_objects.py:200 uses model.pool.post_constraint (unit orm-core)
-                todo!("TODO(port): table_objects.py:200 uses model.pool.post_constraint (unit orm-core)")
+                let conname_for_fn = conname.clone();
+                let table_for_fn = table.clone();
+                let definition_for_fn = definition.clone();
+                let definition_clause_for_fn = definition_clause.clone();
+                let unique = *unique;
+                registry
+                    .post_constraint(
+                        &cr,
+                        Arc::new(move |cr: Cursor| {
+                            let conname = conname_for_fn.clone();
+                            let table = table_for_fn.clone();
+                            let definition = definition_for_fn.clone();
+                            let definition_clause = definition_clause_for_fn.clone();
+                            Box::pin(async move {
+                                odoo_tools::sql::add_index(
+                                    &cr,
+                                    &conname,
+                                    &table,
+                                    odoo_tools::sql::StrOrSql::Str(definition_clause),
+                                    unique,
+                                    Some(&definition),
+                                )
+                                .await
+                            }) as BoxFuture<'static, OdooResult<()>>
+                        }),
+                        &conname,
+                    )
+                    .await
             }
         }
     }
@@ -279,11 +326,13 @@ impl TableObject {
     /// Port of `Constraint.matches_database` (table_objects.py:143) /
     /// `Index.matches_database` (table_objects.py:209): whether the object
     /// already exists in the database with the declared definition.
-    pub async fn matches_database(&self, cr: &Cursor, table: &str) -> OdooResult<bool> {
+    pub async fn matches_database(&self, model: &Records) -> OdooResult<bool> {
+        let cr = model.env().cr();
+        let table = model.class().table();
         match &self.kind {
             TableObjectKind::Constraint { definition } => {
-                let conname = self.full_name(table)?;
-                let current_definition = constraint_definition(cr, table, &conname).await?;
+                let conname = self.full_name(&table)?;
+                let current_definition = constraint_definition(&cr, &table, &conname).await?;
                 Ok(current_definition.as_deref() == Some(definition.as_str()))
             }
             TableObjectKind::Index { .. } => {
@@ -293,8 +342,8 @@ impl TableObject {
                     // registry), so there is nothing to enforce
                     return Ok(true);
                 }
-                let conname = self.full_name(table)?;
-                let (db_definition, db_comment) = index_definition(cr, &conname).await?;
+                let conname = self.full_name(&table)?;
+                let (db_definition, db_comment) = index_definition(&cr, &conname).await?;
                 // same "up to date" condition as apply_to_database: the comment matches
                 // the declaration, or an uncommented index exists (tweaked by support)
                 Ok(index_up_to_date(&definition, db_definition.as_deref(), db_comment.as_deref()))

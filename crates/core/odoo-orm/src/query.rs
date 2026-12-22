@@ -8,9 +8,9 @@
 //! `FieldSQL` the expression of one field of a `TableSQL`.
 //!
 //! The query is bound to a `Records` recordset handle (`query._model`); the
-//! field SQL ([`TableSQL::get`], [`FieldSQL::property`], `join_field`) needs
-//! the field-expression machinery of unit orm-search (`FieldDef::to_sql`,
-//! `property_to_sql`, `join`) and is a `todo!()` there.
+//! field SQL ([`TableSQL::get`], [`FieldSQL::property`], `join_field`) comes
+//! from the search unit's `Field.to_sql` / `property_to_sql` / `join`
+//! (`models_search::field_sql`).
 
 use std::sync::{Arc, Mutex};
 
@@ -35,7 +35,6 @@ struct QueryState {
     groupby: Option<SQL>,
     /// `_read_group` order terms (`self._order_groupby` — written by the
     /// `_read_group*` code of models_read_group, unit orm-search).
-    #[allow(dead_code)]
     order_groupby: Vec<SQL>,
     having: Option<SQL>,
     order: Option<SQL>,
@@ -306,6 +305,24 @@ impl Query {
         Ok(rhs_alias)
     }
 
+    /// Push an SQL term on `_order_groupby` (`query._order_groupby.append`).
+    /// The `_order_field_to_sql` m2o delegation records there the SQL it used,
+    /// and `_read_group_orderby` merges those terms into its groupby ones
+    /// (models.py:4821/4830/4833/4858, models.py:2259-2262).
+    pub fn push_order_groupby(&self, sql: SQL) {
+        self.lock().order_groupby.push(sql);
+    }
+
+    /// The `_order_groupby` terms (`query._order_groupby`, a copy).
+    pub fn order_groupby(&self) -> Vec<SQL> {
+        self.lock().order_groupby.clone()
+    }
+
+    /// Empty `_order_groupby` (`query._order_groupby.clear()`).
+    pub fn clear_order_groupby(&self) {
+        self.lock().order_groupby.clear();
+    }
+
     /// The ORDER BY clause (`query.order`).
     pub fn order(&self) -> Option<SQL> {
         self.lock().order.clone()
@@ -362,6 +379,19 @@ impl Query {
         let state = self.lock();
         let (alias, _) = state.joins.iter().next().expect("a query always has a FROM table");
         TableSQL::new(alias.clone(), state.model.clone(), self.clone())
+    }
+
+    /// The kind of the join registered for ``alias``
+    /// (`query._joins[alias][0]`): `None` for the FROM table (empty SQL),
+    /// the join kind SQL otherwise. The m2o join uses it to upgrade a
+    /// LEFT JOIN to a JOIN (fields_relational.py:576).
+    pub fn join_kind(&self, alias: &str) -> OdooResult<Option<SQL>> {
+        let state = self.lock();
+        let join = state
+            .joins
+            .get(alias)
+            .ok_or_else(|| OdooError::internal(format!("Alias {alias:?} not in {self}")))?;
+        Ok(if join.kind.is_truthy() { Some(join.kind.clone()) } else { None })
     }
 
     /// The FROM clause of the query, without the FROM keyword
@@ -700,12 +730,23 @@ pub struct TableSQL {
     alias: String,
     model: Option<Records>,
     query: Query,
+    /// The `id` override of the `TableSQLId` returned by the many2many join
+    /// with `only_ids=True` (fields_relational.py:1798): the relation column
+    /// standing for `id`.
+    id_column: Option<SQL>,
 }
 
 impl TableSQL {
     /// `TableSQL(alias, model, query)`.
     pub fn new(alias: String, model: Option<Records>, query: Query) -> TableSQL {
-        TableSQL { alias, model, query }
+        TableSQL { alias, model, query, id_column: None }
+    }
+
+    /// The `TableSQLId` form: `id` resolves to ``column`` instead of the
+    /// alias's `id` (fields_relational.py:1798).
+    pub fn with_id_column(mut self, column: SQL) -> TableSQL {
+        self.id_column = Some(column);
+        self
     }
 
     /// The alias (`self._alias`).
@@ -729,23 +770,54 @@ impl TableSQL {
         SQL::identifier(&self.alias)
     }
 
-    /// The `id` column of the table (`table.id`): a [`FieldSQL`] expression
-    /// when a model provides the field, a plain identifier otherwise.
+    /// The `id` column of the table (`table.id`): the [`TableSQLId`] column
+    /// when the table is a many2many relation alias, a [`FieldSQL`]
+    /// expression when a model provides the field, a plain identifier
+    /// otherwise.
     pub fn id(&self) -> OdooResult<SQL> {
+        if let Some(column) = &self.id_column {
+            return Ok(column.clone());
+        }
         self.get("id")
     }
 
     /// The SQL of one field of the table (`table[field_name]`): a
     /// [`FieldSQL`] when a model provides the field, a plain qualified
     /// identifier otherwise.
+    ///
+    /// Python builds a `FieldSQL`, whose expression is `field.to_sql(table)`
+    /// (query.py:330). The cases `FieldDef::to_sql` resolves without the
+    /// environment (the relational expressions, a plain stored column) are
+    /// answered here, synchronously; the related / company-dependent /
+    /// access-checked ones need the async [`TableSQL::get_field_sql`], like
+    /// every caller of `FieldDef::to_sql` (fields.py:1357).
     pub fn get(&self, field_name: &str) -> OdooResult<SQL> {
         match self.model.as_ref().and_then(|model| model.class().field(field_name)) {
             Some(field) => {
-                // Python: return FieldSQL(self, field) — the expression comes
-                // from FieldDef::to_sql (fields.py:1416), unit orm-search
-                let _ = field;
-                todo!("TODO(port): orm/query.py:330 needs FieldDef::to_sql (unit orm-search)")
+                let compute_sql = field.related.is_some() && field.store != Some(true);
+                if compute_sql
+                    || field.store != Some(true)
+                    || field.column_type().is_none()
+                    || field.company_dependent
+                {
+                    // Python: check_field_access + the related traversal / the
+                    // company-dependent COALESCE — async in the port (the
+                    // relational to_sql may join); use `get_field_sql`
+                    todo!("TODO(port): orm/query.py:330 TableSQL::get sync path cannot run Field.to_sql's async parts (related/company-dependent/access check); use TableSQL::get_field_sql")
+                }
+                // Python: SQL.identifier(table._alias, self.name) — the stored
+                // column (the port's SQL carries no to_flush)
+                SQL::identifier_sub(&self.alias, field_name)
             }
+            None => SQL::identifier_sub(&self.alias, field_name),
+        }
+    }
+
+    /// The full `TableSQL.__getitem__` (query.py:330): the expression of
+    /// `FieldDef::to_sql` — the async form of [`TableSQL::get`].
+    pub async fn get_field_sql(&self, field_name: &str) -> OdooResult<SQL> {
+        match self.model.as_ref().and_then(|model| model.class().field(field_name)) {
+            Some(field) => crate::models_search::field_to_sql(field, self).await,
             None => SQL::identifier_sub(&self.alias, field_name),
         }
     }
@@ -771,8 +843,8 @@ impl TableSQL {
     }
 
     /// Join a table (`TableSQL._join`): given a field, use its `Field.join`
-    /// to join to another model — needs the field SQL of unit orm-search.
-    pub fn join_field(&self, field_name: &str) -> OdooResult<TableSQL> {
+    /// to join to another model (query.py:368).
+    pub async fn join_field(&self, field_name: &str) -> OdooResult<TableSQL> {
         let Some(model) = self.model.as_ref() else {
             return Err(OdooError::internal(format!(
                 "Cannot TableSQL({:?}, -)._join() without a model",
@@ -780,11 +852,10 @@ impl TableSQL {
             )));
         };
         match model.class().field(field_name) {
-            Some(_field) => {
-                // Python: return field.join(self, **kw) — FieldDef::join,
-                // unit orm-search
-                let _ = model;
-                todo!("TODO(port): orm/query.py:368 needs FieldDef::join of {field_name} (unit orm-search)")
+            Some(field) => {
+                // Python: `field.join(self, **kw)` — the callers pass no
+                // keyword, so the per-type default `kind='LEFT JOIN'` holds
+                crate::models_search::field_join(field, self, "LEFT JOIN").await
             }
             None => Err(OdooError::internal(format!(
                 "Invalid field {field_name:?} on model {:?}",
@@ -840,12 +911,11 @@ impl FieldSQL {
         self.expression.clone()
     }
 
-    /// The SQL of one property of the field (`field_sql[name]`):
-    /// `field.property_to_sql(self, name)` — needs the field SQL of unit
-    /// orm-search.
-    pub fn property(&self, name: &str) -> OdooResult<SQL> {
-        let _ = name;
-        todo!("TODO(port): orm/query.py:391 needs FieldDef::property_to_sql (unit orm-search)")
+    /// The SQL of one property of the field (`field_sql[name]`, query.py:391):
+    /// `field.property_to_sql(self, name)`. The m2o property joins the comodel
+    /// in the port, so this is `async` (see the orm-search status file).
+    pub async fn property(&self, name: &str) -> OdooResult<SQL> {
+        crate::models_search::property_to_sql(&self.field, self, name).await
     }
 }
 
@@ -867,7 +937,11 @@ mod tests {
         let mut registry = Registry::init("query_test_db", Vec::new());
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), FieldDef::id());
-        class.fields.insert("name".into(), FieldDef::char("name"));
+        // set up like the registry composition does (`Field.store` defaults
+        // to True, a plain stored column)
+        let mut name = FieldDef::char("name");
+        name.setup_attrs("res.partner", "name");
+        class.fields.insert("name".into(), name);
         registry.models.insert("res.partner".into(), StdArc::new(class));
         let registry = StdArc::new(registry);
         let env = Environment::detached(StdArc::clone(&registry));
@@ -1030,10 +1104,9 @@ mod tests {
         let table = q.table();
         assert_eq!(table.alias(), "res_partner");
         assert_eq!(table.model().unwrap().model_name(), "res.partner");
-        // known field: the expression needs FieldDef::to_sql (orm-search) —
-        // the todo!() panics
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| table.get("name")));
-        assert!(result.is_err());
+        // a stored column field: the same expression `Field.to_sql` gives
+        // (SQL.identifier(alias, name))
+        assert_eq!(table.get("name").unwrap().sql_tuple().0, "\"res_partner\".\"name\"");
         // unknown field: plain qualified identifier
         assert_eq!(table.get("nope").unwrap().sql_tuple().0, "\"res_partner\".\"nope\"");
         // the FROM table comes from the model's table name

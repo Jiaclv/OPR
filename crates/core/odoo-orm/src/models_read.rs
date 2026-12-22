@@ -3,10 +3,10 @@
 //! `_determine_fields_to_fetch`, `_fetch_query`, `get_metadata` and
 //! `get_base_url` (unit: orm-read).
 //!
-//! The query construction of `fetch` (`_search` / `_as_query`, unit
-//! orm-search) and the access bookkeeping (`check_access` / `has_access` /
-//! `_add_to_access_cache`, unit orm-access) are `todo!()` at their call
-//! sites; the code after them is kept, marked unreachable until they land.
+//! The access bookkeeping `env._add_to_access_cache(fetched)` of `fetch` and
+//! `search_fetch` (environments.py, a warm-up of the read-access cache) is
+//! skipped: the port keeps no such method (see the status file) — skipping it
+//! only misses the cache, never a permission.
 
 use std::collections::HashSet;
 
@@ -14,6 +14,7 @@ use indexmap::IndexMap;
 use odoo::prelude::*;
 use odoo_tools::sql::SQL;
 
+use crate::domains::Domain;
 use crate::fields::{FieldDef, FieldType};
 use crate::identifiers::Id;
 use crate::method::{Method, Params, Ret};
@@ -170,14 +171,13 @@ impl Records {
         }
         let fields_to_fetch = this._determine_fields_to_fetch(field_names, true).await?;
 
+        // first determine a query that satisfies the domain and access rules
+        let mut queries: Vec<Query> = Vec::new();
         // Python: `if any(field.column_type for field in fields_to_fetch):`
         if fields_to_fetch.iter().any(|field| field.column_type().is_some()) {
             for ids in split_every(BIG_RECORDSET_SIZE, this.ids()) {
-                // `queries.append(self._search([('id', 'in', ids)],
-                // active_test=False))` — the query with the domain and access
-                // rules is built by `_search` (unit orm-search)
-                let _ = ids;
-                todo!("TODO(port): models.py:3122 uses Records::_search (unit orm-search)");
+                let domain = Domain::condition("id", "in", Value::from_vec(ids.iter().map(Id::to_value)));
+                queries.push(this._search(&domain, 0, None, None, false, false).await?);
             }
         } else {
             // Python:
@@ -185,63 +185,30 @@ impl Records {
             //     except MissingError:
             //         self = self.exists()
             //         self.check_access('read')
-            //     if not fields_to_fetch: return
-            //     for ids in split_every(BIG_RECORDSET_SIZE, self._ids):
-            //         queries.append(self.browse(ids)._as_query(ordered=False))
-            // — `check_access` / `exists` / `_as_query` belong to the units
-            // orm-access / orm-search
-            todo!("TODO(port): models.py:3125 uses Records::check_access, Records::exists and Records::_as_query (unit orm-access/orm-search)");
-        }
-
-        // --- unreachable until the query builders are ported (see above) ---
-        #[allow(unreachable_code)]
-        {
-            // Python: `fetched = self.browse().union(self._fetch_query(query,
-            // fields_to_fetch) for query in queries)`
-            let queries: Vec<Query> = Vec::new(); // filled by the query builders above
-            let mut parts = Vec::with_capacity(queries.len());
-            for query in &queries {
-                parts.push(this._fetch_query(query, &fields_to_fetch).await?);
-            }
-            let fetched = this.browse(()).union(parts)?;
-            let env = this.env();
-            // Python: `if not env.su: env._add_to_access_cache(fetched)` —
-            // the read-access cache belongs to unit orm-access
-            if !env.su() {
-                todo!("TODO(port): models.py:3148 uses Environment::_add_to_access_cache (unit orm-access)");
-            }
-            // force computation of fields
-            for field_name in field_names.into_iter().flatten() {
-                let field = this.class().get_field(field_name)?;
-                if field.store != Some(true) && !env.cache().get_missing_ids(&fetched, field).await?.is_empty() {
-                    let _ = fetched.mapped(field_name).await?;
+            // Method fetch() should never raise a MissingError, but method
+            // check_access() can; restrict 'self' to existing records to
+            // avoid an extra exists() at the end of the method.
+            let mut this = this;
+            let access = this.check_access("read").await;
+            if let Err(err) = access {
+                if matches!(err, OdooError::MissingError(_)) {
+                    this = this.exists().await?;
+                    this.check_access("read").await?;
+                } else {
+                    return Err(err);
                 }
             }
-            // possibly raise exception for the records that could not be read.
-            // Python compares the ids as sets; the port's recordset equality is
-            // order-sensitive, so the sets are compared here
-            let same_ids = {
-                let this_ids: HashSet<&Id> = this.ids().iter().collect();
-                let fetched_ids: HashSet<&Id> = fetched.ids().iter().collect();
-                this_ids == fetched_ids
-            };
-            if !env.su() && !same_ids {
-                // Python:
-                //     forbidden = (self - fetched).exists()
-                //     if not forbidden: return
-                //     if forbidden.has_access('read'):
-                //         self.sudo().fetch(field_names)
-                //     else:
-                //         forbidden.invalidate_recordset([f.name for f in fields_to_fetch])
-                //         domain = self._access_domain('read')
-                //         raise forbidden._make_access_error_message('read', domain)
-                // — `exists` / `has_access` / `_access_domain` /
-                // `_make_access_error_message` belong to the units
-                // orm-search / orm-access
-                todo!("TODO(port): models.py:3158 uses Records::exists, has_access, _access_domain and _make_access_error_message (unit orm-search/orm-access)");
+            if fields_to_fetch.is_empty() {
+                return Ok(());
             }
+            // The query is split into domains of BIG_RECORDSET_SIZE so no one
+            // query would have a domain large enough to spill to disk.
+            for ids in split_every(BIG_RECORDSET_SIZE, this.ids()) {
+                queries.push(this.browse(ids)._as_query(false)?);
+            }
+            return fetch_query_part(&this, &queries, &fields_to_fetch, field_names).await;
         }
-        Ok(())
+        fetch_query_part(&this, &queries, &fields_to_fetch, field_names).await
     }
 
     /// `_determine_fields_to_fetch(field_names=None, ignore_when_in_cache=
@@ -377,9 +344,7 @@ impl Records {
                 // Python: `field.read(fetched)` — dispatched per type
                 match field.ty {
                     FieldType::One2many | FieldType::Many2many => crate::fields_relational::read(field, &fetched).await?,
-                    FieldType::Binary | FieldType::Image => {
-                        todo!("TODO(port): models.py:3284 uses Binary.read (fields_binary.py, unit orm-fields-2)")
-                    }
+                    FieldType::Binary | FieldType::Image => crate::fields_binary::read(field, &fetched).await?,
                     _ => {
                         return Err(OdooError::internal(format!(
                             "Method read() undefined on {}",
@@ -471,6 +436,75 @@ impl Records {
     }
 }
 
+/// The tail of `fetch` (models.py:3141-3170), shared by both branches: fetch
+/// the fields of every query, force the computation of the non-stored fields
+/// named in ``field_names``, and possibly raise for the records that could
+/// not be read. ``this`` is the (possibly narrowed) recordset Python keeps in
+/// ``self``.
+async fn fetch_query_part(
+    this: &Records,
+    queries: &[Query],
+    fields_to_fetch: &[FieldDef],
+    field_names: Option<&[&str]>,
+) -> OdooResult<()> {
+    // Python: `fetched = self.browse().union(
+    //     self._fetch_query(query, fields_to_fetch) for query in queries)`
+    let mut parts = Vec::with_capacity(queries.len());
+    for query in queries {
+        parts.push(this._fetch_query(query, fields_to_fetch).await?);
+    }
+    let fetched = this.browse(()).union(parts)?;
+    let env = this.env();
+    // Python: `if not env.su: env._add_to_access_cache(fetched)` — a warm-up
+    // of the read-access cache (environments.py); the port keeps no such
+    // method (the same skip as `_search`, see its status file): skipping it
+    // only misses the cache, never a permission.
+    // force computation of fields
+    for field_name in field_names.into_iter().flatten() {
+        let field = this.class().get_field(field_name)?;
+        if field.store != Some(true) && !env.cache().get_missing_ids(&fetched, field).await?.is_empty() {
+            let _ = fetched.mapped(field_name).await?;
+        }
+    }
+    // possibly raise exception for the records that could not be read.
+    // Python compares the ids as sets; the port's recordset equality is
+    // order-sensitive, so the sets are compared here
+    let same_ids = {
+        let this_ids: HashSet<&Id> = this.ids().iter().collect();
+        let fetched_ids: HashSet<&Id> = fetched.ids().iter().collect();
+        this_ids == fetched_ids
+    };
+    if !env.su() && !same_ids {
+        // Python:
+        //     forbidden = (self - fetched).exists()
+        //     if not forbidden: return
+        //     if forbidden.has_access('read'):
+        //         self.sudo().fetch(field_names)
+        //     else:
+        //         forbidden.invalidate_recordset([f.name for f in fields_to_fetch])
+        //         domain = self._access_domain('read')
+        //         raise forbidden._make_access_error_message('read', domain)
+        let forbidden = this.difference(&fetched)?.exists().await?;
+        if forbidden.is_empty() {
+            return Ok(());
+        }
+        // Given that we have a cache of read permissions, the record may be
+        // inaccessible from the query, however it was marked as accessible.
+        // In such a case, read the fields in sudo. (Box::pin cuts the
+        // fetch → fetch_query_part recursion, like Python's `self.sudo().fetch()`.)
+        if forbidden.has_access("read").await? {
+            Box::pin(this.sudo(true).fetch(field_names)).await?;
+        } else {
+            // avoid cache pollution
+            let fnames: Vec<&str> = fields_to_fetch.iter().map(|field| field.name.as_str()).collect();
+            forbidden.invalidate_recordset(Some(&fnames), true).await?;
+            let domain = this.access_domain("read").await?;
+            return Err(forbidden.make_access_error_message("read", &domain).await?);
+        }
+    }
+    Ok(())
+}
+
 /// The `binary_convert(value, record, use_display_name)` closure of
 /// `_read_format` (models.py:3050): the `load == 'web'` format of binary
 /// fields, with the file name, the content (for new records) and the size.
@@ -493,13 +527,14 @@ async fn binary_convert(field: &FieldDef, value: &Value, record: &Records) -> Od
     }
     // Python: `res['size'] = value.size`
     res.insert("size".to_string(), Value::from(content.len() as i64));
-    // Python: `res['checksum'] = value.checksum` — the sha1 of the content;
-    // the workspace has no sha1 dependency yet
-    todo!("TODO(port): models.py:3063 checksum needs sha1 (add a sha1 dependency)");
-    #[allow(unreachable_code)]
-    {
-        Ok(Value::Object(res))
-    }
+    // Python: `res['checksum'] = value.checksum` — the sha1 of the content
+    // (`BinaryValue.checksum`, fields_binary.py:441, backed by
+    // `Attachment._compute_checksum`: `hashlib.sha1(bin_data or b'').hexdigest()`)
+    use sha1::{Digest, Sha1};
+    let mut hasher = Sha1::new();
+    hasher.update(content);
+    res.insert("checksum".to_string(), Value::from(hex::encode(hasher.finalize())));
+    Ok(Value::Object(res))
 }
 
 // ---------------------------------------------------------------------------
@@ -714,7 +749,11 @@ mod tests {
         // user is in no group
         let mut users = ModelClass::new("res.users", ModelMeta::new("res.users"));
         users.fields.insert("id".into(), defined("res.users", FieldDef::id()));
-        users.fields.insert("name".into(), defined("res.users", FieldDef::char("name")));
+        users.fields.insert("name".into(), defined("res.users", FieldDef::char("name").store(true)));
+        users.fields.insert(
+            "display_name".into(),
+            defined("res.users", FieldDef::char("display_name").compute("_compute_display_name")),
+        );
         registry.set_model("res.users", Arc::new(install_base_methods_with(users, &[
             ("has_groups", user_has_groups),
             ("_has_group", user_has_groups),
@@ -758,16 +797,42 @@ mod tests {
                 .set(&model, &model.class().get_field("name").unwrap().clone(), v!("Contact"), false)
                 .await
                 .unwrap();
+            let users = env.model("res.users").browse(vec![Id::Db(1)]);
+            users
+                .env()
+                .cache()
+                .set(&users, &users.class().get_field("name").unwrap().clone(), v!("Mitchell Admin"), false)
+                .await
+                .unwrap();
+            // the `display_name` read of the many2one values goes through
+            // `field_get`, whose cache-miss branches are still todos of the
+            // recordset unit; caching it keeps the fixture query-free
+            users
+                .env()
+                .cache()
+                .set(&users, &users.class().get_field("display_name").unwrap().clone(), v!("Mitchell Admin"), false)
+                .await
+                .unwrap();
             let class = env.registry().get_model("res.partner").unwrap();
             let recs = Records::new(env.clone(), class, vec![Id::Db(1), Id::Db(2)]);
             let name = recs.class().get_field("name").unwrap().clone();
             let active = recs.class().get_field("active").unwrap().clone();
             let note = recs.class().get_field("note").unwrap().clone();
+            let secret = recs.class().get_field("secret").unwrap().clone();
+            let create_uid = recs.class().get_field("create_uid").unwrap().clone();
+            let create_date = recs.class().get_field("create_date").unwrap().clone();
+            let write_uid = recs.class().get_field("write_uid").unwrap().clone();
+            let write_date = recs.class().get_field("write_date").unwrap().clone();
             for (index, record) in recs.iter().enumerate() {
                 let partner = format!("Partner {}", index + 1);
                 record.env().cache().set(&record, &name, Value::from(partner), false).await.unwrap();
                 record.env().cache().set(&record, &active, Value::from(true), false).await.unwrap();
                 record.env().cache().set(&record, &note, v!("some notes"), false).await.unwrap();
+                record.env().cache().set(&record, &secret, v!("top secret"), false).await.unwrap();
+                record.env().cache().set(&record, &create_uid, v!(1), false).await.unwrap();
+                record.env().cache().set(&record, &create_date, v!("2024-01-01 00:00:00"), false).await.unwrap();
+                record.env().cache().set(&record, &write_uid, v!(1), false).await.unwrap();
+                record.env().cache().set(&record, &write_date, v!("2024-01-02 00:00:00"), false).await.unwrap();
             }
         });
         (env, class)
@@ -857,17 +922,17 @@ mod tests {
         assert!(rows.is_empty());
     }
 
-    /// The records of the fixture are only in cache, never fetched from the
-    /// database: `read()` goes through `fetch()`, which stops at the access
-    /// check and query builder of the else branch (models.py:3125) because
-    /// the requested cached fields give nothing to fetch — a `todo!()`, which
-    /// panics.
+    /// `read()` goes through `fetch()` (models.py:3100, landed): when the
+    /// requested fields are all in cache, nothing is fetched (the else branch
+    /// of `fetch` checks the access and returns early), and the values come
+    /// from the cache.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access, Records::exists and Records::_as_query")]
     async fn test_read_fetches_through_the_query_builder() {
         let (env, class) = test_env(true);
         let recs = make_recs(&env, &class, &[1]);
-        recs.read(Some(&["name"]), "_classic_read").await.unwrap();
+        let rows = recs.read(Some(&["name"]), "_classic_read").await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].get("name").and_then(Value::as_str), Some("Partner 1"));
     }
 
     #[tokio::test]
@@ -954,22 +1019,22 @@ mod tests {
     }
 
     /// `_fetch_field(name)` prefetches every accessible field of the same
-    /// prefetch group — the group includes fields missing from cache (the
-    /// log-access columns), so `fetch()` builds a query and stops at the
-    /// `_search` todo (models.py:3122), which panics.
+    /// prefetch group. The fixture caches all the group fields, so `fetch()`
+    /// (models.py:3100, landed) checks the access and returns without a query.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_search (unit orm-search)")]
     async fn test_fetch_field_prefetches_the_group() {
         let (env, class) = test_env(true);
         let recs = make_recs(&env, &class, &[1]);
         let field = recs.class().get_field("name").unwrap().clone();
         recs._fetch_field(&field).await.unwrap();
+        // the prefetch group values are readable through the cache
+        let rows = recs.read(Some(&["secret"]), "_classic_read").await.unwrap();
+        assert_eq!(rows[0].get("secret").and_then(Value::as_str), Some("top secret"));
     }
 
-    /// A no-prefetch field fetches itself only; it is already cached, and the
-    /// same todo applies.
+    /// A no-prefetch field fetches itself only; it is already cached, so
+    /// `fetch()` returns early.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access, Records::exists and Records::_as_query")]
     async fn test_fetch_field_without_prefetch() {
         let (env, class) = test_env(true);
         let recs = make_recs(&env, &class, &[1]);
@@ -977,9 +1042,8 @@ mod tests {
         recs._fetch_field(&note).await.unwrap();
     }
 
-    /// `prefetch_fields=False` in the context: the field only, same todo.
+    /// `prefetch_fields=False` in the context: the field only, cached.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::check_access, Records::exists and Records::_as_query")]
     async fn test_fetch_field_without_prefetch_context() {
         let (env, class) = test_env(true);
         let recs = make_recs(&env, &class, &[1]).with_context(vals! {"prefetch_fields": false});
@@ -1024,13 +1088,20 @@ mod tests {
     }
 
     /// `get_metadata` of a log-access model reads its columns through
-    /// `read()`, which goes through the query builder todo (unit orm-search).
+    /// `read()`; the fixture caches them, so no query is needed and the rows
+    /// carry the log-access values plus the xml keys.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::_search (unit orm-search)")]
-    async fn test_get_metadata_log_access_needs_fetch() {
+    async fn test_get_metadata_log_access_reads_columns() {
         let (env, class) = test_env(true);
         let recs = make_recs(&env, &class, &[1]);
-        recs.get_metadata().await.unwrap();
+        let rows = recs.get_metadata().await.unwrap();
+        assert_eq!(rows.len(), 1);
+        let row = &rows[0];
+        // the many2one value reads as (id, display_name)
+        let create_uid = row.get("create_uid").and_then(Value::as_slice).expect("a (id, name) pair");
+        assert_eq!(create_uid[0], v!(1));
+        assert_eq!(create_uid[1].as_str(), Some("Mitchell Admin"));
+        assert!(row.get("create_date").is_some(), "{row:?}");
     }
 
     #[tokio::test]
@@ -1048,5 +1119,26 @@ mod tests {
         let ret = recs.call("get_base_url", &[], &Object::new()).await.unwrap();
         let Ret::Value(value) = ret else { panic!("expected a value") };
         assert_eq!(value.as_str(), Some("http://localhost:8069"));
+    }
+
+    /// The `load == 'web'` format of a binary field (models.py:3050): the
+    /// file name, the content of new records and the sha1 checksum
+    /// (`Attachment._compute_checksum`).
+    #[tokio::test]
+    async fn test_binary_convert_web_format() {
+        let (env, class) = test_env(true);
+        let record = make_recs(&env, &class, &[]);
+        let field = crate::fields::FieldDef::binary("datas");
+        let value = Value::Binary(b"hello".to_vec());
+        let res = binary_convert(&field, &value, &record).await.unwrap();
+        let res = res.as_object().expect("a dict");
+        assert_eq!(res.get("size"), Some(&Value::Int(5)));
+        // sha1("hello")
+        assert_eq!(
+            res.get("checksum").and_then(Value::as_str),
+            Some("aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d")
+        );
+        // a new record always includes the content
+        assert!(res.get("content").is_some(), "{res:?}");
     }
 }

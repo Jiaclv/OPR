@@ -4,11 +4,10 @@
 //! `nary_optimization` and `nary_condition_optimization` decorators), the
 //! nary sort key, and the optimizations themselves.
 //!
-//! The optimizations that only manipulate values are fully ported; the ones
-//! that need the search machinery of the ORM (`Records._search`,
-//! `_as_query`, `check_field_access` — units orm-search / orm-access) or the
-//! record-driven property definitions (`get_property_definition`, unit
-//! orm-crud) carry a `todo!()` at that call.
+//! The optimizations go through the search/access/crud units where Python
+//! calls the ORM: `Records::_search` / `_as_query` / `search`
+//! (models_search), `check_field_access` / `_access_domain` / `has_access`
+//! (models_access), `get_property_definition` (models_schema).
 
 use std::sync::Arc;
 
@@ -20,14 +19,15 @@ use odoo::prelude::*;
 use super::condition::{
     field_bypass_search_access, field_context, field_falsy_is_none, field_has_sql, field_is_relational,
 };
-use super::domain::{condition_from, Domain, DomainCondition, NaryDomain, NaryKind};
+use super::domain::{condition_from, Domain, DomainCondition, DomainCustom, NaryDomain, NaryKind};
 use super::operators::{NEGATIVE_CONDITION_OPERATORS, _INVERSE_OPERATOR, OptimizationLevel};
 use super::value::{intersection, union, CondValue, OrderedSet};
 use super::temporal::{
     _optimize_type_date, _optimize_type_date_relative, _optimize_type_datetime, _optimize_type_datetime_relative,
 };
 use crate::fields::{BoxedFieldFuture, FieldArgs, FieldType, SelectionSpec};
-use crate::query::Query;
+use crate::identifiers::Id;
+use crate::query::{Query, TableSQL};
 use crate::records::Records;
 
 /// `(condition, model) -> Domain`: one registered condition optimization
@@ -520,10 +520,28 @@ fn _optimize_any_domain_at_level<'a>(
                         //                                        bypass_access=True)
                         //       return SQL("%s IN %s", table.id,
                         //                  sub_query.subselect(sub_query.table[field.name]))
-                        let _ = (model, &field.name);
+                        let model = model.clone();
+                        let search_domain = search_domain.clone();
+                        let field_name = field.name.clone();
                         comodel_domain = Domain::custom(
-                            Some(Arc::new(move |_table| {
-                                todo!("TODO(port): orm/domains.py:1470 needs Records.sudo()._search (unit orm-search)")
+                            Some(Arc::new(move |table: &TableSQL| {
+                                let model = model.clone();
+                                let search_domain = search_domain.clone();
+                                let field_name = field_name.clone();
+                                let table = table.clone();
+                                Box::pin(async move {
+                                    let sub_query =
+                                        model.sudo(true)._search(&search_domain, 0, None, None, false, true).await?;
+                                    let sub_select = sub_query
+                                        .subselect(&[sub_query.table().get_field_sql(&field_name).await?])?;
+                                    odoo_tools::sql::SQL::format(
+                                        "%s IN %s",
+                                        [
+                                            odoo_tools::sql::SqlArg::Sql(table.id()?),
+                                            odoo_tools::sql::SqlArg::Sql(sub_select),
+                                        ],
+                                    )
+                                }) as BoxedFieldFuture<'static, odoo_tools::sql::SQL>
                             })),
                             None,
                             None,
@@ -833,44 +851,75 @@ fn _operator_hierarchy<'a>(condition: &'a DomainCondition, model: &'a Records) -
                 field_name = "id".to_string();
             }
         }
-        let _ = (comodel_sudo, parent, field_name);
-        // Python then collects the initial ids and strings, searches the
-        // comodel with them (`coids += comodel.search(search_domain,
-        // order='id').ids`), walks the hierarchy
-        // (`_operator_child_of_domain` / `_operator_parent_of_domain`) and
-        // formats the result — all of it needs the search machinery of unit
-        // orm-search.
-        todo!("TODO(port): orm/domains.py:1862 needs Records.search and the parent/child walk (unit orm-search)")
-    })
-}
-
-/// Return a set of ids or a domain to find all children of given model
-/// (`_operator_child_of_domain`) — needs `mapped('parent_path')` and the
-/// recursive queries of unit orm-search/orm-records.
-#[allow(dead_code)]
-fn _operator_child_of_domain<'a>(comodel: &'a Records, parent: &'a str) -> BoxedFieldFuture<'a, Domain> {
-    Box::pin(async move {
-        // Python: with `_parent_store`, the parent_path '=like' domain;
-        // otherwise the recursive child-id walk with queries
-        let _ = (comodel, parent);
-        todo!("TODO(port): orm/domains.py:1874 needs Records.mapped('parent_path')/queries (unit orm-search/orm-records)")
-    })
-}
-
-/// Return a set of ids or a domain to find all parents of given model
-/// (`_operator_parent_of_domain`) — needs `mapped(parent)` and the recursive
-/// walk of unit orm-search/orm-records.
-#[allow(dead_code)]
-fn _operator_parent_of_domain<'a>(comodel: &'a Records, parent: &'a str) -> BoxedFieldFuture<'a, Domain> {
-    Box::pin(async move {
-        let _ = (comodel, parent);
-        todo!("TODO(port): orm/domains.py:1900 needs Records.mapped(parent)/filtered (unit orm-search/orm-records)")
+        // Python then collects the initial ids and strings
+        // (`coids, other_values = partition(lambda v: isinstance(v, int), value)`)
+        let raw_values: Vec<Value> = match &condition.value {
+            CondValue::Value(value) => vec![value.clone()],
+            other => other.as_value_list(),
+        };
+        let (int_values, other_values): (Vec<Value>, Vec<Value>) =
+            odoo_tools::misc::partition(|value| value.as_i64().is_some(), raw_values);
+        let mut coids: Vec<i64> = int_values.iter().filter_map(Value::as_i64).collect();
+        let mut search_domain = Domain::false_();
+        if field.ty == FieldType::Many2many {
+            // always search for many2many
+            search_domain = search_domain.or_(Domain::condition(
+                "id",
+                "in",
+                CondValue::Set(OrderedSet::new(int_values)),
+            ));
+            coids = Vec::new();
+        }
+        if !other_values.is_empty() {
+            // search for strings
+            search_domain = search_domain.or_(Domain::or_all(
+                other_values
+                    .iter()
+                    .map(|value| Domain::condition("display_name", "ilike", CondValue::from_value(value.clone()))),
+            ));
+        }
+        // Python: `coids += comodel.search(search_domain, order='id').ids`
+        let searched = comodel
+            .search(&Value::from_vec(search_domain.iter_legacy()), 0, None, Some("id"))
+            .await?;
+        coids.extend(searched.ids().iter().filter_map(Id::as_i64));
+        if coids.is_empty() {
+            return Ok(Domain::false_());
+        }
+        let result = if condition.operator == "parent_of" {
+            crate::models_search::parent_of_domain(&comodel_sudo.browse(coids.iter().map(|id| Id::Db(*id)).collect::<Vec<_>>()), &parent)
+                .await?
+        } else {
+            crate::models_search::child_of_domain(&comodel_sudo.browse(coids.iter().map(|id| Id::Db(*id)).collect::<Vec<_>>()), &parent)
+                .await?
+        };
+        // format the resulting domain
+        match result {
+            crate::models_search::HierarchyResult::Domain(domain) => {
+                if field_name == "id" {
+                    Ok(domain)
+                } else {
+                    Ok(condition_from(
+                        field_name,
+                        "any!",
+                        CondValue::Domain(Box::new(domain)),
+                    ))
+                }
+            }
+            crate::models_search::HierarchyResult::Ids(ids) => Ok(condition_from(
+                field_name,
+                "in",
+                CondValue::Set(ids),
+            )),
+        }
     })
 }
 
 /// The `access` operator: the record rules of the comodel
-/// (`_operator_access_rule_domain`) — needs `_access_domain` of unit
-/// orm-access.
+/// (`_operator_access_rule_domain`, domains.py:1929). The walks
+/// `_operator_child_of_domain` / `_operator_parent_of_domain` live in
+/// `models_search` now (they run `search`); this function consumes their
+/// `HierarchyResult` directly.
 fn _operator_access_rule_domain<'a>(
     condition: &'a DomainCondition,
     model: &'a Records,
@@ -903,11 +952,43 @@ fn _operator_access_rule_domain<'a>(
         }
 
         // Python: comodel = comodel.sudo(False); access_domain =
-        // comodel._access_domain(operation) — the record rules of unit
-        // orm-access; is_false → FALSE, is_true or env.su →
-        // ('field.name', '!=', False), else a custom domain
-        let _ = comodel;
-        todo!("TODO(port): orm/domains.py:1947 needs Records.sudo(False)._access_domain (unit orm-access)")
+        // comodel._access_domain(operation)
+        let comodel = comodel.sudo(false);
+        let access_domain = comodel.access_domain(&operation).await?;
+        if access_domain.is_false() {
+            // no access to the comodel for any record
+            return Ok(Domain::false_());
+        }
+        if access_domain.is_true() || comodel.env().su() {
+            // access to all or edge-case for super user
+            return Ok(condition_from(field.name.clone(), "!=", CondValue::from_value(Value::Bool(false))));
+        }
+
+        let field_for_predicate = field.clone();
+        let operation_for_predicate = operation.clone();
+        let filtered: crate::domains::domain::CustomPredicate = Arc::new(move |record: &Records| {
+            let field = field_for_predicate.clone();
+            let operation = operation_for_predicate.clone();
+            Box::pin(async move {
+                if field.name == "id" {
+                    return record.sudo(false).has_access(&operation).await;
+                }
+                if !record.has_access("read").await? {
+                    return Ok(false);
+                }
+                let corecord = record.sudo(true).recs(&field.name).await?;
+                Ok(!corecord.is_empty() && corecord.sudo(false).has_access(&operation).await?)
+            })
+        });
+        let field_for_optimize = field.clone();
+        let optimize_func: crate::domains::domain::CustomOptimize = Arc::new(move |_custom: &DomainCustom, _model: &Records| {
+            let field = field_for_optimize.clone();
+            let access_domain = access_domain.clone();
+            Box::pin(async move {
+                Ok(condition_from(field.name.clone(), "any!", CondValue::Domain(Box::new(access_domain))))
+            })
+        });
+        Ok(Domain::custom(None, Some(filtered), Some(optimize_func))?)
     })
 }
 
@@ -1022,8 +1103,9 @@ fn _optimize_x2m_in_operator<'a>(
         if !ids.is_empty() {
             // x2m in ids => x2m any! (ids_as_query) — Python:
             // comodel.browse(ids)._as_query(ordered=False)
-            let _ = ids;
-            todo!("TODO(port): orm/domains.py:2031 needs Records.browse(ids)._as_query (unit orm-search)")
+            let browse_ids: Vec<Id> = ids.iter().filter_map(Value::as_i64).map(Id::Db).collect();
+            let query = comodel.browse(browse_ids)._as_query(false)?;
+            domain = domain.or_(condition_from(field_expr.clone(), "any!", CondValue::Query(query)));
         }
         Ok(if condition.operator == "in" { domain } else { domain.not() })
     })
@@ -1037,9 +1119,38 @@ fn _optimize_properties_date_datetime<'a>(
     model: &'a Records,
 ) -> BoxedFieldFuture<'a, Domain> {
     Box::pin(async move {
+        let operator = condition.operator.as_str();
+        if !matches!(operator, "in" | "not in" | ">" | "<" | "<=" | ">=")
+            || condition.field_expr.matches('.').count() != 1
+            || !matches!(&condition.value, CondValue::Value(Value::Str(_)) | CondValue::Set(_))
+        {
+            return Ok(Domain::Condition(condition.clone()));
+        }
         // Python: definition = model.get_property_definition(condition.field_expr)
-        let _ = (condition, model);
-        todo!("TODO(port): orm/domains.py:1762 needs Records.get_property_definition (unit orm-crud)")
+        let definition = model.get_property_definition(&condition.field_expr).await?;
+        let property_type = definition.get("type").and_then(Value::as_str).unwrap_or_default().to_string();
+        let value = match property_type.as_str() {
+            "date" => crate::domains::temporal::_value_to_date(&condition.value, Some(model), false).await?,
+            "datetime" => {
+                let (converted, _offset) =
+                    crate::domains::temporal::_value_to_datetime(&condition.value, Some(model), false).await?;
+                converted
+            }
+            _ => return Ok(Domain::Condition(condition.clone())),
+        };
+        // we need to serialize the value as a string to be able to use with
+        // properties (Python: `str(item)` of dates/datetimes)
+        let value = match value {
+            CondValue::Set(set) => CondValue::Set(OrderedSet::new(set.iter().map(|item| match item {
+                Value::Date(_) | Value::Datetime(_) => Value::from(item.to_string()),
+                other => other.clone(),
+            }))),
+            CondValue::Value(value @ (Value::Date(_) | Value::Datetime(_))) => {
+                CondValue::Value(Value::from(value.to_string()))
+            }
+            other => other,
+        };
+        Ok(condition_from(condition.field_expr.clone(), operator.to_string(), value))
     })
 }
 

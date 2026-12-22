@@ -152,8 +152,12 @@ async fn base_date_convert_to_column(
 //
 
 /// `Date.today()`: return the current day in the format expected by the ORM.
+///
+/// Python's `date.today()` reads the *local* date; the server process runs
+/// with `TZ=UTC` (`odoo/_monkeypatches/__init__.py::patch_init`), so the
+/// local date is UTC and the port reads the clock in UTC directly.
 pub fn date_today() -> NaiveDate {
-    chrono::Local::now().date_naive()
+    Utc::now().date_naive()
 }
 
 /// `Date.context_today(record, timestamp=None)`: return the current date as
@@ -161,9 +165,10 @@ pub fn date_today() -> NaiveDate {
 ///
 /// `timestamp`: optional datetime value to use instead of the current date
 /// and time (must be a datetime, regular dates can't be converted between
-/// timezones).
+/// timezones). The current time is `datetime.now()` — naive *local* in
+/// Python, i.e. naive UTC under the server's `TZ=UTC` (see `date_today`).
 pub async fn date_context_today(recs: &Records, timestamp: Option<NaiveDateTime>) -> OdooResult<NaiveDate> {
-    let today = timestamp.unwrap_or_else(|| chrono::Local::now().naive_local());
+    let today = timestamp.unwrap_or_else(|| Utc::now().naive_utc());
     let tz = env_tz(recs).await;
     // Python: `today.replace(tzinfo=UTC).astimezone(tz).date()`
     let today_utc = DateTime::<Utc>::from_naive_utc_and_offset(today, Utc);
@@ -254,8 +259,12 @@ pub async fn date_convert_to_display_name(_field: &FieldDef, value: &Value, _rec
 /// `Datetime.now()`: return the current day and time in the format expected
 /// by the ORM; microseconds must be annihilated as they don't comply with the
 /// server datetime format.
+///
+/// Python's `datetime.now()` is naive *local*; the server process runs with
+/// `TZ=UTC` (`odoo/_monkeypatches/__init__.py::patch_init`), so the port
+/// reads the clock in UTC directly (like the stored naive-UTC datetimes).
 pub fn datetime_now() -> NaiveDateTime {
-    chrono::Local::now().naive_local().with_nanosecond(0).expect("nanosecond 0 is valid")
+    Utc::now().naive_utc().with_nanosecond(0).expect("nanosecond 0 is valid")
 }
 
 /// `Datetime.today()`: return the current day, at midnight (00:00:00).
@@ -517,12 +526,13 @@ mod tests {
     #[tokio::test]
     async fn test_context_today_and_timestamp_with_timezone() {
         // context_today converts the current time to the client timezone;
-        // Python takes `datetime.now()` (the local wall clock) and treats it
-        // as UTC, so the expected value is computed the same way
+        // Python takes `datetime.now()` — naive UTC on the server (TZ=UTC,
+        // see patch_init) — and treats it as UTC, so the expected value is
+        // computed from the UTC clock the same way
         let recs = test_recs("Asia/Tokyo");
         let today = date_context_today(&recs, None).await.unwrap();
-        let now_local = chrono::Local::now().naive_local();
-        let expected = DateTime::<Utc>::from_naive_utc_and_offset(now_local, Utc)
+        let now_utc = Utc::now().naive_utc();
+        let expected = DateTime::<Utc>::from_naive_utc_and_offset(now_utc, Utc)
             .with_timezone(&chrono_tz::Asia::Tokyo)
             .date_naive();
         assert_eq!(today, expected);
@@ -541,8 +551,8 @@ mod tests {
     #[test]
     fn test_today_and_now() {
         // Date.today() is today; Datetime.now() has no microseconds;
-        // Datetime.today() is midnight
-        assert_eq!(date_today(), chrono::Local::now().date_naive());
+        // Datetime.today() is midnight (the server clock is UTC, TZ=UTC)
+        assert_eq!(date_today(), Utc::now().date_naive());
         let now = datetime_now();
         assert_eq!(now.nanosecond(), 0);
         let today = datetime_today();

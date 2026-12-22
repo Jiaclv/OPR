@@ -8,8 +8,9 @@
 //! the import-compatible shape; the import (`load`) extracts record dicts
 //! from the data matrix and hands them to `_load_records` (unit orm-crud)
 //! through a batched savepoint flow. The field reads (`read`, `fetch`) and
-//! the search (`search`) belong to units orm-read / orm-search and stop at
-//! `todo!()` call sites.
+//! the search (`search`) are wired from units orm-read / orm-search; what
+//! stays unported is at the base-addon boundary (`ir.fields.converter`
+//! returns a callable, `to_record_ids` iterates arbitrary Python values).
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -191,7 +192,7 @@ impl Records {
 
         // the properties cache: fresh at the toplevel call, read from the
         // cursor when recursing (models.py:723-727)
-        let cache_properties = if is_toplevel_call {
+        let mut cache_properties = if is_toplevel_call {
             self.set_export_properties_cache(Object::new());
             Object::new()
         } else {
@@ -199,7 +200,7 @@ impl Records {
         };
 
         if is_toplevel_call {
-            fetch_fields(self, fields, &cache_properties).await?;
+            fetch_fields(self, fields, &mut cache_properties).await?;
         }
 
         for record in self.iter() {
@@ -726,10 +727,9 @@ impl Records {
         };
 
         // the property definitions (`property_definitions` /
-        // `property_columns`); filled only once `get_property_definition`
-        // (unit orm-crud) is available
-        let property_definitions: IndexMap<String, Object> = IndexMap::new();
-        let property_columns: IndexMap<String, Vec<String>> = IndexMap::new();
+        // `property_columns`)
+        let mut property_definitions: IndexMap<String, Value> = IndexMap::new();
+        let mut property_columns: IndexMap<String, Vec<String>> = IndexMap::new();
         for fnames in field_paths {
             let Some(fname) = fnames.first().and_then(Option::as_deref) else { continue };
             if !fname.contains('.') {
@@ -740,7 +740,7 @@ impl Records {
                 continue;
             }
             // Python: `f_prop_name, property_name = fname.split('.')`
-            let Some((f_prop_name, _property_name)) = fname.split_once('.') else { continue };
+            let Some((f_prop_name, property_name)) = fname.split_once('.') else { continue };
             let is_properties = fields
                 .field(f_prop_name)
                 .is_some_and(|field| field.ty == FieldType::Properties);
@@ -751,9 +751,15 @@ impl Records {
             // Python: `definition = self.get_property_definition(fname)`; a
             // missing definition raises `ValueError("Property ... doesn't
             // have any definition on ... field")`
-            todo!("TODO(port): models.py:1167 uses Records::get_property_definition (unit orm-crud)");
-            // Python: `property_definitions[fname] = definition;
-            //          property_columns[f_prop_name].append(fname)`
+            let definition = self.get_property_definition(fname).await?;
+            if !definition.is_truthy() {
+                // Can happen if someone remove the property, UserError ?
+                return Err(OdooError::internal(format!(
+                    "Property {property_name:?} doesn't have any definition on {fname:?} field"
+                )));
+            }
+            property_definitions.insert(fname.to_string(), definition);
+            property_columns.entry(f_prop_name.to_string()).or_default().push(fname.to_string());
         }
 
         // m2o fields can't be on multiple lines so don't take it in account
@@ -846,15 +852,17 @@ impl Records {
                 );
             }
 
-            // assemble the properties columns (empty until
-            // `get_property_definition` lands, see above)
+            // assemble the properties columns
             for (properties_fname, property_indexes_names) in &property_columns {
                 let mut properties: Vec<Value> = Vec::new();
                 for property_name in property_indexes_names {
                     let value = record
                         .shift_remove(property_name)
                         .unwrap_or(Value::Null);
-                    let mut definition = property_definitions.get(property_name).cloned().unwrap_or_default();
+                    let mut definition = match property_definitions.get(property_name).cloned().unwrap_or_else(|| v!({})) {
+                        Value::Object(definition) => definition,
+                        _ => Object::new(),
+                    };
                     definition.insert("value".to_string(), value);
                     properties.push(Value::Object(definition));
                 }
@@ -1089,18 +1097,23 @@ async fn load_flush(
                     // the port (a SQL warning is not an error), dropped
                     OdooError::Sql(e) => {
                         // Python: `except psycopg2.Error as e` — the message
-                        // comes from `self._sql_error_to_message(e)` (unit
-                        // orm-crud), which takes the exception object; the
-                        // port stops there.
-                        let _ = e;
-                        todo!("TODO(port): models.py:1048 uses Records::_sql_error_to_message (unit orm-crud)");
-                        // Python (unreachable until orm-crud lands):
-                        //   pg_error_info = {'message': self._sql_error_to_message(e)}
-                        //   if e.diag.table_name == self._table:
-                        //       e_fields = get_columns_from_sql_diagnostics(self.env.cr, e.diag, check_registry=True)
-                        //       if len(e_fields) == 1: pg_error_info['field'] = e_fields[0]
-                        //   messages.append(dict(info, type='error', **pg_error_info))
-                        //   errors += 1
+                        // comes from `self._sql_error_to_message(e)`
+                        let pg_error_message = self_._sql_error_to_message(&e).await?;
+                        let mut pg_error_info = vals! {"message": pg_error_message};
+                        if e.table_name.as_deref() == Some(self_.class().table().as_str()) {
+                            let e_fields = get_columns_from_sql_diagnostics(self_.env().cr(), &e, true).await?;
+                            if e_fields.len() == 1 {
+                                pg_error_info.insert("field".to_string(), Value::from(e_fields[0].clone()));
+                            }
+                        }
+                        message.insert("type".to_string(), v!("error"));
+                        for (key, value) in pg_error_info {
+                            message.insert(key, value);
+                        }
+                        messages.push(message);
+                        // Failed to write, log to messages, rollback savepoint
+                        // (to avoid broken transaction) and keep going
+                        errors += 1;
                     }
                     // Python: `except UserError as e`
                     err if err.is_user_error() => {
@@ -1154,28 +1167,110 @@ async fn load_flush(
 }
 
 /// The `fill_properties_cache` closure of `_export_rows` (models.py:729):
-/// fill the cache for the ``fname`` properties field and return it. Called by
-/// `fetch_fields` (see the comment there) once `Records::read` lands.
-#[allow(dead_code)]
+/// fill the cache for the ``fname`` properties field. The port keys the cache
+/// with `"{model}.{fname}"` and keeps, per property, `{"type": ...,
+/// "by_id": {record_id: value}, "comodel": ...}` — the m2o/m2m values are the
+/// comodel ids (contract §6), browsed where Python holds recordsets.
 async fn fill_properties_cache(
     records: &Records,
     fnames_by_path: &IndexMap<String, Vec<Vec<String>>>,
     fname: &str,
-    _cache_properties: &mut Object,
+    cache_properties: &mut Object,
 ) -> OdooResult<()> {
-    let _ = fnames_by_path;
+    let cache_key = format!("{}.{}", records.model_name(), fname);
     // Python: `cache_properties_field = cache_properties[records._fields[fname]]`
-    let _field = records.class().get_field(fname)?;
+    let mut cache_properties_field = cache_properties
+        .get(&cache_key)
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+
     // read properties to have all the logic of Properties.convert_to_read_multi
-    // Python: `for row in records.read([fname]): ...` — the read and the
-    // per-property cache filling (type, comodel, value conversion) need it
-    todo!("TODO(port): models.py:734 uses Records::read (unit orm-read)");
+    for row in records.read(Some(&[fname]), "_classic_read").await? {
+        let properties = match row.get(fname).filter(|value| value.is_truthy()) {
+            Some(properties) => properties.clone(),
+            None => continue,
+        };
+        let Some(id) = row.get("id").and_then(Value::as_i64) else { continue };
+        let id_key = id.to_string();
+        for property in properties.as_slice().unwrap_or_default() {
+            let current_prop_name = property.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+            if !fnames_by_path.contains_key(&format!("{fname}.{current_prop_name}")) {
+                continue;
+            }
+            let property_type = property.get("type").and_then(Value::as_str).unwrap_or("char").to_string();
+            // Python: `cache_properties_field.setdefault(current_prop_name, [property_type, {}])`
+            let entry = cache_properties_field
+                .entry(current_prop_name.clone())
+                .or_insert_with(|| Value::Object(vals! {"type": property_type.clone(), "by_id": Object::new()}));
+            let entry = entry.as_object_mut().ok_or_else(|| {
+                OdooError::internal("malformed properties cache entry")
+            })?;
+            let mut value = property.get("value").cloned().unwrap_or(Value::Null);
+            if matches!(property_type.as_str(), "many2one" | "many2many") {
+                // Python: `self.env[property['comodel']].browse([val[0] for val in value])`
+                // — the port keeps the comodel ids
+                let ids: Vec<Value> = match value.as_slice() {
+                    Some(items) => items.iter().map(|val| val.idx(0).cloned().unwrap_or(Value::Null)).collect(),
+                    None if value.is_truthy() => vec![value.idx(0).cloned().unwrap_or_else(|| value.clone())],
+                    None => Vec::new(),
+                };
+                value = Value::from_vec(ids);
+                entry.insert("comodel".to_string(), property.get("comodel").cloned().unwrap_or(Value::Null));
+            } else if property_type == "tags" && value.is_truthy() {
+                // Python: `",".join(next(iter(tag[1] for tag in property['tags']
+                // if tag[0] == v), '') for v in value)`
+                let tags = property.get("tags").cloned().unwrap_or(Value::Null);
+                let names: Vec<String> = value
+                    .as_slice()
+                    .unwrap_or_default()
+                    .iter()
+                    .map(|v| {
+                        tags.as_slice()
+                            .unwrap_or_default()
+                            .iter()
+                            .find(|tag| {
+                                tag.as_slice().and_then(|parts| parts.first()).map(|first| first.py_eq(v)).unwrap_or(false)
+                            })
+                            .and_then(|tag| tag.idx(1))
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string()
+                    })
+                    .collect();
+                value = Value::from(names.join(","));
+            } else if property_type == "selection" {
+                // Python: `dict(property['selection']).get(value, '')`
+                let selection = property.get("selection").cloned().unwrap_or(Value::Null);
+                value = selection
+                    .as_slice()
+                    .unwrap_or_default()
+                    .iter()
+                    .find(|pair| {
+                        pair.as_slice().and_then(|parts| parts.first()).map(|key| key.py_eq(&value)).unwrap_or(false)
+                    })
+                    .and_then(|pair| pair.idx(1).cloned())
+                    .unwrap_or_else(|| v!(""));
+            }
+            // Python: `cache_by_id[rec_id] = value`
+            let by_id = entry.get_mut("by_id").and_then(Value::as_object_mut).ok_or_else(|| {
+                OdooError::internal("malformed properties cache entry")
+            })?;
+            by_id.insert(id_key.clone(), value);
+        }
+    }
+    cache_properties.insert(cache_key, Value::Object(cache_properties_field));
+    Ok(())
 }
 
 /// The `fetch_fields` closure of `_export_rows` (models.py:766): fill the
 /// cache of ``records`` for all ``field_paths`` recursively, included
 /// properties.
-async fn fetch_fields(records: &Records, field_paths: &[Vec<String>], _cache_properties: &Object) -> OdooResult<()> {
+async fn fetch_fields(
+    records: &Records,
+    field_paths: &[Vec<String>],
+    cache_properties: &mut Object,
+) -> OdooResult<()> {
     if records.is_empty() {
         return Ok(());
     }
@@ -1216,33 +1311,87 @@ async fn fetch_fields(records: &Records, field_paths: &[Vec<String>], _cache_pro
     }
     if !translated.is_empty() {
         // Python: `records.with_context(prefetch_langs=True).fetch(translated_fnames)`
-        let _ = records.with_context(vals! {"prefetch_langs": true});
-        todo!("TODO(port): models.py:781 uses Records::fetch (unit orm-read)");
+        // — fetch all the languages at once instead of one query each
+        records.with_context(vals! {"prefetch_langs": true}).fetch(Some(&translated)).await?;
     }
     // Python: `records.fetch(fnames)` — fetch the needed fields (minus the
     // `.property_name` part)
-    todo!("TODO(port): models.py:782 uses Records::fetch (unit orm-read)");
+    let fnames_refs: Vec<&str> = fnames.iter().map(String::as_str).collect();
+    records.fetch(Some(&fnames_refs)).await?;
 
-    // Python, after the fetch (unreachable until orm-read lands):
-    //   for fname in fnames:
-    //       field = records._fields[fname]
-    //       if field.type == 'properties':
-    //           fill_properties_cache(records, fnames_by_path, fname)
-    //   for fname, paths in fnames_by_path.items():
-    //       if '.' in fname:   # Properties field
-    //           fname, prop_name = fname.split('.')
-    //           field = records._fields[fname]
-    //           assert field.type == 'properties' and prop_name
-    //           property_type, property_cache = cache_properties[field].get(prop_name, ('char', None))
-    //           if property_type not in ('many2one', 'many2many') or not property_cache: continue
-    //           model = next(iter(property_cache.values())).browse()
-    //           subrecords = model.union(property_cache[rec_id] for rec_id in records.ids if rec_id in property_cache)
-    //       else:              # Normal field
-    //           field = records._fields[fname]
-    //           if not field.relational: continue
-    //           subrecords = records[fname]
-    //       paths = [path[1:] or ['display_name'] for path in paths]
-    //       fetch_fields(subrecords, paths)
+    // Fill the cache of the properties field
+    for fname in &fnames {
+        let field = records.class().get_field(fname)?;
+        if field.ty == FieldType::Properties {
+            fill_properties_cache(records, &fnames_by_path, fname, cache_properties).await?;
+        }
+    }
+
+    // Call it recursively for relational fields (included property relational
+    // fields)
+    for (fname, paths) in fnames_by_path {
+        let subrecords = if fname.contains('.') {
+            // Properties field
+            let Some((fname, prop_name)) = fname.split_once('.') else { continue };
+            let field = records.class().get_field(fname)?;
+            debug_assert!(field.ty == FieldType::Properties);
+            // Python: `property_type, property_cache = cache_properties[field].
+            // get(prop_name, ('char', None))`
+            let prop = cache_properties
+                .get(&format!("{}.{}", records.model_name(), fname))
+                .and_then(Value::as_object)
+                .and_then(|entry| entry.get(prop_name));
+            let property_type = prop.and_then(|prop| prop.get("type")).and_then(Value::as_str).unwrap_or("char");
+            let by_id = prop.and_then(|prop| prop.get("by_id")).and_then(Value::as_object);
+            if !matches!(property_type, "many2one" | "many2many") || by_id.is_none_or(Object::is_empty) {
+                continue;
+            }
+            let comodel = prop
+                .and_then(|prop| prop.get("comodel"))
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            // Python: `model.union(property_cache[rec_id] for rec_id in
+            // records.ids if rec_id in property_cache)` — the port collects
+            // the cached comodel ids of ``records``
+            let mut ids: Vec<Id> = Vec::new();
+            for rec_id in records.ids() {
+                let id_key = match rec_id {
+                    Id::Db(id) => id.to_string(),
+                    Id::New(new_id) => format!("{new_id}"),
+                };
+                if let Some(Value::Array(items)) = by_id.and_then(|by_id| by_id.get(&id_key)) {
+                    for item in items {
+                        if let Some(id) = item.as_i64() {
+                            ids.push(Id::Db(id));
+                        }
+                    }
+                }
+            }
+            records.env().model(&comodel).browse(ids)
+        } else {
+            // Normal field
+            let field = records.class().get_field(&fname)?;
+            if !field.ty.is_relational() {
+                continue;
+            }
+            records.recs(&fname).await?
+        };
+        // Python: `paths = [path[1:] or ['display_name'] for path in paths]`
+        let sub_paths: Vec<Vec<String>> = paths
+            .iter()
+            .map(|path| {
+                if path.len() > 1 {
+                    path[1..].to_vec()
+                } else {
+                    vec!["display_name".to_string()]
+                }
+            })
+            .collect();
+        // the recursion needs boxing (an async fn cannot recurse)
+        Box::pin(fetch_fields(&subrecords, &sub_paths, cache_properties)).await?;
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -1549,29 +1698,27 @@ mod tests {
         assert_eq!(lines, vec![vec![v!(""), v!("desk")]]);
     }
 
-    /// The toplevel call prefetches through `Records::fetch` — unit orm-read,
-    /// a `todo!()` which panics.
+    /// The toplevel call prefetches through `Records::fetch`, which only
+    /// fetches the fields missing from the cache (models.py): with `name`
+    /// cached, no query runs and the row is exported.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::fetch (unit orm-read)")]
-    async fn test_export_rows_toplevel_needs_fetch() {
+    async fn test_export_rows_toplevel_reads_the_cache() {
         let (env, class) = test_env();
         let record = cached_record(&env, &class, vals! {"name": "desk"}).await;
-        record.export_rows(&[vec!["name".to_string()]], true).await.unwrap();
+        let lines = record.export_rows(&[vec!["name".to_string()]], true).await.unwrap();
+        assert_eq!(lines, vec![vec![v!("desk")]]);
     }
 
     /// `export_data` with a superuser environment passes the permission
-    /// check, then hits the toplevel prefetch (`Records::fetch`, orm-read).
+    /// check, then the toplevel prefetch (`Records::fetch`) finds the field
+    /// in cache: the result carries the data.
     #[tokio::test]
-    #[should_panic(expected = "uses Records::fetch (unit orm-read)")]
-    async fn test_export_data_needs_fetch() {
+    async fn test_export_data_from_the_cache() {
         let (env, class) = test_env();
         let record = cached_record(&env, &class, vals! {"name": "desk"}).await;
-        let result = record
-            .export_data(&["name".to_string()])
-            .await
-            .unwrap();
+        let result = record.export_data(&["name".to_string()]).await.unwrap();
         assert!(result.contains_key("datas"));
-        let _ = result;
+        assert_eq!(result.get("datas"), Some(&v!([v!(["desk"])])));
     }
 
     /// `export_data` without the export right raises the UserError — the
