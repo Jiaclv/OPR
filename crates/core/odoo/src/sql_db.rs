@@ -610,6 +610,9 @@ type BoxedCallback = Box<dyn FnOnce() -> BoxFuture<'static, OdooResult<()>> + Se
 #[derive(Default)]
 pub struct Callbacks {
     funcs: StdMutex<Vec<BoxedCallback>>,
+    /// `Callbacks.data` (tools/misc.py): a dict the callbacks may use to
+    /// aggregate data for a transaction; `run()` and `clear()` empty it.
+    data: StdMutex<Object>,
 }
 
 impl Callbacks {
@@ -625,17 +628,93 @@ impl Callbacks {
         self.funcs.lock().unwrap_or_else(|p| p.into_inner()).is_empty()
     }
 
-    /// Run and remove every callback, in order.
+    /// `callbacks.data.get(key)` (a copy of the entry).
+    pub fn data_get(&self, key: &str) -> Option<Value> {
+        self.data.lock().unwrap_or_else(|p| p.into_inner()).get(key).cloned()
+    }
+
+    /// `callbacks.data.pop(key)`.
+    pub fn data_pop(&self, key: &str) -> Option<Value> {
+        self.data.lock().unwrap_or_else(|p| p.into_inner()).shift_remove(key)
+    }
+
+    /// `callbacks.data[key] = value`.
+    pub fn data_set(&self, key: &str, value: Value) {
+        self.data.lock().unwrap_or_else(|p| p.into_inner()).insert(key.to_string(), value);
+    }
+
+    /// Run `f` on the whole `data` dict (the `data.setdefault(key, {})`
+    /// followed by an in-place update of Python).
+    pub fn data_mut<R>(&self, f: impl FnOnce(&mut Object) -> R) -> R {
+        let mut data = self.data.lock().unwrap_or_else(|p| p.into_inner());
+        f(&mut data)
+    }
+
+    /// Run and remove every callback, in order — including the ones added
+    /// while running — then clear `data`.
     pub async fn run(&self) -> OdooResult<()> {
-        let funcs: Vec<BoxedCallback> = std::mem::take(&mut *self.funcs.lock().unwrap_or_else(|p| p.into_inner()));
-        for f in funcs {
-            f().await?;
+        loop {
+            let funcs: Vec<BoxedCallback> =
+                std::mem::take(&mut *self.funcs.lock().unwrap_or_else(|p| p.into_inner()));
+            if funcs.is_empty() {
+                break;
+            }
+            for f in funcs {
+                f().await?;
+            }
         }
+        self.data.lock().unwrap_or_else(|p| p.into_inner()).clear();
         Ok(())
     }
 
+    /// Remove all callbacks and data.
     pub fn clear(&self) {
         self.funcs.lock().unwrap_or_else(|p| p.into_inner()).clear();
+        self.data.lock().unwrap_or_else(|p| p.into_inner()).clear();
+    }
+}
+
+#[cfg(test)]
+mod callbacks_tests {
+    use super::*;
+
+    /// `Callbacks.data` aggregates values for the callbacks and is cleared
+    /// with them (the doctest of tools/misc.py).
+    #[tokio::test]
+    async fn data_is_shared_with_the_callbacks_and_cleared() {
+        let callbacks = Arc::new(Callbacks::new());
+        let total = Arc::new(StdMutex::new(0i64));
+        {
+            let callbacks_in = Arc::clone(&callbacks);
+            let total_in = Arc::clone(&total);
+            callbacks.add(move || {
+                let callbacks = Arc::clone(&callbacks_in);
+                Box::pin(async move {
+                    let sum = callbacks
+                        .data_get("foo")
+                        .and_then(|v| v.as_slice().map(|items| items.iter().filter_map(Value::as_i64).sum::<i64>()))
+                        .unwrap_or(0);
+                    *total_in.lock().unwrap() = sum;
+                    Ok(())
+                })
+            });
+        }
+        for n in 1..=3 {
+            callbacks.data_mut(|data| {
+                // `callbacks.data.setdefault('foo', []).append(n)`
+                if data.get("foo").is_none() {
+                    data.insert("foo".to_string(), Value::Array(Vec::new()));
+                }
+                if let Some(Value::Array(items)) = data.get_mut("foo") {
+                    items.push(Value::Int(n));
+                }
+            });
+        }
+        assert!(callbacks.data_get("foo").is_some());
+        Arc::clone(&callbacks).run().await.unwrap();
+        assert_eq!(*total.lock().unwrap(), 6);
+        assert!(callbacks.data_get("foo").is_none());
+        assert!(callbacks.is_empty());
     }
 }
 
