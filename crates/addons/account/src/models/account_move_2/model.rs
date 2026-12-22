@@ -7,10 +7,9 @@
 //! Python class attributes with no `ModelMeta` equivalent yet (kept here for
 //! the integrator): `_mail_post_access = 'read'`, `_sequence_index =
 //! "journal_id"` and `_mailing_enabled = True` (mail / sequence mixin class
-//! attributes). `_explanation` and `_rec_names_search` are declared on the
-//! meta since 2026-12-22. The `tracking=True` parameter of the fields was
-//! dropped (the `FieldDef::tracking` slot exists since 2026-12-22; the fields
-//! get it back at the account integration, see the status file).
+//! attributes). `_explanation`, `_rec_names_search` and the class-level
+//! `models.Index` objects are declared on the meta, and the `tracking=True`
+//! of the fifteen tracked fields on the fields, since 2026-12-22.
 
 use std::sync::Arc;
 
@@ -103,12 +102,14 @@ impl ModelDef for AccountMove {
                 .readonly(false)
                 .store(true)
                 .copy(false)
-                .index(IndexSpec::Trigram),
+                .index(IndexSpec::Trigram)
+                .tracking(true), // `tracking=True` (account_move.py:122)
             FieldDef::char("name_placeholder").compute("_compute_name_placeholder"),
             FieldDef::char("ref")
                 .string("Reference")
                 .copy(false)
-                .index(IndexSpec::Trigram),
+                .index(IndexSpec::Trigram)
+                .tracking(true), // `tracking=True` (account_move.py:129)
             FieldDef::date("date")
                 .string("Date")
                 .index(true)
@@ -117,7 +118,8 @@ impl ModelDef for AccountMove {
                 .required(true)
                 .readonly(false)
                 .precompute(true)
-                .copy(false),
+                .copy(false)
+                .tracking(true), // `tracking=True` (account_move.py:137)
             FieldDef::selection(
                 "state",
                 selection(&[("draft", "Draft"), ("posted", "Posted"), ("cancel", "Cancelled")]),
@@ -126,7 +128,8 @@ impl ModelDef for AccountMove {
             .required(true)
             .readonly(true)
             .copy(false)
-            .default(v!("draft")),
+            .default(v!("draft"))
+            .tracking(true), // `tracking=True` (account_move.py:149)
             FieldDef::selection(
                 "move_type",
                 selection(&[
@@ -142,7 +145,8 @@ impl ModelDef for AccountMove {
             .string("Type")
             .required(true)
             .index(true)
-            .default(v!("entry")),
+            .default(v!("entry"))
+            .tracking(true), // `tracking=True` (account_move.py:164)
             FieldDef::boolean("is_storno").compute("_compute_is_storno"),
             FieldDef::many2one("journal_id", "account.journal")
                 .string("Journal")
@@ -307,7 +311,8 @@ impl ModelDef for AccountMove {
             .string("Review")
             .copy(false)
             .default(v!("no_review"))
-            .required(true),
+            .required(true)
+            .tracking(true), // `tracking=True` (account_move.py:326)
             FieldDef::boolean("posted_before").copy(false),
             FieldDef::boolean("inventory_closing").string("Inventory Closing").default(v!(false)),
             FieldDef::many2many("suitable_journal_ids", "account.journal", "", "", "")
@@ -415,7 +420,8 @@ impl ModelDef for AccountMove {
                 .inverse("_inverse_partner_id")
                 .check_company(true)
                 .index(true)
-                .ondelete("restrict"),
+                .ondelete("restrict")
+                .tracking(true), // `tracking=True` (account_move.py:433)
             FieldDef::many2one("commercial_partner_id", "res.partner")
                 .string("Commercial Entity")
                 .compute("_compute_commercial_partner_id")
@@ -444,7 +450,8 @@ impl ModelDef for AccountMove {
                 )
                 .check_company(true)
                 .index(IndexSpec::BTreeNotNull)
-                .ondelete("restrict"),
+                .ondelete("restrict")
+                .tracking(true), // `tracking=True` (account_move.py:462)
             FieldDef::many2one("fiscal_position_id", "account.fiscal.position")
                 .string("Fiscal Position")
                 .check_company(true)
@@ -467,7 +474,8 @@ impl ModelDef for AccountMove {
                 .compute("_compute_payment_reference")
                 .inverse("_inverse_payment_reference")
                 .store(true)
-                .readonly(false),
+                .readonly(false)
+                .tracking(true), // `tracking=True` (account_move.py:482)
             FieldDef::char("sanitize_payment_reference")
                 .string("Label sanitize")
                 .compute("_compute_sanitize_payment_reference")
@@ -519,7 +527,8 @@ impl ModelDef for AccountMove {
                 .inverse("_inverse_currency_id")
                 .store(true)
                 .readonly(false)
-                .precompute(true),
+                .precompute(true)
+                .tracking(true), // `tracking=True` (account_move.py:542)
             FieldDef::float("expected_currency_rate")
                 .compute("_compute_expected_currency_rate")
                 .digits(false), // digits=0: NUMERIC without fixed precision
@@ -540,7 +549,8 @@ impl ModelDef for AccountMove {
                 .string("Untaxed Amount")
                 .compute("_compute_amount")
                 .store(true)
-                .readonly(true),
+                .readonly(true)
+                .tracking(true), // `tracking=True` (account_move.py:567)
             FieldDef::monetary("amount_tax", "currency_id")
                 .string("Tax")
                 .compute("_compute_amount")
@@ -599,7 +609,8 @@ impl ModelDef for AccountMove {
             .compute("_compute_payment_state")
             .store(true)
             .readonly(true)
-            .copy(false),
+            .copy(false)
+            .tracking(true), // `tracking=True` (account_move.py:624)
             FieldDef::selection(
                 "status_in_payment",
                 {
@@ -651,7 +662,7 @@ impl ModelDef for AccountMove {
                 .check_company(true)
                 .help("Auto-complete from a previous bill or refund."),
             FieldDef::boolean("show_invoice_vendor_bill").compute("_compute_show_invoice_vendor_bill"),
-            FieldDef::char("invoice_source_email").string("Source Email"),
+            FieldDef::char("invoice_source_email").string("Source Email").tracking(true), // `tracking=True` (account_move.py:672)
             FieldDef::char("invoice_partner_display_name")
                 .compute("_compute_invoice_partner_display_info")
                 .store(true),
@@ -695,7 +706,8 @@ impl ModelDef for AccountMove {
                 .copy(false)
                 .compute("_compute_invoice_default_sale_person")
                 .store(true)
-                .readonly(false),
+                .readonly(false)
+                .tracking(true), // `tracking=True` (account_move.py:717)
             FieldDef::many2one("import_source_attachment_id", "ir.attachment")
                 .index(IndexSpec::BTreeNotNull)
                 .copy(false),
@@ -705,7 +717,8 @@ impl ModelDef for AccountMove {
                 .string("Origin")
                 .readonly(true)
                 .copy(false)
-                .help("The document(s) that generated the invoice."),
+                .help("The document(s) that generated the invoice.")
+                .tracking(true), // `tracking=True` (account_move.py:732)
             FieldDef::many2one("invoice_incoterm_id", "account.incoterms")
                 .string("Incoterm")
                 .compute("_compute_incoterm")

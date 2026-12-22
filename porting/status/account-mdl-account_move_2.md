@@ -66,11 +66,10 @@ as the porting brief allows.
   they return `journal_id.sequence_override_regex or super()._sequence_*_regex` and are
   consumed by the sequence.mixin machinery (`account/models/sequence_mixin.py`); they must
   be ported together with that mixin's unit.
-- `tracking=True` on `name`, `ref`, `date`, `state`, `move_type`, `partner_id`,
-  `partner_bank_id`, `payment_reference`, `amount_untaxed`, `payment_state`,
-  `review_state`, `invoice_source_email`, `invoice_user_id`, `invoice_origin`,
-  `currency_id`: the `FieldDef` of the port has no `tracking` parameter (the tracking
-  machinery belongs to mail.thread).
+- (reconnected 2026-12-22 by the lead) `tracking=True` on `name`, `ref`, `date`, `state`, `move_type`, `partner_id`,
+  `partner_bank_id`, `payment_reference`, `currency_id`, `amount_untaxed`, `payment_state`,
+  `review_state`, `invoice_source_email`, `invoice_user_id`, `invoice_origin` is carried by
+  `FieldDef::tracking(true)`.
 - `change_default=True` on `move_type` / `partner_id`: no `FieldDef` parameter.
 
 ## Deviations from the Python behaviour
