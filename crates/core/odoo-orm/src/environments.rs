@@ -171,7 +171,19 @@ pub struct EnvironmentInner {
 #[derive(Clone)]
 pub struct Environment(pub(crate) Arc<EnvironmentInner>);
 
+/// Python's `uid=None` (`Environment(cr, None, {})`, service/common.py:23):
+/// the port's uid is an `i64`, and `0` is its falsy "no user" value —
+/// `Transaction::add_env` makes the first environment with a uid the default
+/// one, like Python's `if self.default_env is None and env.uid`.
+pub const NO_USER_ID: i64 = 0;
+
 impl Environment {
+    /// `Environment(cr, None, context)` (environments.py:64): the environment
+    /// before the user is known (`service/common.py` `exp_authenticate`).
+    pub fn without_user(cr: Cursor, context: Object, registry: Arc<Registry>) -> OdooResult<Environment> {
+        Environment::new(cr, NO_USER_ID, context, false, registry)
+    }
+
     /// `Environment(cr, uid, context, su)` (environments.py:64): reuse the
     /// transaction installed on the cursor, else create one; return the
     /// existing environment when one matches, as Python's `__new__` does.

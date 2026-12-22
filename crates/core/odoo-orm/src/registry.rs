@@ -673,6 +673,18 @@ impl Registry {
         REGISTRIES.lock().expect("registries lock")
     }
 
+    /// `Registry.registries.count` — the size of the registries LRU
+    /// (service/server.py:1257, 1503).
+    pub fn registries_count() -> usize {
+        Self::registries().count()
+    }
+
+    /// `Registry.registries.count = size` (service/server.py:1395, 1508):
+    /// resize the registries LRU, like the `count` setter of `tools.LRU`.
+    pub fn set_registries_count(count: usize) {
+        Self::registries().set_count(count);
+    }
+
     /// `registry.setup_signaling()` (registry.py:1097): create the registry
     /// signaling sequences in the database, and read the current ones.
     pub async fn setup_signaling(&mut self) -> OdooResult<()> {

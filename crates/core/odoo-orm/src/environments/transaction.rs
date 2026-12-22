@@ -740,6 +740,13 @@ impl Transaction {
         self.lock().default_env.as_ref().and_then(Weak::upgrade).map(Environment)
     }
 
+    /// `transaction.default_env = env` (service/model.py:100, service/common.py:29):
+    /// force the environment flushing works with — the automatic rule of
+    /// [`Transaction::add_env`] keeps the *first* environment with a uid.
+    pub fn set_default_env(&self, env: &Environment) {
+        self.lock().default_env = Some(env.downgrade());
+    }
+
     /// `transaction.envs`: all the environments still alive, in order of
     /// creation (environments.py:663).
     pub fn envs(&self) -> Vec<Environment> {
@@ -1234,5 +1241,22 @@ mod tests {
     #[test]
     fn test_starred_display() {
         assert_eq!(format!("{}", Starred(v!(5))), "5*");
+    }
+
+    /// `transaction.default_env = env` (service/model.py:100) forces the
+    /// default environment, which `add_env` otherwise keeps as the first
+    /// environment with a uid.
+    #[test]
+    fn test_set_default_env() {
+        let registry = Arc::new(crate::registry::Registry::init("tx_default_env_db", Vec::new()));
+        let cr = odoo::sql_db::Cursor::detached(registry.db_name.clone());
+        let first = Environment::new(cr.clone(), 2, Object::new(), false, Arc::clone(&registry)).unwrap();
+        let transaction = first.transaction().clone();
+        assert_eq!(transaction.default_env().map(|env| env.uid()), Some(2));
+        let forced = Environment::new(cr, 3, Object::new(), false, registry).unwrap();
+        assert_eq!(transaction.default_env().map(|env| env.uid()), Some(2));
+        transaction.set_default_env(&forced);
+        assert_eq!(transaction.default_env().map(|env| env.uid()), Some(3));
+        transaction.free_resources();
     }
 }

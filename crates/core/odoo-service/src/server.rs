@@ -548,16 +548,10 @@ async fn test_report_failed(
            (odoo.tests loader, unit tests) and registry._assertion_report (unit orm-registry)")
 }
 
-/// `Registry.registries.count` when nothing shrank it: the "random default
-/// value" 42 of `LRU[str, Registry](42)` (orm/registry.py:96). The odoo-orm
-/// shim exposes no getter for the live count.
-const DEFAULT_REGISTRIES_COUNT: usize = 42;
-
-/// `Registry.registries.count = registries_size`: the odoo-orm shim exposes
-/// no setter for the LRU count yet.
-fn set_registries_count(_registries_size: usize) {
-    todo!("TODO(port): service/server.py:1508 Registry.registries.count = ...: no setter for \
-           the LRU count in the odoo-orm shim (unit orm-registry)")
+/// `Registry.registries.count = registries_size` (the `count` setter of
+/// `tools.LRU`, through `Registry::set_registries_count`).
+fn set_registries_count(registries_size: usize) {
+    odoo_orm::registry::Registry::set_registries_count(registries_size);
 }
 
 /// The `registries_size` computation of `preload_registries` (the LRU count
@@ -616,7 +610,7 @@ pub async fn preload_registries(dbnames: &[String]) -> OdooResult<i32> {
     let registries_size = registries_lru_size(
         &|name| std::env::var(name).ok(),
         dbnames.len(),
-        DEFAULT_REGISTRIES_COUNT,
+        odoo_orm::registry::Registry::registries_count(),
         cfg!(unix),
         config.limit_memory_soft,
     )?;

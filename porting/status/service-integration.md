@@ -326,14 +326,7 @@ Call sites wired (file → what):
   in `crates/core/odoo-server/src/main.rs` (or make odoo-addons a
   dependency of odoo-service). Until the addon registry is installed,
   `load_server_wide_modules` fails for `base`/`web` at server start.
-- **odoo-orm**: (1) an explicit `Transaction::default_env` setter so
-  `execute_cr` / `exp_authenticate_with_cursor` can force the default env
-  like Python (the auto-set keeps the FIRST non-public env — the
-  superuser's — where Python assigns the caller's); (2) a None-uid
-  environment for `Environment(cr, None, {})` (common.py:23); (3) a public
-  setter for the `Registry::registries` LRU count (server.py:1508/1395);
-  (4) `DuplicateEnv`/`DuplicateModel`/`DuplicateField` adapters over
-  `Environment`/`ModelClass` for `odoo_tools::duplicate::duplicate_models`.
+- **odoo-orm** — done by the lead on 2026-12-22: (1) `Transaction::set_default_env(&env)` is the `default_env` setter `execute_cr` / `exp_authenticate_with_cursor` needed; (2) `Environment(cr, None, {})` is `Environment::without_user(cr, context, registry)` (the port's uid is an `i64`; `NO_USER_ID = 0` is Python's falsy `None` uid); (3) `Registry::registries_count()` / `Registry::set_registries_count(size)` are the LRU count getter/setter of server.py:1503/1395/1508. The three call sites here no longer `todo!()`. Still open: (4) `DuplicateEnv`/`DuplicateModel`/`DuplicateField` adapters over `Environment`/`ModelClass` for `odoo_tools::duplicate::duplicate_models`.
 - **odoo::sql_db**: a LISTEN/NOTIFY path (sqlx `PgConnection::
   next_notifications`) to clear `pg_notifies` / `poll_pg_connection` /
   `_run_cron`'s wait — until then a spawned cron worker errors per beat.

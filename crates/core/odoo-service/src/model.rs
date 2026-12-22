@@ -325,8 +325,8 @@ pub async fn execute_cr(cr: &Cursor, uid: i64, obj: &str, method: &str, args: &[
     // Python: `env = api.Environment(cr, uid, {})`
     let env = Environment::new(cr.clone(), uid, Object::new(), false, registry)?;
     // Python: `env.transaction.default_env = env` (ensure this is the default
-    // env for the call) — the port's `Transaction` exposes no setter for
-    // `default_env` yet (unit orm-core; see the status file).
+    // env for the call)
+    env.transaction().set_default_env(&env);
     // Python: `recs = env.get(obj)`
     let recs = match env.try_model(obj) {
         Ok(recs) => recs,

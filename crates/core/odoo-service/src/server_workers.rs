@@ -886,12 +886,10 @@ fn os_nice(increment: i32) {
 #[cfg(not(unix))]
 fn os_nice(_increment: i32) {}
 
-/// `Registry.registries.count = int(registries_size)`: the odoo-orm shim
-/// exposes no setter for the LRU count (the same gap as server.rs's
-/// `set_registries_count` for the parent).
-fn set_registries_count_cron(_registries_size: usize) {
-    todo!("TODO(port): service/server.py:1395 Registry.registries.count = ...: no setter for \
-           the LRU count in the odoo-orm shim (unit orm-registry)")
+/// `Registry.registries.count = int(registries_size)` (the `count` setter of
+/// `tools.LRU`, through `Registry::set_registries_count`).
+fn set_registries_count_cron(registries_size: usize) {
+    odoo_orm::registry::Registry::set_registries_count(registries_size);
 }
 
 /// The two sleep durations of `WorkerCron.sleep` (the injectable core): the

@@ -70,37 +70,60 @@ pub async fn exp_authenticate(
 }
 
 /// The `with Registry(db).cursor() as cr:` body of `exp_authenticate`
-/// (common.py:22-34). Written as its own function because its first statement
-/// cannot be ported yet (see the `todo!`):
+/// (common.py:22-34):
 ///
 /// 1. `env = odoo.api.Environment(cr, None, {})` (common.py:23) — the
-///    environment uid is `None`, which [`odoo_orm::Environment`] does not
-///    represent (`uid: i64`);
-/// 2. `if hasattr(thread, 'url'):` (common.py:24-27) — when ``url`` is
-///    `Some(domain)`: `host_id = env["ir.http"]._get_host_id_from_domain(domain)`
-///    (call it dynamically: `env.model("ir.http").call("_get_host_id_from_domain",
-///    &[v!(domain)], &Object::new())`), then rebuild the environment with
-///    `{'host_id': host_id}` as context;
+///    environment without a user ([`odoo_orm::environments::Environment::without_user`]);
+/// 2. `if hasattr(thread, 'url'):` (common.py:24-27) — with the request's
+///    domain, `host_id = env["ir.http"]._get_host_id_from_domain(domain)` and
+///    the environment is rebuilt with `{'host_id': host_id}` as context;
 /// 3. `env.transaction.default_env = env` (common.py:29) — force the default
 ///    environment of the transaction;
 /// 4. `credential = {'login': login, 'password': password, 'type': 'password'}`
 ///    then `env['res.users'].authenticate(credential, {**user_agent_env,
-///    'interactive': False})['uid']` (common.py:31-32) — call `authenticate`
-///    dynamically on the `res.users` recordset and read the `'uid'` key of
-///    the returned value.
+///    'interactive': False})['uid']` (common.py:31-32).
 pub async fn exp_authenticate_with_cursor(
-    _cr: &Cursor,
-    _registry: &Arc<Registry>,
-    _login: &str,
-    _password: &str,
-    _user_agent_env: Object,
-    _url: Option<String>,
+    cr: &Cursor,
+    registry: &Arc<Registry>,
+    login: &str,
+    password: &str,
+    user_agent_env: Object,
+    url: Option<String>,
 ) -> OdooResult<Value> {
-    todo!(
-        "TODO(port): service/common.py:23 odoo.api.Environment(cr, None, {{}}) — the Rust Environment requires an i64 uid (unit orm-core); \
-         service/common.py:29 `env.transaction.default_env = env` needs a Transaction setter (unit orm-core); \
-         then the url/host_id branch and res.users.authenticate as described in the doc comment"
-    )
+    use odoo_orm::method::Ret;
+    // Python: `env = odoo.api.Environment(cr, None, {})`
+    let mut env = odoo_orm::environments::Environment::without_user(cr.clone(), Object::new(), Arc::clone(registry))?;
+    // Python: `if hasattr(thread, 'url'):`
+    if let Some(domain) = url {
+        let ret = env
+            .model("ir.http")
+            .call("_get_host_id_from_domain", &[v!(domain)], &Object::new())
+            .await?;
+        let host_id = match ret {
+            Ret::Value(host_id) => host_id,
+            Ret::None => null,
+            Ret::Records(_) => return Err(OdooError::internal("_get_host_id_from_domain did not return a value")),
+        };
+        env = odoo_orm::environments::Environment::without_user(cr.clone(), vals! {"host_id": host_id}, Arc::clone(registry))?;
+    }
+    // Python: `env.transaction.default_env = env`  # force default_env
+    env.transaction().set_default_env(&env);
+    // Python: `credential = {'login': login, 'password': password, 'type': 'password'}`
+    let credential = vals! {"login": login, "password": password, "type": "password"};
+    // Python: `{**user_agent_env, 'interactive': False}`
+    let mut env_info = Object::new();
+    for (name, value) in user_agent_env.iter() {
+        env_info.insert(name.clone(), value.clone());
+    }
+    env_info.insert("interactive".to_string(), Value::Bool(false));
+    let ret = env
+        .model("res.users")
+        .call("authenticate", &[Value::Object(credential), Value::Object(env_info)], &Object::new())
+        .await?;
+    match ret {
+        Ret::Value(result) => Ok(result.get("uid").cloned().unwrap_or(null)),
+        _ => Err(OdooError::internal("res.users.authenticate did not return a value")),
+    }
 }
 
 /// `exp_version()` (common.py:36): the version information of the server.
