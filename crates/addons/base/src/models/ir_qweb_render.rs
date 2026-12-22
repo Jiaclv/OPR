@@ -1,16 +1,16 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 3125-3216 (the
 //! module-level `render` function) and `ir_qweb_fields.py` (the QWeb field
-//! converters, all classes) — unit base-ir-qweb-render.
+//! converters, all classes) -- unit base-ir-qweb-render.
 //!
 //! Two submodules, one per Python topic:
 //!
-//! * [`ir_qweb`] — `ir_qweb.py` L3125-3216: `render` and its mock sandbox;
+//! * [`ir_qweb`] -- `ir_qweb.py` L3125-3216: `render` and its mock sandbox;
 //!   registered as the pure `ir.qweb` extension of this unit;
-//! * [`ir_qweb_fields`] — `ir_qweb_fields.py`: the `ir.qweb.field.*`
+//! * [`ir_qweb_fields`] -- `ir_qweb_fields.py`: the `ir.qweb.field.*`
 //!   converters, plus the `nl2br` / `nl2br_enclose` helpers and
 //!   `TIMEDELTA_UNITS`.
 //!
-//! STATUS: partial — the gaps are `todo!()` at their call site and listed in
+//! STATUS: partial -- the gaps are `todo!()` at their call site and listed in
 //! `porting/status/base-ir-qweb-render.md`.
 
 #[path = "ir_qweb_render/ir_qweb.rs"]

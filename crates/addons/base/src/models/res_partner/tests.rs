@@ -105,7 +105,7 @@ fn test_display_address_missing_key() {
 fn test_display_address_default_format_collapses_empty_lines() {
     let address_format = "%(street)s\n%(street2)s\n%(city)s %(state_code)s %(zip)s\n%(country_name)s";
     // `_prepare_display_address` fills every formatting field with
-    // `self[field] or ''` — the args never hold a falsy-but-nonempty value
+    // `self[field] or ''` -- the args never hold a falsy-but-nonempty value
     let args = vals! {
         "street": "Powder gali",
         "street2": "Gokuldham Society",
@@ -168,7 +168,7 @@ fn test_extract_fields_from_address() {
 }
 
 // ---------------------------------------------------------------------------
-// `_clean_website` (res_partner.py:951) — werkzeug `url_parse` semantics.
+// `_clean_website` (res_partner.py:951) -- werkzeug `url_parse` semantics.
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -187,7 +187,7 @@ fn test_clean_website() {
 }
 
 // ---------------------------------------------------------------------------
-// `_compute_email_formatted` (res_partner.py:660) — the expectations of
+// `_compute_email_formatted` (res_partner.py:660) -- the expectations of
 // `test_email_formatted` (test_res_partner.py:84).
 // ---------------------------------------------------------------------------
 

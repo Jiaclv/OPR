@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 2924-3122 (unit
-//! base-ir-qweb-2): the asset-bundle helpers — `_get_asset_nodes`,
+//! base-ir-qweb-2): the asset-bundle helpers -- `_get_asset_nodes`,
 //! `_get_asset_links`, `_generate_asset_links_cache`, `_get_asset_content`,
 //! `_get_asset_bundle`, `_links_to_nodes`, `_link_to_node`,
 //! `_generate_asset_links`, `_get_asset_link_urls`,
@@ -8,9 +8,9 @@
 //!
 //! The methods that build or consume an `AssetsBundle` stop at `todo!` seams:
 //! the `AssetsBundle` class belongs to unit base-assets (assetsbundle.py) and
-//! cannot be constructed here yet. Everything up to those seams — the node
+//! cannot be constructed here yet. Everything up to those seams -- the node
 //! shapes (`_link_to_node`), the bundle discovery from the views and from the
-//! JS sources — is ported and tested.
+//! JS sources -- is ported and tested.
 
 use std::collections::BTreeSet;
 use std::io::Read;
@@ -106,7 +106,7 @@ pub async fn get_asset_links(
 /// `_generate_asset_links_cache(self, bundle, css=True, js=True, binary=False,
 /// assets_params=None, rtl=False, autoprefix=False)`. Decorated with
 /// `@tools.conditional('xml' not in tools.config['dev_mode'],
-/// api.ormcache(...))` in the Python — the ormcache registration is
+/// api.ormcache(...))` in the Python -- the ormcache registration is
 /// unconditional in the port (see the status file).
 #[allow(clippy::too_many_arguments)]
 pub async fn generate_asset_links_cache(
@@ -149,7 +149,7 @@ pub async fn get_asset_content(
         let last_modified = row.idx(3).cloned().unwrap_or(null);
         // `full_path is not EXTERNAL_ASSET`: the sentinel object of
         // odoo.tools.constants cannot travel through a dynamic call, so it is
-        // represented as `null` — this MUST match ir.asset._get_asset_paths
+        // represented as `null` -- this MUST match ir.asset._get_asset_paths
         // (unit base-mixins); see the Deviations in the status file.
         if !full_path.is_null() {
             files.push(vals!{
@@ -169,7 +169,7 @@ pub async fn get_asset_content(
 /// `_get_asset_bundle(self, bundle_name, css=True, js=True, binary=False,
 /// debug_assets=False, rtl=False, assets_params=None, autoprefix=False)`.
 ///
-/// Returns the `AssetsBundle` (a value of unit base-assets — it cannot be
+/// Returns the `AssetsBundle` (a value of unit base-assets -- it cannot be
 /// constructed here yet, the body stops at the seam after preparing the
 /// files).
 #[allow(unused_variables, clippy::too_many_arguments)]
@@ -331,7 +331,7 @@ pub async fn get_asset_link_urls(recs: &Records, bundle: &str, debug: &Value) ->
 /// Current version only generate assets without extra, not taking care of
 /// rtl.
 pub async fn pregenerate_assets_bundles(recs: &Records) -> OdooResult<Value> {
-    // _logger.runbot(...) — the runbot level has no `log` equivalent; logged
+    // _logger.runbot(...) -- the runbot level has no `log` equivalent; logged
     // as info.
     let logger = odoo::netsvc::Logger::new(LOGGER);
     logger.info("Pregenerating assets bundles");
@@ -479,7 +479,7 @@ async fn asset_bundle_css(recs: &Records, bundle: &str) -> OdooResult<Vec<String
 /// `glob.iglob('**/src/**/*.js', root_dir=manifest.static_path,
 /// recursive=True)`: every `.js` file below a `src` directory of the static
 /// path, as paths relative to it (the glob order is unspecified, like the
-/// Python's — the caller collects them into a set).
+/// Python's -- the caller collects them into a set).
 fn glob_js_files(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     walk_js_files(root, Path::new(""), &mut out);
@@ -505,7 +505,7 @@ fn walk_js_files(base: &Path, rel: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
-/// `re.compile(r'\bloadBundle\((["\'`])([\w\.-]+)\1\)', re.ASCII).search` —
+/// `re.compile(r'\bloadBundle\((["\'`])([\w\.-]+)\1\)', re.ASCII).search` --
 /// the regex crate has no backreference, so the match is done by hand: the
 /// first `loadBundle(` at a word boundary whose argument is a bundle name
 /// made of `[\w.-]` characters, closed by the same quote.

@@ -1,15 +1,29 @@
-//! Port of `odoo/addons/base/models/res_users.py` — the `ResUsers` methods
+//! Port of `odoo/addons/base/models/res_users.py` -- the `ResUsers` methods
 //! about the computes, onchanges, constraints, companies and groups (the
 //! `def`s at lines 180-208, 412-673, 909-921, 1259-1322 that belong to unit
 //! base-res-users).
+
+use std::collections::HashSet;
 
 use odoo::prelude::*;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
 use odoo_orm::domains::{Domain, NEGATIVE_CONDITION_OPERATORS};
 use odoo_orm::models_company::to_record_ids;
+use odoo_tools::set_expression::{LeafId, SetDefinitions};
 
 use super::check_identity::request_remote_addr;
+// `res.groups._get_group_definitions` and its SetDefinitions rebuild
+// (res_groups.py:581, unit file of the same addon)
+use crate::models::res_groups::set_definitions_from_value;
+
+/// `self.env['res.groups']._get_group_definitions()` -- the dynamic call goes
+/// through the ormcache wrapper; the data dict is rebuilt into a
+/// `SetDefinitions` (the object Python returns).
+async fn group_definitions(recs: &Records) -> OdooResult<SetDefinitions> {
+    let value = call_value(&recs.model("res.groups"), "_get_group_definitions", &[], &Object::new()).await?;
+    set_definitions_from_value(&value)
+}
 
 /// The `Ret` of an internal call as a plain `Value` (`None` becomes `null`).
 async fn call_value(recs: &Records, method: &str, args: &[Value], kwargs: &Object) -> OdooResult<Value> {
@@ -73,7 +87,7 @@ method! {
 // ---------------------------------------------------------------------------
 
 method! {
-    /// `_default_groups()` (res_users.py:190): default groups for employees —
+    /// `_default_groups()` (res_users.py:190): default groups for employees --
     /// all the groups of the Default User Group.
     pub(super) async fn _default_groups(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -402,8 +416,28 @@ struct GroupIds {
 }
 
 async fn light_and_regular_group_ids(recs: &Records) -> OdooResult<GroupIds> {
-    let _ = recs;
-    todo!("TODO(port): res_users.py:477 uses res.groups._get_group_definitions().get_id (unit base-access)")
+    let definitions = group_definitions(recs).await?;
+    // light_group_ids = {group_definitions.get_id(xid)
+    //                    for xid in self.env['res.groups']._get_light_group_xmlids()}
+    let xids = call_value(
+        &recs.model("res.groups"),
+        "_get_light_group_xmlids",
+        &[],
+        &Object::new(),
+    )
+    .await?;
+    let mut light_group_ids: HashSet<i64> = HashSet::new();
+    for xid in xids.as_slice().unwrap_or_default() {
+        if let Some(xid) = xid.as_str() {
+            if let Some(LeafId::Id(gid)) = definitions.get_id(xid) {
+                light_group_ids.insert(gid);
+            }
+        }
+    }
+    // regular_group_ids = set(group_definitions.get_all_ids()) - light_group_ids
+    let regular: Vec<i64> =
+        definitions.get_all_ids().into_iter().filter(|gid| !light_group_ids.contains(gid)).collect();
+    Ok(GroupIds { regular })
 }
 
 method! {
@@ -609,10 +643,13 @@ method! {
 }
 
 /// `datetime.datetime.now(ZoneInfo(user.tz or 'UTC')).strftime('%z')`
-/// (res_users.py:574) — the port has no `chrono-tz` dependency to build the
-/// zone (see the unit status file).
-fn tz_offset(_tz: &str) -> OdooResult<String> {
-    todo!("TODO(port): res_users.py:574 uses zoneinfo.ZoneInfo (needs chrono-tz in the base crate deps)")
+/// (res_users.py:574) -- `chrono_tz::Tz` is the port's `ZoneInfo`; an unknown
+/// zone name raises like Python's `ZoneInfoNotFoundError`.
+fn tz_offset(tz: &str) -> OdooResult<String> {
+    let zone: chrono_tz::Tz = tz.parse().map_err(|_| {
+        OdooError::internal(format!("'{}' is not a valid IANA time zone (ZoneInfoNotFoundError)", tz))
+    })?;
+    Ok(chrono::Utc::now().with_timezone(&zone).format("%z").to_string())
 }
 
 method! {
@@ -898,7 +935,7 @@ method! {
                 return Err(OdooError::internal("_has_field_access did not return a value"))
             }
         };
-        // getattr(field, 'user_writeable', False) — the port's FieldDef has no
+        // getattr(field, 'user_writeable', False) -- the port's FieldDef has no
         // user_writeable parameter (see the unit status file)
         let user_writeable = false;
         let privileged = operation != "write"
@@ -931,7 +968,7 @@ method! {
     }
 }
 
-/// `_logger = logging.getLogger(__name__)` — see [`super::auth::_logger`].
+/// `_logger = logging.getLogger(__name__)` -- see [`super::auth::_logger`].
 fn _logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.res_users")
 }
@@ -1165,7 +1202,9 @@ method! {
 
 /// `request and request.session.debug` (res_users.py:1235).
 fn request_session_debug() -> bool {
-    todo!("TODO(port): res_users.py:1235 uses request.session (unit http-session)")
+    odoo_http::root::request_opt()
+        .map(|request| request.session().debug().is_truthy())
+        .unwrap_or(false)
 }
 
 method! {
@@ -1196,11 +1235,13 @@ method! {
 }
 
 /// `_get_group_definitions().get_id(group_ext_id)` (res_users.py:1247): the
-/// `GroupDefinitions` object of `res.groups` (unit base-access) answers
-/// `get_id`; the port has no dynamic call for a model-less object.
+/// group id of the xml id, or `None` (`null`) when the reference is unknown.
 async fn group_definitions_get_id(recs: &Records, group_ext_id: &str) -> OdooResult<Value> {
-    let _ = (recs, group_ext_id);
-    todo!("TODO(port): res_users.py:1247 uses res.groups._get_group_definitions().get_id (unit base-access)")
+    let definitions = group_definitions(recs).await?;
+    Ok(match definitions.get_id(group_ext_id) {
+        Some(LeafId::Id(gid)) => Value::from(gid),
+        _ => null,
+    })
 }
 
 method! {

@@ -3,7 +3,7 @@
 //! `ir.fields.converter` is the abstract model the import machinery
 //! (`models.py::load`, unit orm-access) uses to turn import values (mostly
 //! strings) into the values `write()` accepts: `for_model` builds a
-//! per-model converter from the per-field converters — the
+//! per-model converter from the per-field converters -- the
 //! `_str_to_<fromtype>_to_<field.type>` methods, which either return
 //! `(value, warnings)` or raise a `ValueError`.
 //!
@@ -47,7 +47,7 @@ pub use field_ref::{FakeField, FieldRef};
 /// that reference an existing record instead of giving values. Python uses
 /// the `None` key for the display-name reference (`_extract_records` builds
 /// `{None: 'Mitchell Admin'}` for a many2one); the port represents it as the
-/// empty string — the only string key a `Value::Object` can hold.
+/// empty string -- the only string key a `Value::Object` can hold.
 pub const REFERENCING_FIELDS: &[&str] = &["", "id", ".id"];
 
 /// `only_ref_fields(record)` (ir_fields.py:16): the referencing entries of

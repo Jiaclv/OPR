@@ -161,7 +161,7 @@ odoo_orm::method! {
         let out = export_file(recs, lang.as_deref(), &export_type, &format, &mods).await?;
 
         let filename = match &lang {
-            // Python: `filename = tools.translate.get_iso_codes(lang)` — ported
+            // Python: `filename = tools.translate.get_iso_codes(lang)` -- ported
             // in `odoo_modules::translate` (unit modules-translate-io)
             Some(_) => todo!(
                 "TODO(port): base_export_language.py:53 uses tools.translate.get_iso_codes (unit modules-translate-io)"

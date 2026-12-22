@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` — the lifecycle / flow methods of `IrModuleModule`: the
+//! Port of `odoo/addons/base/models/ir_module.py` -- the lifecycle / flow methods of `IrModuleModule`: the
 //! install / upgrade / uninstall flows, the dependency walks and the
 //! immediate-operation machinery
 //! (unit base-ir-module, submodule of [`super`]).
@@ -56,7 +56,7 @@ odoo_orm::method! {
         let _ = recs;
         // Python: manifest = modules.Manifest.for_addon(module_name); if not
         // manifest: return; try: manifest.check_manifest_dependencies() except
-        // MissingDependency as e: ... — the manifest lives in odoo-modules.
+        // MissingDependency as e: ... -- the manifest lives in odoo-modules.
         let _ = external_dependency_message(&module_name, "", &newstate, None);
         todo!("TODO(port): ir_module.py:351 uses odoo.modules.Manifest.for_addon + check_manifest_dependencies (unit modules-graph)")
     }
@@ -180,7 +180,7 @@ odoo_orm::method! {
                             }
                             let all_installed = states.iter().all(|s| INSTALL_STATES.contains(&s.as_str()));
                             let one_to_install = states.contains("to install");
-                            // `module.country_ids & company_countries` — truthy
+                            // `module.country_ids & company_countries` -- truthy
                             // when the intersection is not empty
                             let countries = module.recs("country_ids").await?;
                             let country_ok = countries.is_empty()
@@ -322,7 +322,7 @@ odoo_orm::method! {
         if let Some(request) = odoo_http::root::request_opt() {
             let companies = recs.env().companies().await?;
             let ids = Value::from_vec(companies.ids().iter().map(Id::to_value).collect::<Vec<_>>());
-            // Python: `request.allowed_company_ids = self.env.companies.ids` —
+            // Python: `request.allowed_company_ids = self.env.companies.ids` --
             // the port stores it in the request context, the modern spelling
             // of the same thing (see the status file).
             request.update_context(vals! {"allowed_company_ids": ids})?;
@@ -408,7 +408,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         // Python: Domain.OR(Domain('key', '=like', m.name + '.%') for m in self)
-        // — the legacy prefix form: one '|' per leaf pair.
+        // -- the legacy prefix form: one '|' per leaf pair.
         let mut leaves: Vec<Value> = Vec::new();
         for module in recs.iter() {
             let name = module.get("name").await?.to_string();
@@ -625,7 +625,7 @@ pub async fn _button_immediate_function_impl(
 
     // Python: `if modules.module.current_test: raise RuntimeError("Module
     // operations inside tests are not transactional and thus forbidden. ...")`
-    // — see [`module_current_test`].
+    // -- see [`module_current_test`].
     if module_current_test() {
         return Err(OdooError::internal(
             "Module operations inside tests are not transactional and thus forbidden.\n\
@@ -686,7 +686,7 @@ pub async fn _button_immediate_function_impl(
 
     cr.commit().await?;
     // Python: modules.registry.Registry.new(self.env.cr.dbname, update_module=True)
-    // — the port's `new_registry` derives update_module from the module states
+    // -- the port's `new_registry` derives update_module from the module states
     // in the database (see the status file).
     odoo_orm::registry::Registry::new_registry(
         cr.dbname().to_string(),
@@ -699,7 +699,7 @@ pub async fn _button_immediate_function_impl(
     .await?;
     cr.rollback().await?;
     // Python asserts that the env is bound to the transaction's registry and
-    // updates `request.registry` — the port's environments are immutable
+    // updates `request.registry` -- the port's environments are immutable
     // snapshots; the request re-reads the registries map (see the status file).
 
     // pylint: disable=next-method-called
@@ -758,7 +758,7 @@ odoo_orm::method! {
         let server_wide: HashSet<String> = odoo::config::config().server_wide_modules.iter().cloned().collect();
         let forced: HashSet<&str> = FORCED_MODULES.into_iter().collect();
         // Python: set(self.mapped('name')) & (set(server_wide_modules) |
-        // set(odoo.modules.loading._FORCED_MODULES)) — a set; the port sorts
+        // set(odoo.modules.loading._FORCED_MODULES)) -- a set; the port sorts
         // the result for a deterministic message.
         let mut un_installable_modules: Vec<&str> = names
             .iter()

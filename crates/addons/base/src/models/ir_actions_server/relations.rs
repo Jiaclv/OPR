@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_actions.py` — the `IrActionsServer`
+//! Port of `odoo/addons/base/models/ir_actions.py` -- the `IrActionsServer`
 //! path-traversal and crud-relation methods (the `def`s at lines 797-803,
 //! 842-960 of the Python file, unit base-ir-actions-server).
 
@@ -9,6 +9,9 @@ use odoo_orm::prelude::*;
 
 use super::call_value;
 use super::py_type_name;
+// the WEBHOOK_SAMPLE_VALUES table (ir_actions.py:521), from the sibling unit
+// file of the same Python source (base-ir-actions)
+use crate::models::ir_actions::{webhook_sample_value, webhook_sample_values};
 
 /// `_get_relation_chain(searched_field_name)`: the chain of fields a dotted
 /// path crosses, its `' > '`-joined description strings, and the property
@@ -16,7 +19,7 @@ use super::py_type_name;
 ///
 /// The Python method returns `Field` objects in the chain; a `Value` cannot
 /// carry them, so this is the private typed helper of the module (not a
-/// registered method — see the status file).
+/// registered method -- see the status file).
 pub(super) async fn get_relation_chain(
     recs: &Records,
     searched_field_name: &str,
@@ -100,7 +103,7 @@ pub(super) async fn get_relation_chain(
     Ok((chain, strings.join(" > "), property_def))
 }
 
-/// `field.get_description(self.env)["string"]` — the (translated) label of a
+/// `field.get_description(self.env)["string"]` -- the (translated) label of a
 /// field, through the model's `fields_get`.
 async fn field_description_string(recs: &Records, model_name: &str, field: &FieldDef) -> OdooResult<String> {
     let descriptions = recs
@@ -118,7 +121,7 @@ method! {
     /// `_traverse_path()`: traverse the update_path to find the target model
     /// and field (ir_actions.py:883). The Python return value is
     /// `(model record, field record, property definition or False)`; the port
-    /// returns the ids (a `Value` cannot carry recordsets, contract —13).
+    /// returns the ids (a `Value` cannot carry recordsets, contract --13).
     pub(super) async fn _traverse_path(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -283,18 +286,27 @@ method! {
                         // payload[field.name] = WEBHOOK_SAMPLE_VALUES[field.ttype]
                         //   if field.ttype in WEBHOOK_SAMPLE_VALUES
                         //   else WEBHOOK_SAMPLE_VALUES[None]
-                        // — the sample table lives in ir_actions.py:521 (unit
-                        // base-ir-actions: ir_actions::webhook_sample_value)
-                        let _ttype = field.get("ttype").await?.to_string();
-                        let _field_name = field.get("name").await?.to_string();
-                        todo!("TODO(port): ir_actions.py:958 uses WEBHOOK_SAMPLE_VALUES (unit base-ir-actions)");
+                        // -- the sample table lives in ir_actions.py:521
+                        // (crate::models::ir_actions::webhook_sample_value).
+                        let field_name = field.get("name").await?.to_string();
+                        let ttype = field.get("ttype").await?;
+                        let ttype = ttype.as_str();
+                        let known = ttype
+                            .map(|t| webhook_sample_values().iter().any(|(key, _)| *key == Some(t)))
+                            .unwrap_or(false);
+                        let sample = if known {
+                            webhook_sample_value(ttype)
+                        } else {
+                            webhook_sample_value(None)
+                        };
+                        payload.insert(field_name, sample);
                     }
                 }
             }
             // payload = stringify_keys(payload): the keys are already strings
             let payload = odoo_tools::json::stringify_keys(Value::Object(payload));
             // json.dumps(payload, indent=4, sort_keys=True, default=str): the
-            // keys are sorted here (the port's json formatter has no indent —
+            // keys are sorted here (the port's json formatter has no indent --
             // see the status file)
             let payload = sort_object_keys(payload);
             action

@@ -1,7 +1,7 @@
 //! The fixtures of the asset-bundle unit tests: a detached environment (no
 //! database) and, where the bundle urls are needed, the
 //! `ir.asset._get_asset_bundle_url` method of `ir_asset.py` (unit base-mixins)
-//! registered as a fixture — it is the one-line Python method
+//! registered as a fixture -- it is the one-line Python method
 //! `f'/web/assets/{unique}/{filename}'` (ir_asset.py:88-89).
 
 use std::future::Future;

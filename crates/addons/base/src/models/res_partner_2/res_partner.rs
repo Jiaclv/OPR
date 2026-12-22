@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_partner.py` lines 1400-2492 — the
+//! Port of `odoo/addons/base/models/res_partner.py` lines 1400-2492 -- the
 //! second part of `ResPartner` (the partner-identifier machinery, VAT checks
 //! framework and address helpers) and `ResPartnerIndustry`.
 //! (unit base-res-partner-2)
@@ -285,7 +285,7 @@ fn identifier_metadata_to_value(metadata: &pi::IdentifierMetadata) -> Value {
     })
 }
 
-/// The `IdentifierMetadata` of a key in the base metadata tables — the struct
+/// The `IdentifierMetadata` of a key in the base metadata tables -- the struct
 /// view used for the callable fields, which a `Value` cannot carry. Entries
 /// added by an override of `_get_all_additional_identifiers_metadata` are not
 /// visible here (see the unit status file).
@@ -295,7 +295,7 @@ fn base_identifier_metadata(key: &str) -> Option<&'static pi::IdentifierMetadata
         .or_else(|| pi::ADDITIONAL_IDENTIFIERS_METADATA.get(key))
 }
 
-/// `eu_vat.validate` (python-stdnum `stdnum.eu.vat`) — no Rust equivalent yet.
+/// `eu_vat.validate` (python-stdnum `stdnum.eu.vat`) -- no Rust equivalent yet.
 fn eu_vat_validate(_value: &str) -> Result<String, pi::IdentifierValidationError> {
     todo!("TODO(port): res_partner.py:1634 uses eu_vat.validate (third-party library python-stdnum)")
 }
@@ -304,7 +304,7 @@ fn eu_vat_validate(_value: &str) -> Result<String, pi::IdentifierValidationError
 // ResPartner (part 2): the pure extension
 // -------------------------------------------------------------------------
 
-/// `class ResPartner(models.Model)` — the part ported by this unit
+/// `class ResPartner(models.Model)` -- the part ported by this unit
 /// (`res_partner.py` lines 1400-2479). A pure `_inherit` extension: the
 /// model definition (fields and the earlier methods) is registered by unit
 /// base-res-partner in `models/res_partner.rs`.
@@ -446,7 +446,7 @@ method! {
             let stored = partner.get("additional_identifiers").await?;
             let Some(identifiers) = stored.as_object() else { continue };
             for (key, value) in identifiers {
-                // `validation='error'` — will raise ValidationError if invalid
+                // `validation='error'` -- will raise ValidationError if invalid
                 recs.model("res.partner")
                     .call(
                         "_validate_identifier",
@@ -1318,7 +1318,7 @@ method! {
 method! {
     /// `_lazy_translate_additional_identifiers_metadata(self, metadata)`
     /// (res_partner.py:1717): resolve lazy translation in additional
-    /// identifier metadata. The port has no `LazyGettext` — the metadata
+    /// identifier metadata. The port has no `LazyGettext` -- the metadata
     /// labels are already static English strings, so this is the identity.
     async fn _lazy_translate_additional_identifiers_metadata(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>

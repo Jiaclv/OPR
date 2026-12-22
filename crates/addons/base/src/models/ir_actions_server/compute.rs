@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_actions.py` — the `IrActionsServer`
+//! Port of `odoo/addons/base/models/ir_actions.py` -- the `IrActionsServer`
 //! compute/default/warning/name methods (the `def`s at lines 573-845 and
 //! 1280-1309 of the Python file, unit base-ir-actions-server).
 
@@ -20,7 +20,7 @@ fn groups_truthy(groups: &Option<GroupsSpec>) -> bool {
     }
 }
 
-/// `', '.join(names)` — the names are dynamic values (Python joins strings).
+/// `', '.join(names)` -- the names are dynamic values (Python joins strings).
 pub(super) fn join_names(names: &[Value]) -> String {
     names
         .iter()
@@ -30,7 +30,7 @@ pub(super) fn join_names(names: &[Value]) -> String {
 }
 
 method! {
-    /// `_default_update_path()` — `@api.model`: the sensible default for
+    /// `_default_update_path()` -- `@api.model`: the sensible default for
     /// `update_path` when the action is created for a model (ir_actions.py:573).
     pub(super) async fn _default_update_path(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -58,7 +58,7 @@ method! {
 }
 
 method! {
-    /// `_warning_depends()` — `@api.model`: the dependencies of `warning`
+    /// `_warning_depends()` -- `@api.model`: the dependencies of `warning`
     /// (ir_actions.py:730). Python's `@api.depends(lambda self:
     /// self._warning_depends())` is registered with the static expansion of
     /// this list (see the status file).
@@ -247,7 +247,7 @@ method! {
 }
 
 method! {
-    /// `_get_children_domain()` — `@api.model`: the domain of the `child_ids`
+    /// `_get_children_domain()` -- `@api.model`: the domain of the `child_ids`
     /// one2many (ir_actions.py:797). Python builds a `Domain` whose values
     /// are `unquote()`d names (their repr keeps the bare name); the port
     /// builds the same conditions with plain strings, which differ only by
@@ -431,7 +431,7 @@ method! {
                 let update_property = action.get("update_property").await?;
                 if !update_property.is_truthy() {
                     action.set("value_field_to_show", null).await?;
-                    // Python: `return` — stops computing the remaining actions
+                    // Python: `return` -- stops computing the remaining actions
                     return Ok(Ret::None);
                 }
                 let crud_model_name = action.get("crud_model_name").await?.to_string();
@@ -482,8 +482,8 @@ mod tests {
     /// `_warning_depends()` (ir_actions.py:730): the dependency list.
     #[test]
     fn test_warning_depends() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
         let ret = recs.call("_warning_depends", &[], &Object::new()).await.unwrap();
         let Ret::Value(depends) = ret else { panic!("expected a value") };
         let expected = vec![
@@ -508,8 +508,8 @@ mod tests {
     /// `_name_depends()` (ir_actions.py:820): the dependency list.
     #[test]
     fn test_name_depends() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
         let ret = recs.call("_name_depends", &[], &Object::new()).await.unwrap();
         let Ret::Value(depends) = ret else { panic!("expected a value") };
         assert_eq!(depends.as_slice().unwrap_or(&[]).to_vec(), vec![v!("state"), v!("crud_model_id"), v!("resource_ref")]);
@@ -522,8 +522,8 @@ mod tests {
     /// them as strings, which only differ by the quotes).
     #[test]
     fn test_get_children_domain() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
         let ret = recs.call("_get_children_domain", &[], &Object::new()).await.unwrap();
         let Ret::Value(domain) = ret else { panic!("expected a value") };
         assert_eq!(
@@ -544,9 +544,9 @@ mod tests {
     /// `state` selection, in definition order.
     #[test]
     fn test_compute_allowed_states() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
-        let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {}).await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
+        let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {}).await;
         action.call("_compute_allowed_states", &[], &Object::new()).await.unwrap();
         let allowed_states = action.get("allowed_states").await.unwrap();
         assert_eq!(
@@ -562,25 +562,25 @@ mod tests {
     /// field of the model otherwise.
     #[test]
     fn test_default_update_path() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
         // no default_model_id: empty string
         let ret = recs.call("_default_update_path", &[], &Object::new()).await.unwrap();
         let Ret::Value(path) = ret else { panic!("expected a value") };
         assert_eq!(path, v!(""));
 
         // default_model_id set: the first sensible field that is not readonly
-        let recs = recs.with_context(vals! {"default_model_id": crate::ir_actions_server::fixtures::PARTNER_MODEL_ID});
+        let recs = recs.with_context(vals! {"default_model_id": crate::models::ir_actions_server::fixtures::PARTNER_MODEL_ID});
         let ret = recs.call("_default_update_path", &[], &Object::new()).await.unwrap();
         let Ret::Value(path) = ret else { panic!("expected a value") };
         assert_eq!(path, v!("partner_id"));
         let _ = &env;
 
         // all the sensible fields readonly: empty string
-        let env = crate::ir_actions_server::fixtures::primed_env(true).await;
+        let env = crate::models::ir_actions_server::fixtures::primed_env(true).await;
         let class = env.registry().get_model("ir.actions.server").unwrap();
         let recs = Records::new(env.clone(), class, ());
-        let recs = recs.with_context(vals! {"default_model_id": crate::ir_actions_server::fixtures::PARTNER_MODEL_ID});
+        let recs = recs.with_context(vals! {"default_model_id": crate::models::ir_actions_server::fixtures::PARTNER_MODEL_ID});
         let ret = recs.call("_default_update_path", &[], &Object::new()).await.unwrap();
         let Ret::Value(path) = ret else { panic!("expected a value") };
         assert_eq!(path, v!(""));
@@ -591,15 +591,15 @@ mod tests {
     /// `_generate_action_name()` (ir_actions.py:805): the name per state.
     #[test]
     fn test_generate_action_name() {
-        crate::ir_actions_server::fixtures::block_on(async {
-        let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+        let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
 
         // object_create: "Create <crud model name>"
-        let action = crate::ir_actions_server::fixtures::primed_action(
+        let action = crate::models::ir_actions_server::fixtures::primed_action(
             &recs,
             vals! {
                 "state": "object_create",
-                "crud_model_id": crate::ir_actions_server::fixtures::PARTNER_MODEL_ID,
+                "crud_model_id": crate::models::ir_actions_server::fixtures::PARTNER_MODEL_ID,
             },
         )
         .await;
@@ -608,11 +608,11 @@ mod tests {
         assert_eq!(name, v!("Create Contact"));
 
         // object_write: "Update <crud model name>"
-        let action = crate::ir_actions_server::fixtures::primed_action(
+        let action = crate::models::ir_actions_server::fixtures::primed_action(
             &recs,
             vals! {
                 "state": "object_write",
-                "crud_model_id": crate::ir_actions_server::fixtures::PARTNER_MODEL_ID,
+                "crud_model_id": crate::models::ir_actions_server::fixtures::PARTNER_MODEL_ID,
             },
         )
         .await;
@@ -621,7 +621,7 @@ mod tests {
         assert_eq!(name, v!("Update Contact"));
 
         // object_copy without a crud model or a resource_ref: "Duplicate ..."
-        let action = crate::ir_actions_server::fixtures::primed_action(
+        let action = crate::models::ir_actions_server::fixtures::primed_action(
             &recs,
             vals! {"state": "object_copy", "crud_model_id": null, "resource_ref": null},
         )
@@ -631,11 +631,11 @@ mod tests {
         assert_eq!(name, v!("Duplicate ..."));
 
         // object_copy with a resource_ref: "Duplicate <display name>"
-        let action = crate::ir_actions_server::fixtures::primed_action(
+        let action = crate::models::ir_actions_server::fixtures::primed_action(
             &recs,
             vals! {
                 "state": "object_copy",
-                "crud_model_id": crate::ir_actions_server::fixtures::PARTNER_MODEL_ID,
+                "crud_model_id": crate::models::ir_actions_server::fixtures::PARTNER_MODEL_ID,
                 "resource_ref": "res.partner,7",
             },
         )
@@ -645,7 +645,7 @@ mod tests {
         assert_eq!(name, v!("Duplicate TestingPartner"));
 
         // any other state: the selection label of the state
-        let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "code"}).await;
+        let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "code"}).await;
         let ret = action.call("_generate_action_name", &[], &Object::new()).await.unwrap();
         let Ret::Value(name) = ret else { panic!("expected a value") };
         assert_eq!(name, v!("Execute Code"));

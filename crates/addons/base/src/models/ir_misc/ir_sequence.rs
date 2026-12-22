@@ -223,7 +223,7 @@ fn interpolation_dict(now: NaiveDateTime, effective_date: NaiveDateTime, range_d
     res
 }
 
-/// `_interpolate(s, d)` (ir_sequence.py:231): `s % d` — printf-style
+/// `_interpolate(s, d)` (ir_sequence.py:231): `s % d` -- printf-style
 /// interpolation of a string with a mapping. `%(key)s` looks the key up in
 /// the mapping (`KeyError` when missing), `%%` is a literal `%`, and any
 /// other conversion (`%u`, `%d`, ...) raises, like Python with a mapping
@@ -939,7 +939,7 @@ method! {
             seq_date = _create_date_range_seq_impl(recs, &dt).await?;
         }
         // Python: ir_sequence_date = dt.replace(tzinfo=None) if
-        // isinstance(dt, datetime) else dt — the port's datetimes are naive
+        // isinstance(dt, datetime) else dt -- the port's datetimes are naive
         // already, so `dt` is passed as is.
         let ir_sequence_date = dt;
         let date_from = seq_date.get("date_from").await?;
@@ -1254,7 +1254,7 @@ method! {
     /// `write(self, vals)` (ir_sequence.py:387): alter the PostgreSQL
     /// sequence when the next number changes.
     ///
-    /// DLE P179: `test_in_invoice_line_onchange_sequence_number_1` —
+    /// DLE P179: `test_in_invoice_line_onchange_sequence_number_1` --
     /// _update_nogap does a select to get the next sequence number_next. When
     /// changing (writing) the number next of a sequence, the number next
     /// must be flushed before doing the select.

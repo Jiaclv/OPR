@@ -40,7 +40,7 @@ impl ModelDef for IrFilters {
         vec![
             FieldDef::char("name").string("Filter Name").required(true),
             // Python: fields.Many2many('res.users', ...) without an explicit
-            // relation — the implicit naming of fields_relational.py
+            // relation -- the implicit naming of fields_relational.py
             // (_setup_relation) is `'%s_%s_rel' % sorted([model._table,
             // comodel._table])`, with `{model._table}_id` / `{comodel._table}_id`
             // as columns.
@@ -110,7 +110,7 @@ method! {
             // Python: Model = self.env[ir_filter.model_id].sudo()
             let filter_model = recs.env().model(model_id).sudo(true);
             for term in sort.as_array().unwrap_or(&Vec::new()) {
-                // Python: Model._order_to_sql(table, term) — a non-string term
+                // Python: Model._order_to_sql(table, term) -- a non-string term
                 // raises an AttributeError there, which is not caught
                 let Some(term) = term.as_str() else {
                     let type_name = match term {
@@ -374,7 +374,7 @@ method! {
             "embedded_action_id".to_string(),
             "embedded_parent_res_id".to_string(),
         ];
-        // Python: self.with_context(user_context) — a positional dict REPLACES
+        // Python: self.with_context(user_context) -- a positional dict REPLACES
         // the context (with_context(**kwargs) would update it)
         let result = recs
             .with_context(ContextReplace(user_context.as_object().cloned().unwrap_or_default()))

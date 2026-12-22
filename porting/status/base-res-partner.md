@@ -42,3 +42,7 @@
 - The `vat`/`country_id` fields reference `inverse='_inverse_vat'`, `available_additional_identifiers_metadata` references its compute, and `_compute_display_name` calls `_get_preferred_legal_entity_identifier_vals` — all defined at `res_partner.py:1400+` (unit base-res-partner-2); the references are wired by name and resolve once that unit registers its methods.
 - The submodules carry explicit `#[path]` attributes (`res_partner/address.rs`, …): the unit crate includes `res_partner.rs` through a `#[path]` on `mod res_partner`, which makes implicit submodule resolution look next to the *including* file. With the explicit paths the real crate (`src/models.rs` doing a plain `pub mod res_partner;`) resolves the same files.
 - The fixture tests write many2one values straight into the env cache because `update_cache`'s relational branch still needs `Registry::field_inverses` (unit orm-registry) and a cache miss on a new record falls through to `default_get` (unit orm-defaults); no model change needed, just be aware when extending the tests.
+
+
+## Integration pass (base-integration)
+Integration pass: `_check_parent_id` calls the ported `BaseModel._has_cycle` (odoo_orm::models_misc::has_cycle); the compute_sql hook todo keeps its precise reason.

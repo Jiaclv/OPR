@@ -15,7 +15,11 @@ use odoo_orm::model_class::ModelMeta;
 use odoo_orm::prelude::*;
 use odoo_tools::sql::{CursorSqlExt, SQL, SqlArg};
 
-/// `_logger = logging.getLogger(__name__)` — the port emits through
+// the `@check_identity` decorator (res_users.py:97), ported by the sibling
+// unit file of the same Python source (models/res_users/check_identity.rs)
+use crate::models::res_users::check_identity::check_identity;
+
+/// `_logger = logging.getLogger(__name__)` -- the port emits through
 /// `odoo::logging::Logger` (the logger name is the Python one).
 fn _logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.res_users")
@@ -50,7 +54,7 @@ pub fn time_time() -> f64 {
         .unwrap_or(0.0)
 }
 
-/// `request.httprequest.environ['REMOTE_ADDR'] if request else 'n/a'` — the
+/// `request.httprequest.environ['REMOTE_ADDR'] if request else 'n/a'` -- the
 /// client address the API key logs mention.
 fn request_ip() -> String {
     match odoo_http::root::request_opt() {
@@ -175,7 +179,7 @@ fn const_eq(a: &[u8], b: &[u8]) -> bool {
     a.iter().zip(b).fold(0u8, |diff, (x, y)| diff | (x ^ y)) == 0
 }
 
-/// A relational-field command triple `(code, id, 0)` — the shape of
+/// A relational-field command triple `(code, id, 0)` -- the shape of
 /// `Command.unlink(id)` / `Command.link(id)` / `Command.create(values)` over
 /// the calling convention (contract §6: the triples are plain tuples).
 fn command_triple(command: odoo::Command, id: i64) -> Value {
@@ -183,7 +187,7 @@ fn command_triple(command: odoo::Command, id: i64) -> Value {
 }
 
 /// `self.env['ir.model.data']._xmlid_to_res_id('base.group_multi_company',
-/// raise_if_not_found=False)` — the id of the multi-company group, if it
+/// raise_if_not_found=False)` -- the id of the multi-company group, if it
 /// exists.
 async fn group_multi_company_id(recs: &Records) -> OdooResult<Option<i64>> {
     let value = call_value(
@@ -196,7 +200,7 @@ async fn group_multi_company_id(recs: &Records) -> OdooResult<Option<i64>> {
     Ok(value.to_i64())
 }
 
-/// Whether the id set of ``a`` equals the id set of ``b`` — the ids-based
+/// Whether the id set of ``a`` equals the id set of ``b`` -- the ids-based
 /// recordset comparison of Python (`self.mapped('user_id') == self.env.user`
 /// at res_users.py:1681); the port's `==` is identity-based (contract §6).
 fn ids_equal_as_sets(a: &Records, b: &Records) -> bool {
@@ -308,7 +312,7 @@ method! {
         p.done()?;
         let user = ret_records(cx.call_super(recs, args, kwargs).await?, "res.users.new")?;
 
-        // Python: `if origin: return user` — an origin recordset cannot travel
+        // Python: `if origin: return user` -- an origin recordset cannot travel
         // through the calling convention (contract §13), so the port never
         // takes this branch (see the unit status file, Deviations).
         let group_multi_company_id = group_multi_company_id(recs).await?;
@@ -444,7 +448,7 @@ method! {
         };
         recs.call("_check_identity", &[], &Object::new()).await?;
 
-        // request.session['identity-check-last'] = time.time() — the request's
+        // request.session['identity-check-last'] = time.time() -- the request's
         // session is behind an interior lock; mutate a clone and store it back
         let mut session = request.session();
         session.set("identity-check-last", Value::from(time_time()));
@@ -478,7 +482,7 @@ method! {
         let method_kwargs = item(5).as_object().cloned().unwrap_or_default();
 
         // method = getattr(self.env(context=ctx)[model].browse(ids), method);
-        // assert getattr(method, '__has_check_identity', False) — the port has
+        // assert getattr(method, '__has_check_identity', False) -- the port has
         // no function attributes (the check_identity wrapper of unit
         // base-res-users is a plain call), so the assert is dropped (see the
         // unit status file, Deviations)
@@ -613,10 +617,9 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // @check_identity (res_users.py:1586) — the decorator lives in unit
-        // base-res-users (models/res_users/check_identity.rs); the integrator
-        // replaces this with `models::res_users::check_identity::check_identity`.
-        if let Some(action) = todo!("TODO(port): res_users.py:1586 uses check_identity (unit base-res-users)") {
+        // @check_identity (res_users.py:1586) -- the decorator's body runs only
+        // when the identity was checked within the last 10 minutes.
+        if let Some(action) = check_identity(recs, "change_password_button", args, kwargs).await? {
             return Ok(Ret::Value(action));
         }
         for line in recs.iter() {
@@ -699,9 +702,9 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // @check_identity (res_users.py:1611) — see the note on
+        // @check_identity (res_users.py:1611) -- see the note on
         // `user_change_password_button`.
-        if let Some(action) = todo!("TODO(port): res_users.py:1611 uses check_identity (unit base-res-users)") {
+        if let Some(action) = check_identity(recs, "change_password_button", args, kwargs).await? {
             return Ok(Ret::Value(action));
         }
         let new_password = recs.get("new_password").await?;
@@ -865,9 +868,9 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // @check_identity (res_users.py:1672) — see the note on
+        // @check_identity (res_users.py:1672) -- see the note on
         // `user_change_password_button`.
-        if let Some(action) = todo!("TODO(port): res_users.py:1672 uses check_identity (unit base-res-users)") {
+        if let Some(action) = check_identity(recs, "remove", args, kwargs).await? {
             return Ok(Ret::Value(action));
         }
         recs.call("_remove", &[], &Object::new()).await
@@ -887,7 +890,7 @@ method! {
             return Ok(Ret::Value(v!({"type": "ir.actions.act_window_close"})));
         }
         // Python: `self.env.is_system() or self.mapped('user_id') == self.env.user`
-        // — the recordset comparison is on the ids (see `ids_equal_as_sets`)
+        // -- the recordset comparison is on the ids (see `ids_equal_as_sets`)
         let user_ids = recs.mapped_recs("user_id").await?;
         let is_system = recs.env().is_system().await?;
         let is_owner = ids_equal_as_sets(&user_ids, &recs.env().user());
@@ -966,7 +969,7 @@ method! {
 }
 
 /// `max(group.api_key_duration for group in self.env.user.all_group_ids) or
-/// 1.0` — the maximum key duration of the current user's groups
+/// 1.0` -- the maximum key duration of the current user's groups
 /// (res_users.py:1701, res_users.py:1892). Python raises `ValueError` on an
 /// empty sequence; so does the port.
 async fn api_key_max_duration(recs: &Records) -> OdooResult<f64> {
@@ -977,7 +980,7 @@ async fn api_key_max_duration(recs: &Records) -> OdooResult<f64> {
         .fold(None::<f64>, |max, value| Some(max.map_or(value, |max: f64| max.max(value))));
     match max {
         Some(max) if max != 0.0 => Ok(max),
-        // Python: `x or 1.0` — a falsy maximum (0.0) falls back on 1.0
+        // Python: `x or 1.0` -- a falsy maximum (0.0) falls back on 1.0
         Some(_) => Ok(1.0),
         None => Err(OdooError::internal("max() arg is an empty sequence")),
     }
@@ -1050,7 +1053,7 @@ method! {
 method! {
     /// `_ensure_can_manage_keys_programmatically(self)` (res_users.py:1742):
     /// administrators are exempt from the ICP check, as they could
-    /// temporarily enable the setting via set_bool() — a time window where
+    /// temporarily enable the setting via set_bool() -- a time window where
     /// anyone could manage API keys programmatically, and an error-prone
     /// three-call process.
     async fn _ensure_can_manage_keys_programmatically(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -1103,11 +1106,11 @@ method! {
 
         recs.call("_ensure_can_manage_keys_programmatically", &[], &Object::new()).await?;
 
-        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) —
-        // the context manager's enter/exit live in unit base-res-users
-        // (models/res_users/auth.rs, `assert_can_auth` / `assert_can_auth_exit`);
-        // the integrator replaces this todo with the two helper calls.
-        todo!("TODO(port): res_users.py:1781 with ResUsers._assert_can_auth (unit base-res-users)");
+        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) --
+        // the context manager's enter/exit live in models/res_users/auth.rs
+        // (`assert_can_auth` / `assert_can_auth_exit`); both still `todo!()`
+        // because `Registry` (odoo-orm) has no `_login_failures` bookkeeping.
+        todo!("TODO(port): res_users.py:1781 ResUsers._assert_can_auth needs Registry._login_failures (odoo-orm gap)");
 
         if !matches!(expiration_date, Value::Datetime(_)) {
             let parsed = odoo_orm::fields_temporal::datetime_from_string(&expiration_date)?;
@@ -1198,9 +1201,9 @@ method! {
         if key.is_empty() {
             return Err(OdooError::internal("assertion failed: key required"));
         }
-        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) —
+        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) --
         // see the note on `generate`.
-        todo!("TODO(port): res_users.py:1819 with ResUsers._assert_can_auth (unit base-res-users)");
+        todo!("TODO(port): res_users.py:1819 ResUsers._assert_can_auth needs Registry._login_failures (odoo-orm gap)");
 
         let table = recs.class().table();
         let sql = SQL::format(
@@ -1493,9 +1496,9 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // @check_identity (res_users.py:1956) — see the note on
+        // @check_identity (res_users.py:1956) -- see the note on
         // `user_change_password_button`.
-        if let Some(action) = todo!("TODO(port): res_users.py:1956 uses check_identity (unit base-res-users)") {
+        if let Some(action) = check_identity(recs, "make_key", args, kwargs).await? {
             return Ok(Ret::Value(action));
         }
         recs.call("check_access_make_key", &[], &Object::new()).await?;

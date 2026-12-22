@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` — the manifest bookkeeping methods of
+//! Port of `odoo/addons/base/models/ir_module.py` -- the manifest bookkeeping methods of
 //! `IrModuleModule` (`update_list`, the `_update_*` family, the
 //! translations loaders and the name/id lookups)
 //! (unit base-ir-module, submodule of [`super`]).
@@ -78,7 +78,7 @@ odoo_orm::method! {
         }
 
         // iterate through detected modules and update/create them in db
-        // Python: `for manifest in modules.Manifest.all_addon_manifests():` —
+        // Python: `for manifest in modules.Manifest.all_addon_manifests():` --
         // the manifests live in the odoo-modules crate; the loop below keeps
         // the exact body (an empty list makes it a no-op until the unit
         // lands... the todo makes the gap explicit instead).
@@ -86,7 +86,7 @@ odoo_orm::method! {
         for manifest in &manifests {
             let manifest_name = manifest.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
             let existing = known_mods_names.get(&manifest_name).cloned();
-            // terp = self.get_module_info(manifest) — a manifest mapping
+            // terp = self.get_module_info(manifest) -- a manifest mapping
             // travels through unchanged (the isinstance branch)
             let terp = manifest.clone();
             let values = get_values_from_terp_values(&terp);
@@ -155,7 +155,7 @@ odoo_orm::method! {
         let terp: Object = p.get("terp", Object::new())?;
         p.done()?;
         let depends = terp.get("depends").cloned().unwrap_or(Value::Array(Vec::new()));
-        // Python: terp.get('auto_install') — None when absent; the port
+        // Python: terp.get('auto_install') -- None when absent; the port
         // normalizes falsy values to an empty requirement list (a boolean
         // `auto_install` would TypeError in the Python set()).
         let auto_install = terp.get("auto_install").cloned().unwrap_or(Value::Bool(false));
@@ -234,7 +234,7 @@ odoo_orm::method! {
         let countries: Vec<String> = p.opt("countries")?.unwrap_or_default();
         p.done()?;
         recs.ensure_one()?;
-        // self.country_ids — put countries in cache (otherwise they are read
+        // self.country_ids -- put countries in cache (otherwise they are read
         // one by one when writing)
         let _ = recs.recs("country_ids").await?;
         let country_recs = match recs.env().context().get("module_memo_country").cloned() {
@@ -410,7 +410,7 @@ odoo_orm::method! {
                 .collect();
             mod_dict.push((name, deps));
         }
-        // Python: mod_names = topological_sort(mod_dict) — the helper is
+        // Python: mod_names = topological_sort(mod_dict) -- the helper is
         // odoo_tools::misc::topological_sort over an indexmap::IndexMap, and
         // neither the base crate nor the unit crate depends on indexmap (see
         // the status file); the helper below keeps the exact call line.
@@ -591,7 +591,7 @@ odoo_orm::method! {
             if enable_counters {
                 // Python: Domain.AND([search_domain, category_domain,
                 // filter_domain, [('category_id','child_of',id),
-                // ('category_id','not in',excluded)]]) — the implicit AND of
+                // ('category_id','not in',excluded)]]) -- the implicit AND of
                 // list domains is their concatenation.
                 let mut model_domain = Vec::new();
                 for part in ["search_domain", "category_domain", "filter_domain"] {
@@ -728,6 +728,6 @@ odoo_orm::method! {
 }
 
 // ---------------------------------------------------------------------------
-// Tests — the pure logic of the file (no database involved).
+// Tests -- the pure logic of the file (no database involved).
 // ---------------------------------------------------------------------------
 

@@ -1,255 +1,78 @@
-//! Port of `odoo/addons/base/models/res_users.py` lines 43-95 — the module
+//! Port of `odoo/addons/base/models/res_users.py` lines 43-95 â€" the module
 //! level `CryptContext` wrapper (over passlib's `CryptContext`), the
 //! `MIN_ROUNDS` constant and the hashing helpers the `ResUsers` session
 //! token methods need (`str(tuple)` shaped keys, HMAC-SHA256 digests).
 //!
-//! passlib is a Python library with no Rust equivalent in this crate's
-//! dependency list (`sha2`/`hmac`/`pbkdf2` are in `[workspace.dependencies]`
-//! but not in `crates/addons/base/Cargo.toml`), so the primitives it needs
-//! are implemented here directly: SHA-256 / SHA-512 (FIPS 180-4), HMAC
-//! (RFC 2104) and PBKDF2-HMAC-SHA512 (RFC 2898), all validated by tests
-//! against `hashlib` / `hmac` test vectors. The integrator may replace them
-//! with the crates without touching the rest of the file.
-
-use std::sync::atomic::{AtomicU64, Ordering};
+//! passlib is a Python library with no Rust port; the primitives it needs
+//! come from the workspace crates: `sha2` (SHA-256 / SHA-512, FIPS 180-4),
+//! `hmac` (RFC 2104), `pbkdf2` (PBKDF2-HMAC-SHA512, RFC 2898) and `rand`
+//! (the `os.urandom` salts), all validated by tests against `hashlib` /
+//! `hmac` / passlib test vectors. Only the `ab64` pair (passlib's own
+//! alphabet) is implemented here.
 
 use odoo::prelude::*;
+use sha2::Digest;
 
 /// `MIN_ROUNDS` (res_users.py:89): the minimum work factor of the default
 /// KDF (`pbkdf2_sha512__rounds=max(MIN_ROUNDS, ...)`).
 pub const MIN_ROUNDS: u32 = 600_000;
 
 // ---------------------------------------------------------------------------
-// SHA-256 (FIPS 180-4)
+// SHA-256 / SHA-512 (FIPS 180-4, the `sha2` crate)
 // ---------------------------------------------------------------------------
 
-const K256: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
 /// `hashlib.sha256(data).digest()`.
+///
+/// Not used by the ported schemes themselves (`pbkdf2_sha512` covers the KDF,
+/// the session tokens use HMAC-SHA256); kept for the passlib correspondence
+/// and validated against the hashlib vectors by the tests.
+#[allow(dead_code)]
 pub fn sha256_digest(data: &[u8]) -> [u8; 32] {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut msg = data.to_vec();
-    msg.push(0x80);
-    while msg.len() % 64 != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-
-    for chunk in msg.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for (i, word) in w.iter_mut().take(16).enumerate() {
-            *word = u32::from_be_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
-        }
-        let (mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh) =
-            (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ (!e & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K256[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
-    let mut out = [0u8; 32];
-    for (i, word) in h.iter().enumerate() {
-        out[4 * i..4 * i + 4].copy_from_slice(&word.to_be_bytes());
-    }
-    out
+    sha2::Sha256::digest(data).into()
 }
 
 // ---------------------------------------------------------------------------
 // SHA-512 (FIPS 180-4)
 // ---------------------------------------------------------------------------
 
-const K512: [u64; 80] = [
-    0x428a2f98d728ae22, 0x7137449123ef65cd, 0xb5c0fbcfec4d3b2f, 0xe9b5dba58189dbbc,
-    0x3956c25bf348b538, 0x59f111f1b605d019, 0x923f82a4af194f9b, 0xab1c5ed5da6d8118,
-    0xd807aa98a3030242, 0x12835b0145706fbe, 0x243185be4ee4b28c, 0x550c7dc3d5ffb4e2,
-    0x72be5d74f27b896f, 0x80deb1fe3b1696b1, 0x9bdc06a725c71235, 0xc19bf174cf692694,
-    0xe49b69c19ef14ad2, 0xefbe4786384f25e3, 0x0fc19dc68b8cd5b5, 0x240ca1cc77ac9c65,
-    0x2de92c6f592b0275, 0x4a7484aa6ea6e483, 0x5cb0a9dcbd41fbd4, 0x76f988da831153b5,
-    0x983e5152ee66dfab, 0xa831c66d2db43210, 0xb00327c898fb213f, 0xbf597fc7beef0ee4,
-    0xc6e00bf33da88fc2, 0xd5a79147930aa725, 0x06ca6351e003826f, 0x142929670a0e6e70,
-    0x27b70a8546d22ffc, 0x2e1b21385c26c926, 0x4d2c6dfc5ac42aed, 0x53380d139d95b3df,
-    0x650a73548baf63de, 0x766a0abb3c77b2a8, 0x81c2c92e47edaee6, 0x92722c851482353b,
-    0xa2bfe8a14cf10364, 0xa81a664bbc423001, 0xc24b8b70d0f89791, 0xc76c51a30654be30,
-    0xd192e819d6ef5218, 0xd69906245565a910, 0xf40e35855771202a, 0x106aa07032bbd1b8,
-    0x19a4c116b8d2d0c8, 0x1e376c085141ab53, 0x2748774cdf8eeb99, 0x34b0bcb5e19b48a8,
-    0x391c0cb3c5c95a63, 0x4ed8aa4ae3418acb, 0x5b9cca4f7763e373, 0x682e6ff3d6b2b8a3,
-    0x748f82ee5defb2fc, 0x78a5636f43172f60, 0x84c87814a1f0ab72, 0x8cc702081a6439ec,
-    0x90befffa23631e28, 0xa4506cebde82bde9, 0xbef9a3f7b2c67915, 0xc67178f2e372532b,
-    0xca273eceea26619c, 0xd186b8c721c0c207, 0xeada7dd6cde0eb1e, 0xf57d4f7fee6ed178,
-    0x06f067aa72176fba, 0x0a637dc5a2c898a6, 0x113f9804bef90dae, 0x1b710b35131c471b,
-    0x28db77f523047d84, 0x32caab7b40c72493, 0x3c9ebe0a15c9bebc, 0x431d67c49c100d4c,
-    0x4cc5d4becb3e42b6, 0x597f299cfc657e2a, 0x5fcb6fab3ad6faec, 0x6c44198c4a475817,
-];
-
-/// `hashlib.sha512(data).digest()`.
+/// `hashlib.sha512(data).digest()` -- see [`sha256_digest`].
+#[allow(dead_code)]
 pub fn sha512_digest(data: &[u8]) -> [u8; 64] {
-    let mut h: [u64; 8] = [
-        0x6a09e667f3bcc908, 0xbb67ae8584caa73b, 0x3c6ef372fe94f82b, 0xa54ff53a5f1d36f1,
-        0x510e527fade682d1, 0x9b05688c2b3e6c1f, 0x1f83d9abfb41bd6b, 0x5be0cd19137e2179,
-    ];
-    let bit_len = (data.len() as u128).wrapping_mul(8);
-    let mut msg = data.to_vec();
-    msg.push(0x80);
-    while msg.len() % 128 != 112 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-
-    for chunk in msg.chunks_exact(128) {
-        let mut w = [0u64; 80];
-        for (i, word) in w.iter_mut().take(16).enumerate() {
-            let mut bytes = [0u8; 8];
-            bytes.copy_from_slice(&chunk[8 * i..8 * i + 8]);
-            *word = u64::from_be_bytes(bytes);
-        }
-        for i in 16..80 {
-            let s0 = w[i - 15].rotate_right(1) ^ w[i - 15].rotate_right(8) ^ (w[i - 15] >> 7);
-            let s1 = w[i - 2].rotate_right(19) ^ w[i - 2].rotate_right(61) ^ (w[i - 2] >> 6);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
-        }
-        let (mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh) =
-            (h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7]);
-        for i in 0..80 {
-            let s1 = e.rotate_right(14) ^ e.rotate_right(18) ^ e.rotate_right(41);
-            let ch = (e & f) ^ (!e & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K512[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(28) ^ a.rotate_right(34) ^ a.rotate_right(39);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
-    let mut out = [0u8; 64];
-    for (i, word) in h.iter().enumerate() {
-        out[8 * i..8 * i + 8].copy_from_slice(&word.to_be_bytes());
-    }
-    out
+    sha2::Sha512::digest(data).into()
 }
 
 // ---------------------------------------------------------------------------
-// HMAC (RFC 2104)
+// HMAC (RFC 2104, the `hmac` crate)
 // ---------------------------------------------------------------------------
 
-/// `hmac.new(key, data, hashlib.sha512).digest()`.
+/// `hmac.new(key, data, hashlib.sha512).digest()` -- see [`sha256_digest`].
+#[allow(dead_code)]
 pub fn hmac_sha512(key: &[u8], data: &[u8]) -> [u8; 64] {
-    hmac(&key.to_vec(), data, |block| sha512_digest(&block), 128, 64)
+    use hmac::Mac;
+    type HmacSha512 = hmac::Hmac<sha2::Sha512>;
+    let mut mac = HmacSha512::new_from_slice(key).expect("HMAC accepts any key length");
+    mac.update(data);
+    mac.finalize().into_bytes().into()
 }
 
 /// `hmac.new(key, data, hashlib.sha256).digest()`.
 pub fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
-    let out = hmac(&key.to_vec(), data, |block| {
-        let digest = sha256_digest(&block);
-        let mut out = [0u8; 64];
-        out[..32].copy_from_slice(&digest);
-        out
-    }, 64, 32);
-    let mut result = [0u8; 32];
-    result.copy_from_slice(&out[..32]);
-    result
-}
-
-/// The generic HMAC construction over a Merkle-Damgård hash with the given
-/// block and output sizes.
-fn hmac(key: &[u8], data: &[u8], digest: fn(&[u8]) -> [u8; 64], block_size: usize, out_size: usize) -> [u8; 64] {
-    let mut padded = vec![0u8; block_size];
-    if key.len() > block_size {
-        padded[..out_size].copy_from_slice(&digest(key)[..out_size]);
-    } else {
-        padded[..key.len()].copy_from_slice(key);
-    }
-    let mut ipad = vec![0x36u8; block_size];
-    let mut opad = vec![0x5cu8; block_size];
-    for i in 0..block_size {
-        ipad[i] ^= padded[i];
-        opad[i] ^= padded[i];
-    }
-    ipad.extend_from_slice(data);
-    let inner = digest(&ipad);
-    opad.extend_from_slice(&inner[..out_size]);
-    let mut out = [0u8; 64];
-    out[..out_size].copy_from_slice(&digest(&opad)[..out_size]);
-    out
+    use hmac::Mac;
+    type HmacSha256 = hmac::Hmac<sha2::Sha256>;
+    let mut mac = HmacSha256::new_from_slice(key).expect("HMAC accepts any key length");
+    mac.update(data);
+    mac.finalize().into_bytes().into()
 }
 
 // ---------------------------------------------------------------------------
 // PBKDF2-HMAC-SHA512 (RFC 2898): passlib's `pbkdf2_sha512` scheme
 // ---------------------------------------------------------------------------
 
-/// `hashlib.pbkdf2_hmac('sha512', password, salt, rounds)` — passlib computes
+/// `hashlib.pbkdf2_hmac('sha512', password, salt, rounds)` -- passlib computes
 /// a 64-byte digest for `pbkdf2_sha512`.
 pub fn pbkdf2_sha512(password: &[u8], salt: &[u8], rounds: u32) -> [u8; 64] {
     let mut out = [0u8; 64];
-    let mut u = hmac_sha512(password, &[salt, &1u32.to_be_bytes()].concat());
-    out.copy_from_slice(&u);
-    for _ in 1..rounds.max(1) {
-        u = hmac_sha512(password, &u);
-        for (ti, ui) in out.iter_mut().zip(&u) {
-            *ti ^= *ui;
-        }
-    }
+    pbkdf2::pbkdf2_hmac::<sha2::Sha512>(password, salt, rounds, &mut out);
     out
 }
 
@@ -310,27 +133,9 @@ fn ab64_decode(encoded: &str) -> OdooResult<Vec<u8>> {
     Ok(out)
 }
 
-/// Passlib generates salts with `os.urandom`; the port has no `rand` crate in
-/// its dependency list, so the salt mixes wall-clock time, the process id and
-/// a per-process counter through SHA-512. A salt only needs *uniqueness* (not
-/// secrecy or unpredictability), which this provides within a process; the
-/// integrator may swap in `rand` (see the unit status file).
+/// Passlib generates salts with `os.urandom`: 16 random bytes (`rand` crate).
 fn random_salt() -> [u8; 16] {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
-    let nanos = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let pid = std::process::id() as u128;
-    let mut seed = Vec::with_capacity(48);
-    seed.extend_from_slice(&nanos.to_be_bytes());
-    seed.extend_from_slice(&pid.to_be_bytes());
-    seed.extend_from_slice(&counter.to_be_bytes());
-    let digest = sha512_digest(&seed);
-    let mut salt = [0u8; 16];
-    salt.copy_from_slice(&digest[..16]);
-    salt
+    rand::random::<[u8; 16]>()
 }
 
 // ---------------------------------------------------------------------------
@@ -402,7 +207,7 @@ pub fn python_tuple_repr(field_values: &[(String, Value)]) -> String {
 /// The schemes the file's contexts use. The module only ever constructs
 /// contexts over `pbkdf2_sha512` and `plaintext` (`_crypt_context`,
 /// res_users.py:1338); other passlib schemes have no port (`md5_crypt` and
-/// friends are not used by this file — see the unit status file).
+/// friends are not used by this file â€" see the unit status file).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CryptScheme {
     /// passlib `pbkdf2_sha512`.
@@ -439,7 +244,7 @@ pub struct CryptContext {
     /// The schemes, in passlib order: the first one is the default (the one
     /// `hash()` encrypts with), the others are still verified.
     schemes: Vec<CryptScheme>,
-    /// `deprecated=['auto']` of `_crypt_context` — the port only models that
+    /// `deprecated=['auto']` of `_crypt_context` â€" the port only models that
     /// form (no explicit scheme list).
     deprecated_auto: bool,
     /// `pbkdf2_sha512__rounds`.
@@ -487,7 +292,7 @@ impl CryptContext {
     /// keywords this module passes: `schemes` and `pbkdf2_sha512__rounds`.
     pub fn update(&mut self, schemes: Option<&[&str]>, pbkdf2_sha512_rounds: Option<u32>) -> OdooResult<()> {
         if let Some(schemes) = schemes {
-            // res_users.py:85: assert every scheme is a string — the port takes
+            // res_users.py:85: assert every scheme is a string â€" the port takes
             // `&[&str]`, so only the unknown-name check remains
             let mut parsed = Vec::with_capacity(schemes.len());
             for scheme in schemes {

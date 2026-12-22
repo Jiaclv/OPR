@@ -399,7 +399,7 @@ method! {
     /// the built SQL cannot travel in a `Ret`, the registered form returns its
     /// code; the Python callers pass their own `table` (a `models.TableSQL`),
     /// which cannot travel in a `Value`, so the registered form uses a fresh
-    /// table of this model — the typed helper [`current_rate_sql`] is the real
+    /// table of this model -- the typed helper [`current_rate_sql`] is the real
     /// entry point.
     async fn _current_rate_sql(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -487,7 +487,7 @@ method! {
 }
 
 /// `_get_rates(self, company, date)` (res_currency.py:174): the typed entry
-/// point — a mapping between currency_id and their rate with the date of this
+/// point -- a mapping between currency_id and their rate with the date of this
 /// rate.
 ///
 /// The mapping is keyed by currency id; the Python dict order is the query
@@ -740,7 +740,7 @@ method! {
         p.done()?;
         recs.ensure_one()?;
 
-        // Python: `if num2words is None:` — the library is not available in
+        // Python: `if num2words is None:` -- the library is not available in
         // the port, the helpers below carry the same `todo!()` and the words
         // generation stays unavailable (see the status file).
         logger().warning("The library 'num2words' is missing, cannot render textual amounts.");
@@ -1315,7 +1315,7 @@ method! {
     }
 }
 
-/// `_get_latest_rate(self)` (res_currency.py:467): the typed entry point —
+/// `_get_latest_rate(self)` (res_currency.py:467): the typed entry point --
 /// make sure 'name' is defined when creating a new rate.
 pub async fn get_latest_rate(recs: &Records) -> OdooResult<Records> {
     recs.ensure_one()?;
@@ -1377,7 +1377,7 @@ method! {
 }
 
 /// `_get_last_rates_for_companies(self, companies)` (res_currency.py:477):
-/// the typed entry point — the latest rate of the company currency per
+/// the typed entry point -- the latest rate of the company currency per
 /// company, `1` when there is none.
 pub async fn get_last_rates_for_companies(
     _recs: &Records,

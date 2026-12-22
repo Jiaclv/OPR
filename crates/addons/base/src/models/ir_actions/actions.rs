@@ -77,7 +77,7 @@ impl ModelDef for IrActionsActions {
 }
 
 method! {
-    /// `_check_path()` — `@api.constrains('path')` (ir_actions.py:83).
+    /// `_check_path()` -- `@api.constrains('path')` (ir_actions.py:83).
     async fn actions_check_path(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -165,7 +165,7 @@ method! {
 }
 
 method! {
-    /// `_unlink_check_home_action()` — `@api.ondelete(at_uninstall=True)`
+    /// `_unlink_check_home_action()` -- `@api.ondelete(at_uninstall=True)`
     /// (ir_actions.py:121).
     async fn actions_unlink_check_home_action(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -184,7 +184,7 @@ method! {
 }
 
 method! {
-    /// `_get_eval_context(action=None)` — `@api.model`: evaluation context to
+    /// `_get_eval_context(action=None)` -- `@api.model`: evaluation context to
     /// pass to safe_eval (ir_actions.py:125).
     async fn actions_get_eval_context(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -212,7 +212,7 @@ method! {
 }
 
 method! {
-    /// `get_bindings(model_name)` — `@api.model`: retrieve the list of actions
+    /// `get_bindings(model_name)` -- `@api.model`: retrieve the list of actions
     /// bound to the given model.
     ///
     /// :return: a dict mapping binding types to a list of dict describing
@@ -288,7 +288,7 @@ method! {
 }
 
 method! {
-    /// `_get_bindings(model_name)` —
+    /// `_get_bindings(model_name)` --
     /// `@api.ormcache('model_name', 'self.env.lang')`: discard unauthorized
     /// actions, and read action definitions (ir_actions.py:168).
     async fn actions_get_bindings_cached(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -375,7 +375,7 @@ method! {
 }
 
 method! {
-    /// `_for_xml_id(full_xml_id)` — `@api.model`: returns the action content
+    /// `_for_xml_id(full_xml_id)` -- `@api.model`: returns the action content
     /// for the provided xml_id.
     ///
     /// :param full_xml_id: the namespace-less id of the action (the @id

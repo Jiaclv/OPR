@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` — the compute methods of `IrModuleModule` (`_get_desc`,
+//! Port of `odoo/addons/base/models/ir_module.py` -- the compute methods of `IrModuleModule` (`_get_desc`,
 //! `_get_latest_version`, `_get_views`, `_get_icon_image`) and the
 //! `get_module_info` classmethod wrapper
 //! (unit base-ir-module, submodule of [`super`]).
@@ -196,7 +196,7 @@ odoo_orm::method! {
         recs.set("icon_image", v!("")).await?;
         recs.set("icon_flag", v!("")).await?;
         for module in recs.iter() {
-            // Python: `if not module.id: continue` — new records have no id
+            // Python: `if not module.id: continue` -- new records have no id
             if matches!(module.id()?, Id::New(_)) {
                 continue;
             }

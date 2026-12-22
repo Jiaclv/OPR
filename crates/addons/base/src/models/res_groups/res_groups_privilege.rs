@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/base/models/res_groups_privilege.py` (unit
-//! base-access): the `res.groups.privilege` model — a scope regrouping the
+//! base-access): the `res.groups.privilege` model -- a scope regrouping the
 //! `res.groups` records shown together in the user form.
 //!
 //! Kept in the `res_groups/` subdirectory of the unit (the aggregator calls
@@ -31,7 +31,7 @@ impl ModelDef for ResGroupsPrivilege {
             FieldDef::char("name").string("Name").required(true).translate(true),
             FieldDef::text("description").string("Description").translate(true),
             // default=lambda self: self.env._('No') (res_groups_privilege.py:11)
-            // — the lambda ignores the record and translates a constant; the
+            // -- the lambda ignores the record and translates a constant; the
             // port carries the constant (English, see the status file).
             FieldDef::char("placeholder")
                 .string("No group label")

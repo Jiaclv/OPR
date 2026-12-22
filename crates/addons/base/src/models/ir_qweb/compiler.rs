@@ -1,82 +1,23 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 1417-1476 (unit
-//! base-ir-qweb): the compile context and the helpers of the compilation —
+//! base-ir-qweb): the compile context and the helpers of the compilation --
 //! `_append_text`, `_rstrip_text`, `_flush_text`, `_is_static_node`,
 //! `_remove_translate_suffix` and `_pre_processing_att`.
 //!
-//! The Python `compile_context` is a dict threaded through the compilation;
-//! the Rust port carries the same keys in [`CompileContext`]. The `root`
-//! etree and the etrees themselves cannot live in the context across the
-//! unit boundary (nodes borrow their tree): the code generation methods of
+//! The Python `compile_context` is a dict threaded through the compilation.
+//! Since the integration pass the two `ir_qweb` units share the ONE
+//! [`CompileContext`] definition of `ir_qweb_2` (it carries every key the
+//! dict has); the `root` etree and the etrees themselves cannot live in the
+//! context (nodes borrow their tree): the code generation methods of
 //! `engine.rs` walk the nodes directly, and `compile_context['root']` is
 //! kept by the caller (see the unit status).
 
 use odoo::prelude::*;
 use odoo_tools::xml_utils::XmlNode;
 
+pub use crate::models::ir_qweb_2::{CompileContext, FunctionMap, NameGen, NsMap};
+
 use super::helpers::{python_repr, RSTRIP_REGEXP};
 use super::pyexpr::_compile_to_str;
-
-/// The `compile_context` dict the compilation methods share
-/// (ir_qweb.py:1119-1180).
-#[derive(Clone, Debug)]
-pub struct CompileContext {
-    /// `compile_context['ref']`: the reference used to call `_compile`
-    /// (usually the template id).
-    pub ref_: Value,
-    /// `compile_context['ref_name']`: the reference name or key (usually the
-    /// template xml id).
-    pub ref_name: Option<String>,
-    /// `compile_context['ref_xml']`: the str xml of the reference template,
-    /// useful for debugging, dev mode and profiling.
-    pub ref_xml: Option<String>,
-    /// `compile_context['template']`: the identifier passed to `_compile`.
-    pub template: Value,
-    /// `compile_context['_qweb_error_path_xml']`: `[ref, path, xml]` of the
-    /// last node being compiled (debugging and error messages).
-    pub error_path_xml: (Option<Value>, Option<String>, Option<String>),
-    /// `compile_context['nsmap']`: the inherited namespaces, prefix -> uri
-    /// (insertion-ordered, like the python dict).
-    pub nsmap: Vec<(String, String)>,
-    /// the prefix of `compile_context['make_name']` (the def name).
-    pub make_name_prefix: String,
-    /// the counter of `compile_context['make_name']`.
-    pub make_name_counter: usize,
-    /// `compile_context['template_functions']`: generated code lines, by
-    /// function name (insertion-ordered, like the python dict).
-    pub template_functions: Vec<(String, Vec<String>)>,
-    /// `compile_context['_text_concat']`: the textual chunks waiting to be
-    /// flushed into one `yield`.
-    pub text_concat: Vec<String>,
-}
-
-impl Default for CompileContext {
-    /// An empty context; `Value` has no `Default`, the references start null
-    /// like `compile_context.get(key, False)` reads.
-    fn default() -> CompileContext {
-        CompileContext {
-            ref_: Value::Null,
-            ref_name: None,
-            ref_xml: None,
-            template: Value::Null,
-            error_path_xml: (None, None, None),
-            nsmap: Vec::new(),
-            make_name_prefix: String::new(),
-            make_name_counter: 0,
-            template_functions: Vec::new(),
-            text_concat: Vec::new(),
-        }
-    }
-}
-
-impl CompileContext {
-    /// `compile_context['make_name'](prefix)` (ir_qweb.py:1176): a unique
-    /// name for a generated helper.
-    pub fn make_name(&mut self, prefix: &str) -> String {
-        let name = format!("{}_{}_{}", self.make_name_prefix, prefix, self.make_name_counter);
-        self.make_name_counter += 1;
-        name
-    }
-}
 
 /// `_append_text(self, text, compile_context)` (ir_qweb.py:1419): add an item
 /// (converted to a string) to the list. This will be concatenated and added
@@ -160,16 +101,14 @@ mod tests {
     use super::*;
 
     fn make_context() -> CompileContext {
-        let mut ctx = CompileContext::default();
-        ctx.make_name_prefix = "template_x".to_string();
-        ctx
+        CompileContext::new("template_x")
     }
 
     #[test]
     fn test_make_name() {
         let mut ctx = make_context();
-        assert_eq!(ctx.make_name("if"), "template_x_if_0");
-        assert_eq!(ctx.make_name("foreach"), "template_x_foreach_1");
+        assert_eq!(ctx.make_name.make_name("if"), "template_x_if_0");
+        assert_eq!(ctx.make_name.make_name("foreach"), "template_x_foreach_1");
     }
 
     #[test]

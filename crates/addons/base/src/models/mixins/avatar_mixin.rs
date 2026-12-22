@@ -28,7 +28,7 @@ pub static AVATAR_BG_COLORS: [&str; 32] = [
 
 /// `int(hashed_seed, 16) % len(AVATAR_BG_COLORS)`: Python's sha512 digest is
 /// 128 hexadecimal digits (512 bits, a big integer). The value modulo 32 is
-/// computed by folding the digits — `(a * 16 + d) % m` — which is exact and
+/// computed by folding the digits -- `(a * 16 + d) % m` -- which is exact and
 /// needs no big integers.
 pub fn color_index_from_digest(digest_hex: &str) -> usize {
     let mut rem: u64 = 0;
@@ -105,7 +105,7 @@ impl ModelDef for AvatarMixin {
         vec![
             Method::new("_compute_avatar", _compute_avatar),
             // `@api.depends(lambda self: [self._avatar_name_field, 'image_...'])`
-            // — the lambda is resolved for the class default
+            // -- the lambda is resolved for the class default
             // `_avatar_name_field = "name"`.
             Method::new("_compute_avatar_1920", _compute_avatar_1920).depends(&["name", "image_1920"]),
             Method::new("_compute_avatar_1024", _compute_avatar_1024).depends(&["name", "image_1024"]),
@@ -122,7 +122,7 @@ impl ModelDef for AvatarMixin {
 
 odoo_orm::method! {
     /// `_compute_avatar(self, avatar_field, image_field)`: the avatar of each
-    /// record — its image, or a generated SVG, or the placeholder.
+    /// record -- its image, or a generated SVG, or the placeholder.
     async fn _compute_avatar(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -234,7 +234,7 @@ fn timestamp_str(dt: chrono::NaiveDateTime) -> String {
 }
 
 odoo_orm::method! {
-    /// `_avatar_generate_svg(self)`: the SVG avatar of the record — the first
+    /// `_avatar_generate_svg(self)`: the SVG avatar of the record -- the first
     /// letter of its name over a color derived from the name and its creation
     /// date (avatar_mixin.py:79).
     async fn _avatar_generate_svg(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -357,10 +357,10 @@ mod tests {
         // sha512('x')
         assert_eq!(color_index_from_digest(
             "a4abd4448c49562d828115d13a1fccea927f52b4d5459297f8b43e42da89238bc13626e43dcb38ddb082488927ec904fb42057443983e88585179d50551afe62"), 2);
-        // sha512('') — the empty digest
+        // sha512('') -- the empty digest
         assert_eq!(color_index_from_digest(
             "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e"), 30);
-        // sha512('Marc Demo1447286400.0') — the golden vector
+        // sha512('Marc Demo1447286400.0') -- the golden vector
         assert_eq!(color_index_from_digest(
             "82015a7b50e867a4077c8b4f54add2efd52b2e236149d55ca3d075c3c04248f83e88d0812b0532f2ca0906d37e0b47fee10819d45e53f707bad43fc032e427c0"), 0);
     }

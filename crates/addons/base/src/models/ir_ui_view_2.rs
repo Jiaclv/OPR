@@ -1,6 +1,6 @@
 //! Port of `odoo/addons/base/models/ir_ui_view.py` lines 1460-2807
-//! (unit base-ir-ui-view-2): the second part of `IrUiView` — every method
-//! whose `def` lies in that range — and `ResetViewArchWizard`.
+//! (unit base-ir-ui-view-2): the second part of `IrUiView` -- every method
+//! whose `def` lies in that range -- and `ResetViewArchWizard`.
 //!
 //! The first part of the file (the fields and the earlier methods) is unit
 //! `base-ir-ui-view`; the `Base` abstract extension and `NameManager` are
@@ -34,7 +34,7 @@ use odoo_orm::method::Method;
 use odoo_orm::prelude::*;
 use regex::Regex;
 
-use odoo_tools::set_expression::Union;
+use odoo_tools::set_expression::{SetDefinitions, Union};
 use odoo_tools::xml_utils::tree::XmlNode;
 
 // The submodule files live in the `ir_ui_view_2/` directory next to this file
@@ -44,9 +44,9 @@ use odoo_tools::xml_utils::tree::XmlNode;
 #[path = "ir_ui_view_2/branding.rs"]
 mod branding;
 #[path = "ir_ui_view_2/postprocess.rs"]
-mod postprocess;
+pub(crate) mod postprocess;
 #[path = "ir_ui_view_2/validation.rs"]
-mod validation;
+pub(crate) mod validation;
 #[path = "ir_ui_view_2/wizard.rs"]
 mod wizard;
 
@@ -169,7 +169,7 @@ pub(crate) async fn log_view_warning(
 }
 
 /// `_description_searchable` (orm/fields.py:1030): `bool(store or search or
-/// compute_sql)` — `compute_sql` is the stored-related case. The port keeps
+/// compute_sql)` -- `compute_sql` is the stored-related case. The port keeps
 /// `store` unset until composition, so `None` means "the default", which is
 /// true except for computed fields.
 pub(crate) fn field_description_searchable(field: &odoo_orm::fields::FieldDef) -> bool {
@@ -183,9 +183,9 @@ pub(crate) fn field_description_searchable(field: &odoo_orm::fields::FieldDef) -
 
 /// The `node_info` dict Python threads through `_postprocess_view` /
 /// `_validate_view` and the tag helpers (ir_ui_view.py). Python also carries
-/// the current `name_manager` under the `'name_manager'` key; the port does
-/// not have the `NameManager` type in this unit, so the statements that need
-/// it are `todo!` (unit base-ir-ui-view-base).
+/// the current `name_manager` under the `'name_manager'` key; since the
+/// integration pass the port does too (`NameManager` is
+/// `crate::models::ir_ui_view_base::NameManager`).
 #[derive(Clone)]
 pub(crate) struct NodeInfo<'d> {
     /// `'view_type'`: the tag of the root node.
@@ -200,6 +200,9 @@ pub(crate) struct NodeInfo<'d> {
     pub model_groups: Union,
     /// `'view_groups'`: the access groups of the view.
     pub view_groups: Union,
+    /// `'name_manager'`: the name manager of the traversal (Python stores the
+    /// object itself; the handle shares the state).
+    pub name_manager: Option<crate::models::ir_ui_view_base::NameManager>,
     /// `'children'`: when set, the stack loop iterates these nodes instead of
     /// the node's own children.
     pub children: Option<Vec<XmlNode<'d>>>,
@@ -208,6 +211,57 @@ pub(crate) struct NodeInfo<'d> {
 // ---------------------------------------------------------------------------
 // The model descriptions
 // ---------------------------------------------------------------------------
+
+/// `self.env['res.groups']._get_group_definitions()` (res_groups.py:581): the
+/// group definitions of the registry. The dynamic call returns the data dict
+/// (the wire form agreed with unit base-access); `set_definitions_from_value`
+/// rebuilds the `SetDefinitions` object Python would return.
+pub(crate) async fn group_definitions(recs: &Records) -> OdooResult<SetDefinitions> {
+    let ret = recs.model("res.groups").call("_get_group_definitions", &[], &Object::new()).await?;
+    match ret {
+        Ret::Value(value) => crate::models::res_groups::set_definitions_from_value(&value),
+        _ => Err(OdooError::internal(
+            "res.groups._get_group_definitions did not return a value",
+        )),
+    }
+}
+
+/// The `node_info` fields the NameManager methods read
+/// (`node_info['model_groups'] & node_info['view_groups']` in Python).
+pub(crate) fn nm_node_info(
+    node_info: &NodeInfo<'_>,
+) -> crate::models::ir_ui_view_base::name_manager::NodeInfo {
+    crate::models::ir_ui_view_base::name_manager::NodeInfo {
+        model_groups: node_info.model_groups.clone(),
+        view_groups: node_info.view_groups.clone(),
+    }
+}
+
+/// The `name_manager` of the traversal (Python reads it from the
+/// `node_info['name_manager']` dict key).
+pub(crate) fn nm_of(
+    node_info: &NodeInfo<'_>,
+) -> OdooResult<crate::models::ir_ui_view_base::NameManager> {
+    node_info.name_manager.clone().ok_or_else(|| {
+        OdooError::internal(
+            "node_info carries no name_manager (set by _validate_view/_postprocess_view)",
+        )
+    })
+}
+
+/// A snapshot of `node` for the NameManager methods (`NodeRef`).
+pub(crate) fn node_ref(node: &XmlNode<'_>) -> OdooResult<crate::models::ir_ui_view_base::NodeRef> {
+    crate::models::ir_ui_view_base::NodeRef::from_node(node)
+}
+
+/// `field.groups` as the csv string Python holds (`GroupsSpec::XmlIds`);
+/// `None` for a field whose groups are computed by a method.
+pub(crate) fn field_groups_xmlids(field: &odoo_orm::fields::FieldDef) -> Option<&str> {
+    match &field.groups {
+        Some(odoo_orm::fields::GroupsSpec::XmlIds(xmlids)) => Some(xmlids.as_str()),
+        _ => None,
+    }
+}
 
 /// The second part of `IrUiView` (a pure `_inherit = 'ir.ui.view'` extension
 /// holding the methods defined between lines 1460 and 2725 of the Python
@@ -234,7 +288,7 @@ impl ModelDef for IrUiView2 {
             Method::new("_validate_module_views", branding::_validate_module_views).model(),
             Method::new("_create_all_specific_views", branding::_create_all_specific_views),
             Method::new("_get_specific_views", branding::_get_specific_views),
-            // Overridden by mail, web_gantt, web_hierarchy, web_map — the
+            // Overridden by mail, web_gantt, web_hierarchy, web_map -- the
             // validators of this unit call it dynamically.
             Method::new("_is_qweb_based_view", validation::_is_qweb_based_view),
             // The BaseModel implementation is registered with the private

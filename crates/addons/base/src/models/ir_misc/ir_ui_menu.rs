@@ -117,7 +117,7 @@ impl ModelDef for IrUiMenu {
 
 /// The body of `_get_full_name` (ir_ui_menu.py:48); boxed so that the
 /// recursion through `parent_id` compiles. Python reads `menu.parent_id.id`
-/// on an empty parent, which is falsy — the port walks the recordsets and
+/// on an empty parent, which is falsy -- the port walks the recordsets and
 /// stops on the empty one.
 fn get_full_name_value<'a>(recs: &'a Records, level: i64) -> Pin<Box<dyn Future<Output = OdooResult<Value>> + Send + 'a>> {
     Box::pin(async move {

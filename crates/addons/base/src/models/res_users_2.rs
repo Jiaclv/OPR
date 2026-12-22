@@ -1,7 +1,7 @@
 //! Port of `odoo/addons/base/models/res_users.py` lines 1460-2000 (unit
 //! base-res-users-2): the `UsersMultiCompany` extension of `res.users`, the
 //! `res.users.identitycheck` wizard, the change-password wizards and the API
-//! key models — plus `res_users_settings.py` and `res_users_deletion.py`
+//! key models -- plus `res_users_settings.py` and `res_users_deletion.py`
 //! (all of their classes). The first part of the file (lines 1-1454) is unit
 //! base-res-users.
 //!

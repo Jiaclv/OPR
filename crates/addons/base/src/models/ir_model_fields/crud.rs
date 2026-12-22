@@ -61,7 +61,7 @@ pub(crate) async fn get_ids_impl(recs: &Records, model_name: &Value) -> OdooResu
 }
 
 odoo_orm::method! {
-    /// `_get_ids(model_name)` (ir_model.py:987) — `@api.ormcache('model_name', cache='stable')`.
+    /// `_get_ids(model_name)` (ir_model.py:987) -- `@api.ormcache('model_name', cache='stable')`.
     pub async fn _get_ids(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -435,7 +435,7 @@ odoo_orm::method! {
 // ---------------------------------------------------------------------------
 
 odoo_orm::method! {
-    /// `create(vals_list)` (ir_model.py:1163) — `@api.model_create_multi`.
+    /// `create(vals_list)` (ir_model.py:1163) -- `@api.model_create_multi`.
     pub async fn create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -501,7 +501,7 @@ odoo_orm::method! {
         // for self._get_ids() in _update_selection()
         // we need to invalidate the cache before and after creation of the field
         recs.env().transaction().invalidate_ormcache("stable");
-        // Python: `res = super().create(vals_list)` — the normalized dicts
+        // Python: `res = super().create(vals_list)` -- the normalized dicts
         let normalized: Vec<Value> = vals_list.iter().cloned().map(Value::Object).collect();
         let normalized_args = [Value::from_vec(normalized)];
         let ret = cx.call_super(recs, &normalized_args, kwargs).await?;
@@ -728,7 +728,7 @@ odoo_orm::method! {
                 .await?;
         }
 
-        // Python: `res = super().write(vals)` — the normalized dict
+        // Python: `res = super().write(vals)` -- the normalized dict
         let normalized_args = [Value::Object(vals.clone())];
         let res = cx.call_super(recs, &normalized_args, kwargs).await?;
 
@@ -784,33 +784,33 @@ odoo_orm::method! {
 }
 
 // ---------------------------------------------------------------------------
-// Stubs — the single `todo!()` lines the integrator replaces (the call flow
+// Stubs -- the single `todo!()` lines the integrator replaces (the call flow
 // around them is complete).
 // ---------------------------------------------------------------------------
 
 /// Python `pop_field(self.env.registry[model._name], field.name)`
-/// (ir_model.py:1014, 1090) — the registry is shared as an `Arc` and
+/// (ir_model.py:1014, 1090) -- the registry is shared as an `Arc` and
 /// `pop_field` takes `&mut Registry`; unit orm-registry owns the handoff.
 async fn pop_field_stub(recs: &Records, model_name: &str, field_name: &str) -> OdooResult<()> {
     let _ = (recs, model_name, field_name);
     todo!("TODO(port): ir_model.py uses model_classes.pop_field (needs &mut Registry; unit orm-registry)")
 }
 
-/// Python `self.env._field_dirty.pop(field)` (ir_model.py:1088) — the live map
+/// Python `self.env._field_dirty.pop(field)` (ir_model.py:1088) -- the live map
 /// sits behind the transaction mutex (unit orm-core owns its API).
 async fn field_dirty_pop_stub(recs: &Records, model_name: &str, field_name: &str) -> OdooResult<()> {
     let _ = (recs, model_name, field_name);
     todo!("TODO(port): ir_model.py:1088 uses env._field_dirty.pop (Transaction-internal map; unit orm-core)")
 }
 
-/// Python `self.pool._setup_models__(self.env.cr)` (ir_model.py:1112) — needs
+/// Python `self.pool._setup_models__(self.env.cr)` (ir_model.py:1112) -- needs
 /// `&mut Registry`; unit orm-registry owns the handoff.
 async fn setup_models_stub(recs: &Records) -> OdooResult<()> {
     let _ = recs;
     todo!("TODO(port): ir_model.py:1112 uses registry._setup_models__ (needs &mut Registry; unit orm-registry)")
 }
 
-/// Python `self.pool._discard_fields(fields)` (ir_model.py:1134) — needs
+/// Python `self.pool._discard_fields(fields)` (ir_model.py:1134) -- needs
 /// `&mut Registry`; unit orm-registry owns the handoff.
 fn discard_fields_stub(registry: &Arc<odoo_orm::registry::Registry>, fields: &[FieldKey]) -> OdooResult<()> {
     let _ = (registry, fields);
@@ -819,7 +819,7 @@ fn discard_fields_stub(registry: &Arc<odoo_orm::registry::Registry>, fields: &[F
 
 /// Python `self.pool._setup_models__(self.env.cr, model_names)` +
 /// `self.pool.init_models(self.env.cr, models, context)` (ir_model.py:1155/1158,
-/// 1210/1213) — need `&mut Registry`; unit orm-registry owns the handoff.
+/// 1210/1213) -- need `&mut Registry`; unit orm-registry owns the handoff.
 async fn setup_models_and_init_models_stub(
     recs: &Records,
     model_names: &[String],
@@ -840,7 +840,7 @@ async fn setup_models_with_names_stub(recs: &Records, model_names: &[String]) ->
 }
 
 /// Python `self.pool.init_models(self.env.cr, models, context)` (ir_model.py:1313)
-/// — needs `&mut Registry`; unit orm-registry owns the handoff.
+/// -- needs `&mut Registry`; unit orm-registry owns the handoff.
 async fn init_models_stub(recs: &Records, model_names: &[String], context: &Object) -> OdooResult<()> {
     let _ = (recs, model_names, context);
     todo!("TODO(port): ir_model.py:1313 uses registry.init_models (needs &mut Registry; unit orm-registry)")
@@ -894,7 +894,7 @@ mod tests {
     #[test]
     fn test_get_short_circuit() {
         // Python: `field_id = model_name and name and self._get_ids(model_name).get(name)`
-        // — a falsy model name or field name yields the empty recordset before
+        // -- a falsy model name or field name yields the empty recordset before
         // any SQL runs
         let recs = test_recs();
         let empty = block_on(get_impl(&recs, &v!("res.partner"), &v!(""))).unwrap();

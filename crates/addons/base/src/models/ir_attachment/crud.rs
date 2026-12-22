@@ -13,6 +13,8 @@ use odoo_orm::fields_binary::binary_content;
 use odoo_orm::method::Method;
 use odoo_orm::prelude::*;
 use odoo_orm::utils::SUPERUSER_ID;
+// the streaming digest calls of `_upload_file` (`Sha1` is the crate's)
+use sha1::Digest;
 
 use super::{
     call_records, call_value, config_parameter_str, context_has_create_from_stream, file_fname,
@@ -24,7 +26,7 @@ use super::storage::{file_write_impl, full_path, storage, FileSource};
 
 /// The uploaded file the Python `_upload_file(self, file: io.IOBase, ...)`
 /// reads (the port's stand-in for the `httprequest.files` stream, which no
-/// model unit can reach — see the status file).
+/// model unit can reach -- see the status file).
 ///
 /// `Send`: the stream is held across awaits of the `_upload_file` future.
 pub trait UploadStream: Send {
@@ -431,7 +433,7 @@ super::method! {
         -> OdooResult<Ret>
     {
         recs.ensure_one()?;
-        // limited_field_access_token(self, "raw", scope="binary") — the secret
+        // limited_field_access_token(self, "raw", scope="binary") -- the secret
         // is the `database.secret` config parameter (misc.hmac(env, ...))
         let secret = config_parameter_str(recs, "database.secret").await?;
         let record_id = recs
@@ -654,7 +656,7 @@ pub(crate) async fn upload_file_impl(
         None => {
             // not accessible/seekable: save it in a named temporary file
             let upload_dir = full_path(recs, "upload").await?;
-            // os.mkdir(upload_dir, DIRECTORY_MODE) — FileExistsError: pass
+            // os.mkdir(upload_dir, DIRECTORY_MODE) -- FileExistsError: pass
             if let Err(e) = std::fs::create_dir(&upload_dir) {
                 if e.kind() != std::io::ErrorKind::AlreadyExists {
                     return Err(OdooError::internal(format!(

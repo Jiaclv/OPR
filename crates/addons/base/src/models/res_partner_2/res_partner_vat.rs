@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_partner.py` lines 1937-2479 — the
+//! Port of `odoo/addons/base/models/res_partner.py` lines 1937-2479 -- the
 //! per-country VAT check/format helpers of `ResPartner`
 //! (`_convert_hu_local_to_eu_vat`, `_ie_check_char`, the `check_vat_*`,
 //! `format_vat_*` methods and `is_valid_ruc_ec`).
@@ -6,7 +6,7 @@
 //!
 //! Several of these methods delegate to `python-stdnum`, which has no Rust
 //! equivalent yet; those call sites are `todo!()`s (the pure logic around
-//! them — regexes, checksums, formatting — is fully ported and tested).
+//! them -- regexes, checksums, formatting -- is fully ported and tested).
 //! The class-level regex attributes of the Python file become the
 //! module-level `LazyLock<Regex>` statics below.
 
@@ -29,7 +29,7 @@ use super::res_partner::{PK_VAT, util_clean};
 static CHECK_VAT_AL_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[JKLM][0-9]{8}[A-Z]$").unwrap());
 
-/// `__check_vat_br_re` (res_partner.py:1964) — minimal regex matching similar
+/// `__check_vat_br_re` (res_partner.py:1964) -- minimal regex matching similar
 /// to stdnum. Derived from
 /// https://github.com/arthurdejong/python-stdnum/commit/d3ec3bd7fefe0d0a708b6594a66de28777eb9b8d
 /// Used by [`is_cnpj_valid`]; `check_vat_br` cannot reach it before the stdnum
@@ -47,7 +47,7 @@ static CHECK_VAT_CH_RE: LazyLock<Regex> = LazyLock::new(|| {
 static CHECK_VAT_CR_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^(?:[1-9]\d{8}|\d{10}|[1-9]\d{10,11})$").unwrap());
 
-/// `__check_vat_gt_testing_infile` (res_partner.py:2047) — our EDI provider
+/// `__check_vat_gt_testing_infile` (res_partner.py:2047) -- our EDI provider
 /// Infile has designated this range of testing VATs for our customers.
 static CHECK_VAT_GT_TESTING_INFILE_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^98[0-9]{10}K").unwrap());
@@ -64,7 +64,7 @@ static CHECK_TIN_HU_COMPANIES_RE: LazyLock<Regex> =
 static CHECK_TIN_HU_EUROPEAN_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\d{8}$").unwrap());
 
-/// `_check_vat_mx_re` (res_partner.py:2137) — Mexican VAT verification,
+/// `_check_vat_mx_re` (res_partner.py:2137) -- Mexican VAT verification,
 /// contributed by Vauxoo and Panos Christeas <p_christ@hol.gr>. Python uses
 /// `.fullmatch()`, the pattern is anchored at both ends here.
 static CHECK_VAT_MX_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -74,7 +74,7 @@ static CHECK_VAT_MX_RE: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 
-/// `_check_vat_ph_re` (res_partner.py:2206) — Philippines TIN (+ branch code)
+/// `_check_vat_ph_re` (res_partner.py:2206) -- Philippines TIN (+ branch code)
 /// validation; Python uses `.match()`, the pattern is anchored here.
 static CHECK_VAT_PH_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\d{3}-\d{3}-\d{3}(-\d{3,5})?$").unwrap());
@@ -133,7 +133,7 @@ fn is_cnpj_valid(vat: &str) -> bool {
     if CHECK_VAT_BR_RE.is_match(&vat) {
         let mut values: Vec<i64> = vat.chars().take(12).map(|n| n as i64 - 48).collect();
         let weights = [5i64, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-        // Python: d1 = (11 - sum(w * v ...)) % 11 % 10 — the modulo of a
+        // Python: d1 = (11 - sum(w * v ...)) % 11 % 10 -- the modulo of a
         // possibly negative number uses Python's semantics (rem_euclid).
         let d1 = (11 - values.iter().zip(weights).map(|(v, w)| w * v).sum::<i64>()).rem_euclid(11) % 10;
         values.push(d1);
@@ -145,7 +145,7 @@ fn is_cnpj_valid(vat: &str) -> bool {
     false
 }
 
-/// `luhn.validate` (python-stdnum `stdnum.luhn`) — no Rust equivalent yet.
+/// `luhn.validate` (python-stdnum `stdnum.luhn`) -- no Rust equivalent yet.
 /// This is the exact call the `todo!` in `check_vat_id` stands for.
 #[allow(dead_code)]
 fn luhn_validate(_number: &str) -> Result<(), std::num::ParseIntError> {
@@ -161,7 +161,7 @@ fn calc_check_digit(number: &str) -> String {
         .zip(number.chars())
         .map(|(w, n)| w * (n as i64 - 48))
         .sum();
-    // Python: str(-total % 11) — the modulo of a negative number.
+    // Python: str(-total % 11) -- the modulo of a negative number.
     (-(total % 11)).rem_euclid(11).to_string()
 }
 
@@ -244,7 +244,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // split_vat(vat, default_country_code='al') — the stdnum
+        // split_vat(vat, default_country_code='al') -- the stdnum
         // normalization step of odoo_tools::business_data::split_vat is still
         // a todo!() there (country code 'AL' is not in its exclusion list).
         let (_prefix, number) = odoo_tools::business_data::split_vat(&vat, "al");
@@ -301,7 +301,7 @@ method! {
         // For new TVA numbers, the last digit is a MOD11 checksum digit build
         // with weighting pattern: 5,4,3,2,7,6,5,4
         let group = m.get(1).map(|g| g.as_str()).unwrap_or_default();
-        // num = [s for s in match.group(1) if s.isdigit()] — the digits only
+        // num = [s for s in match.group(1) if s.isdigit()] -- the digits only
         let num: Vec<i64> = group
             .chars()
             .filter(|c| c.is_ascii_digit())
@@ -393,7 +393,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // vat = gr_vat.compact(vat) — stdnum's compact strips ' -.'
+        // vat = gr_vat.compact(vat) -- stdnum's compact strips ' -.'
         let vat = util_clean(&vat, " -.");
         let greece_test_vats = ["047747270", "047747210", "047747220", "117747270", "127747270"];
         if greece_test_vats.contains(&vat.as_str()) {
@@ -580,7 +580,7 @@ method! {
 
 method! {
     /// `check_vat_mx(self, vat)` (res_partner.py:2143): Mexican VAT
-    /// verification — Verificar RFC México.
+    /// verification -- Verificar RFC México.
     async fn check_vat_mx(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -717,7 +717,7 @@ method! {
     /// '9000xxxxxxxx'.
     ///
     /// - For xyyzzaabbxxxx, 'x' can be any number, 'y' is the two last digit
-    ///   of a year (in the range 00…99), 'a' is a month, b is a day of the
+    ///   of a year (in the range 00...99), 'a' is a month, b is a day of the
     ///   month, the number 8 and 9 are Country or district code (For those
     ///   twos digits, we decided to let some flexibility to avoid
     ///   complexifying the regex and also for maintainability)
@@ -909,7 +909,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // split_vat(vat, default_country_code='UY') — the stdnum
+        // split_vat(vat, default_country_code='UY') -- the stdnum
         // normalization step of odoo_tools::business_data::split_vat is still
         // a todo!() there (country code 'UY' is not in its exclusion list).
         let (_prefix, vat) = odoo_tools::business_data::split_vat(&vat, "UY");
@@ -1034,7 +1034,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // split_vat(vat) — the stdnum normalization step of
+        // split_vat(vat) -- the stdnum normalization step of
         // odoo_tools::business_data::split_vat is still a todo!() there.
         let (_vat_prefix, vat_number) = odoo_tools::business_data::split_vat(&vat, "");
         let _ = vat_number;
@@ -1161,7 +1161,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // split_vat(vat, default_country_code='hu') — the stdnum normalization
+        // split_vat(vat, default_country_code='hu') -- the stdnum normalization
         // step of odoo_tools::business_data::split_vat is still a todo!() there.
         let (_prefix, vat) = odoo_tools::business_data::split_vat(&vat, "hu");
         if CHECK_TIN_HU_COMPANIES_RE.is_match(&vat) {
@@ -1187,7 +1187,7 @@ method! {
         let vat: String = p.get("vat", String::new())?;
         p.done()?;
         let _ = recs;
-        // split_vat(vat) — the stdnum normalization step of
+        // split_vat(vat) -- the stdnum normalization step of
         // odoo_tools::business_data::split_vat is still a todo!() there.
         let (_vat_prefix, vat_number) = odoo_tools::business_data::split_vat(&vat, "");
         let _ = vat_number;

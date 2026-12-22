@@ -47,7 +47,7 @@ impl ModelDef for ServerActionHistoryWizard {
 }
 
 method! {
-    /// `_default_revision()` — `@api.model` (ir_actions.py:449).
+    /// `_default_revision()` -- `@api.model` (ir_actions.py:449).
     async fn history_wizard_default_revision(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -85,7 +85,7 @@ method! {
 }
 
 method! {
-    /// `_compute_code_diff()` — `@api.depends("revision")` (ir_actions.py:466).
+    /// `_compute_code_diff()` -- `@api.depends("revision")` (ir_actions.py:466).
     async fn history_wizard_compute_code_diff(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -196,7 +196,7 @@ method! {
 }
 
 method! {
-    /// `_gc_histories()` — `@api.autovacuum`: keep at most
+    /// `_gc_histories()` -- `@api.autovacuum`: keep at most
     /// `_max_entries_per_action` histories per server action
     /// (ir_actions.py:508).
     async fn server_history_gc_histories(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)

@@ -41,7 +41,7 @@ pub fn _logger() -> Logger {
     Logger::new("odoo.addons.base.models.ir_attachment")
 }
 
-/// A unique scratch directory under the system temp dir — the stand-in for
+/// A unique scratch directory under the system temp dir -- the stand-in for
 /// `tempfile`, which is not a dependency of this unit's scratch crate (used by
 /// the tests only).
 #[cfg(test)]
@@ -67,11 +67,11 @@ pub const MAX_COMODELS_FOR_DOMAIN: usize = 5;
 /// `MAX_SEARCH_LIMIT = IN_MAX * 10`.
 pub const MAX_SEARCH_LIMIT: i64 = odoo_tools::constants::IN_MAX * 10;
 
-/// `CREATE_FROM_STREAM_FLAG = object()` — the sentinel `_upload_file` puts in
+/// `CREATE_FROM_STREAM_FLAG = object()` -- the sentinel `_upload_file` puts in
 /// the context to tell `create()` to keep the given `file_size`/`checksum`/
 /// `store_fname`. Python uses a unique `object()` that cannot be given over
 /// RPC; the port uses this private marker string (RPC could forge it, nothing
-/// outside this module does — see the status file).
+/// outside this module does -- see the status file).
 pub const CREATE_FROM_STREAM_FLAG: &str = "\u{0}ir_attachment.create_from_stream";
 
 /// Whether the context carries [`CREATE_FROM_STREAM_FLAG`]
@@ -191,164 +191,27 @@ pub fn allow_sudo_search(class: &ModelClass, field_expr_or_order: &str) -> OdooR
 }
 
 // ---------------------------------------------------------------------------
-// `hashlib.sha1` — a local stand-in for the `sha1` crate
+// `hashlib.sha1` (the `sha1` crate) and `uuid.uuid4()` (the `uuid` crate)
 // ---------------------------------------------------------------------------
 
-/// `hashlib.sha1()`: a streaming SHA-1 (FIPS 180-1).
-///
-/// The `sha1` crate is in the workspace dependencies but not in this unit's
-/// scratch-crate manifest; the integrator replaces this with
-/// `sha1::Sha1` (`Digest`) (see the status file, "For the integrator").
-pub struct Sha1 {
-    state: [u32; 5],
-    buffer: [u8; 64],
-    buffered: usize,
-    length: u64,
-}
-
-impl Sha1 {
-    /// `hashlib.sha1()`.
-    pub fn new() -> Sha1 {
-        Sha1 { state: [0x6745_2301, 0xEFCD_AB89, 0x98BA_DCFE, 0x1032_5476, 0xC3D2_E1F0], buffer: [0; 64], buffered: 0, length: 0 }
-    }
-
-    /// `update(data)`.
-    pub fn update(&mut self, data: &[u8]) {
-        self.length = self.length.wrapping_add((data.len() as u64) * 8);
-        let mut data = data;
-        if self.buffered > 0 {
-            let take = (64 - self.buffered).min(data.len());
-            self.buffer[self.buffered..self.buffered + take].copy_from_slice(&data[..take]);
-            self.buffered += take;
-            data = &data[take..];
-            if self.buffered == 64 {
-                let block = self.buffer;
-                self.compress(&block);
-                self.buffered = 0;
-            }
-        }
-        for block in data.chunks_exact(64) {
-            let block: [u8; 64] = block.try_into().expect("a full 64-byte block");
-            self.compress(&block);
-        }
-        let rest = data.len() % 64;
-        if rest > 0 {
-            self.buffer[..rest].copy_from_slice(&data[data.len() - rest..]);
-            self.buffered = rest;
-        }
-    }
-
-    /// `hexdigest()` as bytes: the padding, the length, and the state.
-    pub fn finalize(mut self) -> [u8; 20] {
-        let bit_len = self.length;
-        self.update(&[0x80]);
-        self.length = bit_len; // the padding byte does not count
-        while self.buffered != 56 {
-            self.update(&[0]);
-            self.length = bit_len;
-        }
-        let mut tail = [0u8; 8];
-        tail.copy_from_slice(&bit_len.to_be_bytes());
-        self.update(&tail);
-
-        let mut digest = [0u8; 20];
-        for (i, word) in self.state.iter().enumerate() {
-            digest[i * 4..i * 4 + 4].copy_from_slice(&word.to_be_bytes());
-        }
-        digest
-    }
-
-    /// One round of the compression function over a 64-byte block.
-    fn compress(&mut self, block: &[u8; 64]) {
-        let mut w = [0u32; 80];
-        for (i, word) in block.chunks_exact(4).enumerate() {
-            w[i] = u32::from_be_bytes([word[0], word[1], word[2], word[3]]);
-        }
-        for i in 16..80 {
-            w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
-        }
-        let (mut a, mut b, mut c, mut d, mut e) =
-            (self.state[0], self.state[1], self.state[2], self.state[3], self.state[4]);
-        for (i, &word) in w.iter().enumerate() {
-            let (f, k) = match i {
-                0..=19 => ((b & c) | ((!b) & d), 0x5A82_7999u32),
-                20..=39 => (b ^ c ^ d, 0x6ED9_EBA1),
-                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1B_BCDC),
-                _ => (b ^ c ^ d, 0xCA62_C1D6),
-            };
-            let temp = a
-                .rotate_left(5)
-                .wrapping_add(f)
-                .wrapping_add(e)
-                .wrapping_add(k)
-                .wrapping_add(word);
-            e = d;
-            d = c;
-            c = b.rotate_left(30);
-            b = a;
-            a = temp;
-        }
-        self.state[0] = self.state[0].wrapping_add(a);
-        self.state[1] = self.state[1].wrapping_add(b);
-        self.state[2] = self.state[2].wrapping_add(c);
-        self.state[3] = self.state[3].wrapping_add(d);
-        self.state[4] = self.state[4].wrapping_add(e);
-    }
-}
+/// `hashlib.sha1()`: the streaming SHA-1 of the `sha1` crate (FIPS 180-1).
+pub use sha1::Sha1;
 
 /// `hashlib.sha1(data).hexdigest()`.
 pub fn sha1_hex(data: &[u8]) -> String {
-    let mut hasher = Sha1::new();
-    hasher.update(data);
-    let digest = hasher.finalize();
-    let mut hex = String::with_capacity(40);
-    for byte in digest {
-        hex.push_str(&format!("{byte:02x}"));
-    }
-    hex
+    use sha1::Digest;
+    format!("{:x}", sha1::Sha1::digest(data))
 }
-
-// ---------------------------------------------------------------------------
-// `uuid.uuid4()` — a local stand-in for the `uuid` crate
-// ---------------------------------------------------------------------------
 
 /// `uuid.uuid4()`: a random version-4 UUID, in the Python `str(uuid4())` shape
 /// (`8-4-4-4-12` lowercase hex with hyphens).
-///
-/// The `uuid` crate is in the workspace dependencies but not in this unit's
-/// scratch-crate manifest. The entropy comes from fresh `RandomState` keys
-/// (OS-seeded per call, hashed like SipHash); the integrator replaces this
-/// with `uuid::Uuid::new_v4()` (see the status file, "For the integrator").
 pub fn uuid4() -> String {
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hasher};
-
-    let mut bytes = [0u8; 16];
-    for (index, chunk) in bytes.chunks_mut(8).enumerate() {
-        // fresh OS-seeded keys per call; a varying input mixes the two halves
-        let mut hasher = RandomState::new().build_hasher();
-        hasher.write_u8(index as u8);
-        hasher.write_u64((index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let value = hasher.finish();
-        chunk.copy_from_slice(&value.to_le_bytes()[..chunk.len()]);
-    }
-    bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
-    bytes[8] = (bytes[8] & 0x3f) | 0x80; // variant 10xx
-
-    let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
-    format!(
-        "{}-{}-{}-{}-{}",
-        &hex[0..8],
-        &hex[8..12],
-        &hex[12..16],
-        &hex[16..20],
-        &hex[20..32]
-    )
+    uuid::Uuid::new_v4().to_string()
 }
 
 /// `uuid.uuid4().hex[:16]`: the prefix of the temporary upload files.
 pub(crate) fn uuid4_hex16() -> String {
-    uuid4().replace('-', "")[..16].to_string()
+    uuid::Uuid::new_v4().simple().to_string()[..16].to_string()
 }
 
 /// `_file_fname(sha)`: scatter files across 256 dirs; we use '/' in the db
@@ -361,7 +224,7 @@ pub fn file_fname(sha: &str) -> String {
 // Small dynamic-call helpers shared by the submodules
 // ---------------------------------------------------------------------------
 
-/// `self.env['ir.config_parameter'].sudo().get_str(key)` — the value, or an
+/// `self.env['ir.config_parameter'].sudo().get_str(key)` -- the value, or an
 /// empty string when unset (Python `get_str` defaults to `''`).
 pub(crate) async fn config_parameter_str(recs: &Records, key: &str) -> OdooResult<String> {
     let ret = recs
@@ -375,7 +238,7 @@ pub(crate) async fn config_parameter_str(recs: &Records, key: &str) -> OdooResul
     }
 }
 
-/// `self.env['ir.config_parameter'].sudo().get_int(key, default)` — the value,
+/// `self.env['ir.config_parameter'].sudo().get_int(key, default)` -- the value,
 /// or ``default`` when unset.
 pub(crate) async fn config_parameter_int(recs: &Records, key: &str, default: i64) -> OdooResult<i64> {
     let ret = recs

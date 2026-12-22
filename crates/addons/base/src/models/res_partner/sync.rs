@@ -1,4 +1,4 @@
-//! `res_partner.py` — the commercial-fields and address synchronization
+//! `res_partner.py` -- the commercial-fields and address synchronization
 //! family of `ResPartner` (unit base-res-partner): `_convert_fields_to_values`
 //! (715), `_commercial_fields` / `_synced_commercial_fields` (748-762),
 //! `_get_commercial_values` / `_get_synced_commercial_values` (764-779),
@@ -362,7 +362,7 @@ method! {
             .await?
             .filtered(|child| Box::pin(async move { Ok(!child.get("is_company").await?.is_truthy()) }))
             .await?;
-        // Python: `tools.OrderedSet()` — insertion-ordered id set
+        // Python: `tools.OrderedSet()` -- insertion-ordered id set
         let mut children_ids_to_sync: Vec<Id> = Vec::new();
         let mut seen: HashSet<Id> = HashSet::new();
         let field_defs: Vec<odoo_orm::fields::FieldDef> = fields_to_sync

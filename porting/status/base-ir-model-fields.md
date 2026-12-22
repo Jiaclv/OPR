@@ -40,3 +40,7 @@ Stubs are single-`todo!()` helper functions at the bottom of each file; the call
 - pop_field / _setup_models__ / init_models / _discard_fields mutate the registry; the port holds it behind `Arc<Registry>` while these take `&mut Registry` — same handoff question the transaction's `reset_registry_change` already carries (unit orm-registry)
 - `env._field_dirty.pop(field)` needs a Transaction/Environment API (unit orm-core); `Field._selection_modules` and `Field.convert_to_column_insert` need porting (unit orm-fields-1)
 - Verification: `u.cmd base-ir-model-fields check` clean (0 errors, 0 warnings); `u.cmd base-ir-model-fields test` = 15 passed, 0 failed, 0 ignored
+
+
+## Integration pass (base-integration)
+Integration pass: `get_field_string` / `get_field_help` / `get_field_selection` dispatch `_get_fields_cached` through `Records::call` (the ormcache resolves `env.lang`).

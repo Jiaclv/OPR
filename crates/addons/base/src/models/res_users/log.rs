@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_users.py` lines 144-162 —
+//! Port of `odoo/addons/base/models/res_users.py` lines 144-162 --
 //! `ResUsersLog` (`res.users.log`).
 
 #[allow(unused_imports)]

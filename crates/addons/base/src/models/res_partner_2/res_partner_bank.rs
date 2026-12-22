@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_partner_bank.py` — `ResPartnerBank`
+//! Port of `odoo/addons/base/models/res_partner_bank.py` -- `ResPartnerBank`
 //! (`res.partner.bank`) and the account-number sanitization.
 //! (unit base-res-partner-2)
 
@@ -127,7 +127,7 @@ impl ModelDef for ResPartnerBank {
             FieldDef::text("note").string("Notes"),
             FieldDef::integer("color").compute("_compute_color"),
         ];
-        // `index='btree_not_null'` of `country_id` — the `.index()` builder
+        // `index='btree_not_null'` of `country_id` -- the `.index()` builder
         // only takes a boolean, so set the `IndexSpec` directly.
         for field in &mut fields {
             if field.name == "country_id" {
@@ -299,7 +299,7 @@ method! {
             }
         }
         // default_clearing_label = country_to_clearing_label.get(self.env['res.country'])
-        // — the group of the empty country (the falsy groupby key)
+        // -- the group of the empty country (the falsy groupby key)
         let default_clearing_label = country_to_ids
             .iter()
             .find(|(country, _)| !country.is_truthy())
@@ -602,7 +602,7 @@ method! {
             }
         };
         for vals in &mut vals_list {
-            // self._sanitize_vals(vals) — through the method chain, so a
+            // self._sanitize_vals(vals) -- through the method chain, so a
             // localization override is honored; the sanitized dict comes back
             // (see `_sanitize_vals`)
             let sanitized = recs

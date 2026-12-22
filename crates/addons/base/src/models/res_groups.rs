@@ -1,7 +1,7 @@
 //! Port of `odoo/addons/base/models/res_groups.py` and
 //! `odoo/addons/base/models/res_groups_privilege.py` (unit base-access):
-//! the `res.groups` model — access groups, their implications and disjointness
-//! — and the `res.groups.privilege` model (kept in the `res_groups/`
+//! the `res.groups` model -- access groups, their implications and disjointness
+//! -- and the `res.groups.privilege` model (kept in the `res_groups/`
 //! subdirectory, merged into this file's `defs()`).
 //!
 //! Wire notes: `res.groups._get_group_definitions` returns the **data dict**
@@ -60,7 +60,7 @@ impl ModelDef for ResGroups {
             .order("privilege_id, sequence, name, id")
             .allow_sudo_commands(false)
             // _check_api_key_duration = models.Constraint(...) (res_groups.py:47)
-            // — the Python name comes from the attribute name minus its leading
+            // -- the Python name comes from the attribute name minus its leading
             // underscore
             .sql_constraint(SqlConstraint::new(
                 "check_api_key_duration",
@@ -234,7 +234,7 @@ fn m2m_unlink(id: i64) -> Value {
 //
 
 /// The body of `_get_group_definitions` (res_groups.py:581): the definition of
-/// all the groups as a data dict — the wire form of the `SetDefinitions`
+/// all the groups as a data dict -- the wire form of the `SetDefinitions`
 /// Python returns (`{group_id: {"refs": ..., "supersets": ..., "disjoints":
 /// ...}}`, keys stringified).
 pub async fn get_group_definitions_data(recs: &Records) -> OdooResult<Value> {
@@ -286,7 +286,7 @@ pub fn set_definitions_from_value(value: &Value) -> OdooResult<SetDefinitions> {
     SetDefinitions::new(&entries.into_iter().collect())
 }
 
-/// `self._get_group_definitions()` — the dynamic call goes through the
+/// `self._get_group_definitions()` -- the dynamic call goes through the
 /// ormcache wrapper like Python's method call; the data dict is rebuilt into
 /// a `SetDefinitions`.
 async fn set_definitions(recs: &Records) -> OdooResult<SetDefinitions> {
@@ -452,7 +452,7 @@ odoo_orm::method! {
         };
         if let Some(entries) = classified.get("group").and_then(Value::as_slice) {
             for entry in entries {
-                // Python: `for _name, _groups, implied_group in classified['group']` —
+                // Python: `for _name, _groups, implied_group in classified['group']` --
                 // the recordset entries travel as ids
                 let implied_group = entry
                     .as_slice()
@@ -518,7 +518,7 @@ fn search_full_name_domain(operator: &str, operand: &Value) -> OdooResult<Domain
             "_search_full_name does not support negative operator {operator:?}"
         )));
     }
-    // Python: `isinstance(operand, str)` — the operand is a string, or a list
+    // Python: `isinstance(operand, str)` -- the operand is a string, or a list
     // of strings; anything else is a `TypeError`.
     let operands: Vec<Value> = match operand {
         Value::Str(_) => vec![operand.clone()],
@@ -590,7 +590,7 @@ odoo_orm::method! {
         let order: Option<String> = p.opt("order")?;
         let _rest = p.remaining();
         if let Some(order) = order.as_deref().filter(|order| order.starts_with("full_name")) {
-            // Python: `super().search(domain)` — the base search with defaults
+            // Python: `super().search(domain)` -- the base search with defaults
             let groups = recs.search(&domain, 0, None, None).await?;
             let groups = groups.sorted(Some("full_name"), order.ends_with("DESC")).await?;
             let groups = match rpc_limit(limit.as_ref()) {
@@ -987,7 +987,7 @@ odoo_orm::method! {
 }
 
 /// Whether a value is the legacy list form of a domain: every item is a
-/// 3-element list/tuple (Python: `isinstance(value, Domain)` — the domain
+/// 3-element list/tuple (Python: `isinstance(value, Domain)` -- the domain
 /// travels as its legacy list form).
 fn looks_like_domain(value: &Value) -> bool {
     value
@@ -997,7 +997,7 @@ fn looks_like_domain(value: &Value) -> bool {
 }
 
 /// The bodies of `_search_all_implied_ids` / `_search_all_implied_by_ids`
-/// (res_groups.py:369/389): `id in [value + closure(value)]` — `by` selects
+/// (res_groups.py:369/389): `id in [value + closure(value)]` -- `by` selects
 /// the supersets (implied_by) instead of the subsets (implied).
 fn search_all_implied_domain(
     definitions: &SetDefinitions,
@@ -1058,7 +1058,7 @@ odoo_orm::method! {
                 let minus = user_type_groups.difference(&group)?;
                 group.set("disjoint_ids", m2m_set_of(&minus)?).await?;
             } else {
-                // Python: `group.disjoint_ids = False` — an empty relation
+                // Python: `group.disjoint_ids = False` -- an empty relation
                 group.set("disjoint_ids", m2m_set(&[])).await?;
             }
         }
@@ -1241,7 +1241,7 @@ fn regular_implied_ids(hierarchy: &Value, regular_group_ids: &HashSet<i64>) -> O
             .ok_or_else(|| OdooError::internal(format!("_get_view_group_hierarchy: missing group {gid}")))
     };
     // Python sort key: `(pid := data_groups[gid]['privilege_id']) and
-    // data_privileges[pid]['group_ids'].index(gid)` — `False` (0) when the
+    // data_privileges[pid]['group_ids'].index(gid)` -- `False` (0) when the
     // group has no privilege, else the rank of the group in its privilege.
     let rank_of = |gid: i64| -> OdooResult<(bool, i64)> {
         let pid = group_entry(gid)?.get("privilege_id").and_then(Value::as_i64).filter(|pid| *pid != 0);
@@ -1303,7 +1303,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let definitions = set_definitions(recs).await?;
-        // Python: `{group_definitions.get_id(xid) for xid in ...}` — a set that
+        // Python: `{group_definitions.get_id(xid) for xid in ...}` -- a set that
         // may hold None entries; the subset check below is unaffected
         let light_groups: HashSet<i64> =
             LIGHT_GROUP_XMLIDS.iter().filter_map(|xid| definition_id(&definitions, xid)).collect();
@@ -1394,7 +1394,7 @@ odoo_orm::method! {
 odoo_orm::method! {
     /// `_get_group_definitions(self)` (res_groups.py:581, `@api.model`,
     /// `@api.ormcache(cache='groups')`): return the definition of all the
-    /// groups as a `SetDefinitions` (Python) — the port returns its data dict
+    /// groups as a `SetDefinitions` (Python) -- the port returns its data dict
     /// `{group_id: {"refs": [...], "supersets": [...], "disjoints": [...]}}`.
     pub async fn _get_group_definitions(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1702,7 +1702,7 @@ mod tests {
 
     #[test]
     fn test_is_light_groups_subset() {
-        // res_groups.py:497 — `set(self.ids) <= light_groups`
+        // res_groups.py:497 -- `set(self.ids) <= light_groups`
         let definitions = set_definitions_from_value(&definitions_data()).unwrap();
         let light: HashSet<i64> = ["base.group_user", "base.group_manager"]
             .iter()
@@ -1721,7 +1721,7 @@ mod tests {
 
     #[test]
     fn test_search_full_name_domains() {
-        // res_groups.py:198 — a plain name (the any! value travels as the
+        // res_groups.py:198 -- a plain name (the any! value travels as the
         // legacy list of the subdomain)
         let domain = search_full_name_domain("=", &v!("Foo")).unwrap();
         assert_eq!(
@@ -1734,7 +1734,7 @@ mod tests {
             ]),
         );
 
-        // a "Privilege / Group" name splits the operand — the full name is
+        // a "Privilege / Group" name splits the operand -- the full name is
         // searched twice (raw, then via make_operand), then the split form;
         // the legacy form is flat (the AND appends its operator and children)
         let domain = search_full_name_domain("ilike", &v!("Settings / Admin")).unwrap();
@@ -1779,7 +1779,7 @@ mod tests {
 
     #[test]
     fn test_search_all_implied_domains() {
-        // res_groups.py:369 — `id in [value + subsets(value)]`; in the data,
+        // res_groups.py:369 -- `id in [value + subsets(value)]`; in the data,
         // only group 2 has 1 as a subset, so subsets([2]) == [1] and
         // subsets([1]) == []
         let definitions = set_definitions_from_value(&definitions_data()).unwrap();
@@ -1788,7 +1788,7 @@ mod tests {
         let domain = search_all_implied_domain(&definitions, "not in", &v!([1]), false).unwrap();
         assert_eq!(Value::from_vec(domain.iter_legacy()), v!([v!(["id", "not in", v!([1])])]));
 
-        // res_groups.py:389 — `id in [value + supersets(value)]`
+        // res_groups.py:389 -- `id in [value + supersets(value)]`
         let domain = search_all_implied_domain(&definitions, "in", &v!([1]), true).unwrap();
         assert_eq!(Value::from_vec(domain.iter_legacy()), v!([v!(["id", "in", v!([1, 2])])]));
 
@@ -1812,7 +1812,7 @@ mod tests {
 
     #[test]
     fn test_regular_implied_ids() {
-        // res_groups.py:459 — the ordering and privilege deduplication.
+        // res_groups.py:459 -- the ordering and privilege deduplication.
         // Groups with no implied regular group go through the first branch
         // (`not (set(implied) & regular)`), the second one keeps only the
         // first implying group of each privilege.

@@ -132,7 +132,7 @@ fn registry() -> Registry {
     registry
 }
 
-/// The registry, plus a `res.partner._formatting_address_fields` stub — the
+/// The registry, plus a `res.partner._formatting_address_fields` stub -- the
 /// method `_check_address_format` calls (the real one lives in unit
 /// base-res-partner).
 fn registry_with_partner_stub() -> Arc<Registry> {
@@ -172,7 +172,7 @@ fn chain(name: &'static str, method: MethodFn) -> Arc<MethodChain> {
 }
 
 /// Call the first implementation of ``chain`` (no dispatch, no ormcache
-/// wrapping — like the ORM's own method tests).
+/// wrapping -- like the ORM's own method tests).
 async fn call(chain: &Arc<MethodChain>, recs: &Records, args: &[Value], kwargs: &Object) -> OdooResult<Ret> {
     let func = chain.get(0).expect("non-empty chain").func;
     let mut cx = MethodCtx::new(Arc::clone(chain), 0);
@@ -611,7 +611,7 @@ async fn test_compute_parent_ids_from_parent_path() {
 }
 
 // ---------------------------------------------------------------------------
-// `res.country.state._compute_display_name` (res_country_state.py:293) — the
+// `res.country.state._compute_display_name` (res_country_state.py:293) -- the
 // expectation of `test_res_country.py::test_find_by_name`
 // (`altan.display_name == 'Altan (AA)'`).
 // ---------------------------------------------------------------------------
@@ -661,14 +661,21 @@ async fn test_state_compute_display_name() {
 }
 
 // ---------------------------------------------------------------------------
-// `ZeepOrmCache` (res_company.py:581): only the get side is usable, the add
-// side stays a `todo!()` until the ormcache write-back exists.
+// `ZeepOrmCache` (res_company.py:581): `add` stores through the ormcache
+// write-back (`OrmCache::add_value`) and `get` reads through the dispatcher.
+// Both need the transaction's ormcache layer (`stable`), which a real
+// transaction carries; the detached fixture cannot prime one (the seeding API
+// is `pub(crate)` in odoo-orm), so the fixture asserts the boundary and the
+// write-back mechanics are covered by odoo-orm's own cache tests.
 // ---------------------------------------------------------------------------
 
-#[should_panic(expected = "ormcache write-back")]
 #[tokio::test]
-async fn test_zeep_cache_add_is_todo() {
+async fn test_zeep_cache_needs_the_transaction_layer() {
     let env = Environment::detached(Arc::new(registry()));
     let cache = ZeepOrmCache::new(env.model("res.company").browse(1));
-    cache.add("https://example.com/schema.xsd", v!("content")).expect("add is a todo");
+    let err = cache
+        .add("https://example.com/schema.xsd", v!("content"))
+        .await
+        .expect_err("the detached transaction carries no ormcache layer");
+    assert!(err.to_string().contains("no ormcache layer named"), "{err}");
 }

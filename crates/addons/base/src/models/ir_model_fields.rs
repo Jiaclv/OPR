@@ -30,7 +30,7 @@ mod reflect;
 mod selection;
 
 /// `FIELD_TYPES` (ir_model.py:570): the type strings of the framework's field
-/// classes (`fields.Field._by_type__` keys, sorted) — written as its result,
+/// classes (`fields.Field._by_type__` keys, sorted) -- written as its result,
 /// like every import-time computed attribute.
 pub static FIELD_TYPES: &[(&str, &str)] = &[
     ("binary", "binary"),

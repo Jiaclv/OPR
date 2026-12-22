@@ -167,7 +167,7 @@ odoo_orm::method! {
 
         // terminate transaction before re-creating cursor below
         // Python: odoo.modules.registry.Registry.new(self.env.cr.dbname,
-        // update_module=True) — the port's `new_registry` derives
+        // update_module=True) -- the port's `new_registry` derives
         // update_module from the module states in the database (see the
         // status file of the unit).
         let cr = recs.env().cr();

@@ -61,7 +61,7 @@ method! {
     /// ``src_partners`` / ``dst_partner`` are recordsets in Python; the
     /// registered form takes the ids. The Python result keys
     /// ``values_by_company`` by company *records*; the port keys it by company
-    /// id (`Records` cannot be a `Value` key — see the status file).
+    /// id (`Records` cannot be a `Value` key -- see the status file).
     pub async fn _merge_values(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -104,7 +104,7 @@ method! {
                         let current = values.get(column).cloned().unwrap_or(Value::Null);
                         values.insert(column.clone(), value_add(&current, &item_value)?);
                     } else {
-                        // Python: `values[column] = write_serializer(item[column])` —
+                        // Python: `values[column] = write_serializer(item[column])` --
                         // `write_serializer(item)` takes `item.id` for a BaseModel
                         // instance; the port's relational field reads already yield
                         // the ids (contract §6), so the value is kept as is
@@ -191,7 +191,7 @@ method! {
 
         dst_partner.call("write", &[Value::Object(values)], &Object::new()).await?;
         // Python: `for company, vals in values_by_company.items():
-        // dst_partner.with_company(company).sudo().write(vals)` — the keys are
+        // dst_partner.with_company(company).sudo().write(vals)` -- the keys are
         // company ids here (see `_merge_values`)
         for (company_id, vals) in &values_by_company {
             let company_db_id: i64 = company_id
@@ -306,7 +306,7 @@ method! {
         let mut p = Params::new(args, kwargs);
         let partner_ids: Vec<i64> = p.opt("partner_ids")?
             .ok_or_else(|| OdooError::internal("_merge() missing 1 required positional argument: 'partner_ids'"))?;
-        // Python: `dst_partner=None` — a falsy value (None, False, 0) means "no
+        // Python: `dst_partner=None` -- a falsy value (None, False, 0) means "no
         // destination given"; `dst_partner_id` reads as `False` when unset
         let dst_partner_id: Option<i64> = p.opt::<i64>("dst_partner")?.filter(|id| *id != 0);
         let mut extra_checks: bool = p.get("extra_checks", true)?;
@@ -430,7 +430,7 @@ method! {
         let dst_id: i64 = p.opt("dst_partner")?
             .ok_or_else(|| OdooError::internal("_log_merge_operation() missing 1 required positional argument: 'dst_partner'"))?;
         p.done()?;
-        // Python: `'(uid = %s) merged the partners %r with %s'` — `%r` of the
+        // Python: `'(uid = %s) merged the partners %r with %s'` -- `%r` of the
         // ids list
         merge_log!(info, "(uid = {}) merged the partners {:?} with {}", recs.env().uid(), Value::from_vec(src_ids), dst_id);
         Ok(Ret::None)

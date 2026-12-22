@@ -91,3 +91,7 @@
   is ported via `.allow_sudo_commands(false)`).
 - `res.users.apikeys.description.scope`'s `help` keeps the Python docstring verbatim (with the original
   indentation) — trim it if the port normalizes help texts elsewhere.
+
+
+## Integration pass (base-integration)
+Integration pass: the four `@check_identity` call sites call the ported decorator; the two `_assert_can_auth` todos remain (Registry has no `_login_failures`, odoo-orm gap, now named in the messages).

@@ -178,7 +178,7 @@ pub(crate) fn inheriting_views_domain(recs: &Records) -> OdooResult<Domain> {
     let domain = Domain::condition("active", "=", CondValue::from_value(v!(true)));
     if let Some(tree_cut_off_view) = recs.env().context().get("ir_ui_view_tree_cut_off_view") {
         if tree_cut_off_view.is_truthy() {
-            // Python: `tree_cut_off_view.id` — a record attribute; the port
+            // Python: `tree_cut_off_view.id` -- a record attribute; the port
             // stores the id (an int) directly in the context
             let id = tree_cut_off_view.get("id").cloned().unwrap_or_else(|| tree_cut_off_view.clone());
             return Ok(domain.or_(Domain::condition("id", "=", CondValue::from_value(id))));
@@ -303,7 +303,7 @@ pub(crate) async fn get_inheriting_views(recs: &Records) -> OdooResult<Records> 
     if rows.is_empty() {
         return Ok(recs.browse(()));
     }
-    // Python: `ids, *columns = zip(*rows)` — transpose the rows
+    // Python: `ids, *columns = zip(*rows)` -- transpose the rows
     let view_ids: Vec<i64> = rows.iter().filter_map(|row| row.first().and_then(Value::to_i64)).collect();
     let columns: Vec<Vec<Value>> = (1..rows.iter().map(Vec::len).max().unwrap_or(0))
         .map(|index| rows.iter().filter_map(|row| row.get(index).cloned()).collect())
@@ -354,7 +354,7 @@ pub(crate) async fn filter_loaded_views(recs: &Records, check_view_ids: &HashSet
         .iter()
         .map(|m| Value::from(m.as_str()))
         .collect();
-    // Python appends `self.env.context.get('install_module')` — `None` kept
+    // Python appends `self.env.context.get('install_module')` -- `None` kept
     // as a tuple element when the key is absent (`module IN %s` only matches
     // strings, so the raw value mirrors Python exactly)
     modules.push(recs.env().context().get("install_module").cloned().unwrap_or(null));
@@ -449,7 +449,7 @@ odoo_orm::method! {
 // Inheritance specs (ir_ui_view.py:883-984)
 // ---------------------------------------------------------------------------
 
-/// `getpath(node)`: the `node.getroottree().getpath(node)` of lxml — an XPath
+/// `getpath(node)`: the `node.getroottree().getpath(node)` of lxml -- an XPath
 /// like `/form/xpath[2]`. Indexes are emitted only for elements sharing their
 /// tag with siblings, like libxml2 does. The ported XML tooling has no
 /// `getpath` yet; this helper serves `inherit_branding` (the branding
@@ -624,7 +624,7 @@ odoo_orm::method! {
 /// `apply_inheritance_specs(source, specs_tree, pre_locate=None)`
 /// (ir_ui_view.py:960), the free-function form: apply an inheriting view (a
 /// descendant of the base view) to a source architecture. On error, Python
-/// raises through `_raise_view_error` — the port formats the same message with
+/// raises through `_raise_view_error` -- the port formats the same message with
 /// the pre-fetched [`ViewInfo`] context.
 pub fn apply_inheritance_specs_sync<'d>(
     recs: &Records,
@@ -694,7 +694,7 @@ pub async fn combine_view_arch(recs: &Records, hierarchy: &CombineView) -> OdooR
 
     // Deviation from the Python data flow (same result): the specs of an
     // inheriting view are moved into the source document, so the donor trees
-    // must outlive the source nodes — impossible to hold across the loop with
+    // must outlive the source nodes -- impossible to hold across the loop with
     // the borrow checker without an arena. The port therefore serializes and
     // re-parses the combined arch between two inheriting views (an extra
     // parse per inheriting view, no behavioral difference).
@@ -756,7 +756,7 @@ fn combine_loop(
     // which are pushed at the other end of the queue, so that they are applied
     // after all extensions have been applied.
     let mut sorted: Vec<&CombineView> = hierarchy.children.iter().collect();
-    // Python: sorted(..., key=lambda v: v.mode) — 'extension' sorts before 'primary'
+    // Python: sorted(..., key=lambda v: v.mode) -- 'extension' sorts before 'primary'
     sorted.sort_by(|a, b| a.mode.cmp(&b.mode));
     let mut queue: VecDeque<&CombineView> = sorted.into_iter().collect();
 

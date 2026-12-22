@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_actions.py` — the `IrActionsServer`
+//! Port of `odoo/addons/base/models/ir_actions.py` -- the `IrActionsServer`
 //! execution machinery (the `def`s at lines 982-1277 and 1133-1380 of the
 //! Python file, unit base-ir-actions-server): `run`, `_run`, the
 //! `_run_action_*` runners, `_get_eval_context` and `_eval_value`.
@@ -56,12 +56,12 @@ method! {
             // eval_context = self._get_eval_context(action.sudo())
             let action_ids: Vec<Value> = action.sudo(true).ids().iter().map(Id::to_value).collect();
             let _eval_context = call_value(recs, "_get_eval_context", &[Value::from_vec(action_ids)], &Object::new()).await?;
-            // records = eval_context.get('record') or eval_context['model'] —
+            // records = eval_context.get('record') or eval_context['model'] --
             // the evaluation context cannot carry the recordsets (contract
-            // —13), so the rest of the loop is not reachable yet
+            // --13), so the rest of the loop is not reachable yet
             todo!(
                 "TODO(port): ir_actions.py:1199 run() reads the 'record'/'records'/'model' recordsets back from \
-                 the evaluation context, which Value cannot carry (contract —13)"
+                 the evaluation context, which Value cannot carry (contract --13)"
             );
         }
         Ok(Ret::Value(res))
@@ -71,7 +71,7 @@ method! {
 method! {
     /// `_run(records, eval_context)`: run one action (ir_actions.py:1217).
     /// Python's ``records`` is a recordset; it crosses the dynamic boundary
-    /// as its ids (contract —13).
+    /// as its ids (contract --13).
     pub(super) async fn _run(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -81,7 +81,7 @@ method! {
         p.done()?;
         recs.ensure_one()?;
         if recs.get("warning").await?.is_truthy() {
-            // Python raises ServerActionWithWarningsError(UserError) — unit
+            // Python raises ServerActionWithWarningsError(UserError) -- unit
             // base-ir-actions owns that exception class; the port raises the
             // UserError equivalent it wraps (one error type, see the status
             // file).
@@ -96,8 +96,8 @@ method! {
         if runner.is_some() && multi {
             // call the multi method: run_self = self.with_context(eval_context['env'].context)
             todo!(
-                "TODO(port): ir_actions.py:1226 _run reads eval_context['env'] — the evaluation context cannot \
-                 carry the environment (contract —13)"
+                "TODO(port): ir_actions.py:1226 _run reads eval_context['env'] -- the evaluation context cannot \
+                 carry the environment (contract --13)"
             );
         }
         if let Some(_chain) = runner {
@@ -107,7 +107,7 @@ method! {
                 // recordset stored in the context
                 todo!(
                     "TODO(port): ir_actions.py:1231 _run reads the onchange_self recordset from the context, \
-                     which Value cannot carry (contract —13)"
+                     which Value cannot carry (contract --13)"
                 );
             }
             let active_ids: Vec<Value> = match recs.env().context().get("active_ids") {
@@ -122,7 +122,7 @@ method! {
                 });
                 todo!(
                     "TODO(port): ir_actions.py:1238 _run rebinds eval_context['env']/'records'/'record' per \
-                     active_id and calls the runner — the evaluation context cannot carry them (contract —13)"
+                     active_id and calls the runner -- the evaluation context cannot carry them (contract --13)"
                 );
             }
         } else {
@@ -142,7 +142,7 @@ method! {
     /// `_can_execute_action_on_records(records)`: check the groups and the
     /// write access before running (ir_actions.py:1250). Python's ``records``
     /// is a recordset; it crosses the dynamic boundary as its ids (contract
-    /// —13).
+    /// --13).
     pub(super) async fn _can_execute_action_on_records(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -228,8 +228,8 @@ method! {
         let env = match eval_context {
             Some(context) if !context.is_empty() => {
                 todo!(
-                    "TODO(port): ir_actions.py:1023 _run_action_multi reads eval_context['env'] — the evaluation \
-                     context cannot carry the environment (contract —13)"
+                    "TODO(port): ir_actions.py:1023 _run_action_multi reads eval_context['env'] -- the evaluation \
+                     context cannot carry the environment (contract --13)"
                 );
             }
             _ => recs.env().clone(),
@@ -272,7 +272,7 @@ method! {
             // stored in the context
             todo!(
                 "TODO(port): ir_actions.py:1034 _run_action_object_write reads the onchange_self recordset from \
-                 the context, which Value cannot carry (contract —13)"
+                 the context, which Value cannot carry (contract --13)"
             );
         } else if recs.get("update_path").await?.is_truthy() {
             let active_id = recs.env().context().get("active_id").cloned().filter(Value::is_truthy);
@@ -429,7 +429,7 @@ method! {
                 // 'send and forget' strategy: requests.post(url, data=json_values,
                 // headers={'Content-Type': 'application/json'}, timeout=1), then
                 // raise_for_status() and the ReadTimeout/RequestException log
-                // lines — the port has no HTTP client dependency
+                // lines -- the port has no HTTP client dependency
                 todo!(
                     "TODO(port): ir_actions.py:1096 posts the webhook payload with requests \
                      (third-party Python HTTP client)"
@@ -570,8 +570,8 @@ method! {
         let _ = (model, record, records, &mut eval_context);
         todo!(
             "TODO(port): ir_actions.py:1158 the evaluation-context entries 'env'/'model'/'record'/'records' \
-             are recordsets and 'UserError'/'log'/'_logger' are callables — none of them can travel inside \
-             a Value (contract —13)"
+             are recordsets and 'UserError'/'log'/'_logger' are callables -- none of them can travel inside \
+             a Value (contract --13)"
         );
     }
 }
@@ -652,7 +652,7 @@ method! {
             } else if field_type == "boolean" {
                 expr = Value::from(action.get("update_boolean_value").await?.py_eq(&v!("true")));
             } else if field_type == "many2one" || field_type == "integer" {
-                // try: expr = int(action.value) — except Exception: pass
+                // try: expr = int(action.value) -- except Exception: pass
                 if let Some(value_id) = action.get("value").await?.to_i64() {
                     expr = if value_id == 0 && field_type == "many2one" { null } else { Value::Int(value_id) };
                 }
@@ -681,16 +681,16 @@ mod tests {
     /// test_36_crud_write_m2m_ops).
     #[test]
     fn test_eval_value_conversions() {
-        crate::ir_actions_server::fixtures::block_on(async {
-            let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+            let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
 
             // the plain value type keeps the string as-is
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "TestNew",
-                    "update_field_id": crate::ir_actions_server::fixtures::CHAR_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::CHAR_FIELD_ID,
                 },
             )
             .await;
@@ -699,12 +699,12 @@ mod tests {
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&v!("TestNew")));
 
             // a float field converts the value into a float (test_90_convert_to_float)
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "20.99",
-                    "update_field_id": crate::ir_actions_server::fixtures::FLOAT_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::FLOAT_FIELD_ID,
                 },
             )
             .await;
@@ -713,12 +713,12 @@ mod tests {
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&Value::Float(20.99)));
 
             // boolean: update_boolean_value == 'true'
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": null,
-                    "update_field_id": crate::ir_actions_server::fixtures::BOOLEAN_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::BOOLEAN_FIELD_ID,
                     "update_boolean_value": "false",
                 },
             )
@@ -728,12 +728,12 @@ mod tests {
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&Value::Bool(false)));
 
             // many2many + add: [Command.link(int(value))]
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "42",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2M_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2M_FIELD_ID,
                     "update_m2m_operation": "add",
                 },
             )
@@ -746,12 +746,12 @@ mod tests {
             );
 
             // many2many + set: [Command.set([int(value)])]
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "42",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2M_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2M_FIELD_ID,
                     "update_m2m_operation": "set",
                 },
             )
@@ -764,12 +764,12 @@ mod tests {
             );
 
             // many2many + clear: [Command.clear()]
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": null,
-                    "update_field_id": crate::ir_actions_server::fixtures::M2M_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2M_FIELD_ID,
                     "update_m2m_operation": "clear",
                 },
             )
@@ -782,12 +782,12 @@ mod tests {
             );
 
             // many2one: int(value), and 0 becomes False
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "47",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2O_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2O_FIELD_ID,
                 },
             )
             .await;
@@ -795,12 +795,12 @@ mod tests {
             let Ret::Value(Value::Object(result)) = ret else { panic!("expected a dict") };
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&v!(47)));
 
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "0",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2O_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2O_FIELD_ID,
                 },
             )
             .await;
@@ -810,12 +810,12 @@ mod tests {
 
             // many2one with a non-numeric value: the exception is suppressed,
             // the string is kept
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "not-a-number",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2O_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2O_FIELD_ID,
                 },
             )
             .await;
@@ -824,12 +824,12 @@ mod tests {
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&v!("not-a-number")));
 
             // html: the html_value
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": null,
-                    "update_field_id": crate::ir_actions_server::fixtures::HTML_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::HTML_FIELD_ID,
                     "html_value": "<p>MyComment</p>",
                 },
             )
@@ -839,12 +839,12 @@ mod tests {
             assert_eq!(result.get(&id_key(&action.id().unwrap())), Some(&v!("<p>MyComment</p>")));
 
             // m2m with a non-numeric value: int() raises (not suppressed)
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {
                     "evaluation_type": "value",
                     "value": "oops",
-                    "update_field_id": crate::ir_actions_server::fixtures::M2M_FIELD_ID,
+                    "update_field_id": crate::models::ir_actions_server::fixtures::M2M_FIELD_ID,
                     "update_m2m_operation": "add",
                 },
             )
@@ -857,32 +857,32 @@ mod tests {
     /// `_get_runner()` (ir_actions.py:982): the runner of each state.
     #[test]
     fn test_get_runner() {
-        crate::ir_actions_server::fixtures::block_on(async {
-            let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+            let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
 
             // 'code' has a `_run_action_code_multi`: a multi runner
-            let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "code"}).await;
+            let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "code"}).await;
             let (runner, multi) = get_runner(&action).await.unwrap();
             assert!(multi);
             assert!(runner.is_some());
             assert_eq!(runner.unwrap().get(0).unwrap().name, "_run_action_code_multi");
 
             // 'object_create' has only the single runner
-            let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "object_create"}).await;
+            let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "object_create"}).await;
             let (runner, multi) = get_runner(&action).await.unwrap();
             assert!(!multi);
             assert_eq!(runner.unwrap().get(0).unwrap().name, "_run_action_object_create");
 
-            // 'multi' runs `_run_action_multi` — not a `_multi` *variant*, so
+            // 'multi' runs `_run_action_multi` -- not a `_multi` *variant*, so
             // `_get_runner` reports it as a single runner, exactly like
             // Python's `getattr(t, '_run_action_multi_multi', None)` miss
-            let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "multi"}).await;
+            let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "multi"}).await;
             let (runner, multi) = get_runner(&action).await.unwrap();
             assert!(!multi);
             assert_eq!(runner.unwrap().get(0).unwrap().name, "_run_action_multi");
 
             // an unknown state has no runner at all
-            let action = crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "no_such_state"}).await;
+            let action = crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"state": "no_such_state"}).await;
             let (runner, multi) = get_runner(&action).await.unwrap();
             assert!(!multi);
             assert!(runner.is_none());
@@ -893,15 +893,15 @@ mod tests {
     /// ServerActionWithWarningsError.
     #[test]
     fn test_run_raises_on_warning() {
-        crate::ir_actions_server::fixtures::block_on(async {
-            let (_env, recs) = crate::ir_actions_server::fixtures::primed_server_recs().await;
+        crate::models::ir_actions_server::fixtures::block_on(async {
+            let (_env, recs) = crate::models::ir_actions_server::fixtures::primed_server_recs().await;
             let action =
-                crate::ir_actions_server::fixtures::primed_action(&recs, vals! {"warning": "Some warning"}).await;
+                crate::models::ir_actions_server::fixtures::primed_action(&recs, vals! {"warning": "Some warning"}).await;
             let err = action.call("_run", &[v!([]), v!({})], &Object::new()).await.unwrap_err();
             assert!(err.to_string().contains("has one or more warnings"), "{err}");
 
             // no runner: the action is ignored with a warning log, returns False
-            let action = crate::ir_actions_server::fixtures::primed_action(
+            let action = crate::models::ir_actions_server::fixtures::primed_action(
                 &recs,
                 vals! {"state": "no_such_state", "warning": null, "name": "NoRunner"},
             )

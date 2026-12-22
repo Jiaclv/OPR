@@ -147,3 +147,7 @@
 - The submodules of `ir_qweb.rs` need explicit `#[path = "ir_qweb/..."]`
   attributes (already in place) — plain `mod x;` resolves next to `models/`,
   not inside `ir_qweb/`, when the file is loaded through `#[path]`.
+
+
+## Integration pass (base-integration)
+Integration pass: this unit's CompileContext was replaced by the canonical `ir_qweb_2` one (re-exported from compiler.rs); `_generate_code` calls `ir_qweb_2::compile_root` (ir_qweb.py:1186). The duplicated constants are still duplicated (optional cleanup).

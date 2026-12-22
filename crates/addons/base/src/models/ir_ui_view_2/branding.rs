@@ -1,6 +1,6 @@
 //! Port of `odoo/addons/base/models/ir_ui_view.py` lines 2511-2725
-//! (unit base-ir-ui-view-2): the QWeb template views helpers — the branding
-//! distribution — and the misc methods of the second part of `IrUiView`.
+//! (unit base-ir-ui-view-2): the QWeb template views helpers -- the branding
+//! distribution -- and the misc methods of the second part of `IrUiView`.
 //!
 //! `distribute_branding`, `is_node_branded` and `_contains_branded` are
 //! overridden by web_studio in Python; the port keeps them as plain
@@ -272,7 +272,7 @@ LEFT JOIN ir_model_data md ON (md.model = 'ir.ui.view' AND md.res_id = v.id)
             .iter()
             .filter_map(|row| row.first().and_then(Value::to_i64))
             .collect();
-        // return rec.with_context({'load_all_views': True})._check_xml() —
+        // return rec.with_context({'load_all_views': True})._check_xml() --
         // `with_context({...})` replaces the whole context.
         let rec = recs.browse(ids).with_context(ContextReplace(vals! {"load_all_views": true}));
         rec.call("_check_xml", &[], &Object::new()).await?;

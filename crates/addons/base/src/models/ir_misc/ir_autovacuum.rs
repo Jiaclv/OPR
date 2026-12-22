@@ -57,7 +57,7 @@ method! {
             return Err(OdooError::access_denied());
         }
 
-        // Python: inspect.getmembers(model.__class__, is_autovacuum) — one
+        // Python: inspect.getmembers(model.__class__, is_autovacuum) -- one
         // entry per method name, resolved through the MRO (the most-derived
         // implementation is the first of the port's method chains).
         let mut all_methods: Vec<(String, &'static str)> = Vec::new();
@@ -106,7 +106,7 @@ method! {
                     );
                 }
                 Err(err) => {
-                    // Python: _logger.exception — the error carries its message
+                    // Python: _logger.exception -- the error carries its message
                     log::error!(target: "odoo.addons.base.models.ir_autovacuum", "Failed {}.{}(): {err}", model, attr);
                     recs.model("ir.cron").call("_rollback_progress", &[], &Object::new()).await?;
                 }
@@ -118,7 +118,7 @@ method! {
 
 method! {
     /// `_gc_orm_signaling(self)` (ir_autovacuum.py:65): keep the signaling
-    /// tables small — the last 10 entries for each signal, and all entries
+    /// tables small -- the last 10 entries for each signal, and all entries
     /// from the last hour.
     async fn _gc_orm_signaling(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>

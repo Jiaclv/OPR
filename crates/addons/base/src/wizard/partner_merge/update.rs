@@ -85,7 +85,7 @@ method! {
         let cr = recs.env().cr();
         cr.execute(query, &[v!(table)]).await?;
         let rows = cr.fetchall().await?;
-        // Python: `self.env.cr.fetchall()` — a list of (table, column) tuples
+        // Python: `self.env.cr.fetchall()` -- a list of (table, column) tuples
         let pairs: Vec<Value> = rows.into_iter().map(Value::Tuple).collect();
         Ok(Ret::Value(Value::from_vec(pairs)))
     }
@@ -148,7 +148,7 @@ method! {
         let model_recs = recs.env().try_model(&model)?;
         // Python holds the recordsets `src_records` / `dst_record`; the port
         // only needs their ids (`_src_records` / `_dst_record` browse them,
-        // mirroring `Partner.browse(...)` — a wrong id would surface in the
+        // mirroring `Partner.browse(...)` -- a wrong id would surface in the
         // SQL the same way it does there)
         let _src_records = model_recs.browse(src_ids.clone());
         let _dst_record = model_recs.browse(vec![Id::Db(dst_id)]);
@@ -161,7 +161,7 @@ method! {
         let tables: HashSet<&str> = relations.iter().map(|(relation_table, _)| relation_table.as_str()).collect();
         // Python: `cached_models = {model_cls._table: self.env[model_name] for
         // model_name, model_cls in self.env.registry.items() if model_cls._table
-        // in tables and model_cls._clear_cache_name}` — `_clear_cache_name` is
+        // in tables and model_cls._clear_cache_name}` -- `_clear_cache_name` is
         // 'stable' for the CachedModel subclasses and absent ('') for the other
         // models; `models_cached.rs` is the port's stand-in for that class
         // attribute
@@ -439,7 +439,7 @@ method! {
         }
 
         // Python: `for update_record in additional_update_records:
-        // update_records(update_record['model'], src=record, ...)` — ``record``
+        // update_records(update_record['model'], src=record, ...)` -- ``record``
         // is the leftover loop variable of the previous ``for record in
         // src_records:`` loop, so the Python source actually passes the *last*
         // source record; the port reproduces that.

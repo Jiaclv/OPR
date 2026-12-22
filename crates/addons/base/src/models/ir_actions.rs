@@ -8,13 +8,13 @@
 //!
 //! Submodules, one per topic (the Python file is too large for one Rust
 //! file):
-//! - [`actions`] — `IrActionsActions` (Python lines 54-240)
-//! - [`act_window`] — `IrActionsAct_Window` (Python lines 243-377)
-//! - [`act_misc`] — `IrActionsAct_WindowView` / `IrActionsAct_Window_Close` /
+//! - [`actions`] -- `IrActionsActions` (Python lines 54-240)
+//! - [`act_window`] -- `IrActionsAct_Window` (Python lines 243-377)
+//! - [`act_misc`] -- `IrActionsAct_WindowView` / `IrActionsAct_Window_Close` /
 //!   `IrActionsAct_Url` (Python lines 390-440)
-//! - [`server_history`] — `ServerActionHistoryWizard` /
+//! - [`server_history`] -- `ServerActionHistoryWizard` /
 //!   `IrActionsServerHistory` (Python lines 443-518)
-//! - [`todo`] — `IrActionsTodo` / `IrActionsClient` (Python lines 1401-1515)
+//! - [`todo`] -- `IrActionsTodo` / `IrActionsClient` (Python lines 1401-1515)
 //!
 //! `IrActionsServer` (Python lines 546-1398) is ported by unit
 //! base-ir-actions-server, including the fields of its class definition.
@@ -245,7 +245,10 @@ fn view_mode_check_error(view_mode: &str) -> Option<String> {
         ));
     }
     if modes.contains(&" ") {
-        return Some(format!("No spaces allowed in view_mode: “{}”", py_list_of_str_repr(&modes)));
+        return Some(format!(
+            "No spaces allowed in view_mode: \"{}\"",
+            py_list_of_str_repr(&modes)
+        ));
     }
     None
 }
@@ -396,7 +399,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 }
 
 // ---------------------------------------------------------------------------
-// Tests: the pure logic of the file — the validations, the views computation,
+// Tests: the pure logic of the file -- the validations, the views computation,
 // the constant tables and the readable-field sets. The tests that exercise
 // records need PostgreSQL and stay unported (see the status file).
 // ---------------------------------------------------------------------------
@@ -415,7 +418,7 @@ mod tests {
             format_log_message("This is a %s %s %s", &[v!("test"), v!("log"), v!(3)]),
             "This is a test log 3",
         );
-        // `%%` is a literal percent — but Python logging only formats when
+        // `%%` is a literal percent -- but Python logging only formats when
         // args are given (`if self.args: msg = msg % self.args`)
         assert_eq!(format_log_message("100%% sure", &[]), "100%% sure");
         assert_eq!(format_log_message("100%% sure %s", &[v!(true)]), "100% sure True");
@@ -476,7 +479,7 @@ mod tests {
         // a space as a mode value ('list, ,form' splits to ['list', ' ', 'form'])
         assert_eq!(
             view_mode_check_error("list, ,form"),
-            Some("No spaces allowed in view_mode: “['list', ' ', 'form']”".to_string()),
+            Some("No spaces allowed in view_mode: \"['list', ' ', 'form']\"".to_string()),
         );
     }
 

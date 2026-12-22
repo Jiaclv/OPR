@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` lines 38-1041 —
+//! Port of `odoo/addons/base/models/ir_module.py` lines 38-1041 --
 //! `IrModuleModule` and the module-level helpers that belong to it
 //! (unit base-ir-module).
 
@@ -20,7 +20,7 @@ use super::{
 };
 
 // ---------------------------------------------------------------------------
-// Manifest helpers — the odoo.modules pieces this unit cannot name (the base
+// Manifest helpers -- the odoo.modules pieces this unit cannot name (the base
 // addon crate has no dependency on odoo-modules).
 // ---------------------------------------------------------------------------
 
@@ -29,13 +29,13 @@ use super::{
 /// `isinstance(name, modules.Manifest)` branch is unreachable in the port
 /// (manifests are plain mappings): it returns the mapping unchanged.
 pub(crate) fn get_module_info(name: &Value) -> OdooResult<Object> {
-    // Python: `if isinstance(name, modules.Manifest): return name` — a
+    // Python: `if isinstance(name, modules.Manifest): return name` -- a
     // mapping input travels through unchanged.
     if let Some(manifest) = name.as_object() {
         return Ok(manifest.clone());
     }
     // Python: `if isinstance(name, str): return modules.Manifest.for_addon(
-    // name, display_warning=False) or {}` — we have no info for
+    // name, display_warning=False) or {}` -- we have no info for
     // studio_customization and imported modules are not found here.
     let Some(name) = name.as_str() else {
         return Ok(Object::new());
@@ -54,7 +54,7 @@ fn manifest_for_addon(module_name: &str) -> OdooResult<Object> {
 /// `odoo.modules.loading._FORCED_MODULES` (loading.py:54): the modules that
 /// are always loaded and can never be uninstalled. The constant lives in the
 /// odoo-modules crate (unit modules-loading); the single-entry list is kept
-/// here so `button_uninstall` stays runnable — see "For the integrator".
+/// here so `button_uninstall` stays runnable -- see "For the integrator".
 const FORCED_MODULES: [&str; 1] = ["base"];
 
 /// `modules.Manifest.all_addon_manifests()` (module.py:368): every manifest
@@ -70,7 +70,7 @@ fn create_categories(categs: &[&str], memo: Option<&Value>) -> OdooResult<i64> {
     todo!("TODO(port): ir_module.py:902 uses odoo.modules.db.create_categories (unit modules-db)")
 }
 
-/// `topological_sort(mod_dict)` (ir_module.py:917) — the helper is
+/// `topological_sort(mod_dict)` (ir_module.py:917) -- the helper is
 /// `odoo_tools::misc::topological_sort` over an `indexmap::IndexMap`, and
 /// neither the base crate nor the unit crate depends on indexmap (see the
 /// status file, Dependencies added).
@@ -80,7 +80,7 @@ fn topological_sort(mod_dict: &[(String, Vec<String>)]) -> OdooResult<Vec<String
 }
 
 // ---------------------------------------------------------------------------
-// The `publish_string` / lxml helpers of `_get_desc` — the Python file uses
+// The `publish_string` / lxml helpers of `_get_desc` -- the Python file uses
 // docutils (reStructuredText) and lxml (an HTML tree); the port has neither.
 // ---------------------------------------------------------------------------
 
@@ -98,7 +98,7 @@ fn apply_description_images(module_name: &str, doc: &str) -> OdooResult<String> 
 /// `docutils.core.publish_string(source=..., writer=MyWriter())`
 /// (ir_module.py:210): render the module description (reStructuredText) to
 /// HTML with the warning-filtering writer (`MyWriter` / `MyFilterMessages`,
-/// ir_module.py:111-141 — no Rust equivalent, see the status file).
+/// ir_module.py:111-141 -- no Rust equivalent, see the status file).
 fn publish_string(source: &str, source_path: &str) -> OdooResult<String> {
     let _ = (source, source_path);
     todo!("TODO(port): ir_module.py:210 uses docutils publish_string with MyWriter (no RST renderer in the workspace dependencies)")
@@ -109,7 +109,7 @@ fn publish_string(source: &str, source_path: &str) -> OdooResult<String> {
 // (odoo.tools.translate, unit modules-translate).
 // ---------------------------------------------------------------------------
 
-/// The `TranslationImporter` of `odoo.tools.translate` — not ported yet; the
+/// The `TranslationImporter` of `odoo.tools.translate` -- not ported yet; the
 /// methods below keep the exact call sites of `_load_module_terms` visible.
 struct TranslationImporter {
     imported_langs: Vec<String>,
@@ -200,7 +200,7 @@ pub fn get_values_from_terp_values(terp: &Object) -> Object {
     let text = |key: &str, default: &str| -> String {
         terp.get(key).map(Value::to_string).unwrap_or_else(|| default.to_string())
     };
-    // 'contributors': ', '.join(terp.get('contributors', [])) or False — a
+    // 'contributors': ', '.join(terp.get('contributors', [])) or False -- a
     // string value joins its characters, like the Python `join` does.
     let contributors = match terp.get("contributors") {
         Some(Value::Array(items)) => items
@@ -233,7 +233,7 @@ pub fn get_values_from_terp_values(terp: &Object) -> Object {
         "application".to_string(),
         terp.get("application").cloned().unwrap_or(Value::Bool(false)),
     );
-    // 'auto_install': terp.get('auto_install', False) is not False — absent or
+    // 'auto_install': terp.get('auto_install', False) is not False -- absent or
     // literally False means false, any other value (even falsy) means true
     let auto_install = match terp.get("auto_install") {
         None => false,
@@ -270,14 +270,14 @@ pub(crate) fn state_update_fn() -> (MethodFn, Arc<MethodChain>) {
 }
 
 /// `odoo.modules.module.current_test` (module.py): the global the Python test
-/// framework sets while it runs tests — module operations are refused then
+/// framework sets while it runs tests -- module operations are refused then
 /// (ir_module.py:613). The global lives in the odoo-modules crate.
 fn module_current_test() -> bool {
     todo!("TODO(port): ir_module.py:613 uses odoo.modules.module.current_test (unit modules-graph)")
 }
 
 /// The (`MethodFn`, chain) of the most-derived implementation of ``name`` on
-/// the registry class of ``recs`` — Python
+/// the registry class of ``recs`` -- Python
 /// `self.env.registry[self._name].<name>` (ir_module.py:492, 674, 710).
 fn registry_method_fn(recs: &Records, name: &str) -> OdooResult<(MethodFn, Arc<MethodChain>)> {
     let class = recs.env().registry().get_model(recs.model_name())?;
@@ -289,7 +289,7 @@ fn registry_method_fn(recs: &Records, name: &str) -> OdooResult<(MethodFn, Arc<M
 }
 
 /// Whether a SQL error is the `psycopg2.OperationalError` family (connection
-/// errors, deadlocks, lock timeouts, canceled queries — the SQLSTATE classes
+/// errors, deadlocks, lock timeouts, canceled queries -- the SQLSTATE classes
 /// psycopg2 maps to OperationalError).
 fn is_operational_error(err: &OdooError) -> bool {
     match err {
@@ -547,7 +547,7 @@ mod tests {
         assert_eq!(values.get("auto_install").map(Value::is_truthy), Some(true));
         assert_eq!(values.get("icon").and_then(Value::as_str), Some("/sale/static/icon.png"));
         assert_eq!(values.get("summary").and_then(Value::as_str), Some("Sell things"));
-        // 'url': terp.get('url') or terp.get('live_test_url', '') — url absent,
+        // 'url': terp.get('url') or terp.get('live_test_url', '') -- url absent,
         // the live_test_url is taken
         assert_eq!(values.get("url").and_then(Value::as_str), Some("https://demo.odoo.com"));
         assert_eq!(values.get("to_buy").map(Value::is_truthy), Some(false));
@@ -714,7 +714,7 @@ mod tests {
     }
 
     /// The admin-access wrapper denies a non-admin and lets an admin through
-    /// (ir_module.py:61-77) — with a detached environment in user mode.
+    /// (ir_module.py:61-77) -- with a detached environment in user mode.
     #[tokio::test]
     async fn test_admin_access_wrapper() {
         let env = super::super::tests::test_registry();
@@ -734,7 +734,7 @@ mod tests {
             wrapped_guarded,
         )]));
         let mut cx = MethodCtx::new(Arc::clone(&chain), 0);
-        // the detached environment is superuser — allowed
+        // the detached environment is superuser -- allowed
         let ret = wrapped_guarded(&recs, &[], &Object::new(), &mut cx).await.unwrap();
         assert_eq!(ret.into_value().unwrap().as_str(), Some("ran"));
     }

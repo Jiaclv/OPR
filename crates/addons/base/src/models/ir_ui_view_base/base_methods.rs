@@ -25,7 +25,7 @@ use odoo_orm::method;
 
 use super::DATE_NAME;
 
-/// `_logger = logging.getLogger(__name__)` — the logger of ir_ui_view.py.
+/// `_logger = logging.getLogger(__name__)` -- the logger of ir_ui_view.py.
 fn logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.ir_ui_view")
 }
@@ -93,7 +93,7 @@ pub const VIEW_FIELD_ATTRIBUTES: &[&str] = &[
 ];
 
 //
-// XML builders — the `lxml.builder.E` calls of the Python source.
+// XML builders -- the `lxml.builder.E` calls of the Python source.
 //
 
 /// Create an element with one attribute (`E.tag(attr=value)`).
@@ -114,7 +114,7 @@ fn append_field(tree: &XmlTree, group: XmlNode, fname: &str) {
 }
 
 //
-// Field description helpers — the `_description_*` properties the default
+// Field description helpers -- the `_description_*` properties the default
 // views need. The conventions match `fields_get` (models_fields_access.rs):
 // an unset `store` means the Python class default `True`.
 //
@@ -279,7 +279,7 @@ method! {
                 continue;
             }
             // Python: `elif field.type == "binary" and not
-            // isinstance(field, fields.Image) and not field.store` — the
+            // isinstance(field, fields.Image) and not field.store` -- the
             // port's Image is its own FieldType variant.
             if matches!(field.ty, FieldType::Binary) && !field.store.unwrap_or(true) {
                 continue;
@@ -589,7 +589,7 @@ method! {
 method! {
     /// `_get_view(view_id=None, view_type='form', **options)` (ir_ui_view.py:3054):
     /// get the model view combined architecture (the view along all its
-    /// inheriting views). Returns `(arch, view_id)` — the architecture as a
+    /// inheriting views). Returns `(arch, view_id)` -- the architecture as a
     /// serialized XML string, and the id of the view used (`None` for a
     /// default view; Python returns the view recordset).
     pub async fn _get_view(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -792,7 +792,7 @@ method! {
             .to_string();
         let models_value = parts[1].clone();
 
-        // models = self._get_view_fields(view_type or view.type, models) —
+        // models = self._get_view_fields(view_type or view.type, models) --
         // `view_type or view.type`: with an empty view_type, the type of the
         // view record found by `_get_view` is used (False when there is none).
         let effective_view_type = if !view_type.is_empty() {
@@ -864,7 +864,7 @@ method! {
         // node = self.env['ir.ui.view']._postprocess_access_rights(node)
         // node = self.env['ir.ui.view']._postprocess_debug(node)
         // result['arch'] = etree.tostring(node, encoding="unicode").replace('\t', '')
-        // — the arch travels as a string through the dynamic calls (the
+        // -- the arch travels as a string through the dynamic calls (the
         // port's convention; see the module docs).
         let arch = result
             .get("arch")
@@ -929,7 +929,7 @@ async fn get_view_fields_impl(recs: &Records, view_type: &str, models: &mut Obje
         let names: Vec<Value> = recs.class().fields.keys().map(|name| Value::from(name.as_str())).collect();
         models.insert(recs.model_name().to_string(), Value::Array(names));
     } else if matches!(view_type, "graph" | "pivot") {
-        // Python: `models[self._name].union(...)` — `set.union` returns a new
+        // Python: `models[self._name].union(...)` -- `set.union` returns a new
         // set and the result is never assigned back (a no-op in the Python
         // source, kept for parity): the key lookup must exist, and the union
         // of the matching field names is computed and discarded.
@@ -1470,7 +1470,7 @@ pub mod tests {
         assert_eq!(action.get("res_model").and_then(Value::as_str), Some("res.thing"));
         assert_eq!(action.get("target").and_then(Value::as_str), Some("current"));
         assert_eq!(action.get("res_id").and_then(Value::as_i64), Some(42));
-        // views: [(False, 'form')] — get_formview_id returns False
+        // views: [(False, 'form')] -- get_formview_id returns False
         let views = action.get("views").and_then(Value::as_slice).unwrap();
         let expected = v!([v!([false, "form"])]);
         assert_eq!(views, expected.as_slice().unwrap());

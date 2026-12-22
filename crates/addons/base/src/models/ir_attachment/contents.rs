@@ -227,7 +227,7 @@ pub(crate) async fn postprocess_contents_impl(
         }
         let work: OdooResult<Option<Value>> = async {
             let mut img = odoo_tools::image::ImageProcess::new(bytes, false)?;
-            // `w, h = img.image.size` — the port decodes the image once more,
+            // `w, h = img.image.size` -- the port decodes the image once more,
             // as `ImageProcess` carries no public size accessor
             let image = odoo_tools::image::binary_to_image(bytes)?;
             let (w, h) = (image.width(), image.height());
@@ -315,7 +315,7 @@ pub(crate) async fn get_datas_related_values_impl(
 // ---------------------------------------------------------------------------
 
 super::method! {
-    /// `_compute_raw(self)`: the content of the attachment — read from the
+    /// `_compute_raw(self)`: the content of the attachment -- read from the
     /// filestore when stored there, else from the `db_datas` column.
     pub async fn _compute_raw(recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -323,7 +323,7 @@ super::method! {
         for attach in recs.iter() {
             let store_fname = attach.get("store_fname").await?;
             let raw = if store_fname.is_truthy() {
-                // attach._file_read() — through the chain, storage engines override it
+                // attach._file_read() -- through the chain, storage engines override it
                 call_value(attach.call("_file_read", &[], &Object::new()).await?, "_file_read")?
             } else {
                 // BinaryBytes(attach.db_datas, filename=attach.name)
@@ -386,7 +386,7 @@ super::method! {
                 }
             }
 
-            // write as superuser, as user probably does not have write access —
+            // write as superuser, as user probably does not have write access --
             // `super(IrAttachment, attach.sudo()).write(vals)`: the BaseModel write
             attach.sudo(true).write(vals).await?;
             if binary_is_truthy(&bin_data) {

@@ -1,7 +1,7 @@
 //! The `_str_to_*` converters of `ir_fields.py` and their dispatch
 //! (`to_field`). A converter takes the converter recordset (`self`), the
 //! target ``model``, the ``field``, the import ``value`` and the ``savepoint``
-//! of `load()`, and returns `(value, warnings)` — or raises: the
+//! of `load()`, and returns `(value, warnings)` -- or raises: the
 //! [`ConverterError::Exception`] variant carries the raised exception (a
 //! `ValueError` is caught and logged by `for_model`, anything else
 //! propagates), the [`ConverterError::Odoo`] variant is an error from below
@@ -387,7 +387,7 @@ pub fn str_to_properties<'a>(
                 property_dict.insert("value".to_string(), Value::Array(new_val));
             } else if property_type == "boolean" {
                 // new_val, warnings = self._str_to_boolean(model, field, val, savepoint=savepoint)
-                // — the assignment rebinds `warnings`, like the Python source
+                // -- the assignment rebinds `warnings`, like the Python source
                 let (new_val, new_warnings) =
                     str_to_boolean(self_, model, field, &val, savepoint.as_deref_mut()).await?;
                 warnings = new_warnings;
@@ -513,7 +513,7 @@ pub fn str_to_date<'a>(
     })
 }
 
-/// `parsed.replace(tzinfo=tz, fold=1).astimezone(UTC)` — the later instant
+/// `parsed.replace(tzinfo=tz, fold=1).astimezone(UTC)` -- the later instant
 /// of an ambiguous local time (PEP 495 `fold=1`). A nonexistent local time
 /// (a DST gap) has no mapping in chrono; Python's `fold=1` resolves it with
 /// the offset in effect right after the transition, which the port obtains
@@ -557,7 +557,7 @@ pub fn str_to_datetime<'a>(
                 return Err(ConverterError::Exception(error));
             }
         };
-        // input_tz = self._input_tz() — apply input tz to the parsed naive
+        // input_tz = self._input_tz() -- apply input tz to the parsed naive
         // datetime, and convert to UTC before reformatting for writing
         let input_tz = super::records::input_tz(self_).await?;
         let dt_utc = local_to_utc_fold1(&input_tz, parsed);
@@ -709,7 +709,7 @@ pub fn str_to_many2many<'a>(
         {
             return Ok((Value::Null, warnings));
         }
-        // `[Command.link(id) for id in ids]` / `[Command.set(ids)]` — the ids
+        // `[Command.link(id) for id in ids]` / `[Command.set(ids)]` -- the ids
         // may hold unresolved references (`None` in Python), kept as-is like
         // the Python source does
         let commands =
@@ -915,12 +915,12 @@ pub fn str_to_one2many<'a>(
 
 /// `to_field(model, field, fromtype=str, *, savepoint)` (ir_fields.py:161):
 /// fetches a converter for the provided field object, from the specified
-/// type — `getattr(self, '_%s_to_%s' % (typename, field.type), None)`.
+/// type -- `getattr(self, '_%s_to_%s' % (typename, field.type), None)`.
 /// Python returns a `functools.partial` binding `(model, field,
 /// savepoint)`; the port returns the Python method name and the converter
 /// function, whose arguments are bound at each call. `None` when the field
 /// type has no converter, or when ``fromtype`` is not `str` (the port only
-/// ports the string converters — the only ones the import machinery uses).
+/// ports the string converters -- the only ones the import machinery uses).
 pub fn to_field_converter(
     _self_: &Records,
     _model: &Records,

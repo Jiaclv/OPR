@@ -1,6 +1,6 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 2819-2922 (unit
 //! base-ir-qweb-2): the methods called by the compiled function at rendering
-//! time — `_debug_trace`, `_render_attributes`, `_post_processing_att`,
+//! time -- `_debug_trace`, `_render_attributes`, `_post_processing_att`,
 //! `_get_field` and `_get_widget`.
 //!
 //! `_render_attributes` and `_post_processing_att` are also called at compile
@@ -27,13 +27,13 @@ use super::{escape, has_malicious_scheme, unquote_plus, LOGGER, WHITESPACE_REGEX
 pub fn debug_trace(debugger: &str, values: &Object) -> OdooResult<()> {
     let _ = values;
     if debugger.is_empty() {
-        todo!("TODO(port): ir_qweb.py:2822 `breakpoint()` — the Python debugger hook has no Rust equivalent")
+        todo!("TODO(port): ir_qweb.py:2822 `breakpoint()` -- the Python debugger hook has no Rust equivalent")
     } else if SUPPORTED_DEBUGGER.contains(&debugger) {
         odoo::netsvc::Logger::new(LOGGER).warning(
             "Using t-debug with an explicit debugger is deprecated since Odoo 17.0, \
              keep the value empty and configure the ``breakpoint`` builtin instead.",
         );
-        todo!("TODO(port): ir_qweb.py:2831 __import__(debugger).set_trace() — Python debugger invocation")
+        todo!("TODO(port): ir_qweb.py:2831 __import__(debugger).set_trace() -- Python debugger invocation")
     } else {
         Err(OdooError::internal(format!("unsupported t-debug value: {debugger}")))
     }
@@ -198,7 +198,7 @@ pub async fn get_widget(
 ) -> OdooResult<(Object, Value, Value)> {
     let widget = match field_options.get("widget") {
         Some(widget) => widget.clone(),
-        // Python: field_options['widget'] — a KeyError when absent.
+        // Python: field_options['widget'] -- a KeyError when absent.
         None => return Err(OdooError::internal("'widget'")),
     };
     field_options.insert("type".to_string(), widget.clone());
@@ -495,7 +495,7 @@ mod tests {
 
     #[test]
     fn test_get_field_unknown_field_errors_cleanly() {
-        // `record._fields[field_name]` — a KeyError in Python, an internal
+        // `record._fields[field_name]` -- a KeyError in Python, an internal
         // error here, raised before the converter seam.
         let mut registry = Registry::init("test_base_ir_qweb_2_get_field", Vec::new());
         if registry.get("ir.qweb").is_none() {

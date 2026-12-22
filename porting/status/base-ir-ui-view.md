@@ -168,3 +168,7 @@
   `postprocess_debug_to_cache_xml`, `postprocess_model_access_rights_xml`,
   `get_filter_xmlid_query`, `search_model_data_id_domain` — the sibling units and web
   should call these instead of the registered `todo!()` wrappers.
+
+
+## Integration pass (base-integration)
+Integration pass: the two uuid todos are wired; `postprocess_and_fields_xml` and the group-filtering half of `postprocess_access_rights_xml` are implemented over the wired `_postprocess_view`; `_check_xml` / `_compute_warning_info` stop at their documented Send-boundary comments (the free functions are wired; a public odoo-orm block_on bridge is the missing piece); `has_cycle` calls `odoo_orm::models_misc::has_cycle`.

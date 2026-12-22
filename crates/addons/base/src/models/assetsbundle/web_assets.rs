@@ -50,7 +50,7 @@ pub(crate) enum FetchFailure {
 /// bundle.
 #[derive(Debug)]
 pub struct WebAssetBase {
-    /// `self.bundle` — the bundle fields the asset can reach.
+    /// `self.bundle` -- the bundle fields the asset can reach.
     pub(crate) bundle: BundleRef,
     /// `self.inline`: the content when the asset is inlined.
     pub(crate) inline: Option<String>,
@@ -161,7 +161,7 @@ impl WebAssetBase {
         .clone()
     }
 
-    /// `if self.inline:` — the truthiness of the inline content.
+    /// `if self.inline:` -- the truthiness of the inline content.
     pub(crate) fn inline_truthy(&self) -> Option<&str> {
         match self.inline.as_deref() {
             Some(inline) if !inline.is_empty() => Some(inline),
@@ -169,7 +169,7 @@ impl WebAssetBase {
         }
     }
 
-    /// `if self.url:` — the truthiness of the url.
+    /// `if self.url:` -- the truthiness of the url.
     pub(crate) fn url_truthy(&self) -> Option<&str> {
         match self.url.as_deref() {
             Some(url) if !url.is_empty() => Some(url),
@@ -177,7 +177,7 @@ impl WebAssetBase {
         }
     }
 
-    /// `if self._filename:` — the truthiness of the filename (an empty
+    /// `if self._filename:` -- the truthiness of the filename (an empty
     /// filename is falsy, like in Python).
     pub(crate) fn filename_truthy(&self) -> Option<&str> {
         match self.filename.as_deref() {
@@ -247,7 +247,7 @@ impl WebAssetBase {
                     .clone()
                     .filter(|attach| !attach.is_empty());
                 if let Some(attach) = attach {
-                    // `self._ir_attach.write_date.timestamp()` — Python reads
+                    // `self._ir_attach.write_date.timestamp()` -- Python reads
                     // the naive UTC datetime as local time; the port assumes
                     // UTC (see the status file).
                     let write_date = attach.get("write_date").await?;
@@ -293,7 +293,7 @@ impl WebAssetBase {
     }
 
     async fn fetch_content_inner(&self) -> Result<String, FetchFailure> {
-        // `self.stat()` — its own AssetNotFound falls into the bare
+        // `self.stat()` -- its own AssetNotFound falls into the bare
         // `except Exception` below, like in Python.
         if self.stat().await.is_err() {
             return Err(FetchFailure::Other);
@@ -310,7 +310,7 @@ impl WebAssetBase {
                 Err(_) => Err(FetchFailure::OsError),
             }
         } else {
-            // `self._ir_attach.raw.decode()` — an unset attachment would
+            // `self._ir_attach.raw.decode()` -- an unset attachment would
             // raise AttributeError (the bare `except Exception`).
             let attach = self
                 .ir_attach
@@ -399,12 +399,12 @@ impl JavascriptAsset {
         })
     }
 
-    /// the `name` cached property — the base one (assetsbundle.py:794).
+    /// the `name` cached property -- the base one (assetsbundle.py:794).
     pub fn name(&self) -> String {
         self.base.name()
     }
 
-    /// the `id` cached property — the base one (assetsbundle.py:785).
+    /// the `id` cached property -- the base one (assetsbundle.py:785).
     pub fn id(&self) -> String {
         self.base.id()
     }
@@ -429,7 +429,7 @@ impl JavascriptAsset {
                 return Ok(transpiled);
             }
         }
-        // `is_odoo_module(self.url, super().content)` — the raw content. The
+        // `is_odoo_module(self.url, super().content)` -- the raw content. The
         // Python code passes `self.url`, which may be `None`; the transpiler
         // takes a `&str`, so a missing url is an empty one here.
         let content = self.raw_content().await?;
@@ -444,7 +444,7 @@ impl JavascriptAsset {
         let content = self.raw_content().await?;
         if self.is_transpiled().await? {
             let mut converted = self.converted_content.lock().unwrap();
-            // `if not self._converted_content:` — an empty content recomputes
+            // `if not self._converted_content:` -- an empty content recomputes
             if converted.as_deref().map(str::is_empty).unwrap_or(true) {
                 // Python passes `self.url`, possibly `None` (see
                 // `is_transpiled`); the transpiler takes a `&str`.
@@ -459,7 +459,7 @@ impl JavascriptAsset {
 
     /// `WebAsset.content` (the base property, assetsbundle.py:822) for this
     /// asset: the cached `_content`, else `inline`, else the content fetched
-    /// by `JavascriptAsset._fetch_content` — which never fails, since fetch
+    /// by `JavascriptAsset._fetch_content` -- which never fails, since fetch
     /// errors become a `console.error(...)` line.
     pub async fn raw_content(&self) -> PipelineResult<String> {
         if let Some(AssetContent::Text(content)) = self.base.content_cached() {
@@ -525,7 +525,7 @@ impl JavascriptAsset {
         }
     }
 
-    /// the `unique_descriptor` cached property — the base one
+    /// the `unique_descriptor` cached property -- the base one
     /// (assetsbundle.py:790).
     pub async fn unique_descriptor(&self) -> PipelineResult<String> {
         self.base.unique_descriptor().await
@@ -535,7 +535,7 @@ impl JavascriptAsset {
     /// when `minimal`, else the debug box with the filepath and line count.
     pub async fn with_header(&self, content: Option<String>, minimal: bool) -> PipelineResult<String> {
         if minimal {
-            // `super().with_header(content)` — `WebAsset.with_header`
+            // `super().with_header(content)` -- `WebAsset.with_header`
             let content = match content {
                 Some(content) => content,
                 None => self.content().await?,
@@ -574,7 +574,7 @@ fn rjsmin(_content: &str) -> OdooResult<String> {
     todo!("TODO(port): assetsbundle.py:893 uses rjsmin.jsmin (Python library `rjsmin`, no Rust equivalent available in this workspace)")
 }
 
-/// `f"Filepath: {self.url}"` — `None` renders as `None`.
+/// `f"Filepath: {self.url}"` -- `None` renders as `None`.
 pub(crate) fn py_display_url(url: &Option<String>) -> String {
     url.clone().unwrap_or_else(|| "None".to_string())
 }
@@ -586,7 +586,7 @@ pub struct XMLAsset {
 }
 
 impl XMLAsset {
-    /// `XMLAsset.__init__` — the base constructor (assetsbundle.py:771).
+    /// `XMLAsset.__init__` -- the base constructor (assetsbundle.py:771).
     pub(crate) fn new(
         bundle: BundleRef,
         inline: Option<String>,
@@ -599,12 +599,12 @@ impl XMLAsset {
         })
     }
 
-    /// the `name` cached property — the base one (assetsbundle.py:794).
+    /// the `name` cached property -- the base one (assetsbundle.py:794).
     pub fn name(&self) -> String {
         self.base.name()
     }
 
-    /// the `id` cached property — the base one (assetsbundle.py:785).
+    /// the `id` cached property -- the base one (assetsbundle.py:785).
     pub fn id(&self) -> String {
         self.base.id()
     }
@@ -622,14 +622,14 @@ impl XMLAsset {
         // parser = etree.XMLParser(ns_clean=True, remove_comments=True, resolve_entities=False)
         let tree = match XmlTree::parse_bytes(content.as_bytes()) {
             Ok(tree) => tree,
-            // `except etree.XMLSyntaxError as e:` — lxml gives `e.msg`; the
+            // `except etree.XMLSyntaxError as e:` -- lxml gives `e.msg`; the
             // port's parser reports the whole error, which stands in for it.
             Err(e) => return Err(self.generate_error(&format!("Invalid XML template: {e}"))),
         };
         let Some(root) = tree.root_element() else {
             return Err(self.generate_error("Invalid XML template: no root element"));
         };
-        // remove_comments=True — the port's parser has no such flag.
+        // remove_comments=True -- the port's parser has no such flag.
         remove_comments(&root);
         // `if root.tag in ('templates', 'template'):`
         let tag = root.as_element().map(|element| tree::element_tag(&element));
@@ -651,7 +651,7 @@ impl XMLAsset {
         PipelineError::XmlAsset(self.base.generate_error(msg))
     }
 
-    /// the `unique_descriptor` cached property — the base one
+    /// the `unique_descriptor` cached property -- the base one
     /// (assetsbundle.py:790).
     pub async fn unique_descriptor(&self) -> PipelineResult<String> {
         self.base.unique_descriptor().await
@@ -662,7 +662,7 @@ impl XMLAsset {
         bundle.get_version("js").await
     }
 
-    /// the `content` property — the base property (assetsbundle.py:822) with
+    /// the `content` property -- the base property (assetsbundle.py:822) with
     /// this class's `_fetch_content`.
     pub async fn content(&self) -> PipelineResult<String> {
         if let Some(AssetContent::Text(content)) = self.base.content_cached() {
@@ -760,12 +760,12 @@ impl BinaryAsset {
         })
     }
 
-    /// the `name` cached property — the base one (assetsbundle.py:794).
+    /// the `name` cached property -- the base one (assetsbundle.py:794).
     pub fn name(&self) -> String {
         self.base.name()
     }
 
-    /// the `id` cached property — the base one (assetsbundle.py:785).
+    /// the `id` cached property -- the base one (assetsbundle.py:785).
     pub fn id(&self) -> String {
         self.base.id()
     }
@@ -773,7 +773,7 @@ impl BinaryAsset {
     /// `BinaryAsset._fetch_content` (assetsbundle.py:1171): the raw bytes.
     pub async fn _fetch_content(&self) -> PipelineResult<Vec<u8>> {
         let result: Result<Vec<u8>, FetchFailure> = async {
-            // `self.stat()` — its own AssetNotFound lands in the bare
+            // `self.stat()` -- its own AssetNotFound lands in the bare
             // `except Exception`, like in Python.
             if self.base.stat().await.is_err() {
                 return Err(FetchFailure::Other);
@@ -787,7 +787,7 @@ impl BinaryAsset {
                     .map_err(|_| FetchFailure::OsError)?;
                 Ok(bytes)
             } else {
-                // `self._ir_attach.raw` — an unset attachment is the bare
+                // `self._ir_attach.raw` -- an unset attachment is the bare
                 // `except Exception` (AttributeError in Python).
                 let attach = self
                     .base
@@ -820,7 +820,7 @@ impl BinaryAsset {
         }
     }
 
-    /// the `content` property — the base property (assetsbundle.py:822) with
+    /// the `content` property -- the base property (assetsbundle.py:822) with
     /// this class's `_fetch_content`: the cached `_content`, else `inline`,
     /// else the raw bytes (Python returns `bytes` here).
     pub async fn content(&self) -> PipelineResult<Vec<u8>> {
@@ -847,7 +847,7 @@ impl BinaryAsset {
         content
     }
 
-    /// the `unique_descriptor` cached property — the base one
+    /// the `unique_descriptor` cached property -- the base one
     /// (assetsbundle.py:790).
     pub async fn unique_descriptor(&self) -> PipelineResult<String> {
         self.base.unique_descriptor().await
@@ -875,7 +875,7 @@ mod tests {
         );
     }
 
-    /// `WebAsset.generate_error` (assetsbundle.py:780) — the base method,
+    /// `WebAsset.generate_error` (assetsbundle.py:780) -- the base method,
     /// reached through the asset's base (the JavascriptAsset override wraps it
     /// in a `console.error`, tested below).
     #[test]
@@ -989,7 +989,7 @@ mod tests {
         });
     }
 
-    /// `WebAsset.with_header` (assetsbundle.py:847) — the base header used by
+    /// `WebAsset.with_header` (assetsbundle.py:847) -- the base header used by
     /// the stylesheet assets and the minimal js header.
     #[test]
     fn base_header() {

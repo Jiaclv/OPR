@@ -1,6 +1,6 @@
-//! Port of `odoo/addons/base/models/res_partner.py` lines 1400-2492 — the
+//! Port of `odoo/addons/base/models/res_partner.py` lines 1400-2492 -- the
 //! second part of `ResPartner` (the partner-identifier machinery and the
-//! per-country VAT check/format helpers) and `ResPartnerIndustry` — plus
+//! per-country VAT check/format helpers) and `ResPartnerIndustry` -- plus
 //! `odoo/addons/base/models/res_partner_bank.py` (`ResPartnerBank` and the
 //! account-number sanitization).
 //! (unit base-res-partner-2)

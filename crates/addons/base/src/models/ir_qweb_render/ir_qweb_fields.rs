@@ -9,10 +9,10 @@
 //!   ...), and
 //! * a pure `*_to_html` core taking the resolved plain data ([`LangInfo`],
 //!   [`CurrencyInfo`], ...), which carries the whole formatting logic and is
-//!   unit-testable without a database — the expected values come from
+//!   unit-testable without a database -- the expected values come from
 //!   `odoo/addons/base/tests/test_ir_qweb_fields.py`.
 //!
-//! STATUS: partial — the gaps (recordset-valued arguments, the babel
+//! STATUS: partial -- the gaps (recordset-valued arguments, the babel
 //! timedelta formatter, dict-mutating ir.qweb helpers) are `todo!()` at their
 //! call site and listed in `porting/status/base-ir-qweb-render.md`.
 
@@ -37,7 +37,7 @@ use odoo_orm::fields_temporal::datetime_context_timestamp;
 
 // _lt = LazyTranslate(__name__); the lazy translation strings are kept in
 // English (the port's translations are data).
-// _logger = logging.getLogger(__name__) — no logging statement in this file.
+// _logger = logging.getLogger(__name__) -- no logging statement in this file.
 
 /// Port of `nl2br(string)` (ir_qweb_fields.py:22): converts newlines to HTML
 /// linebreaks in ``string`` after HTML-escaping it.
@@ -79,7 +79,7 @@ pub static TIMEDELTA_UNITS: [(&str, &str, i64); 7] = [
 //
 
 /// Extract a `Value` result from a dynamic model call (recordsets cross the
-/// boundary as ids, like over RPC — docs/ORM_DESIGN.md §14).
+/// boundary as ids, like over RPC -- docs/ORM_DESIGN.md §14).
 async fn call_value(recs: &Records, method: &str, args: &[Value], kwargs: &Object) -> OdooResult<Value> {
     match recs.call(method, args, kwargs).await? {
         Ret::Value(value) => Ok(value),
@@ -117,7 +117,7 @@ async fn get_lang_data(recs: &Records) -> OdooResult<Object> {
     } else {
         codes[0].clone()
     };
-    // `if lang_code and lang_code in langs` — `render` passes no lang_code.
+    // `if lang_code and lang_code in langs` -- `render` passes no lang_code.
     // elif (context_lang := env.context.get('lang')) in langs: lang = context_lang
     let mut matched = false;
     if let Some(context_lang) = recs.env().context().get("lang").and_then(Value::as_str) {
@@ -356,7 +356,7 @@ fn time_to_html(value: f64, lang: &LangInfo, pattern: &str) -> OdooResult<String
         other => other.to_string(),
     };
     // A `time` object has no date; the date tokens of the pattern would show
-    // an arbitrary day (babel would raise) — the anchors are irrelevant here.
+    // an arbitrary day (babel would raise) -- the anchors are irrelevant here.
     let anchor = NaiveDate::from_ymd_opt(2000, 1, 1).expect("valid anchor date").and_time(t);
     Ok(format_ldml_datetime(anchor, &pattern))
 }
@@ -380,7 +380,7 @@ fn duration_to_html(value: f64, options: &Object) -> OdooResult<String> {
         round_to = 3600.0;
     }
 
-    // r = round((value * factor) / round_to) * round_to — Python round(): half to even
+    // r = round((value * factor) / round_to) * round_to -- Python round(): half to even
     let mut r =
         float_round((value * factor) / round_to, None, Some(1.0), RoundingMethod::HalfEven)? * round_to;
 
@@ -434,76 +434,76 @@ fn duration_to_html(value: f64, options: &Object) -> OdooResult<String> {
 /// conversion from QWeb.
 pub struct IrQwebField;
 
-/// `IrQwebFieldInteger` — `ir.qweb.field.integer`.
+/// `IrQwebFieldInteger` -- `ir.qweb.field.integer`.
 pub struct IrQwebFieldInteger;
 
-/// `IrQwebFieldFloat` — `ir.qweb.field.float`.
+/// `IrQwebFieldFloat` -- `ir.qweb.field.float`.
 pub struct IrQwebFieldFloat;
 
-/// `IrQwebFieldDate` — `ir.qweb.field.date`.
+/// `IrQwebFieldDate` -- `ir.qweb.field.date`.
 pub struct IrQwebFieldDate;
 
-/// `IrQwebFieldDatetime` — `ir.qweb.field.datetime`.
+/// `IrQwebFieldDatetime` -- `ir.qweb.field.datetime`.
 pub struct IrQwebFieldDatetime;
 
-/// `IrQwebFieldText` — `ir.qweb.field.text`.
+/// `IrQwebFieldText` -- `ir.qweb.field.text`.
 pub struct IrQwebFieldText;
 
-/// `IrQwebFieldSelection` — `ir.qweb.field.selection`.
+/// `IrQwebFieldSelection` -- `ir.qweb.field.selection`.
 pub struct IrQwebFieldSelection;
 
-/// `IrQwebFieldMany2one` — `ir.qweb.field.many2one`.
+/// `IrQwebFieldMany2one` -- `ir.qweb.field.many2one`.
 pub struct IrQwebFieldMany2one;
 
-/// `IrQwebFieldMany2many` — `ir.qweb.field.many2many`.
+/// `IrQwebFieldMany2many` -- `ir.qweb.field.many2many`.
 pub struct IrQwebFieldMany2many;
 
-/// `IrQwebFieldOne2many` — `ir.qweb.field.one2many`.
+/// `IrQwebFieldOne2many` -- `ir.qweb.field.one2many`.
 pub struct IrQwebFieldOne2many;
 
-/// `IrQwebFieldHtml` — `ir.qweb.field.html`.
+/// `IrQwebFieldHtml` -- `ir.qweb.field.html`.
 pub struct IrQwebFieldHtml;
 
-/// `IrQwebFieldImage` — `ir.qweb.field.image`: the ``image`` widget rendering,
+/// `IrQwebFieldImage` -- `ir.qweb.field.image`: the ``image`` widget rendering,
 /// inserts a data:uri-using image tag in the document. May be overridden by
 /// e.g. the website module to generate links instead.
 pub struct IrQwebFieldImage;
 
-/// `IrQwebFieldImage_Url` — `ir.qweb.field.image_url`: the ``image_url``
+/// `IrQwebFieldImage_Url` -- `ir.qweb.field.image_url`: the ``image_url``
 /// widget rendering, inserts an image tag in the document.
 #[allow(non_camel_case_types)]
 pub struct IrQwebFieldImage_Url;
 
-/// `IrQwebFieldMonetary` — `ir.qweb.field.monetary`: has a mandatory option
+/// `IrQwebFieldMonetary` -- `ir.qweb.field.monetary`: has a mandatory option
 /// ``display_currency`` only if field is not of type Monetary. The currency is
 /// used for formatting *and rounding* of the float value.
 pub struct IrQwebFieldMonetary;
 
-/// `IrQwebFieldFloat_Time` — `ir.qweb.field.float_time`: display integral or
+/// `IrQwebFieldFloat_Time` -- `ir.qweb.field.float_time`: display integral or
 /// fractional values as human-readable time spans (e.g. 1.5 as "01:30").
 #[allow(non_camel_case_types)]
 pub struct IrQwebFieldFloat_Time;
 
-/// `IrQwebFieldTime` — `ir.qweb.field.time`: display integer or fractional
+/// `IrQwebFieldTime` -- `ir.qweb.field.time`: display integer or fractional
 /// value as human-readable time (e.g. 1.5 as "1:30 AM"), in hours.
 pub struct IrQwebFieldTime;
 
-/// `IrQwebFieldDuration` — `ir.qweb.field.duration`: display integral or
+/// `IrQwebFieldDuration` -- `ir.qweb.field.duration`: display integral or
 /// fractional values as human-readable time spans (e.g. 1.5 as
 /// "1 hour 30 minutes").
 pub struct IrQwebFieldDuration;
 
-/// `IrQwebFieldRelative` — `ir.qweb.field.relative`.
+/// `IrQwebFieldRelative` -- `ir.qweb.field.relative`.
 pub struct IrQwebFieldRelative;
 
-/// `IrQwebFieldBarcode` — `ir.qweb.field.barcode`: the ``barcode`` widget
+/// `IrQwebFieldBarcode` -- `ir.qweb.field.barcode`: the ``barcode`` widget
 /// rendering, inserts a data:uri-using image tag in the document.
 pub struct IrQwebFieldBarcode;
 
-/// `IrQwebFieldContact` — `ir.qweb.field.contact`.
+/// `IrQwebFieldContact` -- `ir.qweb.field.contact`.
 pub struct IrQwebFieldContact;
 
-/// `IrQwebFieldQweb` — `ir.qweb.field.qweb`.
+/// `IrQwebFieldQweb` -- `ir.qweb.field.qweb`.
 pub struct IrQwebFieldQweb;
 
 impl ModelDef for IrQwebField {
@@ -814,7 +814,7 @@ impl ModelDef for IrQwebFieldQweb {
 //
 
 method! {
-    /// `get_available_options()` — get the available option informations.
+    /// `get_available_options()` -- get the available option informations.
     /// Returns a dict mapping option names to their settings (type, string,
     /// description, required, params, default_value).
     async fn field_get_available_options(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -828,7 +828,7 @@ method! {
 }
 
 method! {
-    /// `attributes(record, field_name, options, values=None)` — generates the
+    /// `attributes(record, field_name, options, values=None)` -- generates the
     /// metadata attributes (prefixed by ``data-oe-``) for the root node of the
     /// field conversion: model, id, field, type, translate, readonly,
     /// expression.
@@ -844,7 +844,7 @@ method! {
 }
 
 method! {
-    /// `value_to_html(value, options=None)` — converts a single value to its
+    /// `value_to_html(value, options=None)` -- converts a single value to its
     /// HTML version/output.
     async fn field_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -869,7 +869,7 @@ method! {
 }
 
 method! {
-    /// `record_to_html(record, field_name, options)` — converts the specified
+    /// `record_to_html(record, field_name, options)` -- converts the specified
     /// field of the ``record`` to HTML.
     async fn field_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -882,7 +882,7 @@ method! {
 }
 
 method! {
-    /// `user_lang()` — fetches the res.lang record corresponding to the
+    /// `user_lang()` -- fetches the res.lang record corresponding to the
     /// language code stored in the user's context.
     async fn field_user_lang(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -984,7 +984,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldFloat.record_to_html(record, field_name, options)` — adds
+    /// `IrQwebFieldFloat.record_to_html(record, field_name, options)` -- adds
     /// the field's `precision` / `min_precision` before the base conversion.
     async fn float_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1081,7 +1081,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldText.value_to_html(value, options)` — escapes the value and
+    /// `IrQwebFieldText.value_to_html(value, options)` -- escapes the value and
     /// converts newlines to br.
     async fn text_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1157,7 +1157,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldSelection.record_to_html(record, field_name, options)` —
+    /// `IrQwebFieldSelection.record_to_html(record, field_name, options)` --
     /// adds the field's selection description before the base conversion.
     async fn selection_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1171,7 +1171,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldMany2one.value_to_html(value, options)` — value is a
+    /// `IrQwebFieldMany2one.value_to_html(value, options)` -- value is a
     /// many2one recordset; renders its display name.
     async fn many2one_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1185,7 +1185,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldMany2many.value_to_html(value, options)` — value is a
+    /// `IrQwebFieldMany2many.value_to_html(value, options)` -- value is a
     /// many2many recordset; renders the display names joined by ", ".
     async fn many2many_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1197,7 +1197,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldOne2many.value_to_html(value, options)` — value is a
+    /// `IrQwebFieldOne2many.value_to_html(value, options)` -- value is a
     /// one2many recordset; renders the display names joined by ", ".
     async fn one2many_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1209,7 +1209,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldHtml._post_processing_att(tag, attrib)` — removes the
+    /// `IrQwebFieldHtml._post_processing_att(tag, attrib)` -- removes the
     /// translate suffixes and applies `ir.qweb`'s attribute post-processing.
     async fn html_post_processing_att(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1217,7 +1217,7 @@ method! {
         // Python mutates `attrib` through
         // env['ir.qweb']._remove_translate_suffix(attrib) (renames
         // "key.translate" to "key") and then calls
-        // env['ir.qweb']._post_processing_att(tag, attrib) — both are methods
+        // env['ir.qweb']._post_processing_att(tag, attrib) -- both are methods
         // of ir.qweb (unit base-ir-qweb), and the first one mutates the caller
         // dict, which a dynamic call cannot do. The engine must expose
         // immutable variants before this can be ported.
@@ -1227,7 +1227,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldHtml.value_to_html(value, options)` — wrap value inside a
+    /// `IrQwebFieldHtml.value_to_html(value, options)` -- wrap value inside a
     /// body, parse it as HTML and use post processing for all nodes with
     /// attributes.
     async fn html_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -1277,7 +1277,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldImage._get_src_data_b64(value, options)` — the data: URI of
+    /// `IrQwebFieldImage._get_src_data_b64(value, options)` -- the data: URI of
     /// the image, validating the content like PIL does.
     async fn image_get_src_data_b64(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1399,7 +1399,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldMonetary.value_to_html(value, options)` — the
+    /// `IrQwebFieldMonetary.value_to_html(value, options)` -- the
     /// ``display_currency`` option holds the ids of a res.currency recordset
     /// (recordsets cross method arguments as ids in the port), falling back on
     /// the company currency; the ``from_currency`` conversion is applied
@@ -1479,7 +1479,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldMonetary.record_to_html(record, field_name, options)` —
+    /// `IrQwebFieldMonetary.record_to_html(record, field_name, options)` --
     /// resolves the display currency from the record's monetary/currency
     /// fields before the base conversion.
     async fn monetary_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -1494,7 +1494,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldFloat_Time.value_to_html(value, options)` — display
+    /// `IrQwebFieldFloat_Time.value_to_html(value, options)` -- display
     /// integral or fractional values as human-readable time spans
     /// (e.g. 1.5 as "01:30").
     async fn float_time_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -1513,7 +1513,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldTime.value_to_html(value, options)` — display an integer or
+    /// `IrQwebFieldTime.value_to_html(value, options)` -- display an integer or
     /// fractional value (in hours) as human-readable time.
     async fn time_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1570,7 +1570,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldDuration.value_to_html(value, options)` — display integral
+    /// `IrQwebFieldDuration.value_to_html(value, options)` -- display integral
     /// or fractional values as human-readable time spans.
     async fn duration_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1579,7 +1579,7 @@ method! {
         let value: Value = required("value", p.opt("value")?)?;
         let options: Object = p.get("options", Object::new())?;
         p.done()?;
-        // locale = babel_locale_parse(self.user_lang().code) — only used by
+        // locale = babel_locale_parse(self.user_lang().code) -- only used by
         // the non-digital (babel) branch, which is a `todo!()` for now.
         let _ = lang_info(recs).await?;
         let value = value.to_f64().ok_or_else(|| {
@@ -1606,7 +1606,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldRelative.value_to_html(value, options)` — value should be a
+    /// `IrQwebFieldRelative.value_to_html(value, options)` -- value should be a
     /// naive datetime in UTC, `options['now']` the reference.
     async fn relative_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1642,7 +1642,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldRelative.record_to_html(record, field_name, options)` —
+    /// `IrQwebFieldRelative.record_to_html(record, field_name, options)` --
     /// defaults ``now`` to the field's `now()` before the base conversion.
     async fn relative_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1679,7 +1679,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldBarcode.value_to_html(value, options=None)` — the
+    /// `IrQwebFieldBarcode.value_to_html(value, options=None)` -- the
     /// ``barcode`` widget rendering, inserts a data:uri-using image tag in the
     /// document.
     async fn barcode_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -1804,7 +1804,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldContact.value_to_html(value, options)` — renders the
+    /// `IrQwebFieldContact.value_to_html(value, options)` -- renders the
     /// ``base.contact`` template for the partner recordset.
     async fn contact_value_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1819,7 +1819,7 @@ method! {
 }
 
 method! {
-    /// `IrQwebFieldQweb.record_to_html(record, field_name, options)` — renders
+    /// `IrQwebFieldQweb.record_to_html(record, field_name, options)` -- renders
     /// the ir.ui.view recordset stored in the field.
     async fn qweb_record_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1868,7 +1868,7 @@ mod tests {
 
     /// Minimal `block_on` for the test futures (the unit crate has no async
     /// runtime in its dependency list; these futures complete without external
-    /// wakeups — detached environment, no database).
+    /// wakeups -- detached environment, no database).
     fn block_on<F: std::future::Future>(future: F) -> F::Output {
         use std::sync::Arc;
         use std::task::{Context, Poll, Wake, Waker};

@@ -42,7 +42,7 @@ pub(crate) enum FileSource<'a> {
 // `LocalBinaryFile` (ir_attachment.py:1253-1303)
 // ---------------------------------------------------------------------------
 
-/// `LocalBinaryFile`: a lazily loaded file — a binary value whose content is
+/// `LocalBinaryFile`: a lazily loaded file -- a binary value whose content is
 /// read from the filestore only when requested.
 ///
 /// Python keeps the content cached after the first read (`self.__content`);
@@ -285,7 +285,7 @@ pub(crate) async fn file_write_impl(
     // content (as this would corrupt the checksum and filename) and then move
     // (i.e. "commit") it to it right place in the filestore.
     let upload_dir = full_path(recs, "upload").await?;
-    // os.mkdir(upload_dir, DIRECTORY_MODE) — FileExistsError: pass
+    // os.mkdir(upload_dir, DIRECTORY_MODE) -- FileExistsError: pass
     if let Err(e) = std::fs::create_dir(&upload_dir) {
         if e.kind() != io::ErrorKind::AlreadyExists {
             return Err(wrap(e));
@@ -320,7 +320,7 @@ pub(crate) async fn file_write_impl(
             }
             tmp_file.flush().map_err(wrap)?;
         }
-        // os.fchmod / os.chmod(tmp_path, 0o444) — r--r--r--; the Python
+        // os.fchmod / os.chmod(tmp_path, 0o444) -- r--r--r--; the Python
         // suppresses PermissionError, the port ignores chmod failures entirely
         // (the same observable behaviour: the file stays writable on
         // filesystems refusing the mode change).
@@ -750,7 +750,7 @@ super::method! {
 super::method! {
     /// `_file_write(self, fname, bin_value)`: persist the data for the given
     /// fname. ``bin_value`` is given as a binary value (the port cannot carry
-    /// an `io.IOBase` over the calling convention — see the status file).
+    /// an `io.IOBase` over the calling convention -- see the status file).
     pub async fn _file_write(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -902,7 +902,7 @@ mod tests {
 
     /// `_mark_for_gc` + `_gc_file_store_unsafe`: a marked file is collected
     /// when its check file is stale, and kept when it was written recently
-    /// (ported from `test_12_gc`, without the database — the checklist is
+    /// (ported from `test_12_gc`, without the database -- the checklist is
     /// seeded by hand).
     #[test]
     fn test_mark_for_gc_and_collect() {
@@ -929,7 +929,7 @@ mod tests {
             .set_times(std::fs::FileTimes::new().set_modified(hour_ago))
             .unwrap();
 
-        // grace 500s: limit_time is 500s ago — the hour-old check file is
+        // grace 500s: limit_time is 500s ago -- the hour-old check file is
         // collectable
         let limit_time = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

@@ -433,9 +433,9 @@ pub enum RenderItem {
 pub struct QwebStackFrame {
     /// `params`
     pub params: RenderItem,
-    /// `irQweb` — the recordset the frame renders with
+    /// `irQweb` -- the recordset the frame renders with
     pub ir_qweb: odoo_orm::records::Records,
-    /// `iterator` — the remaining items of the frame; the rendering engine of
+    /// `iterator` -- the remaining items of the frame; the rendering engine of
     /// the Python compiles the template into python generators, the port keeps
     /// the remaining items in a vec until the engine exists.
     pub iterator: std::collections::VecDeque<RenderItem>,

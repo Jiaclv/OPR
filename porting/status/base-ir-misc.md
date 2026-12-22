@@ -41,3 +41,7 @@
 - The `models.Index` declaration of `ir.filters` needs a table-object/index slot on `ModelMeta` if the schema machinery is to create it.
 - Dynamic model calls resolve at runtime once the sibling units are integrated: `res.users._get_group_ids` / `._is_regular` / `.context_get` (unit base-res-users), `ir.model.data._xmlid_to_res_id` (unit base-ir-model-data), `ir.cron._commit_progress` / `._rollback_progress` (unit base-ir-cron), `ir.module.module.next` (unit base-ir-module); `search_fetch`/`_search`/`_as_query`/`_order_to_sql`/`has_access`/`check_access`/`fields_get` are typed calls into the committed ORM (a18d038c).
 - `web/controllers/export.py:367` calls `ir.exports._get_property_fields(fields, model, domain=domain)` (unit web-ctl-binary) — the `domain` parameter is implemented, including the `('id', 'in', subselect)` branch.
+
+
+## Integration pass (base-integration)
+Integration pass: `_visible_menu_ids` keeps its ormcache registration (the committed ORM evaluator resolves its key); no code change needed.

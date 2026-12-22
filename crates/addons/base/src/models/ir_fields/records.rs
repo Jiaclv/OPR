@@ -184,7 +184,7 @@ pub async fn get_selection_translations(
 }
 
 /// `_input_tz()` (ir_fields.py:396): the timezone the import datetimes are
-/// given in — `self.env.tz`: the context's `tz` when set, else the current
+/// given in -- `self.env.tz`: the context's `tz` when set, else the current
 /// user's (`Environment::tz` / `Environment::tz_of_record`). Deviation: an
 /// *invalid* context timezone falls back to UTC (`Environment::tz` parses
 /// it), where Python would fall back on the user timezone too.
@@ -295,7 +295,7 @@ pub fn referencing_subfield(
             "Ambiguous specification for field '%(field)s', only provide one of name, external id or database id",
         )));
     }
-    // [subfield] = fieldset — an empty record has no subfield (Python
+    // [subfield] = fieldset -- an empty record has no subfield (Python
     // raises ValueError on the unpack)
     let Some(subfield) = object.keys().next() else {
         return Err(ConverterError::Odoo(OdooError::internal(
@@ -350,7 +350,7 @@ pub async fn xmlid_to_record_id(
     let Some(result) = result else {
         return Ok(Value::Null);
     };
-    // res_model, res_id = import_cache[xmlid] = result — the write-back into
+    // res_model, res_id = import_cache[xmlid] = result -- the write-back into
     // the caller's LRU is dropped: a context value cannot be mutated in
     // place in the port (see the status file)
     let parts = result.as_slice().ok_or_else(|| {
@@ -432,7 +432,7 @@ pub async fn db_id_for(
     let related = self_.env().model(comodel_name);
     if subfield == ".id" {
         if matches!(value, Value::Str(_)) {
-            // `not self._str_to_boolean(...)[0]` — skip the record when the
+            // `not self._str_to_boolean(...)[0]` -- skip the record when the
             // value says no (the warning of an unknown value is dropped,
             // like the Python source does)
             let (truthy, _ws) =
@@ -510,7 +510,7 @@ pub async fn db_id_for(
                 .cloned()
                 .unwrap_or_default();
             if name_create_enabled_fields.get(field.name()).map(Value::is_truthy).unwrap_or(false) {
-                // RelatedModel.name_create(name=value) — on failure the
+                // RelatedModel.name_create(name=value) -- on failure the
                 // savepoint is rolled back and the error becomes the message
                 // of the "no matching record" error below
                 match related.name_create(&value_str).await {
@@ -709,7 +709,7 @@ pub async fn for_model_convert(
 
 #[cfg(test)]
 odoo_orm::method! {
-    /// The stub of `res.lang.get_installed()` — no language installed.
+    /// The stub of `res.lang.get_installed()` -- no language installed.
     async fn stub_get_installed(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -719,7 +719,7 @@ odoo_orm::method! {
 
 #[cfg(test)]
 odoo_orm::method! {
-    /// The stub of `ir.model.fields.get_field_selection(model, name)` — no
+    /// The stub of `ir.model.fields.get_field_selection(model, name)` -- no
     /// label translation.
     async fn stub_get_field_selection(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -886,7 +886,7 @@ mod tests {
         assert_eq!(id, Value::Bool(false));
         assert!(warnings.is_empty());
 
-        // an unknown sub-field raises `Exception` — not a ValueError, so
+        // an unknown sub-field raises `Exception` -- not a ValueError, so
         // `for_model` would not catch it
         let error = block_on(db_id_for(&converter, &model, &field, "bogus", &v!("x"), None))
             .unwrap_err();

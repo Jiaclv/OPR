@@ -20,7 +20,7 @@ use super::{
 };
 use odoo_tools::constants::IN_MAX;
 
-/// Python `defaultdict(set)`: `{res_model: set(res_ids)}` — the comodel
+/// Python `defaultdict(set)`: `{res_model: set(res_ids)}` -- the comodel
 /// records to check, kept as a small ordered map (a `Value` map cannot be
 /// built: the keys may be `null`).
 pub(crate) type ModelIds = Vec<(Value, Vec<Value>)>;
@@ -359,7 +359,7 @@ async fn compute_res_access_impl(recs: &Records, operation: &str) -> OdooResult<
     // collect the records to check (by model)
     let mut model_ids: ModelIds = Vec::new(); // {model_name: set(ids)}
     let mut att_model_ids: Vec<(Id, (String, i64))> = Vec::new(); // [(att_id, (res_model, res_id))]
-    // DLE P173: `test_01_portal_attachment` — fetch only these fields
+    // DLE P173: `test_01_portal_attachment` -- fetch only these fields
     let security_fnames: Vec<&str> = SECURITY_FIELDS.to_vec();
     recs.fetch(Some(security_fnames.as_slice())).await?;
     let user_model = recs.sudo(false);
@@ -471,7 +471,7 @@ async fn compute_res_access_impl(recs: &Records, operation: &str) -> OdooResult<
 /// drop the rest in Python (`_filtered_access`).
 ///
 /// Returns the `Query`, which the registered form converts to its SQL (the
-/// calling convention cannot carry a `Query` — see the status file).
+/// calling convention cannot carry a `Query` -- see the status file).
 async fn search_impl(
     recs: &Records,
     domain_arg: &Domain,
@@ -851,7 +851,7 @@ super::method! {
     /// `_search(domain, offset=0, limit=None, order=None, *, active_test=True,
     /// bypass_access=False)`: filter the search by read access; the built
     /// `Query` is returned as a token, like the BaseModel `_search`
-    /// (models_search.rs) — the high-level searches dispatch to this override.
+    /// (models_search.rs) -- the high-level searches dispatch to this override.
     pub async fn _search(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {

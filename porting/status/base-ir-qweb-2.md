@@ -168,3 +168,7 @@ must be settled at integration, so each call site is a `todo!`:
   SPECIAL_DIRECTIVES, T_CALL_SLOT, WHITESPACE_REGEX, `indent_code`) should be
   hoisted to one place shared with unit base-ir-qweb once both compile
   together.
+
+
+## Integration pass (base-integration)
+Integration pass: ONE CompileContext (this unit's definition, plus the `template` field); the eight compile.rs seams call the part-1 functions of `ir_qweb::{compiler, pyexpr}`; `_generate_code` calls `compile_root`. `element_nsmap` stays a todo (odoo_tools::xml_utils has no namespace accessors).

@@ -16,7 +16,7 @@ impl ModelDef for DecimalPrecision {
     fn meta(&self) -> ModelMeta {
         ModelMeta::new("decimal.precision").description("Decimal Precision")
         // `_clear_cache_name = 'stable'` has no declaration slot on
-        // `ModelMeta` yet — see the status file.
+        // `ModelMeta` yet -- see the status file.
     }
 
     fn fields(&self) -> Vec<FieldDef> {

@@ -238,3 +238,7 @@
   (`Environment::detached` carries a closed cursor and the integrated
   field access needs a working one); hand-built `res.users`/`ir.default`/
   `ir.access` companions where the flow reaches them.
+
+
+## Integration pass (base-integration)
+Integration pass: `_get_cached_web_translations_hash` uses the ormcache peek API (`OrmCache::get_value(.., cache_default)`); `_auth_method_none` and the expired-session branch use `Environment::without_user` + `Transaction::set_default_env`.

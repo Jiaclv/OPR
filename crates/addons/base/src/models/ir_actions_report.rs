@@ -3,10 +3,10 @@
 //!
 //! One submodule per Python file (the files are split because the port of
 //! `ir_actions_report.py` alone is long):
-//! - [`ir_actions_report`] — `IrActionsReport` (`ir.actions.report`);
-//! - [`report_paperformat`] — `ReportPaperformat` (`report.paperformat`) and
+//! - [`ir_actions_report`] -- `IrActionsReport` (`ir.actions.report`);
+//! - [`report_paperformat`] -- `ReportPaperformat` (`report.paperformat`) and
 //!   the `PAPER_SIZES` table;
-//! - [`report_layout`] — `ReportLayout` (`report.layout`).
+//! - [`report_layout`] -- `ReportLayout` (`report.layout`).
 
 // Explicit `#[path]`s: in the porting scratch crates this file is loaded
 // through a `#[path]` attribute, and the default `mod x;` lookup does not

@@ -67,11 +67,11 @@ static RX_FULL_URL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"\burl\(['\"]?(.*?)['\"]?\)"#).unwrap());
 
 /// `StylesheetAsset.rx_import` without its negative lookahead (see
-/// [`replace_imports`]) — the pattern of assetsbundle.py:980.
+/// [`replace_imports`]) -- the pattern of assetsbundle.py:980.
 static RX_IMPORT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"@import\s+(['\"])"#).unwrap());
 
 /// `StylesheetAsset.rx_url` without its lookaround assertions (see
-/// [`replace_urls`]) — the pattern of assetsbundle.py:981.
+/// [`replace_urls`]) -- the pattern of assetsbundle.py:981.
 static RX_URL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"url\s*\(\s*(['\"])?"#).unwrap());
 
 /// `StylesheetAsset.rx_sourceMap = re.compile(r'(/\*# sourceMappingURL=.*)')`
@@ -158,12 +158,12 @@ impl StylesheetAsset {
         )
     }
 
-    /// the `name` cached property — the base one (assetsbundle.py:794).
+    /// the `name` cached property -- the base one (assetsbundle.py:794).
     pub fn name(&self) -> String {
         self.base.name()
     }
 
-    /// the `id` cached property — the base one (assetsbundle.py:785).
+    /// the `id` cached property -- the base one (assetsbundle.py:785).
     pub fn id(&self) -> String {
         self.base.id()
     }
@@ -199,16 +199,16 @@ impl StylesheetAsset {
     async fn _fetch_content(&self) -> PipelineResult<String> {
         let result: PipelineResult<String> = async {
             let mut content = self.base.fetch_content().await?;
-            // `if self.css_urls:` — `None` and `{}` are falsy
+            // `if self.css_urls:` -- `None` and `{}` are falsy
             if !self.css_urls.is_empty() {
                 content = replace_full_urls(&content, &self.css_urls);
             }
             let web_dir = os_path_dirname(self.base.url.as_deref())?;
-            // `if self.rx_import:` — `PreprocessedCSS.rx_import = None`
+            // `if self.rx_import:` -- `PreprocessedCSS.rx_import = None`
             if !self.kind.is_preprocessed() {
                 content = replace_imports(&content, &web_dir);
             }
-            // `if self.rx_url:` — always set
+            // `if self.rx_url:` -- always set
             content = replace_urls(&content, &web_dir);
             // remove charset declarations, we only support utf-8
             content = RX_CHARSET.replace_all(&content, "").into_owned();
@@ -225,7 +225,7 @@ impl StylesheetAsset {
         }
     }
 
-    /// the `content` property — the base property (assetsbundle.py:822) with
+    /// the `content` property -- the base property (assetsbundle.py:822) with
     /// this class's `_fetch_content`.
     pub async fn content(&self) -> PipelineResult<String> {
         if let Some(AssetContent::Text(content)) = self.base.content_cached() {
@@ -260,7 +260,7 @@ impl StylesheetAsset {
                 let ind = m.as_str().to_string();
                 if ind == SASS_REINDENT {
                     // Don't reindent the file if identation is the final
-                    // one (reindent) — the Python callback raises
+                    // one (reindent) -- the Python callback raises
                     // StopIteration, which leaves the content as is.
                     return Ok(format!("/*! {} */\n{content}", self.base.id()));
                 }
@@ -277,7 +277,7 @@ impl StylesheetAsset {
         Ok(format!("/*! {} */\n{content}", self.base.id()))
     }
 
-    /// `StylesheetAsset.minify` (assetsbundle.py:1040) — and the
+    /// `StylesheetAsset.minify` (assetsbundle.py:1040) -- and the
     /// `SassStylesheetAsset.minify` override (assetsbundle.py:1078): the sass
     /// assets are only wrapped in a header (their compilation already runs
     /// with `-t compressed`).
@@ -387,7 +387,7 @@ impl StylesheetAsset {
                 )))
             }
         };
-        // compiler.communicate(input=source) — write from a thread, so a
+        // compiler.communicate(input=source) -- write from a thread, so a
         // child that fills its stdout pipe cannot deadlock us.
         let mut stdin = child.stdin.take().unwrap();
         let source_bytes = source.as_bytes().to_vec();
@@ -412,7 +412,7 @@ impl StylesheetAsset {
     }
 }
 
-/// `os.path.dirname(self.url)` (assetsbundle.py:1013) — Python raises
+/// `os.path.dirname(self.url)` (assetsbundle.py:1013) -- Python raises
 /// `TypeError` for a `None` url; so does the port.
 fn os_path_dirname(url: Option<&str>) -> PipelineResult<String> {
     let Some(url) = url else {
@@ -563,7 +563,7 @@ mod tests {
         );
     }
 
-    /// `StylesheetAsset.minify` (assetsbundle.py:1040) — golden strings
+    /// `StylesheetAsset.minify` (assetsbundle.py:1040) -- golden strings
     /// computed with the Python source (porting/tmp/probe_stylesheet_golden.py).
     #[test]
     fn minify_matches_python() {

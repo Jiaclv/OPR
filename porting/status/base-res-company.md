@@ -111,3 +111,7 @@
   base `_search_display_name` already handles `_rec_names_search`).
 - `ZeepOrmCache::add` needs an ormcache write-back (or `_get_zeep_cache__` returning a
   mutable handle) when the zeep replacement exists.
+
+
+## Integration pass (base-integration)
+Integration pass: `ZeepOrmCache::add` writes back through `OrmCache::add_value` (async); the fixture asserts the ormcache-layer boundary (the seeding API is pub(crate) in odoo-orm).

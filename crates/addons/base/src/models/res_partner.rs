@@ -119,7 +119,7 @@ impl ParsedUrl {
 
     /// `url.replace(**changes).to_url()`: rebuild the URL from the parts
     /// (werkzeug keeps query and fragment out of the parts `_clean_website`
-    /// touches — a scheme-less URL has none).
+    /// touches -- a scheme-less URL has none).
     pub(crate) fn to_url(&self) -> String {
         let mut url = String::new();
         if !self.scheme.is_empty() {
@@ -177,7 +177,7 @@ method! {
 /// `random.randint(1, 11)` for `ResPartnerCategory._get_default_color`. The
 /// `rand` crate is not a dependency of this unit; a xorshift generator seeded
 /// from the clock and the stack address stands in (this is a UI color, not
-/// security-sensitive data — see the status file).
+/// security-sensitive data -- see the status file).
 fn randint_1_11() -> i64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     let mut seed = SystemTime::now()
@@ -534,7 +534,7 @@ pub(crate) fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
 }
 
 // ---------------------------------------------------------------------------
-// `ResPartner` — the defining ModelDef (fields; methods per submodule).
+// `ResPartner` -- the defining ModelDef (fields; methods per submodule).
 // ---------------------------------------------------------------------------
 
 /// `res.partner` (`models.Model`): the contacts (res_partner.py:272).
@@ -610,6 +610,7 @@ impl ModelDef for ResPartner {
                 .string("Has Tax ID")
                 .compute("_compute_has_vat")
                 .compute_sudo(true)
+                .compute_sql("_compute_sql_has_vat")
                 .help("Technical field indicating whether the Tax ID is not a placeholder.\
                        Returns False for placeholder values such as '/', 'NA', 'na', or an empty string."),
             FieldDef::json("additional_identifiers").string("Additional Identifiers").copy(false),
@@ -788,7 +789,7 @@ impl ModelDef for ResPartner {
                 ]),
             Method::new("name_create", partner_name_create).model().returns(None),
             // (the two `returns` of the Python decorators: name_create has none,
-            // find_or_create is `@api.returns('model', None, None)` — the port
+            // find_or_create is `@api.returns('model', None, None)` -- the port
             // advertises the model only)
             // the address / display family (address.rs)
             Method::new("_address_fields", _address_fields).model(),

@@ -5,7 +5,7 @@
 //! Python passes live exception objects around: the converters return lists
 //! of `ImportWarning` / `ValueError` instances, and `raise` the latter. The
 //! port has no exception objects (`AGENTS.md` rule 5), so an instance is kept
-//! as data — [`ImportError`] carries the exception class name and Python's
+//! as data -- [`ImportError`] carries the exception class name and Python's
 //! `exception.args` tuple, which is everything the consumers read
 //! (`exception.args[0]` for the message, `args[1]` for the info dict,
 //! `isinstance(e, Warning)` for the kind).
@@ -18,7 +18,7 @@ use odoo::prelude::*;
 /// `ValueError`s `_format_import_error` builds, `ConversionNotFound`, ...).
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportError {
-    /// `type(exception)` — the Python exception class name.
+    /// `type(exception)` -- the Python exception class name.
     pub type_name: String,
     /// Python `exception.args` (`args[0]` the message, `args[1]` the optional
     /// info dict).
@@ -31,39 +31,39 @@ impl ImportError {
         ImportError { type_name: type_name.into(), args }
     }
 
-    /// `ImportWarning(message)` — `ImportWarning` of the Python file (which
+    /// `ImportWarning(message)` -- `ImportWarning` of the Python file (which
     /// shadows the stdlib one), appended to the warnings lists of the
     /// converters.
     pub fn import_warning(message: impl Into<String>) -> ImportError {
         ImportError { type_name: "ImportWarning".to_string(), args: vec![Value::from(message.into())] }
     }
 
-    /// `ConversionNotFound(message)` — `ConversionNotFound(ValueError)` of the
+    /// `ConversionNotFound(message)` -- `ConversionNotFound(ValueError)` of the
     /// Python file; raised when a conversion found no matching value.
     pub fn conversion_not_found(message: impl Into<String>) -> ImportError {
         ImportError { type_name: "ConversionNotFound".to_string(), args: vec![Value::from(message.into())] }
     }
 
-    /// `ValueError(message)` — the plain `ValueError`s of the Python file
+    /// `ValueError(message)` -- the plain `ValueError`s of the Python file
     /// (e.g. the raises of `_referencing_subfield`).
     pub fn value_error(message: impl Into<String>) -> ImportError {
         ImportError { type_name: "ValueError".to_string(), args: vec![Value::from(message.into())] }
     }
 
-    /// `isinstance(exception, Warning)` — the tests of `_str_to_one2many`'s
+    /// `isinstance(exception, Warning)` -- the tests of `_str_to_one2many`'s
     /// log and of `_convert_records`' log.
     pub fn is_warning(&self) -> bool {
         self.type_name == "ImportWarning"
     }
 
-    /// Whether the exception is a `ValueError` — the catch of `for_model`'s
+    /// Whether the exception is a `ValueError` -- the catch of `for_model`'s
     /// converter call. `ConversionNotFound` is a `ValueError` subclass in
     /// Python, so it is caught too.
     pub fn is_value_error(&self) -> bool {
         self.type_name == "ValueError" || self.type_name == "ConversionNotFound"
     }
 
-    /// `exception.args[0]` — the user-visible message.
+    /// `exception.args[0]` -- the user-visible message.
     pub fn message(&self) -> Value {
         self.args.first().cloned().unwrap_or(Value::Null)
     }
@@ -76,7 +76,7 @@ impl ImportError {
         Value::Array(items)
     }
 
-    /// `str(exception)` — the message (`args[0]`), as the import UI and
+    /// `str(exception)` -- the message (`args[0]`), as the import UI and
     /// `_convert_records`' log display it.
     pub fn display_message(&self) -> String {
         match self.args.first() {
@@ -355,7 +355,7 @@ mod tests {
     /// `repr()` (used by `_xmlid_to_record_id`'s message).
     #[test]
     fn test_percent_format_repr() {
-        // Python: `MSG % (xmlid, model._name, res_model)` — a tuple of
+        // Python: `MSG % (xmlid, model._name, res_model)` -- a tuple of
         // positional parameters
         let formatted = percent_format(
             "Invalid external ID %s: expected model %r, found %r",

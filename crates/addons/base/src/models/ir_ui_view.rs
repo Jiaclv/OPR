@@ -1,7 +1,7 @@
 //! Port of `odoo/addons/base/models/ir_ui_view.py` lines 67-1459 (unit
 //! base-ir-ui-view): `IrUiViewCustom`, the module-level helpers (`att_names`,
 //! `get_view_arch_from_file`, the XPath regexes) and the first part of
-//! `IrUiView` — its fields and every method whose `def` lies in that range.
+//! `IrUiView` -- its fields and every method whose `def` lies in that range.
 //! Lines 1460-2807 (postprocessing internals, validators, `ResetViewArchWizard`)
 //! are unit base-ir-ui-view-2; lines 2810-3699 (`Base`, `NameManager`) are unit
 //! base-ir-ui-view-base.

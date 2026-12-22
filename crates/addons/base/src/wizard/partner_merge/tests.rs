@@ -88,7 +88,7 @@ async fn call(recs: &Records, method_name: &str, args: &[Value]) -> OdooResult<R
 }
 
 // ---------------------------------------------------------------------------
-// `_generate_query` (base_partner_merge.py:529) — the SQL text the Python
+// `_generate_query` (base_partner_merge.py:529) -- the SQL text the Python
 // source builds.
 // ---------------------------------------------------------------------------
 
@@ -112,7 +112,7 @@ fn test_generate_query_email() {
     assert_eq!(params, vec![Value::Int(100)]);
 }
 
-/// `maximum_group=0` (a falsy value): Python composes `SQL()` — no LIMIT, and
+/// `maximum_group=0` (a falsy value): Python composes `SQL()` -- no LIMIT, and
 /// the parameter list stays empty.
 #[test]
 fn test_generate_query_no_limit() {
@@ -251,7 +251,7 @@ async fn test_compute_models_empty() {
 }
 
 // ---------------------------------------------------------------------------
-// `_get_ordered_partner` (base_partner_merge.py:598) — the ordering
+// `_get_ordered_partner` (base_partner_merge.py:598) -- the ordering
 // `test_merge_partner_archived` relies on.
 // ---------------------------------------------------------------------------
 
@@ -328,7 +328,7 @@ async fn test_get_ordered_partner_equal_dates_keep_order() {
     let (env, partner_class, wizard_class) = partner_fixture("test_partner_merge_partner_fixture_equal");
     let wizard = wizard_record(&env, &wizard_class, Object::new()).await;
     // the situation of `test_merge_partner_archived`: p1, p2 created in the
-    // same instant (the same create_date) and an archived p3 — the stable sort
+    // same instant (the same create_date) and an archived p3 -- the stable sort
     // keeps [p1, p2] after p3, so the destination partner (the last one) is p2
     let partners = partners_with(
         &env,
@@ -360,7 +360,7 @@ async fn test_get_ordered_partner_falsy_create_date() {
 }
 
 // ---------------------------------------------------------------------------
-// `literal_eval` of `aggr_ids` (base_partner_merge.py:636, 720, 765) — the
+// `literal_eval` of `aggr_ids` (base_partner_merge.py:636, 720, 765) -- the
 // char field stores the stringified list of ids (`str(partners.ids)` in
 // Python, the Display of the value here).
 // ---------------------------------------------------------------------------
@@ -385,7 +385,7 @@ fn test_literal_eval_of_aggr_ids() {
 
 #[test]
 fn test_command_triples() {
-    // `Command.set(ids)` == (6, 0, ids) — a Python tuple
+    // `Command.set(ids)` == (6, 0, ids) -- a Python tuple
     assert_eq!(
         command_set(vec![1, 2]),
         Value::Tuple(vec![v!(6), v!(0), Value::from_vec(vec![Value::Int(1), Value::Int(2)])]),
@@ -396,7 +396,7 @@ fn test_command_triples() {
 }
 
 // ---------------------------------------------------------------------------
-// `sql_format_named` — the named-argument composition of the UPDATE queries
+// `sql_format_named` -- the named-argument composition of the UPDATE queries
 // (the port's `SQL::format_named` takes plain `Value` parameters only).
 // ---------------------------------------------------------------------------
 
@@ -445,7 +445,7 @@ fn test_sql_format_named_missing_argument() {
 }
 
 // ---------------------------------------------------------------------------
-// `default_get` (base_partner_merge.py:40) — the active_ids branch, on a
+// `default_get` (base_partner_merge.py:40) -- the active_ids branch, on a
 // fixture whose super() returns the requested field names only (the base
 // `default_get` of the ORM needs the database).
 // ---------------------------------------------------------------------------

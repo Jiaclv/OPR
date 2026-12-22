@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_qweb.py` — the `IrQweb` methods whose
+//! Port of `odoo/addons/base/models/ir_qweb.py` â€" the `IrQweb` methods whose
 //! `def` sits between lines 699 and 1716 (unit base-ir-qweb): the rendering
 //! entry (`_render`), the compilation (`_compile`, `_generate_code*`,
 //! `_get_template`, `_preload_trees`), the environment preparation and the
@@ -13,7 +13,7 @@
 //! (`_get_template`, `_preload_trees`, `_append_text`, `_rstrip_text`,
 //! `_flush_text`, `_is_static_node`, `_remove_translate_suffix`,
 //! `_pre_processing_att`, `_compile_expr_tokens`, `__prepare_globals`) are
-//! free functions of this module tree rather than registered methods — see
+//! free functions of this module tree rather than registered methods â€" see
 //! the unit status.
 
 use odoo::prelude::*;
@@ -22,7 +22,9 @@ use odoo_orm::prelude::*;
 use odoo_tools::safe_eval;
 use odoo_tools::xml_utils::XmlTree;
 
-use super::compiler::{_append_text, _flush_text, CompileContext};
+use super::compiler::{_append_text, _flush_text, CompileContext, FunctionMap, NameGen};
+// `_compile_root` (ir_qweb.py:1761) â€" the part-2 unit of the same Python file
+use crate::models::ir_qweb_2::compile_root;
 use super::helpers::{
     _id_or_xmlid, indent_code, python_repr, Process, QwebCallParameters, TemplateFunction,
     T_CALL_SLOT, TO_VARNAME_REGEXP,
@@ -87,7 +89,7 @@ fn round_trip_options(options: &Object) -> Object {
         .unwrap_or_default()
 }
 
-/// `pprint.pformat(options, indent=4)` — the port renders a one-line python
+/// `pprint.pformat(options, indent=4)` â€" the port renders a one-line python
 /// dict literal (the shape of the generated code text is only cosmetic until
 /// the engine compiles it).
 fn pformat(value: &Value) -> String {
@@ -403,7 +405,7 @@ method! {
         let expr: String = p.opt("expr")?.unwrap_or_default();
         let raise_on_missing: bool = p.opt("raise_on_missing")?.unwrap_or(false);
         p.done()?;
-        let mut compile_context = CompileContext::default();
+        let mut compile_context = CompileContext::new(String::new());
         Ok(Ret::Value(Value::from(pyexpr::_compile_expr(&expr, &mut compile_context, raise_on_missing)?)))
     }
 }
@@ -417,7 +419,7 @@ method! {
         let mut p = Params::new(args, kwargs);
         let expr: String = p.opt("expr")?.unwrap_or_default();
         p.done()?;
-        let mut compile_context = CompileContext::default();
+        let mut compile_context = CompileContext::new(String::new());
         Ok(Ret::Value(Value::from(pyexpr::_compile_format(&expr, &mut compile_context)?)))
     }
 }
@@ -572,7 +574,7 @@ async fn generate_code_uncached_value(
             "not_found_template".to_string(),
             TemplateFunction::NotFound { error_kind, message, stack },
         )];
-        // frozendict(options) and an empty code — the Python returns code=''
+        // frozendict(options) and an empty code â€" the Python returns code=''
         // for the not-found functions as well
         return Ok((functions, "not_found_template".to_string(), options, String::new()));
     }
@@ -588,7 +590,7 @@ async fn generate_code_uncached_value(
 }
 
 /// `_generate_code(self, template)` body (ir_qweb.py:1098): returns `(code,
-/// options, def_name, error, template_functions)` — the Python returns the
+/// options, def_name, error, template_functions)` â€" the Python returns the
 /// first four, the function map travels alongside because the port cannot
 /// eval the code back out of the source.
 #[allow(clippy::type_complexity)]
@@ -612,7 +614,9 @@ async fn generate_code_value(
     // compile_context = self.env.context.copy() (ir_qweb.py:1121); the keys
     // 'root' (the etree) stay with the caller, see compiler.rs.
     let env_context = recs.env().context().clone();
-    let mut compile_context = CompileContext { template: template.clone(), ..Default::default() };
+    let mut compile_context = CompileContext::new(String::new());
+    compile_context.options = env_context.clone();
+    compile_context.template = template.clone();
 
     let (element_xml, document, ref_) = match _get_template_value(recs, &template).await {
         Ok(result) => result,
@@ -632,14 +636,14 @@ async fn generate_code_value(
             let error_info = (
                 error_class_name(&error),
                 error.to_string(),
-                String::new(), // traceback.format_exc() — see _get_error_info
+                String::new(), // traceback.format_exc() â€" see _get_error_info
             );
             return Ok((String::new(), options, "not_found_template".to_string(), Some(error_info), Vec::new()));
         }
     };
 
     // The `t-name` attribute of the template element (ir_qweb.py:1136); the
-    // tree is parsed and dropped inside the statement — an `XmlTree` cannot
+    // tree is parsed and dropped inside the statement â€" an `XmlTree` cannot
     // survive an await.
     let ref_name_attrib = XmlTree::parse_str(&element_xml).ok().and_then(|tree| {
         let t_name = tree.root_element().and_then(|root| root.get("t-name").map(str::to_string));
@@ -670,18 +674,18 @@ async fn generate_code_value(
     // identifier used to call `_compile`
     compile_context.template = template.clone();
     // reference to the last node being compiled
-    compile_context.error_path_xml = match env_context.get("_qweb_error_path_xml") {
-        Some(path) => (
-            path.idx(0).cloned().filter(|v| !v.is_null()),
-            path.idx(1).and_then(Value::as_str).map(str::to_string),
-            path.idx(2).and_then(Value::as_str).map(str::to_string),
-        ),
-        None => (None, None, None),
+    compile_context.qweb_error_path_xml = match env_context.get("_qweb_error_path_xml") {
+        Some(path) => [
+            path.idx(0).cloned().unwrap_or(null),
+            path.idx(1).cloned().unwrap_or(null),
+            path.idx(2).cloned().unwrap_or(null),
+        ],
+        None => [null, null, null],
     };
     // the namespaces of the compilation
     if let Some(Value::Object(nsmap)) = env_context.get("nsmap") {
         for (prefix, definition) in nsmap {
-            compile_context.nsmap.push((prefix.clone(), definition.to_string()));
+            compile_context.nsmap.push((Some(prefix.clone()), definition.to_string()));
         }
     }
 
@@ -696,7 +700,7 @@ async fn generate_code_value(
         compile_context.ref_name.clone().map(Value::from).unwrap_or(Value::Null),
     );
 
-    // ir_qweb.py:1168-1176: generate code — the main function name
+    // ir_qweb.py:1168-1176: generate code â€" the main function name
     let ref_name_str = compile_context.ref_name.clone().unwrap_or_default();
     let base = if ref_name_str.contains('<') {
         format!("template_{}_{}", "", compile_context.ref_.to_string())
@@ -705,8 +709,8 @@ async fn generate_code_value(
     };
     let def_name = TO_VARNAME_REGEXP.replace_all(&base, "_").into_owned();
 
-    compile_context.make_name_prefix = def_name.clone();
-    compile_context.template_functions = Vec::new();
+    compile_context.make_name = NameGen::new(def_name.clone());
+    compile_context.template_functions = FunctionMap::default();
 
     compile_context.text_concat = Vec::new();
     // To ensure the template function is a generator and doesn't become a
@@ -714,20 +718,23 @@ async fn generate_code_value(
     _append_text(&mut compile_context, "");
 
     // ir_qweb.py:1182-1187: the content function; its body comes from
-    // `_compile_root` (unit base-ir-qweb-2). The element is rebuilt from the
-    // serialized tree here (`XmlTree` is not `Send`, so it could not survive
-    // the awaits above).
+    // `_compile_root` (unit base-ir-qweb-2, `compile_root`). The element is
+    // rebuilt from the serialized tree here (`XmlTree` is not `Send`, so it
+    // could not survive the awaits above).
     let content_name = format!("{def_name}_content");
     let mut content_lines = vec![
         format!("def {content_name}(self, values, root_values, process):"),
         indent_code("attrs = None", 1),
         indent_code("if False: yield \"\"", 1),
     ];
-    let element = XmlTree::parse_str(&element_xml)?;
-    content_lines.extend(_compile_root_stub(&element, &mut compile_context));
-    drop(element);
+    let tree = XmlTree::parse_str(&element_xml)?;
+    let element = tree
+        .root_element()
+        .ok_or_else(|| OdooError::internal(format!("template {element_xml:?} has no root element")))?;
+    content_lines.extend(compile_root(recs, &element, &mut compile_context)?);
+    drop(tree);
     content_lines.extend(_flush_text(&mut compile_context, 1, true));
-    compile_context.template_functions.push((content_name, content_lines));
+    compile_context.template_functions.insert(content_name, content_lines);
 
     // ir_qweb.py:1189-1199: the entry function wrapper
     let ref_repr = option_repr(&compile_context.ref_);
@@ -751,17 +758,17 @@ async fn generate_code_value(
         ),
         0,
     );
-    compile_context.template_functions.push((def_name.clone(), vec![wrapper]));
+    compile_context.template_functions.insert(def_name.clone(), vec![wrapper]);
 
     // ir_qweb.py:1201-1212: assemble the module source
     let mut code_lines: Vec<String> = Vec::new();
     let json_options = Value::Object(round_trip_options(&options));
     code_lines.push(format!("template_options = {}", pformat(&json_options)));
     code_lines.push("template_functions = {}".to_string());
-    for (_name, lines) in &compile_context.template_functions {
+    for (_name, lines) in compile_context.template_functions.iter() {
         code_lines.extend(lines.iter().cloned());
     }
-    for (name, _lines) in &compile_context.template_functions {
+    for (name, _lines) in compile_context.template_functions.iter() {
         code_lines.push(format!(
             "template_functions[{}] = {}",
             python_repr(name),
@@ -778,22 +785,23 @@ async fn generate_code_value(
     }
 
     // ir_qweb.py:1217-1219: the compilation did not fail
-    compile_context.error_path_xml = (compile_context.error_path_xml.0.clone(), None, None);
+    compile_context.qweb_error_path_xml =
+        [compile_context.qweb_error_path_xml[0].clone(), null, null];
 
-    Ok((code, options, def_name, None, compile_context.template_functions))
-}
-
-/// `_compile_root(self, element, compile_context)` is defined at
-/// ir_qweb.py:1761, in unit base-ir-qweb-2.
-fn _compile_root_stub(_element: &XmlTree, _compile_context: &mut CompileContext) -> Vec<String> {
-    todo!("TODO(port): ir_qweb.py:1186 uses self._compile_root (unit base-ir-qweb-2)")
+    Ok((
+        code,
+        options,
+        def_name,
+        None,
+        compile_context.template_functions.iter().cloned().collect(),
+    ))
 }
 
 /// `_get_template(self, template)` body (ir_qweb.py:1225): retrieve the given
 /// template and return `(etree, xml, ref)`. The Python returns the etree
 /// node; the port returns the tree *serialized* (an `XmlTree` cannot be held
 /// across an await on the async runtime), together with the xml document and
-/// the ref — the caller parses the tree when it walks the nodes.
+/// the ref â€" the caller parses the tree when it walks the nodes.
 async fn _get_template_value(recs: &Records, template: &Value) -> OdooResult<(String, String, Value)> {
     // assert template not in (False, None, "")
     if !template.is_truthy() {
@@ -846,7 +854,7 @@ async fn _get_template_value(recs: &Records, template: &Value) -> OdooResult<(St
     Ok((tree_xml, template_xml, ref_))
 }
 
-/// `_get_template_info` — the `_get_template` id path needs `type` in the
+/// `_get_template_info` â€" the `_get_template` id path needs `type` in the
 /// cached info; kept here for the docstring correspondence.
 async fn _preload_trees_value(recs: &Records, refs: &[Value]) -> OdooResult<Vec<(Value, Object)>> {
     let _ = (recs, refs);
@@ -860,7 +868,7 @@ async fn _preload_trees_value(recs: &Records, refs: &[Value]) -> OdooResult<Vec<
 /// values and context that will be sent to the compiled function; returns
 /// self with the new context.
 async fn _prepare_environment_values(recs: &Records, values: &mut Object) -> OdooResult<Records> {
-    // debug = request and request.session.debug or '' — the port cannot read
+    // debug = request and request.session.debug or '' â€" the port cannot read
     // the HTTP request from the ORM layer; outside a request the Python uses
     // '' as well (deviation: inside a request, debug stays '').
     let debug = String::new();

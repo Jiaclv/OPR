@@ -27,7 +27,7 @@ fn field_translate_spec(field: &FieldDef) -> Option<&TranslateSpec> {
 }
 
 /// `FIELD_TRANSLATE` (tools/translate.py:102) read backwards: the column value
-/// for the orm `field.translate` — `None` for `False`, `'standard'` for `True`
+/// for the orm `field.translate` -- `None` for `False`, `'standard'` for `True`
 /// and the function name for a callable (the port cannot tell
 /// `xml_translate` from `html_translate`; both map to `'html_translate'`).
 fn translate_to_column(field: &FieldDef) -> Value {
@@ -216,7 +216,7 @@ pub(crate) fn reflect_field_params_impl(field: &FieldDef, model_id: i64) -> Odoo
     Ok(row)
 }
 
-/// Python: `field.sanitize if field.type == 'html' else None` — the value of an
+/// Python: `field.sanitize if field.type == 'html' else None` -- the value of an
 /// html sanitize parameter (`SanitizeSpec`), `None` for the other field types.
 fn sanitize_value(args: &FieldArgs, get: impl Fn(&FieldArgs) -> Option<&odoo_orm::fields::SanitizeSpec>) -> Value {
     match get(args) {
@@ -226,7 +226,7 @@ fn sanitize_value(args: &FieldArgs, get: impl Fn(&FieldArgs) -> Option<&odoo_orm
     }
 }
 
-/// Python: `field.<attr> if field.type == 'html' else None` — the value of a
+/// Python: `field.<attr> if field.type == 'html' else None` -- the value of a
 /// boolean html parameter, `None` for the other field types.
 fn sanitize_bool(args: &FieldArgs, get: impl Fn(&FieldArgs) -> Option<bool>) -> Value {
     match get(args) {
@@ -434,7 +434,7 @@ pub(crate) async fn is_field_defined_by_module_impl(
     if composition.module.as_deref() == Some(module) {
         return Ok(true);
     }
-    // `module in field._modules` — the module defines a field of this name
+    // `module in field._modules` -- the module defines a field of this name
     if composition
         .defs
         .iter()
@@ -652,7 +652,7 @@ pub(crate) async fn all_manual_field_data_impl(recs: &Records) -> OdooResult<Obj
 }
 
 odoo_orm::method! {
-    /// `_all_manual_field_data()` (ir_model.py:1494) — `@api.ormcache(cache='stable')`.
+    /// `_all_manual_field_data()` (ir_model.py:1494) -- `@api.ormcache(cache='stable')`.
     pub async fn _all_manual_field_data(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -908,6 +908,17 @@ pub(crate) async fn get_fields_cached_impl(recs: &Records, model_name: &Value) -
     Ok(result)
 }
 
+/// `self._get_fields_cached(model_name)` as the Python callers read it: the
+/// dynamic dispatch keeps the ormcache'd method reachable (its key carries
+/// `env.lang`, resolved by the ORM evaluator) and overrides overridable.
+async fn fields_cached_value(recs: &Records, model_name: &Value) -> OdooResult<Object> {
+    let cached = recs.call("_get_fields_cached", &[model_name.clone()], &Object::new()).await?;
+    match cached {
+        Ret::Value(cached) => Ok(Object::from_value(&cached)?),
+        _ => Err(OdooError::internal("_get_fields_cached() did not return a value")),
+    }
+}
+
 odoo_orm::method! {
     /// `_get_fields_cached(model_name)` (ir_model.py:1628): return the
     /// translated information of all model field's in the context's language.
@@ -936,7 +947,8 @@ odoo_orm::method! {
         let mut p = Params::new(args, kwargs);
         let model_name: Value = p.get("model_name", Value::Null)?;
         p.done()?;
-        let cached = get_fields_cached_impl(recs, &model_name).await?;
+        // cached = self._get_fields_cached(model_name) -- through the ormcache
+        let cached = fields_cached_value(recs, &model_name).await?;
         let mut result = Object::new();
         for (name, values) in &cached {
             result.insert(name.clone(), values.get("field_description").cloned().unwrap_or(Value::Null));
@@ -958,7 +970,8 @@ odoo_orm::method! {
         let mut p = Params::new(args, kwargs);
         let model_name: Value = p.get("model_name", Value::Null)?;
         p.done()?;
-        let cached = get_fields_cached_impl(recs, &model_name).await?;
+        // cached = self._get_fields_cached(model_name) -- through the ormcache
+        let cached = fields_cached_value(recs, &model_name).await?;
         let mut result = Object::new();
         for (name, values) in &cached {
             result.insert(name.clone(), values.get("help").cloned().unwrap_or(Value::Null));
@@ -982,7 +995,8 @@ odoo_orm::method! {
         let model_name: Value = p.get("model_name", Value::Null)?;
         let field_name: String = p.get("field_name", String::new())?;
         p.done()?;
-        let cached = get_fields_cached_impl(recs, &model_name).await?;
+        // cached = self._get_fields_cached(model_name) -- through the ormcache
+        let cached = fields_cached_value(recs, &model_name).await?;
         let selection = cached
             .get(&field_name)
             .and_then(|entry| entry.get("selection").cloned())
@@ -992,11 +1006,11 @@ odoo_orm::method! {
 }
 
 // ---------------------------------------------------------------------------
-// Stubs — the single `todo!()` lines the integrator replaces (the call flow
+// Stubs -- the single `todo!()` lines the integrator replaces (the call flow
 // around them is complete).
 // ---------------------------------------------------------------------------
 
-/// Python `select_en(self, ['id'] + cols, model_names)` (ir_model.py:1394) —
+/// Python `select_en(self, ['id'] + cols, model_names)` (ir_model.py:1394) --
 /// module-level helper of unit base-ir-model: select the given columns with
 /// the translated fields read in 'en_US'.
 async fn select_en_stub(
@@ -1008,7 +1022,7 @@ async fn select_en_stub(
     todo!("TODO(port): ir_model.py:1394 uses the module-level select_en (unit base-ir-model)")
 }
 
-/// Python `upsert_en(self, cols, rows, conflict)` (ir_model.py:1401) —
+/// Python `upsert_en(self, cols, rows, conflict)` (ir_model.py:1401) --
 /// module-level helper of unit base-ir-model.
 async fn upsert_en_stub(recs: &Records, cols: &[&str], rows: &[Vec<Value>]) -> OdooResult<Vec<i64>> {
     let _ = (recs, cols, rows);
@@ -1016,14 +1030,14 @@ async fn upsert_en_stub(recs: &Records, cols: &[&str], rows: &[Vec<Value>]) -> O
 }
 
 /// Python `self.pool.post_init(mark_modified, self.browse(ids), fnames)`
-/// (ir_model.py:1404) — `mark_modified` is a module-level helper of unit
+/// (ir_model.py:1404) -- `mark_modified` is a module-level helper of unit
 /// base-ir-model.
 async fn post_init_mark_modified_stub(recs: &Records, ids: Vec<i64>, fnames: Vec<&str>) -> OdooResult<()> {
     let _ = (recs, ids, fnames);
     todo!("TODO(port): ir_model.py:1404 uses pool.post_init(mark_modified) (unit base-ir-model)")
 }
 
-/// Python `make_compute(text, deps)` (ir_model.py:1582) — module-level helper
+/// Python `make_compute(text, deps)` (ir_model.py:1582) -- module-level helper
 /// of unit base-ir-model: a compute function built from the stored code body.
 async fn make_compute_stub(recs: &Records, text: &Value, deps: &Value) -> OdooResult<MethodSpec> {
     let _ = (recs, text, deps);

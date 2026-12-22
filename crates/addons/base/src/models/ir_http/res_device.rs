@@ -8,7 +8,7 @@
 //!
 //! Not carried by the model description (no slot yet): `_rec_names_search` of
 //! `res.device.log` and the two `models.Index` declarations
-//! (`_composite_idx`, `_revoked_idx`) — see the status file.
+//! (`_composite_idx`, `_revoked_idx`) -- see the status file.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -231,7 +231,7 @@ odoo_orm::method! {
 
         let cr = recs.env().cr().clone();
         if cr.is_readonly() {
-            // Python: `if module.current_test and self.env.cr.readonly:` — the
+            // Python: `if module.current_test and self.env.cr.readonly:` -- the
             // test branch (rollback the readonly cursor, insert right away in
             // a new rw cursor) needs `odoo.modules.module.current_test`
             // (unit modules-loading); the request path is the post-commit hook.
@@ -459,7 +459,7 @@ odoo_orm::method! {
         p.done()?;
         for device in recs.iter() {
             let user_agent = device.get("user_agent").await?;
-            // Python: `self.__user_agent_parser(device.user_agent)` — the
+            // Python: `self.__user_agent_parser(device.user_agent)` -- the
             // shared parser of `UserAgent::new`
             let parsed = odoo_tools::useragents::UserAgent::new(user_agent.as_str().unwrap_or_default());
             let platform = parsed.platform;
@@ -555,7 +555,7 @@ impl ModelDef for ResSession {
             Method::new("_compute_session_info", _compute_session_info),
             Method::new("_compute_display_name", _compute_display_name),
             Method::new("_order_field_to_sql", _order_field_to_sql).private(),
-            // @check_identity — the decorator of res_users.py (unit
+            // @check_identity -- the decorator of res_users.py (unit
             // base-res-users-2) wraps the method: the credential verification
             // runs before the body. The port has no decorator flag yet (see
             // the status file).
@@ -729,7 +729,7 @@ odoo_orm::method! {
                 // Python: `return SQL('session_identifier = %s DESC', session_identifier)`
                 todo!(
                     "TODO(port): res_device.py:324 returns SQL('session_identifier = %s DESC', \
-                     {session_identifier:?}) — SQL cannot cross Ret (integrator: an SQL channel \
+                     {session_identifier:?}) -- SQL cannot cross Ret (integrator: an SQL channel \
                      for the order overrides)"
                 );
             }
@@ -1031,7 +1031,7 @@ mod tests {
     }
 
     /// `init` builds the CREATE VIEW of the `_query` (the drop + create pair,
-    /// rendered without executing — the detached cursor cannot run it).
+    /// rendered without executing -- the detached cursor cannot run it).
     #[test]
     fn init_builds_the_view() {
         let rendered = SQL::format(

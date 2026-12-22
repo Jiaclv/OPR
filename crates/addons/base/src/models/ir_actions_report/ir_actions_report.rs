@@ -248,7 +248,7 @@ async fn eval_object_expr(expr: &str, record: &Records) -> OdooResult<Value> {
 /// large" check happens here, like in the Python method.
 fn barcode_options(barcode_type: &str, value: &str, kwargs: &Object) -> OdooResult<(String, Object)> {
     let arg = |key: &str| -> Option<Value> { kwargs.get(key).cloned() };
-    // `int(x)` — the values may arrive as strings from the controller query
+    // `int(x)` -- the values may arrive as strings from the controller query
     let int_validator = |value: Value| -> OdooResult<i64> {
         match value {
             Value::Int(i) => Ok(i),
@@ -274,10 +274,10 @@ fn barcode_options(barcode_type: &str, value: &str, kwargs: &Object) -> OdooResu
     let mut bar_border = int_validator(arg("barBorder").unwrap_or(v!(4)))?;
     // The QR code can have different layouts depending on the Error Correction Level
     // See: https://en.wikipedia.org/wiki/QR_code#Error_correction
-    // Level 'L' – up to 7% damage   (default)
-    // Level 'M' – up to 15% damage  (i.e. required by l10n_ch QR bill)
-    // Level 'Q' – up to 25% damage
-    // Level 'H' – up to 30% damage
+    // Level 'L' - up to 7% damage   (default)
+    // Level 'M' - up to 15% damage  (i.e. required by l10n_ch QR bill)
+    // Level 'Q' - up to 25% damage
+    // Level 'H' - up to 30% damage
     let bar_level = match arg("barLevel").unwrap_or(v!("L")).as_str() {
         Some(level @ ("L" | "M" | "Q" | "H")) => level.to_string(),
         _ => "L".to_string(),
@@ -410,7 +410,7 @@ fn collected_streams_from_value(value: &Value) -> OdooResult<Vec<(Value, Collect
 /// pypdf, reporting the failing stream indexes to `handle_error` (or raising
 /// the `UserError` of `_handle_merge_pdfs_error` when there is none). The
 /// Python `streams.append(result_stream)` mutation of the caller's list is
-/// dropped — the merged bytes are the return value.
+/// dropped -- the merged bytes are the return value.
 fn merge_pdfs_streams(streams: &[&[u8]], handle_error: Option<&mut dyn FnMut(usize)>) -> OdooResult<Vec<u8>> {
     let mut writer = PdfFileWriter::new()?;
     let mut handle_error = handle_error;
@@ -432,12 +432,12 @@ fn merge_pdfs_streams(streams: &[&[u8]], handle_error: Option<&mut dyn FnMut(usi
         .map_err(|_error: OdooError| OdooError::user("Odoo is unable to merge the generated PDFs."))
 }
 
-/// `self._get_layout()` — the web.minimal_layout view, or an empty recordset.
+/// `self._get_layout()` -- the web.minimal_layout view, or an empty recordset.
 async fn get_layout_of(recs: &Records) -> OdooResult<Records> {
     ret_records(recs.call("_get_layout", &[], &Object::new()).await?)
 }
 
-/// `self._get_report_url(layout=layout)` — the `report.url` parameter, or the
+/// `self._get_report_url(layout=layout)` -- the `report.url` parameter, or the
 /// base url of the layout (or of the report itself). The Python default
 /// parameter `layout=None` is `Option<&Records>` here; the registered method
 /// only ever receives `None` (a recordset cannot cross the calling
@@ -467,7 +467,7 @@ async fn report_url_of(recs: &Records, layout: Option<&Records>) -> OdooResult<S
     target.get_base_url().await
 }
 
-/// `self._get_pdf_engine(report, default_engine)` — resolve the PDF engine
+/// `self._get_pdf_engine(report, default_engine)` -- resolve the PDF engine
 /// name from the report settings and the db fallback. The Python `report`
 /// parameter (a recordset) is `Option<&Records>`; the registered method only
 /// ever receives `None`.
@@ -500,7 +500,7 @@ async fn get_pdf_engine_of(recs: &Records, report: Option<&Records>, default_eng
     })
 }
 
-/// `_get_rendering_context_model(report)` — the name of the custom rendering
+/// `_get_rendering_context_model(report)` -- the name of the custom rendering
 /// model of a report (`report.<report_name>`), or `None`. Python returns the
 /// model class; the port returns its name (a class is not a `Value`).
 async fn rendering_context_model_name(recs: &Records, report: &Records) -> OdooResult<Option<String>> {
@@ -519,7 +519,7 @@ fn ids_of(value: &Value) -> Vec<i64> {
     value.to_ids().unwrap_or_default()
 }
 
-/// `modules.module.current_test` — the flag the test harness sets while it
+/// `modules.module.current_test` -- the flag the test harness sets while it
 /// runs (`odoo/modules/module.py`, unit modules-loading). The config part of
 /// the Python disjunction (`tools.config['test_enable']`) is checked at the
 /// call site.
@@ -619,7 +619,7 @@ odoo_orm::method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // self.filtered(lambda a: not a._origin and a.name) — only new records
+        // self.filtered(lambda a: not a._origin and a.name) -- only new records
         let renamed = recs
             .filtered(|action| {
                 Box::pin(async move {
@@ -665,7 +665,7 @@ odoo_orm::method! {
             let domain = Domain::condition("display_name", operator.as_str(), value.clone());
             models = models.search(&domain_value(&domain), 0, None, None).await?;
         } else if is_domain_value(&value) {
-            // isinstance(value, Domain) — the legacy list form of a domain
+            // isinstance(value, Domain) -- the legacy list form of a domain
             models = models.search(&value, 0, None, None).await?;
         } else if operator == "any!" {
             let domain = Domain::condition("id", operator.as_str(), value.clone());
@@ -864,7 +864,7 @@ odoo_orm::method! {
         let xml_id: String = p.get("xml_id", String::new())?;
         p.done()?;
         if !xml_id.is_empty() {
-            // self.env.ref(xml_id) — raises when the xml id does not resolve
+            // self.env.ref(xml_id) -- raises when the xml id does not resolve
             let record = recs
                 .env()
                 .ref_(&xml_id, true)
@@ -945,7 +945,7 @@ odoo_orm::method! {
         // before the parse.
 
         // lxml.html.fromstring(html, parser=HTMLParser(encoding='utf-8')); the
-        // port parses the markup as strict XML (sxd-document) — the HTML
+        // port parses the markup as strict XML (sxd-document) -- the HTML
         // leniency of lxml (unclosed tags, named entities) is a deviation
         // listed in the status file.
         let tree = XmlTree::parse_str(&html)?;
@@ -963,7 +963,7 @@ odoo_orm::method! {
         let mut bodies: Vec<Value> = Vec::new();
         let mut res_ids: Vec<Value> = Vec::new();
 
-        // `root.xpath('//main')[0]` — an IndexError in Python when missing
+        // `root.xpath('//main')[0]` -- an IndexError in Python when missing
         let mut body_parent = xpath_elements(root, "//main", &[])?
             .into_iter()
             .next()
@@ -1134,7 +1134,7 @@ odoo_orm::method! {
                 if !report.is_empty() {
                     return Ok(report.into());
                 }
-                // self.env.ref(report_ref) — raises when the xml id does not exist
+                // self.env.ref(report_ref) -- raises when the xml id does not exist
                 match recs.env().ref_(report_name, true).await? {
                     Some(report) => {
                         if report.model_name() != "ir.actions.report" {
@@ -1170,7 +1170,7 @@ odoo_orm::method! {
         let mut p = Params::new(args, kwargs);
         let barcode_type: String = p.get("barcode_type", String::new())?;
         let value: String = p.get("value", String::new())?;
-        // `**kwargs` — every keyword the defaults table does not know stays in
+        // `**kwargs` -- every keyword the defaults table does not know stays in
         // `kwargs`; `barcode_options` reads it directly.
         let _rest = p.remaining();
         p.done()?;
@@ -1382,7 +1382,7 @@ odoo_orm::method! {
                             let mimetype = found.get("mimetype").await?.to_string();
                             if mimetype.starts_with("image") {
                                 // Python: `Image.open(stream).convert("RGB").save(new_stream, format="pdf")`
-                                // — the image-to-pdf conversion needs PIL; no Rust
+                                // -- the image-to-pdf conversion needs PIL; no Rust
                                 // equivalent is wired for it yet.
                                 todo!("TODO(port): ir_actions_report.py:478 converts an image attachment to pdf with PIL (no PIL equivalent)")
                             }
@@ -1558,7 +1558,7 @@ odoo_orm::method! {
             let same_wo_stream = html_ids_wo_none.len() == res_ids_wo_stream.len()
                 && html_ids_wo_none.iter().all(|id| res_ids_wo_stream.contains(*id));
             if res_ids_wo_stream.len() > 1 && same_wo_stream {
-                // `root = reader.trailer['/Root']`, the '/Outlines' walk — the
+                // `root = reader.trailer['/Root']`, the '/Outlines' walk -- the
                 // port's PdfReader exposes no outlines.
                 todo!("TODO(port): ir_actions_report.py:582 splits the pdf on the /Outlines of the trailer (PdfReader does not expose the pdf trailer yet)");
             }
@@ -1838,7 +1838,7 @@ odoo_orm::method! {
             });
         }
 
-        // `for stream in streams_to_merge: stream.close()` — nothing to close.
+        // `for stream in streams_to_merge: stream.close()` -- nothing to close.
 
         if !res_id_list.is_empty() {
             log::info!(
@@ -2000,7 +2000,7 @@ odoo_orm::method! {
                 Value::from_vec(docs.ids().iter().map(|id| id.to_value()).collect::<Vec<_>>()),
             );
         }
-        // `data['is_html_empty'] = is_html_empty` — a function value; `Value`
+        // `data['is_html_empty'] = is_html_empty` -- a function value; `Value`
         // cannot carry one (dropped, see the status file).
         Ok(Ret::Value(Value::Object(data)))
     }
@@ -2116,7 +2116,7 @@ odoo_orm::method! {
         let report = ret_records(recs.call("_get_report", &[report_ref.clone()], &Object::new()).await?)?;
         let report_type = report.get("report_type").await?.to_string().to_lowercase().replace('-', "_");
         let render_func = format!("_render_{report_type}");
-        // `render_func = getattr(self, '_render_' + report_type, None)` — None
+        // `render_func = getattr(self, '_render_' + report_type, None)` -- None
         // when the method does not exist
         if recs.class().method_chain(&render_func).map(|chain| chain.is_empty()).unwrap_or(true) {
             return Ok(Ret::None);
@@ -2199,7 +2199,7 @@ odoo_orm::method! {
                 .call("_for_xml_id", &[Value::from(xml_id.as_str())], &Object::new())
                 .await?,
         )?;
-        // `py_ctx = json.loads(action.get('context', {}))` — a non-str context
+        // `py_ctx = json.loads(action.get('context', {}))` -- a non-str context
         // is a TypeError in Python.
         let context = action.get("context").cloned().unwrap_or(null);
         let mut py_ctx = match context.as_str() {
@@ -2573,7 +2573,7 @@ mod tests {
         );
         registry.set_model("ir.config_parameter", Arc::new(with_model_name(parameters, "ir.config_parameter")));
 
-        // ir.default: empty defaults, no condition fallback — the record-cache
+        // ir.default: empty defaults, no condition fallback -- the record-cache
         // fetch paths consult it, and the condition-to-SQL of a query looks it
         // up in the registry even when nothing is company-dependent
         let mut ir_default = ModelClass::new("ir.default", ModelMeta::new("ir.default"));
@@ -2785,7 +2785,7 @@ mod tests {
 
         // UPCA with 11 or 12 digits becomes EAN13 with a leading zero, but the
         // zero-padded value fails the EAN13 encoding check ('0'-prefixed), so
-        // the type ends up as Code128 — like in Python
+        // the type ends up as Code128 -- like in Python
         let (kind, _) = barcode_options("UPCA", "03600029145", &Object::new()).unwrap();
         assert_eq!(kind, "Code128");
         let (kind, _) = barcode_options("UPCA", "036000291452", &Object::new()).unwrap();

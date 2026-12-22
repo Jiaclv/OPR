@@ -33,7 +33,7 @@ impl ModelDef for Website {
     }
 
     fn meta(&self) -> ModelMeta {
-        // `_clear_cache_name = 'default'` — the port's cached-model machinery
+        // `_clear_cache_name = 'default'` -- the port's cached-model machinery
         // only carries the base `'stable'` name (see the status file)
         ModelMeta::new("website")
             .description("Website")
@@ -70,7 +70,7 @@ impl ModelDef for Website {
             // the derived implementations first: the website `_cached_data`
             // overrides the CachedModel one and falls back on it with super()
             Method::new("_cached_data", _cached_data)
-                // @api.ormcache(cache='default') — overridden to use cache
+                // @api.ormcache(cache='default') -- overridden to use cache
                 // 'default' instead of 'stable'
                 .ormcache("default", &[]),
             Method::new("_cached_data_fields", _cached_data_fields),
@@ -127,7 +127,7 @@ fn website_cached_spec() -> CachedSpec {
 odoo_orm::method! {
     /// `_cached_data(self)` (`@api.ormcache(cache='default')`): method is
     /// overridden to use cache 'default' instead of 'stable'; hack: retrieve
-    /// the original method to skip the ormcache wrapper (website.py:35) —
+    /// the original method to skip the ormcache wrapper (website.py:35) --
     /// calling `super()` runs the base implementation without its own
     /// ormcache wrapper, exactly like Python's `.__cache__.method(self)`.
     async fn _cached_data(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
@@ -170,7 +170,7 @@ odoo_orm::method! {
     }
 }
 
-/// `urlparse(website_domain).hostname or ''` — a small port of
+/// `urlparse(website_domain).hostname or ''` -- a small port of
 /// `urllib.parse.urlsplit().hostname`: the scheme must be followed by `//`
 /// for an authority to exist; the host is lowercased, and userinfo and port
 /// are stripped. `''` when there is no hostname (Python's `None`).
@@ -436,7 +436,7 @@ mod tests {
     }
 
     /// The `_cached_data_fields` rule (website.py:25-32): prefetchable fields
-    /// without groups, except `id` — over composed fields (the store/prefetch
+    /// without groups, except `id` -- over composed fields (the store/prefetch
     /// derivations applied).
     #[test]
     fn test_cached_data_fields_rule() {

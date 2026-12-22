@@ -131,3 +131,7 @@
   schema is generated.
 - The `CachedSpec` of `website` is registered as a side effect of `defs()`; if the registry gains
   a per-model hook for `CachedModel` specs, move it there.
+
+
+## Integration pass (base-integration)
+Integration pass: the `_compute_sql` hook todos keep precise reasons (the ORM has the ComputeSqlSpec slot but no consumer and SQL has no token).

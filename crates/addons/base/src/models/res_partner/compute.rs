@@ -1,4 +1,4 @@
-//! `res_partner.py` — the compute, constrains and onchange methods of
+//! `res_partner.py` -- the compute, constrains and onchange methods of
 //! `ResPartner` whose `def` lies in lines 132-1399 (unit base-res-partner):
 //! application statistics (412), street split (428), avatars (432-472),
 //! complete name (474-491), lang (494-501), languages count (504), timezone
@@ -35,7 +35,7 @@ method! {
             "_compute_application_statistics_hook",
         )?;
         for p in recs.iter() {
-            // Python: `result.get(p.id, [])` — the hook keys its dict by ids
+            // Python: `result.get(p.id, [])` -- the hook keys its dict by ids
             let key = p.id()?.as_i64().map(|id| id.to_string()).unwrap_or_default();
             let value = result
                 .as_object()
@@ -172,7 +172,7 @@ method! {
             .await?;
 
         // Python: `tools.groupby(partners_without_image, key=..._avatar_get_placeholder_path())`
-        // — consecutive records with the same placeholder path
+        // -- consecutive records with the same placeholder path
         let mut groups: Vec<(String, Vec<Id>)> = Vec::new();
         for partner in partners_without_image.iter() {
             let path = ret_value(
@@ -244,7 +244,7 @@ method! {
             if name.is_empty()
                 && type_.as_str().is_some_and(|type_| COMPLETE_NAME_DISPLAYED_TYPES.contains(&type_))
             {
-                // Python: `type_description[self.type]` — a KeyError for an
+                // Python: `type_description[self.type]` -- a KeyError for an
                 // unknown type; the port raises the internal equivalent
                 let label = type_
                     .as_str()
@@ -276,7 +276,7 @@ method! {
     {
         Params::new(args, kwargs).done()?;
         for partner in recs.iter() {
-            // Python: `partner.with_context({})._get_complete_name()` — the
+            // Python: `partner.with_context({})._get_complete_name()` -- the
             // context is cleared
             let cleared = partner.with_context(ContextReplace(Object::new()));
             let name = ret_value(cleared.call("_get_complete_name", &[], &Object::new()).await?, "_get_complete_name")?;
@@ -323,7 +323,7 @@ async fn default_lang(partner: &Records) -> OdooResult<Value> {
     if lang.is_truthy() {
         return Ok(lang);
     }
-    // Python: `partner.env.lang` — `None` when no language is set
+    // Python: `partner.env.lang` -- `None` when no language is set
     Ok(partner.env().lang().await?.map(Value::from).unwrap_or(Value::Null))
 }
 
@@ -533,7 +533,7 @@ method! {
     }
 }
 
-/// `vat[:2].isalpha()` — Python slices by characters and `str.isalpha()`
+/// `vat[:2].isalpha()` -- Python slices by characters and `str.isalpha()`
 /// only requires every sliced character to be a letter.
 pub(crate) fn starts_with_two_letters(vat: &Value) -> bool {
     let Some(vat) = vat.as_str() else { return false };
@@ -639,14 +639,12 @@ method! {
 
 method! {
     /// `_check_parent_id(self)` (res_partner.py:612).
-    #[allow(unreachable_code)] // the todo!() stands in for `self._has_cycle()`
-    pub async fn _check_parent_id(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+    pub async fn _check_parent_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         Params::new(args, kwargs).done()?;
-        let has_cycle: bool = todo!(
-            "TODO(port): res_partner.py:613 uses BaseModel._has_cycle (orm/models.py:5127, unit orm-search)"
-        );
+        // self._has_cycle() -- the BaseModel method, ported in the ORM
+        let has_cycle = odoo_orm::models_misc::has_cycle(recs, None).await?;
         if has_cycle {
             return Err(OdooError::validation("You cannot create recursive Partner hierarchies."));
         }
@@ -806,7 +804,7 @@ pub(crate) fn compute_email_formatted_value(name: &str, email: &str) -> OdooResu
     Ok(Value::Null)
 }
 
-/// `tools.formataddr((name, address))` — Python's default charset is utf-8.
+/// `tools.formataddr((name, address))` -- Python's default charset is utf-8.
 fn formataddr(name: &str, address: &str) -> OdooResult<String> {
     odoo_tools::mail::formataddr((name, address), "utf-8")
 }
@@ -862,7 +860,7 @@ method! {
         -> OdooResult<Ret>
     {
         Params::new(args, kwargs).done()?;
-        // Python: `self.user_ids.filtered('active')._check_email()` — the
+        // Python: `self.user_ids.filtered('active')._check_email()` -- the
         // method belongs to res.users (unit base-res-users)
         recs.recs("user_ids").await?.filtered_field("active").await?.call("_check_email", &[], &Object::new()).await?;
         Ok(Ret::None)
@@ -889,13 +887,22 @@ method! {
 
 method! {
     /// `_compute_sql_has_vat(self, table)` (res_partner.py:965).
+    ///
+    /// The `FieldDef::compute_sql` slot exists in the ORM (`ComputeSqlSpec`),
+    /// but nothing consumes it yet: the search/read path never calls the
+    /// producer, and a `SQL` object cannot cross `Ret` (no token on
+    /// `odoo_tools::sql::SQL`, unlike `TableSQL`/`Query`). The body would be
+    /// `let table = TableSQL::from_token(table); SQL::format("%s NOT IN
+    /// ('/', 'na', 'NA', '')", [table.get_path_sql("vat")])`; it stays a
+    /// documented `todo!()` until the ORM wires the producer in.
     pub async fn _compute_sql_has_vat(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        // Python: `return SQL("%s NOT IN ('/', 'na', 'NA', '')", table.vat)` —
-        // the `compute_sql` path of a field has no equivalent in the ported
-        // field machinery yet
-        todo!("TODO(port): res_partner.py:965 needs the compute_sql machinery of Field (units orm-fields-1/orm-read)")
+        // Python: `return SQL("%s NOT IN ('/', 'na', 'NA', '')", table.vat)`
+        todo!(
+            "TODO(port): res_partner.py:965 -- the ORM has the ComputeSqlSpec slot but no \
+             consumer and SQL has no token to cross Ret (odoo-orm gap)"
+        )
     }
 }
 
@@ -1006,7 +1013,7 @@ method! {
                     let identifier = if vat.is_truthy() {
                         vat
                     } else {
-                        // res_partner.py:1830 — unit base-res-partner-2
+                        // res_partner.py:1830 -- unit base-res-partner-2
                         let ret = partner.call("_get_preferred_legal_entity_identifier_vals", &[], &Object::new()).await?;
                         ret_value(ret, "_get_preferred_legal_entity_identifier_vals")?
                             .get("value")

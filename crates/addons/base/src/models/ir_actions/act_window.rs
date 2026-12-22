@@ -110,7 +110,7 @@ impl ModelDef for IrActionsActWindow {
 }
 
 method! {
-    /// `_check_model()` — `@api.constrains('res_model', 'binding_model_id')`
+    /// `_check_model()` -- `@api.constrains('res_model', 'binding_model_id')`
     /// (ir_actions.py:252).
     async fn act_window_check_model(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -121,7 +121,7 @@ method! {
             let res_model = action.get("res_model").await?;
             if !recs.env().contains_model(&res_model.to_string()) {
                 return Err(OdooError::validation(format!(
-                    "Invalid model name “{}” in action definition.",
+                    "Invalid model name \"{}\" in action definition.",
                     res_model
                 )));
             }
@@ -130,7 +130,7 @@ method! {
                 let binding_model = binding_model_id.get("model").await?.to_string();
                 if !recs.env().contains_model(&binding_model) {
                     return Err(OdooError::validation(format!(
-                        "Invalid model name “{}” in action definition.",
+                        "Invalid model name \"{}\" in action definition.",
                         binding_model
                     )));
                 }
@@ -141,7 +141,7 @@ method! {
 }
 
 method! {
-    /// `_compute_views()` —
+    /// `_compute_views()` --
     /// `@api.depends('view_ids.view_mode', 'view_mode', 'view_id.type')`:
     /// compute an ordered list of the specific view modes that should be
     /// enabled when displaying the result of this action, along with the
@@ -182,7 +182,7 @@ method! {
 }
 
 method! {
-    /// `_check_view_mode()` — `@api.constrains('view_mode')`
+    /// `_check_view_mode()` -- `@api.constrains('view_mode')`
     /// (ir_actions.py:283).
     async fn act_window_check_view_mode(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -298,7 +298,7 @@ method! {
 }
 
 method! {
-    /// `create(vals_list)` — `@api.model_create_multi` (ir_actions.py:342).
+    /// `create(vals_list)` -- `@api.model_create_multi` (ir_actions.py:342).
     async fn act_window_create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -363,7 +363,7 @@ method! {
 }
 
 method! {
-    /// `_existing()` — `@api.model @api.ormcache()` (ir_actions.py:355).
+    /// `_existing()` -- `@api.model @api.ormcache()` (ir_actions.py:355).
     async fn act_window_existing(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {

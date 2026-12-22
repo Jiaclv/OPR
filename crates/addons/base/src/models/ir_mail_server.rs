@@ -7,11 +7,11 @@
 //!
 //! The Python standard-library pieces the file drives are ported as the
 //! submodules of this unit:
-//! - [`email_message`] — the `email.message.EmailMessage` +
+//! - [`email_message`] -- the `email.message.EmailMessage` +
 //!   `email.policy.SMTP` slice (headers, `set_content`/`add_alternative`/
 //!   `add_attachment`, RFC 2047 encoding, no-fold identification headers,
 //!   `as_string`, header parsing);
-//! - [`smtp`] — the `smtplib.SMTP` connection object and the attributes
+//! - [`smtp`] -- the `smtplib.SMTP` connection object and the attributes
 //!   `_connect__` stores on it.
 //!
 //! Everything that needs a **live** SMTP/TLS session (opening the socket,
@@ -24,7 +24,7 @@
 //!
 //! Dropped (Python-interpreter machinery, no Rust equivalent needed):
 //! - the `smtplib.SMTP._print_debug` / `smtplib.stderr` monkeypatches
-//!   (`_print_debug`, `WriteToLogger`) — the SMTP stand-in logs via
+//!   (`_print_debug`, `WriteToLogger`) -- the SMTP stand-in logs via
 //!   `odoo::netsvc`;
 //! - `_verify_check_hostname_callback` (pyOpenSSL-specific signature); the
 //!   hostname verification of the strict TLS variants belongs to the TLS
@@ -62,7 +62,7 @@ pub const SMTP_TIMEOUT: u64 = 60;
 /// `MailDeliveryException`: specific exception subclass for mail delivery
 /// errors. The port's `OdooError` has no delivery variant yet; `send_email`
 /// maps the SMTP failures onto an internal error carrying the title and the
-/// message — see [`mail_delivery_exception`] and the status file
+/// message -- see [`mail_delivery_exception`] and the status file
 /// ("For the integrator": a dedicated variant would let `mail.mail` catch
 /// delivery failures specifically).
 
@@ -637,7 +637,7 @@ method! {
             )
             .await?;
             // The probe steps need a live SMTP session (SmtpSession::mail /
-            // rcpt / data — see smtp.rs) and the error-to-UserError mapping
+            // rcpt / data -- see smtp.rs) and the error-to-UserError mapping
             // of the Python body is applied at that integration point.
             let _ = smtp;
             todo!(
@@ -674,8 +674,8 @@ method! {
 
 /// The body of `_disable_send` (`modules.module.current_test or not pool.ready`).
 ///
-/// DEVIATION: `modules.module.current_test` — the test-harness global of
-/// `odoo/modules/module.py` — has no port yet (unit modules-loading), so the
+/// DEVIATION: `modules.module.current_test` -- the test-harness global of
+/// `odoo/modules/module.py` -- has no port yet (unit modules-loading), so the
 /// port can only reflect the registry readiness. See the status file; the
 /// integrator replaces this with `odoo_modules::module::current_test() ||
 /// !recs.env().registry().ready` once the global exists.
@@ -694,7 +694,7 @@ pub fn disable_send(recs: &Records) -> bool {
 /// ``certificate`` authentication or explicit certificate filenames raise the
 /// `todo!` of the TLS client-certificate setup; the TCP/TLS opening itself
 /// (smtplib.SMTP / SMTP_SSL, set_debuglevel, starttls, ehlo) is deferred to
-/// the first use of the session — see `SmtpSession::send_message`.
+/// the first use of the session -- see `SmtpSession::send_message`.
 #[allow(clippy::too_many_arguments)]
 async fn connect_impl(
     recs: &Records,
@@ -766,8 +766,8 @@ async fn connect_impl(
                  to crates/addons/base/Cargo.toml"
             );
         }
-        // (the ssl_context of the strict variants — ssl.create_default_context
-        //  with or without hostname verification — is resolved when the
+        // (the ssl_context of the strict variants -- ssl.create_default_context
+        //  with or without hostname verification -- is resolved when the
         //  transport is opened, in smtp.rs)
     } else {
         // we were passed individual smtp parameters or nothing and there is
@@ -839,7 +839,7 @@ async fn connect_impl(
 
     // Attempt authentication - will raise if AUTH service not supported.
     // Python: `local, at, domain = smtp_user.rpartition('@'); if at:
-    // smtp_user = local + at + idna.encode(domain).decode('ascii')` — which
+    // smtp_user = local + at + idna.encode(domain).decode('ascii')` -- which
     // is what formataddr(('', smtp_user), charset='ascii') produces.
     if let Some(smtp_user) = session.smtp_user.clone() {
         let smtp_user = formataddr(("", &smtp_user), "ascii")?;
@@ -875,7 +875,7 @@ method! {
     /// When running in test mode, this method does nothing and returns `None`.
     ///
     /// The live connection object (a `smtplib.SMTP` in Python) cannot cross
-    /// the `Value` boundary — internal callers use [`connect_impl`], and the
+    /// the `Value` boundary -- internal callers use [`connect_impl`], and the
     /// registered method returns `None`. See the status file.
     async fn _connect__(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -985,7 +985,7 @@ method! {
     ///
     /// The message object cannot cross the `Value` boundary, so the
     /// registered method returns the message serialized (`Value::Binary`,
-    /// the raw RFC 2822 bytes — exactly what `send_email` puts on the wire).
+    /// the raw RFC 2822 bytes -- exactly what `send_email` puts on the wire).
     /// See [`build_email_impl`] and the status file.
     async fn _build_email__(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1135,7 +1135,7 @@ async fn build_email_impl(
             Some((maintype, subtype_part)) => (maintype, subtype_part),
             None => ("application", "octet-stream"),
         };
-        // `isinstance(fcontent, BinaryValue): fcontent = fcontent.content` —
+        // `isinstance(fcontent, BinaryValue): fcontent = fcontent.content` --
         // binary cache values carry their content the same way
         let Some(content) = odoo_orm::fields_binary::binary_content(&fcontent) else {
             return Err(OdooError::internal(format!(
@@ -1246,7 +1246,7 @@ method! {
 /// :param smtp_session: the opened SMTP session; its `from_filter` /
 ///     `smtp_from` attributes take part in the FROM computation
 ///
-/// :return: ``(smtp_from, smtp_to_list, message)`` — smtp_from is the email
+/// :return: ``(smtp_from, smtp_to_list, message)`` -- smtp_from is the email
 ///     used during the authentication to the mail server, smtp_to_list the
 ///     list of recipient emails.
 async fn prepare_email_message_impl(
@@ -1536,7 +1536,7 @@ method! {
     ///
     /// The port takes the message as raw RFC 2822 bytes (see
     /// [`_build_email__`]); a pre-established ``smtp_session`` cannot cross
-    /// the `Value` boundary — use [`send_email_impl`].
+    /// the `Value` boundary -- use [`send_email_impl`].
     async fn send_email(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -1646,7 +1646,7 @@ async fn send_email_impl(
 
     // `smtp.send_message(message, smtp_from, smtp_to_list)`; Python wraps
     // every failure (but SMTPServerDisconnected, re-raised as is) into
-    // MailDeliveryException — see [`mail_delivery_exception`].
+    // MailDeliveryException -- see [`mail_delivery_exception`].
     let server_name = if session.mail_server_name.is_empty() {
         smtp_server.unwrap_or_default().to_string()
     } else {
@@ -1720,7 +1720,7 @@ method! {
 }
 
 /// The body of [`_find_mail_server`], with the Python tuple
-/// `(recordset | empty, email_from)` — Python's ``None`` (use the odoo-bin
+/// `(recordset | empty, email_from)` -- Python's ``None`` (use the odoo-bin
 /// arguments) travels as an empty recordset.
 async fn find_mail_server_impl(
     recs: &Records,
@@ -1969,7 +1969,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 }
 
 // ----------------------------------------------------------
-// Tests — the non-database cases of
+// Tests -- the non-database cases of
 // `odoo/addons/base/tests/test_ir_mail_server.py`, plus the pure-logic
 // helpers (address extraction, from_filter matching, message building)
 // ----------------------------------------------------------
@@ -1984,7 +1984,7 @@ mod tests {
 
     /// The async entry points of the tests: the unit crate has no `tokio`
     /// dev-dependency (the Cargo.toml is integrator-owned), and the futures
-    /// exercised here only touch the field cache of a detached environment —
+    /// exercised here only touch the field cache of a detached environment --
     /// they complete without a real event loop, so a spin-polling `block_on`
     /// with a no-op waker drives them.
     fn block_on<F: std::future::Future>(future: F) -> F::Output {
@@ -2095,7 +2095,7 @@ mod tests {
         // (Python catches idna.IDNAError around formataddr). DEVIATION: the
         // port's IDNA encoding goes through the `url` crate
         // (odoo_tools::mail::formataddr), which accepts underscores in
-        // host names where Python's `idna.encode` raises — so this
+        // host names where Python's `idna.encode` raises -- so this
         // candidate is kept (see the status file).
         assert_eq!(
             extract_rfc2822_addresses(Some("test@exa_mple.com")),
@@ -2370,7 +2370,7 @@ mod tests {
     }
 
     // ----------------------------------------------------------
-    // _build_email__ — the pure message-building logic
+    // _build_email__ -- the pure message-building logic
     // ----------------------------------------------------------
 
     // Port of `EmailConfigCase.test_default_email_from`: Email from setting
@@ -2399,7 +2399,7 @@ mod tests {
     }
 
     // Port of `TestIrMailServer.test_bpo_34424_35805`: ensure all email sent
-    // are bpo-34424 and bpo-35805 free — the identification headers are never
+    // are bpo-34424 and bpo-35805 free -- the identification headers are never
     // folded and the display names are RFC 2047 encoded.
     #[test]
     fn test_bpo_34424_35805() {
@@ -2438,7 +2438,7 @@ mod tests {
     }
 
     // Port of `TestIrMailServer.test_content_alternative_correct_order`:
-    // RFC-1521 7.2.3 — the alternatives appear in an order of increasing
+    // RFC-1521 7.2.3 -- the alternatives appear in an order of increasing
     // faithfulness to the original content, and the MIME-Version header
     // should be present in BOTH the envelope AND the parts.
     #[test]

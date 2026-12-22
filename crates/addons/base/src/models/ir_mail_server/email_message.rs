@@ -12,7 +12,7 @@
 //!   `Content-Transfer-Encoding` and `MIME-Version` headers CPython adds;
 //! - `as_string()` serialization with the `IdentificationFieldsNoFoldPolicy`
 //!   rules: identification headers are never folded (in fact nothing is
-//!   folded — see the deviations in `porting/status/base-ir-mail-server.md`);
+//!   folded -- see the deviations in `porting/status/base-ir-mail-server.md`);
 //!   non-ASCII display names and subjects become `=?utf-8?q?...?=`
 //!   encoded-words, like CPython's SMTP policy;
 //! - `parse()`: header-block parsing of raw message bytes (what
@@ -61,7 +61,7 @@ struct Part {
     transfer_encoding: String,
     /// `Content-Disposition` (attachments only).
     disposition: Option<String>,
-    /// `MIME-Version: 1.0` — CPython adds it to every part it creates.
+    /// `MIME-Version: 1.0` -- CPython adds it to every part it creates.
     mime_version: bool,
     payload: PartPayload,
 }
@@ -163,7 +163,7 @@ impl EmailMessage {
         match &mut self.body {
             Some(Body::Multipart { subtype: existing, parts, .. }) if existing == "alternative" => parts.push(part),
             // A message that already has content is wrapped: the existing part
-            // becomes the first alternative (Odoo never hits this path —
+            // becomes the first alternative (Odoo never hits this path --
             // `_build_email__` uses set_content xor add_alternative).
             _ => {
                 self.body = Some(Body::Multipart {
@@ -429,7 +429,7 @@ pub fn encode_header_value(name: &str, value: &str) -> String {
 }
 
 /// Encode one element of an address list: `'"Joé Doe" <joe@example.com>'`
-/// becomes `=?utf-8?q?Jo=C3=A9?= Doe <joe@example.com>` — the display name is
+/// becomes `=?utf-8?q?Jo=C3=A9?= Doe <joe@example.com>` -- the display name is
 /// unquoted, its non-ASCII runs become encoded-words, the addr-spec is kept.
 fn encode_address(address: &str) -> String {
     let Some(angle) = address.rfind('<') else {
@@ -445,7 +445,7 @@ fn encode_address(address: &str) -> String {
 }
 
 /// Split a display name into space-separated words; every word containing
-/// non-ASCII becomes a `=?utf-8?q?...?=`, the ASCII words stay plain — the
+/// non-ASCII becomes a `=?utf-8?q?...?=`, the ASCII words stay plain -- the
 /// word-level rule of CPython (`'Joé Doe'` → `'=?utf-8?q?Jo=C3=A9?= Doe'`).
 /// Deviation: CPython merges consecutive non-ASCII words into a single base64
 /// encoded-word; here each word gets its own encoded-word.
@@ -655,7 +655,7 @@ pub fn random_u64() -> u64 {
 
 /// `email.utils.make_msgid()` (CPython 3.13 shape):
 /// `<{time*100}.{pid}.{random}@{fqdn}>`. The host name comes from the
-/// environment (`COMPUTERNAME` / `HOSTNAME`), `localhost` as fallback —
+/// environment (`COMPUTERNAME` / `HOSTNAME`), `localhost` as fallback --
 /// Python uses `socket.getfqdn()`.
 pub fn make_msgid() -> String {
     let now = std::time::SystemTime::now()

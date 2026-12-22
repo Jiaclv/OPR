@@ -1,18 +1,18 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 1-1716 (unit
 //! base-ir-qweb): the module-level constants and helper classes, and the
-//! first part of the `IrQweb` model — the compilation entry (`_compile`, the
+//! first part of the `IrQweb` model -- the compilation entry (`_compile`, the
 //! expression compiler), the environment preparation and the value helpers.
 //!
 //! The file is split into submodules of this directory:
-//! - [`helpers`] — the constants and the `QWebError` / `QwebCallParameters` /
+//! - [`helpers`] -- the constants and the `QWebError` / `QwebCallParameters` /
 //!   `QwebStackFrame` / `QwebContent` / `QwebJSON` helper classes (Python
 //!   lines 411-697);
-//! - [`pyexpr`] — `_compile_format`, `_compile_expr_tokens`, `_compile_expr`,
+//! - [`pyexpr`] -- `_compile_format`, `_compile_expr_tokens`, `_compile_expr`,
 //!   `_compile_bool`, `_compile_to_str` with the python-expression tokenizer
 //!   (Python lines 1478-1715);
-//! - [`compiler`] — the `compile_context` dict and its text helpers (Python
+//! - [`compiler`] -- the `compile_context` dict and its text helpers (Python
 //!   lines 1417-1476);
-//! - [`engine`] — the `IrQweb` methods whose `def` sits between lines 699 and
+//! - [`engine`] -- the `IrQweb` methods whose `def` sits between lines 699 and
 //!   1716.
 //!
 //! `_directives_eval_order` and the `_compile_directive_*` methods (Python

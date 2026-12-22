@@ -90,13 +90,17 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `_compute_sql_properties_base_definition_id(self, table)`: allow the
-    /// export to work (properties_base_definition_mixin.py:31). The Python
-    /// returns an `odoo.tools.SQL`, and the `compute_sql=` field parameter has
-    /// no slot in the port's `FieldDef` yet, so this keeps its signature only.
+    /// export to work (properties_base_definition_mixin.py:31). The
+    /// `FieldDef::compute_sql` slot exists in the ORM (`ComputeSqlSpec`) but
+    /// nothing consumes it yet and a `SQL` object cannot cross `Ret` (no
+    /// token on `odoo_tools::sql::SQL`), so this keeps its signature only.
     async fn _compute_sql_properties_base_definition_id(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): properties_base_definition_mixin.py:31 compute_sql fields have no FieldDef/ORM slot yet (returns odoo.tools.SQL)")
+        todo!(
+            "TODO(port): properties_base_definition_mixin.py:31 -- the ORM has the ComputeSqlSpec \
+             slot but no consumer and SQL has no token to cross Ret (odoo-orm gap)"
+        )
     }
 }
 

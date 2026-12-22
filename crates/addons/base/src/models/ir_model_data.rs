@@ -36,7 +36,7 @@ macro_rules! log_warn {
 /// The maximum records per `IN` clause batch of `split_every(IN_MAX, ...)`.
 const SPLIT_EVERY: usize = 1000; // odoo.tools.constants.IN_MAX
 
-/// `LOG_ACCESS_COLUMNS` (orm/models.py:325) — the columns removed from a model
+/// `LOG_ACCESS_COLUMNS` (orm/models.py:325) -- the columns removed from a model
 /// only when it does not use `_log_access`.
 const LOG_ACCESS_COLUMNS: [&str; 4] = ["create_uid", "create_date", "write_uid", "write_date"];
 
@@ -70,7 +70,7 @@ impl ModelDef for IrModelData {
             ))
         // `_module_name_uniq_index = models.UniqueIndex('(module, name)')` and
         // `_model_res_id_index = models.Index('(model, res_id)')` (ir_model.py:2330-2331)
-        // have no declaration slot on `ModelMeta` yet — see the status file.
+        // have no declaration slot on `ModelMeta` yet -- see the status file.
     }
 
     fn fields(&self) -> Vec<FieldDef> {
@@ -162,7 +162,7 @@ fn invalidate_all_ormcaches(recs: &Records) {
 }
 
 /// The ormcache object of `_xmlid_lookup` (`@api.ormcache('xmlid')`,
-/// ir_model.py:2358) — Python reaches it as `self._xmlid_lookup.__cache__`.
+/// ir_model.py:2358) -- Python reaches it as `self._xmlid_lookup.__cache__`.
 fn xmlid_lookup_cache() -> OrmCache {
     OrmCache::new(
         OrmcacheSpec { cache_name: "default".to_string(), keys: vec!["xmlid".to_string()] },
@@ -268,7 +268,7 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `_xmlid_lookup(xmlid)` (ir_model.py:2359, `@api.model`,
-    /// `@api.ormcache('xmlid')`): low level xmlid lookup — return
+    /// `@api.ormcache('xmlid')`): low level xmlid lookup -- return
     /// `(res_model, res_id)` or raise ValueError if not found.
     async fn _xmlid_lookup(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -303,7 +303,7 @@ odoo_orm::method! {
         p.done()?;
         match xmlid_lookup_cache().lookup(recs, &[v!(&xmlid)], &Object::new()).await {
             Ok(ret) => Ok(ret),
-            // `except ValueError:` — `_xmlid_lookup` raises the port's
+            // `except ValueError:` -- `_xmlid_lookup` raises the port's
             // internal error for "External ID not found".
             Err(OdooError::Internal(_)) => {
                 if raise_if_not_found {
@@ -569,7 +569,7 @@ odoo_orm::method! {
                 let module = row.get("module").and_then(Value::as_str).unwrap_or_default().to_string();
                 let name = row.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
                 let cache_value = v!([row.get("model").cloned().unwrap_or(null), row.get("res_id").cloned().unwrap_or(null)]);
-                xmlid_lookup_cache().add_value(recs, &[v!(format!("{module}.{name}"))], &Object::new(), cache_value)?;
+                xmlid_lookup_cache().add_value(recs, &[v!(format!("{module}.{name}"))], &Object::new(), cache_value).await?;
                 let create_date = row.get("create_date").cloned().unwrap_or(null);
                 let write_date = row.get("write_date").cloned().unwrap_or(null);
                 if !create_date.py_eq(&write_date) {
@@ -608,7 +608,7 @@ fn row_repr(row: &(String, String, String, i64, bool)) -> String {
 /// from model code yet.
 fn update_loaded_xmlids(recs: &Records, _rows: &[(String, String, String, i64, bool)]) {
     let _ = recs;
-    todo!("TODO(port): ir_model.py:2497 updates Registry.loaded_xmlids (needs &mut Registry — unit orm-registry)")
+    todo!("TODO(port): ir_model.py:2497 updates Registry.loaded_xmlids (needs &mut Registry -- unit orm-registry)")
 }
 
 odoo_orm::method! {
@@ -621,7 +621,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let _ = recs;
-        // a dict `{column: placeholder}` — kept as an ordered object
+        // a dict `{column: placeholder}` -- kept as an ordered object
         let mut values = Object::new();
         for (name, placeholder) in insert_xmlids_values() {
             values.insert(name.into(), v!(placeholder));
@@ -645,7 +645,7 @@ odoo_orm::method! {
     /// `_build_update_xmlids_query(sub_rows, update)` (ir_model.py:2513): the
     /// `INSERT ... ON CONFLICT (module, name)` upsert of one batch of rows.
     /// The Python method returns a `tools.sql.SQL` object; the port returns
-    /// its `sql_tuple()` — the pair `(code, params)` a `SQL` executes as.
+    /// its `sql_tuple()` -- the pair `(code, params)` a `SQL` executes as.
     async fn _build_update_xmlids_query(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -729,7 +729,7 @@ odoo_orm::method! {
 /// from model code yet.
 fn mark_xmlid_loaded(recs: &Records, _xml_id: &str) {
     let _ = recs;
-    todo!("TODO(port): ir_model.py:2541 adds to Registry.loaded_xmlids (needs &mut Registry — unit orm-registry)")
+    todo!("TODO(port): ir_model.py:2541 adds to Registry.loaded_xmlids (needs &mut Registry -- unit orm-registry)")
 }
 
 odoo_orm::method! {
@@ -905,7 +905,7 @@ odoo_orm::method! {
 /// mutate the prefetch flag of the registry's fields.
 fn disable_prefetch_of_deleted_fields(recs: &Records, _field_ids: &[i64]) {
     let _ = recs;
-    todo!("TODO(port): ir_model.py:2595 mutates Field.prefetch/_shareable on the registry (fields are shared values — unit orm-registry)")
+    todo!("TODO(port): ir_model.py:2595 mutates Field.prefetch/_shareable on the registry (fields are shared values -- unit orm-registry)")
 }
 
 /// The `delete(records)` closure of `_module_data_uninstall` (ir_model.py:2612):
@@ -1008,7 +1008,7 @@ async fn delete_records(
         Err(_err) => {
             if records.len() <= 1 {
                 undeletable_ids.extend(ref_data.ids().iter().cloned());
-                // Python: `if records._name in 'ir.model'` — a substring test
+                // Python: `if records._name in 'ir.model'` -- a substring test
                 // of the model name inside 'ir.model' (kept as written).
                 if "ir.model".contains(records.model_name()) {
                     let model = records.get("model").await?;
@@ -1127,7 +1127,7 @@ odoo_orm::method! {
                     .with_context(vals! {"active_test": false})
                     .search(&v!([v!([parent_field.as_str(), "=", res_id])]), 0, None, None)
                     .await?;
-                // `children._get_external_ids().values()` — the xmlids of the children
+                // `children._get_external_ids().values()` -- the xmlids of the children
                 let mut has_loaded_child = false;
                 if !children.is_empty() {
                     for (_id, xids) in children.get_external_ids().await? {
@@ -1159,7 +1159,7 @@ odoo_orm::method! {
                 if !field.exists().await?.is_empty() {
                     let field_model = field.get("model").await?;
                     let field_name = field.get("name").await?;
-                    // Python calls `Model._is_field_defined_by_module(...)` — an
+                    // Python calls `Model._is_field_defined_by_module(...)` -- an
                     // ir.model.fields method (`Model` is that model here).
                     let defined = env
                         .model("ir.model.fields")
@@ -1187,7 +1187,7 @@ odoo_orm::method! {
             if !record.exists().await?.is_empty() {
                 let module = xmlid.splitn(2, '.').next().unwrap_or_default().to_string();
                 let record = record.with_context(vals! {"module": module});
-                // Python: `self._process_end_unlink_record(record)` — the record
+                // Python: `self._process_end_unlink_record(record)` -- the record
                 // travels as its model name and id (see `_process_end_unlink_record`).
                 process_end_unlink_record(recs, record.model_name(), res_id).await?;
             } else {
@@ -1217,7 +1217,7 @@ odoo_orm::method! {
 /// plain set behind an `Arc`, so the port cannot mutate it from model code yet.
 fn clear_loaded_xmlids(recs: &Records) {
     let _ = recs;
-    todo!("TODO(port): ir_model.py:2816 clears Registry.loaded_xmlids (needs &mut Registry — unit orm-registry)")
+    todo!("TODO(port): ir_model.py:2816 clears Registry.loaded_xmlids (needs &mut Registry -- unit orm-registry)")
 }
 
 odoo_orm::method! {
@@ -1244,7 +1244,7 @@ odoo_orm::method! {
 }
 
 //
-// The model classes of this unit file, for `models::all()` — in the order of
+// The model classes of this unit file, for `models::all()` -- in the order of
 // the task (ir_model.py's `IrModelData`, then `ir_config_parameter.py`,
 // `ir_default.py`, `decimal_precision.py`).
 //
@@ -1270,7 +1270,7 @@ mod tests {
     use odoo_orm::registry::Registry;
 
     /// Insert a field of the test class, set up like the registry does
-    /// (`_setup_fields` runs `Field.setup_attrs`, which binds `model_name` —
+    /// (`_setup_fields` runs `Field.setup_attrs`, which binds `model_name` --
     /// the cache keys and the trigger machinery read it).
     fn insert_field(class: &mut ModelClass, model_name: &str, mut field: FieldDef) {
         let name = field.name.clone();
@@ -1380,12 +1380,12 @@ mod tests {
         assert_eq!(object.get("res_id").and_then(Value::as_str), Some("%s"));
     }
 
-    #[test]
-    fn test_xmlid_lookup_cache_key() {
+    #[tokio::test]
+    async fn test_xmlid_lookup_cache_key() {
         let env = test_env_with_cache();
         let recs = env.model("ir.model.data").browse(vec![Id::Db(1)]);
         let cache = xmlid_lookup_cache();
-        let key = cache.key(&recs, &[v!("base.main_company")], &Object::new()).unwrap();
+        let key = cache.key(&recs, &[v!("base.main_company")], &Object::new()).await.unwrap();
         // the key is (model name, method, xmlid)
         assert_eq!(key, vec![v!("ir.model.data"), v!("_xmlid_lookup"), v!("base.main_company")]);
     }

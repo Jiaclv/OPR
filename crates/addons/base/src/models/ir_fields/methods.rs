@@ -57,8 +57,8 @@ pub fn methods() -> Vec<Method> {
     ]
 }
 
-/// Bind `(model, field, value, savepoint)` — the parameters the converters
-/// take — from the method-call arguments.
+/// Bind `(model, field, value, savepoint)` -- the parameters the converters
+/// take -- from the method-call arguments.
 async fn converter_params(
     self_: &Records,
     args: &[Value],
@@ -254,7 +254,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_monetary` — `_str_to_monetary = _str_to_float`
+    /// `_str_to_monetary` -- `_str_to_monetary = _str_to_float`
     /// (ir_fields.py:374).
     pub async fn _str_to_monetary(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -275,7 +275,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_reference` — `_str_to_reference = _str_to_char = _str_to_text
+    /// `_str_to_reference` -- `_str_to_reference = _str_to_char = _str_to_text
     /// = _str_to_binary = _str_to_html = _str_id` (ir_fields.py:380).
     pub async fn _str_to_reference(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -285,7 +285,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_char` — an alias of `_str_id`.
+    /// `_str_to_char` -- an alias of `_str_id`.
     pub async fn _str_to_char(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -294,7 +294,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_text` — an alias of `_str_id`.
+    /// `_str_to_text` -- an alias of `_str_id`.
     pub async fn _str_to_text(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -303,7 +303,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_binary` — an alias of `_str_id`.
+    /// `_str_to_binary` -- an alias of `_str_id`.
     pub async fn _str_to_binary(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -312,7 +312,7 @@ method! {
 }
 
 method! {
-    /// `_str_to_html` — an alias of `_str_id`.
+    /// `_str_to_html` -- an alias of `_str_id`.
     pub async fn _str_to_html(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {

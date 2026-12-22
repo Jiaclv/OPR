@@ -95,7 +95,7 @@ pub fn make_compute(text: impl Into<String>, deps: &str) -> (MethodSpec, Vec<Str
         let _self = recs.clone();
         Box::pin(async move {
             let mut context = safe_eval_base();
-            // Python: SAFE_EVAL_BASE | {'self': self} — a `Records` cannot be
+            // Python: SAFE_EVAL_BASE | {'self': self} -- a `Records` cannot be
             // carried by a `Value`, so the body cannot be evaluated yet
             context.insert("self".to_string(), null);
             let _ = (&text, &context);

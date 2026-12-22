@@ -174,8 +174,8 @@ fn test_sha1_streaming() {
     }
 }
 
-/// `uuid4()`: the `str(uuid4())` shape — 8-4-4-4-12 lowercase hex, version 4,
-/// variant 10xx — and different on each call (like `uuid.uuid4()`).
+/// `uuid4()`: the `str(uuid4())` shape -- 8-4-4-4-12 lowercase hex, version 4,
+/// variant 10xx -- and different on each call (like `uuid.uuid4()`).
 #[test]
 fn test_uuid4_shape() {
     let mut values = Vec::new();

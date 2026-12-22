@@ -247,7 +247,7 @@ odoo_orm::method! {
     /// `@api.autovacuum _gc_profile(self)`: remove profiles older than 30
     /// days.
     ///
-    /// :return: `(done, remaining)` — whether anything was removed and whether
+    /// :return: `(done, remaining)` -- whether anything was removed and whether
     ///     the vacuum should run again.
     async fn _gc_profile(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -480,7 +480,7 @@ odoo_orm::method! {
         let _params: Value = p.get("params", Value::Object(Object::new()))?;
         p.done()?;
         let _ = recs;
-        todo!("TODO(port): ir_profile.py:147 _add_outputs takes the live Speedscope builder — called internally by generate_speedscope (see add_outputs)")
+        todo!("TODO(port): ir_profile.py:147 _add_outputs takes the live Speedscope builder -- called internally by generate_speedscope (see add_outputs)")
     }
 }
 

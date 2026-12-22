@@ -235,3 +235,7 @@
   calls `ir.attachment.create` with a `raw` cache value — exercised by the
   ported `create` path; `fields_binary::write` is still a `todo!` there
   (unit orm-fields-2).
+
+
+## Integration pass (base-integration)
+Integration pass: the sha1/uuid stand-ins are replaced by the crates (the lead had already fixed `_search` to return the Query token).

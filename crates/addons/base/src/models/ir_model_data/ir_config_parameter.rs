@@ -56,12 +56,12 @@ fn new_uuid1() -> String {
 /// Python's `INVALID_VALUE` sentinel (ir_config_parameter.py:18): `_get`
 /// returns it when the stored value cannot be converted. The port encodes the
 /// lookup result of `_get` as a tagged triple
-/// `["none" | "invalid" | "value", value, id]` — `None` (no record, or a
+/// `["none" | "invalid" | "value", value, id]` -- `None` (no record, or a
 /// record whose value is null) and the sentinel cannot travel as `Value`s:
-/// - `["none", null, null]` — no record (`None, None`);
-/// - `["none", null, id]` — the value is null in database (`None, id`);
-/// - `["invalid", null, id]` — the sentinel (`INVALID_VALUE, id`);
-/// - `["value", value, id]` — the converted value (`value, id`).
+/// - `["none", null, null]` -- no record (`None, None`);
+/// - `["none", null, id]` -- the value is null in database (`None, id`);
+/// - `["invalid", null, id]` -- the sentinel (`INVALID_VALUE, id`);
+/// - `["value", value, id]` -- the converted value (`value, id`).
 mod lookup {
     use odoo::prelude::*;
 
@@ -77,7 +77,7 @@ mod lookup {
         Missing,
         /// The value is null in database (`None, id`).
         NullValue(Option<i64>),
-        /// `INVALID_VALUE, id` — the stored value failed the conversion.
+        /// `INVALID_VALUE, id` -- the stored value failed the conversion.
         Invalid(Option<i64>),
         /// `value, id`.
         Value(Value, Option<i64>),
@@ -147,7 +147,7 @@ impl ModelDef for IrConfigParameter {
             // `_key_uniq = models.Constraint('unique (key)', 'Key must be unique.')`
             .sql_constraint(SqlConstraint::new("key_uniq", "unique (key)", "Key must be unique."))
         // `_clear_cache_name = 'stable'` has no declaration slot on
-        // `ModelMeta` yet — see the status file.
+        // `ModelMeta` yet -- see the status file.
     }
 
     fn fields(&self) -> Vec<FieldDef> {
@@ -181,7 +181,7 @@ impl ModelDef for IrConfigParameter {
 
 /// The ormcache object of `_get`
 /// (`@api.ormcache('key', 'type_', cache='stable')`, ir_config_parameter.py:131)
-/// — Python reaches it as `self._get.__cache__`.
+/// -- Python reaches it as `self._get.__cache__`.
 fn _get_cache() -> OrmCache {
     OrmCache::new(
         OrmcacheSpec { cache_name: "stable".to_string(), keys: vec!["key".to_string(), "type_".to_string()] },
@@ -204,7 +204,7 @@ odoo_orm::method! {
     /// `init(force=False)` (ir_config_parameter.py:51): initializes the
     /// parameters listed in _default_parameters. It overrides existing
     /// parameters if force is ``True``. (`@mute_logger(...)` is logging
-    /// machinery — dropped in the port.)
+    /// machinery -- dropped in the port.)
     async fn init(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -446,7 +446,7 @@ odoo_orm::method! {
                 } else {
                     match convert_value(&value, &type_) {
                         Ok(converted) => lookup::ConfigLookup::Value(converted, id),
-                        // Python: `except ValueError:` — `convert_value` raises the
+                        // Python: `except ValueError:` -- `convert_value` raises the
                         // port's internal error for a failed conversion.
                         Err(OdooError::Internal(_)) => {
                             log_warn!("ir.config_parameter with key {key} has invalid value {value} for type {type_}");

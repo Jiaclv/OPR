@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` lines 80-108 —
+//! Port of `odoo/addons/base/models/ir_module.py` lines 80-108 --
 //! `IrModuleCategory` (unit base-ir-module).
 
 use std::sync::Arc;
@@ -98,7 +98,7 @@ odoo_orm::method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // Python: `if self._has_cycle():` — the `BaseModel._has_cycle` helper
+        // Python: `if self._has_cycle():` -- the `BaseModel._has_cycle` helper
         // (orm/models.py:5127) is not ported by the ORM yet.
         if recs.call("_has_cycle", &[], &Object::new()).await?.into_value()?.is_truthy() {
             return Err(OdooError::validation("Error ! You cannot create recursive categories."));

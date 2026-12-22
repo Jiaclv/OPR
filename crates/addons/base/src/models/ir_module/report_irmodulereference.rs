@@ -111,7 +111,7 @@ odoo_orm::method! {
             .iter()
             .map(Value::to_string)
             .collect();
-        // Python: sorted(self.env[model].fields_get(fnames).items()) — the
+        // Python: sorted(self.env[model].fields_get(fnames).items()) -- the
         // (field_name, description) pairs sorted by name; the port keeps the
         // dict value and sorts on the key (the Python `sorted` of .items()
         // compares tuples: name first).
@@ -139,7 +139,7 @@ odoo_orm::method! {
     /// `_get_report_values(self, docids, data=None)`
     /// (report_base_report_irmodulereference.py:37, `@api.model`). The Python
     /// returns the report context with the two lookup functions
-    /// (`findobj` / `findfields`) as callables — a `Value` cannot carry a
+    /// (`findobj` / `findfields`) as callables -- a `Value` cannot carry a
     /// function and the QWeb report engine does not exist yet, so the return
     /// is a todo (see the status file).
     async fn _get_report_values(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)

@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` — the module-level helpers
+//! Port of `odoo/addons/base/models/ir_module.py` -- the module-level helpers
 //! (unit base-ir-module).
 //!
 //! The unit also ports, one submodule per Python file:
@@ -32,7 +32,7 @@ use std::sync::Arc;
 use odoo_orm::addon::ModelDef;
 use odoo_orm::prelude::*;
 
-/// `_logger = logging.getLogger(__name__)` — the target every log call of the
+/// `_logger = logging.getLogger(__name__)` -- the target every log call of the
 /// unit uses.
 pub const LOGGER: &str = "odoo.addons.base.models.ir_module";
 
@@ -214,18 +214,18 @@ pub fn dep_states() -> Vec<(String, String)> {
 
 /// `textwrap.dedent(text)`: remove any common leading whitespace from every
 /// line in the text (the Python 3.13 implementation: the indents are read
-/// from every non-blank line — the whitespace-only lines are emptied first,
+/// from every non-blank line -- the whitespace-only lines are emptied first,
 /// and do not contribute to the margin), then the margin is stripped from
 /// every line that starts with it.
 pub fn dedent(text: &str) -> String {
-    // `_whitespace_only_re.sub('', text)` — a line of spaces/tabs becomes
+    // `_whitespace_only_re.sub('', text)` -- a line of spaces/tabs becomes
     // empty, so it neither contributes to nor breaks the margin
     let text: String = text
         .split('\n')
         .map(|line| if is_space_tab_only(line) { "" } else { line })
         .collect::<Vec<_>>()
         .join("\n");
-    // `_leading_whitespace_re.findall(text)` — the `^[ \t]*` of every line
+    // `_leading_whitespace_re.findall(text)` -- the `^[ \t]*` of every line
     // that has a non-whitespace character (blank lines do not match)
     let mut margin: Option<String> = None;
     for line in text.split('\n') {
@@ -252,7 +252,7 @@ pub fn dedent(text: &str) -> String {
     let Some(margin) = margin.filter(|m| !m.is_empty()) else {
         return text;
     };
-    // `re.sub(r'(?m)^' + margin, '', text)` — the margin is literal spaces
+    // `re.sub(r'(?m)^' + margin, '', text)` -- the margin is literal spaces
     // and tabs, so a prefix strip per line is the same substitution
     text.split('\n')
         .map(|line| line.strip_prefix(margin.as_str()).unwrap_or(line).to_string())
@@ -343,7 +343,7 @@ mod tests {
     }
 
     // -----------------------------------------------------------------------
-    // `dedent` — the textwrap.dedent semantics (the Python doctests of
+    // `dedent` -- the textwrap.dedent semantics (the Python doctests of
     // textwrap apply: leading whitespace removed up to the common margin,
     // whitespace-only lines ignored for the margin).
     // -----------------------------------------------------------------------
@@ -424,7 +424,7 @@ mod tests {
         );
     }
 
-    /// A registry with the models of this unit, built from the `ModelDef`s —
+    /// A registry with the models of this unit, built from the `ModelDef`s --
     /// the fixture the method-level tests use (no database involved). A stub
     /// `res.users` (the model of `env.user()`) and a `display_name` field on
     /// every class stand for the BaseModel machinery.
@@ -466,7 +466,7 @@ mod tests {
         users.fields.insert("id".into(), FieldDef::id());
         users.fields.insert("login".into(), FieldDef::char("login"));
         registry.set_model("res.users", Arc::new(users));
-        // an `ir.default` whose `_get_model_defaults` returns an empty dict —
+        // an `ir.default` whose `_get_model_defaults` returns an empty dict --
         // the cache writes consult it (the same stub the ORM tests use)
         let mut ir_default = odoo_orm::model_class::ModelClass::new(
             "ir.default",
@@ -495,7 +495,7 @@ mod tests {
     }
 
     /// `_state_update` refuses to recurse below level 1
-    /// (ir_module.py:378-379) — the recursion guard that backs the dependency
+    /// (ir_module.py:378-379) -- the recursion guard that backs the dependency
     /// cycle check.
     #[tokio::test]
     async fn test_state_update_recursion_guard() {

@@ -31,7 +31,7 @@ odoo_orm::method! {
             _ => return Err(OdooError::internal("create() expects a dict or a list of dicts")),
         };
 
-        // Python: valid_types = self._fields['type']._selection — the values
+        // Python: valid_types = self._fields['type']._selection -- the values
         // of the static selection of the `type` field
         let valid_types: Option<Vec<String>> = match &recs.class().get_field("type")?.args {
             odoo_orm::fields::FieldArgs::Selection { selection: Some(odoo_orm::fields::SelectionSpec::Static(pairs)), .. } => {
@@ -90,7 +90,10 @@ odoo_orm::method! {
                 && values.get("type") == Some(&v!("qweb"))
             {
                 // Python: "gen_key.%s" % str(uuid.uuid4())[:6]
-                todo!("TODO(port): ir_ui_view.py:637 uses uuid.uuid4() (the uuid crate is not a dependency of odoo_addon_base)");
+                values.insert(
+                    "key".into(),
+                    v!(format!("gen_key.{}", uuid::Uuid::new_v4().to_string().chars().take(6).collect::<String>())),
+                );
             }
             if !values.get("name").map(Value::is_truthy).unwrap_or(false) {
                 let model = values.get("model").cloned().unwrap_or(null);
@@ -187,7 +190,7 @@ odoo_orm::method! {
         }
 
         if vals.contains_key("arch_db") && !recs.env().context().get("no_save_prev").map(Value::is_truthy).unwrap_or(false) {
-            // Python: vals['arch_prev'] = self.arch_db — the first record of
+            // Python: vals['arch_prev'] = self.arch_db -- the first record of
             // the recordset (`False` on an empty one)
             let arch_db = match recs.iter().next() {
                 Some(view) => view.get("arch_db").await?,
@@ -247,7 +250,7 @@ odoo_orm::method! {
         let mut p = Params::new(args, kwargs);
         let default: Option<Object> = p.opt("default")?;
         p.done()?;
-        // Python: default and 'key' not in default — a falsy default (None or
+        // Python: default and 'key' not in default -- a falsy default (None or
         // an empty dict) means no
         let has_default_without_key = default
             .as_ref()
@@ -259,21 +262,25 @@ odoo_orm::method! {
         let Ret::Value(vals_list) = vals_list else {
             return Ok(vals_list);
         };
-        if has_default_without_key {
-            let mut vals_list = vals_list;
-            for (view, vals) in recs.iter().zip(vals_list.as_array_mut().unwrap_or(&mut Vec::new())) {
-                let key = view.get("key").await?;
-                if key.is_truthy() {
-                    let Some(vals) = vals.as_object_mut() else { continue };
-                    if !vals.contains_key("key") {
-                        // Python: default.get('key', view.key + '_%s' % str(uuid.uuid4())[:6])
-                        let _ = (&default, &key);
-                        todo!("TODO(port): ir_ui_view.py:700 uses uuid.uuid4() (the uuid crate is not a dependency of odoo_addon_base)");
+            if has_default_without_key {
+                let mut vals_list = vals_list;
+                for (view, vals) in recs.iter().zip(vals_list.as_array_mut().unwrap_or(&mut Vec::new())) {
+                    let key = view.get("key").await?;
+                    if key.is_truthy() {
+                        let Some(vals) = vals.as_object_mut() else { continue };
+                        if !vals.contains_key("key") {
+                            // Python: default.get('key', view.key + '_%s' % str(uuid.uuid4())[:6])
+                            let gen_key = format!(
+                                "{}_{}",
+                                key.to_string(),
+                                uuid::Uuid::new_v4().to_string().chars().take(6).collect::<String>(),
+                            );
+                            vals.insert("key".into(), v!(gen_key));
+                        }
                     }
                 }
+                return Ok(Ret::Value(vals_list));
             }
-            return Ok(Ret::Value(vals_list));
-        }
         Ok(Ret::Value(vals_list))
     }
 }

@@ -1,5 +1,5 @@
 //! The "Actions" section of `odoo/addons/base/wizard/base_partner_merge.py`
-//! (lines 39-50, 616-819): `default_get` and the wizard buttons —
+//! (lines 39-50, 616-819): `default_get` and the wizard buttons --
 //! `action_skip`, `_action_next_screen`, `_process_query`,
 //! `action_start_manual_process`, `action_start_automatic_process`,
 //! `parent_migration_process_cb`, `action_update_all_process` and
@@ -19,7 +19,7 @@ macro_rules! merge_log {
     };
 }
 
-/// `ast.literal_eval(...)` (Python): evaluate a literal expression — the
+/// `ast.literal_eval(...)` (Python): evaluate a literal expression -- the
 /// stringified list of ids stored in the `aggr_ids` char field.
 pub(crate) fn literal_eval(value: &Value) -> OdooResult<Value> {
     odoo_tools::safe_eval::expr_eval(&value.to_string(), None)
@@ -187,7 +187,7 @@ method! {
             let mut vals = Object::new();
             vals.insert("wizard_id".to_string(), recs.id()?.to_value());
             vals.insert("min_id".to_string(), min_id);
-            // Python: `'aggr_ids': partners.ids` — the char field stores the
+            // Python: `'aggr_ids': partners.ids` -- the char field stores the
             // stringified list, `_action_next_screen` parses it back
             vals.insert("aggr_ids".to_string(), Value::from_vec(partners.int_ids()?));
             recs.model("base.partner.merge.line").call("create", &[Value::Object(vals)], &Object::new()).await?;

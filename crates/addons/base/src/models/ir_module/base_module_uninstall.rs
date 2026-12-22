@@ -146,7 +146,7 @@ odoo_orm::method! {
             Ret::Records(ir_models) => ir_models,
             _ => return Err(OdooError::internal("_get_models() did not return a recordset")),
         };
-        // ir_models_xids = ir_models._get_external_ids() — {id: [xmlid, ...]}
+        // ir_models_xids = ir_models._get_external_ids() -- {id: [xmlid, ...]}
         let ir_models_xids = ir_models.call("_get_external_ids", &[], &Object::new()).await?;
         let ir_models_xids = match ir_models_xids {
             Ret::Value(value) => value,

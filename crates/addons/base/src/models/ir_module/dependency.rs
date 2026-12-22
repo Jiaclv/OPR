@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_module.py` lines 1044-1150 —
+//! Port of `odoo/addons/base/models/ir_module.py` lines 1044-1150 --
 //! `IrModuleModuleDependency` and `IrModuleModuleExclusion` (unit
 //! base-ir-module).
 
@@ -121,7 +121,7 @@ mod dependency {
             let value: Value = p.get("value", Value::Bool(false))?;
             p.done()?;
             if operator != "in" && operator != "any" {
-                // Python: return NotImplemented — the search machinery turns
+                // Python: return NotImplemented -- the search machinery turns
                 // it into a TypeError; the port raises the equivalent.
                 return Err(OdooError::internal(format!(
                     "Invalid operator {operator:?} for _search_depend, only 'in' and 'any' are supported"
@@ -317,7 +317,7 @@ mod exclusion {
             let value: Value = p.get("value", Value::Bool(false))?;
             p.done()?;
             if operator != "in" && operator != "any" {
-                // Python: return NotImplemented — see _search_depend
+                // Python: return NotImplemented -- see _search_depend
                 return Err(OdooError::internal(format!(
                     "Invalid operator {operator:?} for _search_exclusion, only 'in' and 'any' are supported"
                 )));
@@ -419,11 +419,11 @@ mod tests {
 
     /// The names → modules index of `_compute_depend` /
     /// `_compute_exclusion`: the first matching module wins (the Python builds
-    /// a dict keyed by name, so a later module replaces an earlier one — the
+    /// a dict keyed by name, so a later module replaces an earlier one -- the
     /// search order is `id ASC` by default).
     #[tokio::test]
     async fn test_search_depend_operator() {
-        let env = crate::ir_module::tests::test_registry();
+        let env = crate::models::ir_module::tests::test_registry();
         let recs = env.model("ir.module.module.dependency").browse(vec![Id::Db(1)]);
         let mut cx = MethodCtx::new(
             Arc::new(odoo_orm::model_class::MethodChain::from_methods(vec![Method::new(

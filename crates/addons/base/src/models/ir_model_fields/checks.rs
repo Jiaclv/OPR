@@ -87,7 +87,7 @@ odoo_orm::method! {
                     .call("_get_selection", &[field_id], &Object::new())
                     .await?;
                 let selection = ret_value(ret, "_get_selection")?;
-                // Python: `rec.selection = str(...)` — the repr of the list of pairs
+                // Python: `rec.selection = str(...)` -- the repr of the list of pairs
                 rec.set("selection", selection.to_string()).await?;
             } else {
                 rec.set("selection", false).await?;
@@ -281,7 +281,7 @@ odoo_orm::method! {
         for name in installed.mapped("name").await? {
             installed_names.insert(name.to_string());
         }
-        // Python: `models.Model._get_external_ids(self)` — the base method
+        // Python: `models.Model._get_external_ids(self)` -- the base method
         let xml_ids = recs.get_external_ids().await?;
         for field in recs.iter() {
             let mut module_names = std::collections::BTreeSet::new();
@@ -558,7 +558,10 @@ odoo_orm::method! {
             for seq in depends_str.split(',') {
                 let seq = seq.trim();
                 if seq.is_empty() {
-                    return Err(OdooError::user(format!("Empty dependency in “{depends_str}”")));
+                    return Err(OdooError::user(format!(
+                        "Empty dependency in \"{}\"",
+                        depends_str
+                    )));
                 }
                 let names: Vec<&str> = seq.trim().split('.').collect();
                 let last = names.len() - 1;
@@ -571,14 +574,16 @@ odoo_orm::method! {
                         .field(name)
                         .ok_or_else(|| {
                             OdooError::user(format!(
-                                "Unknown field “{name}” in dependency “{}”",
+                                "Unknown field \"{}\" in dependency \"{}\"",
+                                name,
                                 seq.trim()
                             ))
                         })?
                         .clone();
                     if index < last && !field.ty.is_relational() {
                         return Err(OdooError::user(format!(
-                            "Non-relational field “{name}” in dependency “{}”",
+                            "Non-relational field \"{}\" in dependency \"{}\"",
+                            name,
                             seq.trim()
                         )));
                     }
@@ -651,7 +656,7 @@ odoo_orm::method! {
         }
         if let Some((relation_field, relation)) = bad {
             return Err(OdooError::validation(format!(
-                "Unknown field “{}” on model “{}” in Relation Field",
+                "Unknown field \"{}\" on model \"{}\" in Relation Field",
                 relation_field.to_string(),
                 relation.to_string()
             )));
@@ -682,14 +687,14 @@ odoo_orm::method! {
                     } else {
                         field
                     }
-                    // Python: `currency_field = ... or ...` — empty recordsets
+                    // Python: `currency_field = ... or ...` -- empty recordsets
                     // are falsy, so the fallback wins only when the first is empty
                 } else {
                     let model = rec.get("model").await?;
                     let field = super::crud::get_impl(recs, &model, &currency_field).await?;
                     if field.is_empty() {
                         return Err(OdooError::validation(format!(
-                            "Unknown field specified “{}” in currency_field",
+                            "Unknown field specified \"{}\" in currency_field",
                             currency_field.to_string()
                         )));
                     }
@@ -825,7 +830,7 @@ odoo_orm::method! {
                 return Ok(v!({"warning": v!({
                     "title": "Warning",
                     "message": format!(
-                        "The table “{}” is used by another, possibly incompatible field(s).",
+                        "The table \"{}\" is used by another, possibly incompatible field(s).",
                         relation_table.to_string()
                     ),
                 })})

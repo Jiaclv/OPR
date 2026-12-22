@@ -1,6 +1,6 @@
 //! The "Helpers" section of `odoo/addons/base/wizard/base_partner_merge.py`
 //! (lines 524-614): the grouping query construction and the helpers the
-//! actions use — `_generate_query`, `_compute_selected_groupby`,
+//! actions use -- `_generate_query`, `_compute_selected_groupby`,
 //! `_partner_use_in`, `_get_ordered_partner` and `_compute_models`.
 
 use chrono::NaiveDate;
@@ -19,7 +19,7 @@ method! {
     ///
     /// Python returns the `SQL` object; a `Value` cannot hold one, so the
     /// registered form returns the rendered SQL text (`_process_query` takes
-    /// it back — see the status file).
+    /// it back -- see the status file).
     pub async fn _generate_query(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -40,7 +40,7 @@ method! {
 /// Python compares `SQL.identifier(field)` against the plain strings
 /// `'email'` / `'name'` / `'vat'` with `in`; `SQL.__eq__` returns `False` for
 /// non-SQL values, so those branches never trigger there (no `lower()`, no
-/// space removal — see [`super::sql_eq_str`]). The port reproduces the
+/// space removal -- see [`super::sql_eq_str`]). The port reproduces the
 /// behaviour of the Python source.
 pub(crate) fn generate_query(fields: &[String], maximum_group: i64) -> OdooResult<SQL> {
     // make the list of column to group by in sql query
@@ -59,7 +59,7 @@ pub(crate) fn generate_query(fields: &[String], maximum_group: i64) -> OdooResul
 
     // where clause : for given group by columns, only keep the 'not null' record
     // (Python: `SQL("%s IS NOT NULL", SQL.identifier(field)) for field in fields
-    // if field in ['email', 'name', 'vat']` — `field` is the plain string here)
+    // if field in ['email', 'name', 'vat']` -- `field` is the plain string here)
     let criteria_fields = fields
         .iter()
         .filter(|field| matches!(field.as_str(), "email" | "name" | "vat"))
@@ -100,7 +100,7 @@ method! {
 
         // Python: `for field_name in self._fields: if
         // field_name.startswith(group_by_prefix): if field_name in self and
-        // self[field_name]:` — `field_name in self` checks the record cache
+        // self[field_name]:` -- `field_name in self` checks the record cache
         for field_name in recs.class().fields.keys() {
             if field_name.starts_with(group_by_prefix)
                 && recs.cache()?.contains(field_name).await?

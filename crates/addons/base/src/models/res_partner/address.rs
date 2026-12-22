@@ -1,4 +1,4 @@
-//! `res_partner.py` — the address family of `ResPartner` (unit base-res-partner):
+//! `res_partner.py` -- the address family of `ResPartner` (unit base-res-partner):
 //! `_address_fields`, `_get_address_values`, `_update_address`
 //! (res_partner.py:722-745) and the display-address family
 //! (res_partner.py:1327-1398), plus the `country_name` property helper
@@ -104,7 +104,7 @@ method! {
             }
         }
         if !addr_vals.is_empty() {
-            // Python: `super().write(addr_vals)` — the base implementation,
+            // Python: `super().write(addr_vals)` -- the base implementation,
             // without the res.partner override
             recs.write(addr_vals).await?;
         }
@@ -151,7 +151,7 @@ method! {
         let mut address_format = address_format.to_string();
         let state = recs.recs("state_id").await?;
         let country = recs.recs("country_id").await?;
-        // Python: `defaultdict(str, {...})` — every missing key is ""
+        // Python: `defaultdict(str, {...})` -- every missing key is ""
         let mut args = Object::new();
         args.insert("state_code".to_string(), str_or_empty(state.get("code").await?));
         args.insert("state_name".to_string(), str_or_empty(state.get("name").await?));
@@ -228,7 +228,7 @@ pub(crate) fn join_address_lines(address: &str, separator: &str) -> String {
 
 /// The body of `_display_address` after `_prepare_display_address`:
 /// `address_format % args` (a `defaultdict(str)`: missing keys are empty),
-/// then `re.sub(r' {2,}', ' ', address)` — remove extra spaces.
+/// then `re.sub(r' {2,}', ' ', address)` -- remove extra spaces.
 pub(crate) fn format_display_address(address_format: &str, args: &Object) -> String {
     static EXTRA_SPACES_RE: LazyLock<regex::Regex> =
         LazyLock::new(|| regex::Regex::new(r" {2,}").unwrap());

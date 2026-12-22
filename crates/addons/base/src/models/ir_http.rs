@@ -9,7 +9,7 @@
 //! through `odoo_http::root::request()` like a ported controller does. The
 //! pieces that still cannot cross the ORM calling convention (`Ret` cannot
 //! carry a `Response`, a `RoutingMap` or converter objects) keep a `todo!`
-//! naming the replacement — see the status file
+//! naming the replacement -- see the status file
 //! `porting/status/base-ir-http.md`. The werkzeug machinery of the Python file
 //! (the converters, `FasterRule`, `LazyCompiledBuilder`, `RequestUID`) lives in
 //! odoo-http's routing map (unit http-routing) and is not ported here.
@@ -32,6 +32,7 @@ pub use res_device::{ResDevice, ResDeviceLog, ResSession};
 use std::sync::{Arc, LazyLock};
 
 use odoo::prelude::*;
+use odoo_orm::cache::OrmCache;
 use odoo_orm::environments::Environment;
 use odoo_orm::prelude::*;
 use odoo_http::dispatcher::SAFE_HTTP_METHODS;
@@ -266,7 +267,7 @@ impl IrHttp {
         // check if supported extension
         let (path_no_ext, ext) = split_ext(value);
         if EXTENSION_TO_WEB_MIMETYPES.iter().any(|(known, _)| *known == ext) {
-            // Python: `res[-1] = cls._slugify_one(path_no_ext) + ext` — an
+            // Python: `res[-1] = cls._slugify_one(path_no_ext) + ext` -- an
             // IndexError when the slugified parts are all empty, like Python.
             let index = res.len() - 1;
             res[index] = format!("{}{ext}", Self::_slugify_one(path_no_ext, None));
@@ -434,7 +435,7 @@ odoo_orm::method! {
         let path_info: String = p.get("path_info", String::new())?;
         p.done()?;
         let _ = (recs, path_info);
-        todo!("TODO(port): ir_http.py:254 needs the per-db routing map — Application::get_db_router (unit http-routing)")
+        todo!("TODO(port): ir_http.py:254 needs the per-db routing map -- Application::get_db_router (unit http-routing)")
     }
 }
 
@@ -579,7 +580,7 @@ odoo_orm::method! {
             // default to any
             existings
         };
-        // Python: `... [:1].id` — None for an empty recordset.
+        // Python: `... [:1].id` -- None for an empty recordset.
         let id = matched.ids().first().map(Id::to_value).unwrap_or(null);
         Ok(Ret::Value(id))
     }
@@ -656,7 +657,7 @@ odoo_orm::method! {
             let uid = uid_value.to_i64().unwrap_or(0);
             if uid == 0 {
                 // Python: `raise Unauthorized(e, www_authenticate=WWWAuthenticate('bearer'))`
-                // (401 + WWW-Authenticate) — the port has no 401 variant (the
+                // (401 + WWW-Authenticate) -- the port has no 401 variant (the
                 // generic HTTP-error gap, docs decision).
                 return Err(OdooError::access("Invalid apikey"));
             }
@@ -671,7 +672,7 @@ odoo_orm::method! {
             session.set_can_save(false); // stateless
             request.set_session(session);
             // Python: `threading.current_thread().req_ident = ('bearer',
-            // token[:8])` — the thread identity is carried by the task-local
+            // token[:8])` -- the thread identity is carried by the task-local
             // request; `server_log::set_req_ident` belongs to the server
             // wiring (unit http-server / integrator).
         } else {
@@ -715,7 +716,7 @@ odoo_orm::method! {
         let request = request_of("_auth_method_user")?;
         let env = request.env()?;
         // Python: `if request.env.uid in [None] + cls._get_public_users():
-        //     raise SessionExpiredException("user is not connected")` — the
+        //     raise SessionExpiredException("user is not connected")` -- the
         // port's environments carry uid 0 where Python has None.
         let uid = request.uid().unwrap_or(0);
         if uid == 0 || get_public_users(&env).await?.contains(&uid) {
@@ -737,19 +738,13 @@ odoo_orm::method! {
         let request = request_of("_auth_method_none")?;
         let env = request.env()?;
         // Python: `request.env = api.Environment(request.env.cr, None,
-        // request.env.context)` — the port's environment uid is not nullable:
-        // the no-user environment is uid 0 (the serve_db convention).
-        let no_user = Environment::new(
-            env.cr().clone(),
-            0,
-            env.context().clone(),
-            false,
-            Arc::clone(env.registry()),
-        )?;
+        // request.env.context)` -- `Environment::without_user` is the port of
+        // that (the no-user uid is the NO_USER_ID convention).
+        let no_user =
+            Environment::without_user(env.cr().clone(), env.context().clone(), Arc::clone(env.registry()))?;
         request.set_env(no_user.clone());
-        // Python: `request.env.transaction.default_env = request.env` — the
-        // transaction's default env has no public setter in odoo-orm.
-        let _ = no_user;
+        // Python: `request.env.transaction.default_env = request.env`
+        no_user.transaction().set_default_env(&no_user);
         Ok(Ret::None)
     }
 }
@@ -852,16 +847,9 @@ odoo_orm::method! {
                     }
                     session = checked;
                     // Python: `request.env = api.Environment(request.env.cr,
-                    // None, safe_context)` — the port's uid is not nullable:
-                    // the no-user environment is uid 0 (the serve_db
-                    // convention).
-                    let rebuilt = Environment::new(
-                        env.cr().clone(),
-                        0,
-                        safe_context,
-                        false,
-                        Arc::clone(env.registry()),
-                    )?;
+                    // None, safe_context)`
+                    let rebuilt =
+                        Environment::without_user(env.cr().clone(), safe_context, Arc::clone(env.registry()))?;
                     request.set_env(rebuilt);
                 }
                 // other errors propagate untouched, like the Python `raise`
@@ -874,7 +862,7 @@ odoo_orm::method! {
             .await
         {
             Ok(_) => {}
-            // Python: `raise exc from session_expired_exc` — the second
+            // Python: `raise exc from session_expired_exc` -- the second
             // expiry propagates with the first one as cause; the port has one
             // error type, so the first expiry wins.
             Err(exc) if is_session_expired(&exc) && session_expired_exc.is_some() => {
@@ -883,7 +871,7 @@ odoo_orm::method! {
             // Python: `raise`
             Err(exc) if is_session_expired(&exc) => return Err(exc),
             // Python: `except (AccessDenied, werkzeug.exceptions.HTTPException): raise`
-            // — the werkzeug HTTPExceptions are raised by `facade::abort`,
+            // -- the werkzeug HTTPExceptions are raised by `facade::abort`,
             // which the port maps onto the user-error variants; the port
             // cannot tell them apart from the other errors (the generic
             // HTTP-error gap), so only AccessDenied is passed through here.
@@ -942,7 +930,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let _ = recs;
-        // Python: `request._geoip_resolve()` — the request-side method of
+        // Python: `request._geoip_resolve()` -- the request-side method of
         // requestlib.py is not ported on `Request` yet (unit http-core; the
         // GeoIP reader itself is `odoo_http::geoip`).
         todo!("TODO(port): ir_http.py:425 uses request._geoip_resolve() (unit http-core)")
@@ -1015,7 +1003,7 @@ odoo_orm::method! {
         let lang_env = if env.uid() != 0 {
             env.clone()
         } else {
-            // Python: `.with_user(SUPERUSER_ID)` — the port's Records has no
+            // Python: `.with_user(SUPERUSER_ID)` -- the port's Records has no
             // with_user; the elevation is the sudo flag (the lookup only
             // reads the installed languages).
             env.model("base").sudo(true).env().clone()
@@ -1030,7 +1018,7 @@ odoo_orm::method! {
         // (`args[key] = val.with_env(request.env)`) then `check_access('read')`
         // (the `handle_params_access_error` routing hook, a NotFound for the
         // public user or a missing record). The port's converters bind plain
-        // ids, so there are no BaseModel args to rebind yet — when the model
+        // ids, so there are no BaseModel args to rebind yet -- when the model
         // converters return recordsets (unit http-routing), the loop goes
         // here over `route_args.path`.
         Ok(Ret::None)
@@ -1063,7 +1051,7 @@ odoo_orm::method! {
         // with `is_qweb` is flattened. The response cannot travel through
         // `Ret`: the integrator moves this tail into
         // dispatcher.rs::call_endpoint or adds a response hook.
-        todo!("TODO(port): ir_http.py:483 endpoint(**request.params) + result.flatten() — inlined in dispatcher.rs::call_endpoint (unit http-dispatch)")
+        todo!("TODO(port): ir_http.py:483 endpoint(**request.params) + result.flatten() -- inlined in dispatcher.rs::call_endpoint (unit http-dispatch)")
     }
 }
 
@@ -1077,7 +1065,7 @@ odoo_orm::method! {
         let _response: Value = p.get("response", null)?;
         p.done()?;
         let _ = recs;
-        // Python: `request.dispatcher.post_dispatch(response)` — the response
+        // Python: `request.dispatcher.post_dispatch(response)` -- the response
         // object cannot cross `Records::call`; serve_ir_http calls
         // `dispatcher.post_dispatch` directly (unit http-routing).
         todo!("TODO(port): ir_http.py:490 needs the Response object (unit http-routing wires serve_ir_http)")
@@ -1107,7 +1095,7 @@ odoo_orm::method! {
         p.done()?;
         let _ = recs;
         // Python: `request.dispatcher.handle_error(exception)` returns the
-        // error Response — the response cannot cross `Records::call`.
+        // error Response -- the response cannot cross `Records::call`.
         todo!("TODO(port): ir_http.py:498 needs the Response object (unit http-dispatch handle_error)")
     }
 }
@@ -1135,10 +1123,10 @@ odoo_orm::method! {
             let store_fname = attach.get("store_fname").await?;
             let db_datas = attach.get("db_datas").await?;
             if store_fname.is_truthy() || db_datas.is_truthy() {
-                // Python: `return attach._to_http_stream().get_response()` —
+                // Python: `return attach._to_http_stream().get_response()` --
                 // the stream belongs to ir.attachment (unit base-ir-attachment)
                 // and the response cannot cross `Ret`.
-                todo!("TODO(port): ir_http.py:505 attach._to_http_stream().get_response() — needs a response hook (integrator)")
+                todo!("TODO(port): ir_http.py:505 attach._to_http_stream().get_response() -- needs a response hook (integrator)")
             }
         }
         Ok(Ret::Value(null))
@@ -1156,7 +1144,7 @@ odoo_orm::method! {
         p.done()?;
         let _ = recs;
         // Python: `werkzeug.utils.redirect(location, code=code, Response=Response)`
-        // — the construction is inlined in `Request::redirect`
+        // -- the construction is inlined in `Request::redirect`
         // (requestlib.rs, unit http-core), but a model method cannot return a
         // `Response` through `Ret` (docs/HTTP_DESIGN.md §4): serve_ir_http
         // needs a response hook to keep this override reachable.
@@ -1454,14 +1442,17 @@ odoo_orm::method! {
         -> OdooResult<Ret>
     {
         let mut p = Params::new(args, kwargs);
-        let _modules: Vec<String> = p.get("modules", Vec::new())?;
-        let _lang: Option<String> = p.opt("lang")?;
+        let modules: Vec<String> = p.get("modules", Vec::new())?;
+        let lang: Option<String> = p.opt("lang")?;
         p.done()?;
-        let _ = recs;
-        // Python: `self._get_web_translations_hash.__cache__.get_value(self,
-        // modules, lang, cache_default='')` — the registry ormcache lookup
-        // (`get_value` with a default) is not exposed by odoo-orm yet.
-        todo!("TODO(port): ir_http.py:610 reads the ormcache of _get_web_translations_hash (unit orm-core cache API)")
+        // Python: `cache = self._get_web_translations_hash.__cache__`
+        let cache = OrmCache::of_method(recs, "_get_web_translations_hash")?;
+        // return cache.get_value(self, modules, lang, cache_default='') or ''
+        let lang_arg = lang.map(Value::from).unwrap_or(null);
+        let value = cache
+            .get_value(recs, &[Value::from_vec(modules), lang_arg], &Object::new(), v!(""))
+            .await?;
+        Ok(Ret::Value(if value.is_truthy() { value } else { v!("") }))
     }
 }
 
@@ -1609,7 +1600,7 @@ odoo_orm::method! {
             .map(str::to_string);
 
         let mut auth_methods = auth_methods;
-        // `if not credential:` — the available authentication methods
+        // `if not credential:` -- the available authentication methods
         if !credential.is_truthy() {
             if let Some(first_fa_method) = &first_fa_method {
                 auth_methods.retain(|method| method != first_fa_method);

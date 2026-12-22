@@ -1,7 +1,7 @@
-//! Port of `odoo/addons/base/models/res_users.py` lines 40, 92-137 — the
+//! Port of `odoo/addons/base/models/res_users.py` lines 40, 92-137 -- the
 //! `NO_GROUP_CHANGE_LOG` sentinel, the `_jsonable` helper and the
 //! `check_identity` decorator (its decorated methods call
-//! [`check_identity`] at the top of their body — the port's equivalent of
+//! [`check_identity`] at the top of their body -- the port's equivalent of
 //! the Python wrapper).
 
 use serde_json::json;
@@ -43,53 +43,63 @@ pub fn time_time() -> f64 {
         .unwrap_or(0.0)
 }
 
-/// `odoo.http.request` — the task-local request of the port lives in
-/// odoo-http (unit http-core), which this crate does not depend on. The
-/// integrator replaces this with `odoo_http::root::request_opt()`.
+/// `odoo.http.request`: the task-local request of the port lives in
+/// odoo-http (`root::request_opt()`); the helpers below read it where the
+/// Python code reads the `request` proxy.
 pub(super) fn have_request() -> bool {
-    todo!("TODO(port): res_users.py:107 uses odoo.http.request (unit http-core)")
+    odoo_http::root::request_opt().is_some()
 }
 
-/// `request.session.get('identity-check-last', 0)` — the time of the last
-/// identity check of the HTTP session (unit http-session; the integrator
-/// reads it through the request of odoo-http).
+/// `request.session.get('identity-check-last', 0)` -- the time of the last
+/// identity check of the HTTP session.
 async fn identity_check_last() -> OdooResult<f64> {
-    todo!("TODO(port): res_users.py:110 uses request.session (unit http-session)")
+    let request = odoo_http::root::request_opt()
+        .ok_or_else(|| OdooError::internal("no request bound (identity-check-last)"))?;
+    Ok(request
+        .session()
+        .get("identity-check-last")
+        .and_then(Value::to_f64)
+        .unwrap_or(0.0))
 }
 
 /// `request.best_lang` when a request is active (`None` otherwise).
 pub fn request_best_lang() -> Option<String> {
-    todo!("TODO(port): res_users.py:831 uses odoo.http.request (unit http-core)")
+    odoo_http::root::request_opt().and_then(|request| request.best_lang())
 }
 
-/// `request.httprequest.environ['REMOTE_ADDR'] if request else 'n/a'` — the
+/// `request.httprequest.environ['REMOTE_ADDR'] if request else 'n/a'` -- the
 /// client address the login / password logs mention.
 pub fn request_ip() -> String {
-    todo!("TODO(port): res_users.py:882 uses odoo.http.request (unit http-core)")
+    odoo_http::root::request_opt().and_then(|request| request.remote_addr()).unwrap_or_else(|| "n/a".into())
 }
 
-/// `request.httprequest.remote_addr if request else 'n/a'` — same value, the
+/// `request.httprequest.remote_addr if request else 'n/a'` -- same value, the
 /// form the group-change log uses (res_users.py:910).
 pub fn request_remote_addr() -> String {
-    todo!("TODO(port): res_users.py:910 uses odoo.http.request (unit http-core)")
+    odoo_http::root::request_opt().and_then(|request| request.remote_addr()).unwrap_or_else(|| "n/a".into())
 }
 
-/// `request.cookies.get('tz')` — the browser-reported timezone of the login
+/// `request.cookies.get('tz')` -- the browser-reported timezone of the login
 /// request, if any.
 pub fn request_cookie_tz() -> Option<String> {
-    todo!("TODO(port): res_users.py:892 uses request.cookies (unit http-core)")
+    odoo_http::root::request_opt()
+        .and_then(|request| request.cookies().get("tz").cloned())
+        .and_then(|value| value.as_str().map(str::to_string))
 }
 
-/// `request.session.sid` — the session id the session token guards
+/// `request.session.sid` -- the session id the session token guards
 /// (res_users.py:385).
 pub fn request_session_sid() -> String {
-    todo!("TODO(port): res_users.py:385 uses request.session (unit http-session)")
+    odoo_http::root::request_opt().map(|request| request.session().sid().to_string()).unwrap_or_default()
 }
 
-/// `request.session.session_token = new_token` — the write of
+/// `request.session.session_token = new_token` -- the write of
 /// `_check_credentials` after a password-hash migration (res_users.py:386).
-pub fn session_set_session_token(_token: &Value) {
-    todo!("TODO(port): res_users.py:386 uses request.session (unit http-session)")
+pub fn session_set_session_token(token: &Value) {
+    let Some(request) = odoo_http::root::request_opt() else { return };
+    let mut session = request.session();
+    session.set_session_token(token.clone());
+    request.set_session(session);
 }
 
 /// The `check_identity` decorator (res_users.py:97): the wrapped method is an
@@ -122,7 +132,7 @@ pub async fn check_identity(
     }
 
     // res_users.py:114: create the identity-check wizard with the json'd
-    // request — [context (jsonable keys only), model name, ids, method name,
+    // request -- [context (jsonable keys only), model name, ids, method name,
     // args, kwargs]
     let mut context = Value::object();
     for (key, value) in recs.env().context() {

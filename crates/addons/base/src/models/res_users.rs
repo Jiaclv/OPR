@@ -9,8 +9,10 @@
 // included through a `#[path]` attribute (the porting unit crates do that).
 #[path = "res_users/auth.rs"]
 mod auth;
+// pub: the `@check_identity` decorator is called by unit base-res-users-2
+// (the decorated methods of res_users.py:1460-2000)
 #[path = "res_users/check_identity.rs"]
-mod check_identity;
+pub mod check_identity;
 #[path = "res_users/crypt_context.rs"]
 mod crypt_context;
 #[path = "res_users/crud.rs"]
@@ -49,7 +51,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 /// no carrier in [`ModelMeta`] (see the unit status file).
 pub struct ResUsers;
 
-/// A `fields.Char(related='partner_id.x', inherited=True, ...)` — the
+/// A `fields.Char(related='partner_id.x', inherited=True, ...)` -- the
 /// overridden inherited fields that bypass access rights, in case you have
 /// access to the user but not its corresponding partner (res_users.py:250).
 fn inherited(mut field: FieldDef) -> FieldDef {
@@ -85,7 +87,7 @@ impl ModelDef for ResUsers {
             .description("User")
             .order("name, login")
             .inherits(&[("res.partner", "partner_id")])
-            // _login_key = models.Constraint("UNIQUE (login)", ...) — the
+            // _login_key = models.Constraint("UNIQUE (login)", ...) -- the
             // constraint name is the class attribute name (TableObject
             // `__set_name__`)
             .sql_constraint(SqlConstraint::new(
@@ -116,7 +118,7 @@ impl ModelDef for ResUsers {
                 .inverse("_set_new_password")
                 .help("Specify a value only when creating a user or if you're changing the user's password, otherwise leave empty. After a change of password, the user has to login again."),
             // api_key_ids = fields.One2many('res.users.apikeys', 'user_id',
-            //     string="API Keys", user_writeable=True) — user_writeable is
+            //     string="API Keys", user_writeable=True) -- user_writeable is
             // not a parameter of the port's FieldDef (status file)
             FieldDef::one2many("api_key_ids", "res.users.apikeys", "user_id").string("API Keys"),
             FieldDef::html("signature")
@@ -232,7 +234,7 @@ impl ModelDef for ResUsers {
             // res_users.py, in the order of the `def`s
             Method::new("_check_company_domain", _check_company_domain),
             // `_valid_field_parameter` (res_users.py:186) is a field-setup hook
-            // the port carries as `FieldDef::valid_field_parameter` — it cannot
+            // the port carries as `FieldDef::valid_field_parameter` -- it cannot
             // be overridden per model (status file)
             Method::new("_default_groups", _default_groups),
             Method::new("_default_share", _default_share).model(),

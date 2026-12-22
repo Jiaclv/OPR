@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 1719-2815 (unit
-//! base-ir-qweb-2): the compilation pipeline — `_directives_eval_order`,
+//! base-ir-qweb-2): the compilation pipeline -- `_directives_eval_order`,
 //! `_compile_root`, `_compile_node`, `_compile_static_node`,
 //! `_compile_directives`, `_compile_directive` and the `_compile_directive_*`
 //! family.
@@ -12,14 +12,23 @@
 //! database, so everything here is synchronous.
 //!
 //! The calls to the `ir.qweb` methods defined before line 1719
-//! (`_compile_expr`, `_compile_format`, `_append_text`, ...) are unit-boundary
-//! seams at the bottom of this file (`todo!` until integration).
+//! (`_compile_expr`, `_compile_format`, `_append_text`, ...) go through the
+//! thin wrappers at the bottom of this file; since the integration pass they
+//! call the part-1 functions of `ir_qweb` (same Python file) directly.
 
 use odoo::prelude::*;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
 
 use odoo_tools::xml_utils::XmlNode;
+
+// the part-1 helpers of the same Python file (unit base-ir-qweb): the
+// compilation methods are `self` calls in Python, the port calls the free
+// functions of `ir_qweb::{compiler, pyexpr}` over the shared `CompileContext`
+use crate::models::ir_qweb::compiler::{
+    _append_text, _flush_text, _is_static_node, _pre_processing_att, _rstrip_text,
+};
+use crate::models::ir_qweb::pyexpr::{_compile_bool, _compile_expr, _compile_format};
 
 use super::rendering::post_processing_att;
 use super::{
@@ -179,13 +188,7 @@ pub fn compile_static_node<'d>(
 ) -> OdooResult<Vec<String>> {
     // self._pre_processing_att(el.attrib): the attribute values are mutated in
     // place on the element (the `.translate` suffixes are removed).
-    {
-        let mut attrib = attrib_object(el);
-        pre_processing_att(&mut attrib)?;
-        for (name, value) in attrib {
-            el.set(&name, &value.to_string());
-        }
-    }
+    _pre_processing_att(el);
 
     let el_nsmap = element_nsmap(el)?;
     let mut original_nsmap: Option<NsMap> = None;
@@ -323,7 +326,7 @@ pub fn compile_directives<'d>(
 
     // compile unordered directives still present on the element.
     // NOTE: the Python passes the loop variable `directive` of the previous
-    // loop here — it always holds the last item of the eval order
+    // loop here -- it always holds the last item of the eval order
     // ('tag-close') when this code is reached; the behaviour is replicated
     // exactly (ir_qweb.py:1923).
     let directive = "tag-close";
@@ -599,13 +602,7 @@ pub fn compile_directive_att<'d>(
     }
 
     // self._pre_processing_att(el.attrib): mutated in place on the element.
-    {
-        let mut attrib = attrib_object(el);
-        pre_processing_att(&mut attrib)?;
-        for (name, value) in attrib {
-            el.set(&name, &value.to_string());
-        }
-    }
+    _pre_processing_att(el);
 
     // Compile the static attributes of the given element.
     //
@@ -1034,7 +1031,7 @@ pub fn compile_directive_if<'d>(
     level: usize,
 ) -> OdooResult<Vec<String>> {
     // el.attrib.pop('t-if', el.attrib.pop('t-elif', None)): the inner pop runs
-    // first — t-elif is always removed, even when t-if is present.
+    // first -- t-elif is always removed, even when t-if is present.
     let elif_expr = el.get("t-elif").map(|v| v.to_string());
     el.remove_attribute("t-elif");
     let expr = match el.get("t-if") {
@@ -1198,7 +1195,7 @@ pub fn compile_directive_else<'d>(
             "t-elif directive must be preceded by t-if or t-elif directive",
         ));
     }
-    // Python: el.attrib.pop('t-else') — a KeyError when the attribute is
+    // Python: el.attrib.pop('t-else') -- a KeyError when the attribute is
     // absent.
     if el.get("t-else").is_none() {
         return Err(OdooError::internal("'t-else'"));
@@ -1321,7 +1318,7 @@ pub fn compile_directive_foreach<'d>(
 
     // Python str.isdigit()
     if !expr_foreach.is_empty() && expr_foreach.chars().all(char::is_numeric) {
-        // int(expr_foreach) — the Python int() also accepts non-ASCII digits
+        // int(expr_foreach) -- the Python int() also accepts non-ASCII digits
         let count: i64 = expr_foreach.parse().unwrap_or(0);
         code.push(indent_code(
             &format!(
@@ -1808,7 +1805,7 @@ pub fn compile_directive_call<'d>(
         } else if let Some(name) = key.strip_suffix(".translate") {
             el.remove_attribute(&key);
             let compiled = compile_format(&value, compile_context)?;
-            // Python: key.removesuffix(".f").removesuffix(".translate") — the
+            // Python: key.removesuffix(".f").removesuffix(".translate") -- the
             // first removal never applies here (a `.translate` key cannot end
             // with `.f`), the name is the key without `.translate`.
             if recs.env().context().get("edit_translations").map(Value::is_truthy).unwrap_or(false) {
@@ -2062,7 +2059,7 @@ pub fn error_path_xml(compile_context: &CompileContext) -> (Value, String, Strin
     )
 }
 
-/// `f"_compile_directive_{directive.replace('-', '_')}"` — whether the model
+/// `f"_compile_directive_{directive.replace('-', '_')}"` -- whether the model
 /// has the compile handler (the `getattr(..., None)` test of the Python).
 /// The directive set matches `compile_directive`; addons adding directives
 /// (html_editor's `placeholder`) must extend it.
@@ -2104,7 +2101,7 @@ fn namespace_difference(el_nsmap: &NsMap, ctx_nsmap: &NsMap) -> NsMap {
         .collect()
 }
 
-/// `{definition: prefix}` — `{v: k for k, v in items}`, later pairs winning.
+/// `{definition: prefix}` -- `{v: k for k, v in items}`, later pairs winning.
 fn inverted_namespaces(items: impl Iterator<Item = (Option<String>, String)>) -> Object {
     let mut map = Object::new();
     for (prefix, definition) in items {
@@ -2133,86 +2130,64 @@ pub fn split_clark_name(name: &str) -> (Option<String>, String) {
     (None, name.to_string())
 }
 
-/// `el.attrib` as an `Object` copy.
-fn attrib_object<'d>(el: &XmlNode<'d>) -> Object {
-    let mut attrib = Object::new();
-    for (name, value) in el.attrib() {
-        attrib.insert(name, Value::from(value));
-    }
-    attrib
-}
-
 // ---------------------------------------------------------------------------
-// unit-boundary seams: the ir.qweb methods defined before line 1719 of the
-// Python file belong to unit base-ir-qweb. They are plain `self` calls in
-// Python; the shared CompileContext representation of the two units is
-// settled at integration, so each seam is a `todo!` until then (AGENTS.md
-// rule 4 — see "For the integrator" in the status file).
+// unit-boundary wrappers: the ir.qweb methods defined before line 1719 of the
+// Python file live in unit base-ir-qweb (ir_qweb::{compiler, pyexpr}). They
+// are plain `self` calls in Python; the wrappers below are the call sites,
+// over the shared `CompileContext`.
 // ---------------------------------------------------------------------------
 
 /// `_is_static_node(el, compile_context)` (ir_qweb.py:1460).
-#[allow(unused_variables)]
 fn is_static_node<'d>(el: &XmlNode<'d>, compile_context: &CompileContext) -> OdooResult<bool> {
-    todo!("TODO(port): ir_qweb.py:1460 uses _is_static_node (unit base-ir-qweb)")
-}
-
-/// `_pre_processing_att(attrib)` (ir_qweb.py:1475).
-#[allow(unused_variables)]
-fn pre_processing_att(attrib: &mut Object) -> OdooResult<()> {
-    todo!("TODO(port): ir_qweb.py:1475 uses _pre_processing_att (unit base-ir-qweb)")
+    Ok(_is_static_node(el, compile_context))
 }
 
 /// `_append_text(text, compile_context)` (ir_qweb.py:1419).
-#[allow(unused_variables)]
 fn append_text(text: &str, compile_context: &mut CompileContext) -> OdooResult<()> {
-    todo!("TODO(port): ir_qweb.py:1419 uses _append_text (unit base-ir-qweb)")
+    _append_text(compile_context, text);
+    Ok(())
 }
 
 /// `_rstrip_text(compile_context)` (ir_qweb.py:1426).
-#[allow(unused_variables)]
 fn rstrip_text(compile_context: &mut CompileContext) -> OdooResult<String> {
-    todo!("TODO(port): ir_qweb.py:1426 uses _rstrip_text (unit base-ir-qweb)")
+    Ok(_rstrip_text(compile_context))
 }
 
 /// `_flush_text(compile_context, level, rstrip=False)` (ir_qweb.py:1440).
-#[allow(unused_variables)]
 fn flush_text(
     compile_context: &mut CompileContext,
     level: usize,
     rstrip: bool,
 ) -> OdooResult<Vec<String>> {
-    todo!("TODO(port): ir_qweb.py:1440 uses _flush_text (unit base-ir-qweb)")
+    Ok(_flush_text(compile_context, level, rstrip))
 }
 
 /// `_compile_expr(expr, compile_context, raise_on_missing=False)` (ir_qweb.py:1656).
-#[allow(unused_variables)]
 fn compile_expr(
     expr: &Value,
-    compile_context: &CompileContext,
+    compile_context: &mut CompileContext,
     raise_on_missing: bool,
 ) -> OdooResult<String> {
-    todo!("TODO(port): ir_qweb.py:1656 uses _compile_expr (unit base-ir-qweb)")
+    _compile_expr(&expr.to_string(), compile_context, raise_on_missing)
 }
 
 /// `_compile_format(expr, compile_context)` (ir_qweb.py:1480).
-#[allow(unused_variables)]
-fn compile_format(expr: &str, compile_context: &CompileContext) -> OdooResult<String> {
-    todo!("TODO(port): ir_qweb.py:1480 uses _compile_format (unit base-ir-qweb)")
+fn compile_format(expr: &str, compile_context: &mut CompileContext) -> OdooResult<String> {
+    _compile_format(expr, compile_context)
 }
 
 /// `_compile_bool(attr, default=False)` (ir_qweb.py:1691).
-#[allow(unused_variables)]
 fn compile_bool(attr: Option<&str>, default: bool) -> OdooResult<bool> {
-    todo!("TODO(port): ir_qweb.py:1691 uses _compile_bool (unit base-ir-qweb)")
+    Ok(_compile_bool(attr.map(Value::from).as_ref(), default))
 }
 
-/// `el.nsmap` — the in-scope namespace map of the element. odoo_tools's
+/// `el.nsmap` -- the in-scope namespace map of the element. odoo_tools's
 /// `xml_utils` tree (built over sxd-document) does not expose the namespace
 /// declarations, so this is a `todo!` as well; the namespace-free branches of
 /// the pipeline are unaffected once the other seams are wired.
 #[allow(unused_variables)]
 fn element_nsmap<'d>(el: &XmlNode<'d>) -> OdooResult<NsMap> {
-    todo!("TODO(port): ir_qweb.py el.nsmap — odoo_tools::xml_utils does not expose sxd namespace declarations")
+    todo!("TODO(port): ir_qweb.py el.nsmap -- odoo_tools::xml_utils does not expose sxd namespace declarations")
 }
 
 method! {
@@ -2520,7 +2495,7 @@ mod tests {
     fn test_compile_directive_lang_moves_the_attribute() {
         // with t-call the attribute is moved to t-options-lang and the node
         // recompiled; the recompilation stops at the unit-boundary seams of
-        // base-ir-qweb / the namespace helper — a panic is expected there.
+        // base-ir-qweb / the namespace helper -- a panic is expected there.
         let recs = qweb_recs();
         let tree = parse("<t t-call=\"web.layout\" t-lang=\"fr_FR\"/>");
         let el = tree.root_element().unwrap();

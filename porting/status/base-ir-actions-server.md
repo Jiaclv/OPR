@@ -46,3 +46,7 @@
 - The `run`/`_run`/`_get_eval_context`/`_run_action_multi`/`_run_action_object_write` todos all hinge on one contract decision (contract §13: recordsets and callables cannot cross `Value`); base-ir-actions' `_get_eval_context` (ir_actions.py:127) carries the sibling todo — they should be resolved together.
 - `_run_action_webhook`'s postcommit hook needs an HTTP client (Python `requests`) to actually send the payload; until then the hook logs and panics with the documented todo at commit time.
 - Test harness note: the scratch unit crate was regenerated without the `tokio` dev-dependency, so the async tests drive their futures through a minimal std `block_on` (`fixtures::block_on`; every fixture future resolves on its first poll). If the unit crate later gains `#[tokio::test]`, the tests can be switched back mechanically.
+
+
+## Integration pass (base-integration)
+Integration pass: `_compute_webhook_sample_payload` reads the sibling unit's `webhook_sample_value` table.

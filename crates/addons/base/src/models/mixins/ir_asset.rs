@@ -43,7 +43,7 @@ pub fn fs2web(path: &str) -> String {
     path.split(std::path::MAIN_SEPARATOR).collect::<Vec<&str>>().join("/")
 }
 
-/// The scheme and netloc of an URL — the two fields `urls.url_parse` gives
+/// The scheme and netloc of an URL -- the two fields `urls.url_parse` gives
 /// `can_aggregate` (a small werkzeug port): both empty without a `//`
 /// authority.
 fn url_scheme_netloc(url: &str) -> (String, String) {
@@ -73,11 +73,11 @@ pub fn is_wildcard_glob(path: &str) -> bool {
 
 /// `_glob_static_file(pattern)`: the asset files matching a glob, sorted by
 /// path, with their mtime (ir_asset.py:46). Needs Python's
-/// `glob.glob(pattern, recursive=True)` — the `glob` crate is not among the
+/// `glob.glob(pattern, recursive=True)` -- the `glob` crate is not among the
 /// base crate's dependencies.
 fn glob_static_file(pattern: &str) -> OdooResult<Vec<(String, f64)>> {
     let _ = pattern;
-    todo!("TODO(port): ir_asset.py:46 uses glob.glob(recursive=True) — add the glob crate to the base crate dependencies")
+    todo!("TODO(port): ir_asset.py:46 uses glob.glob(recursive=True) -- add the glob crate to the base crate dependencies")
 }
 
 /// `os.path.join(*parts)` for slash paths (the port keeps every path unix
@@ -241,7 +241,7 @@ impl AssetPaths {
                 self.memo.insert(entry.path.clone());
             }
         }
-        // Python: `self.list[index:index] = to_insert` — slicing clamps
+        // Python: `self.list[index:index] = to_insert` -- slicing clamps
         let index = index.min(self.list.len());
         self.list.splice(index..index, to_insert);
     }
@@ -339,7 +339,7 @@ impl ModelDef for IrAsset {
             Method::new("_get_asset_paths", _get_asset_paths)
                 // `@tools.conditional('xml' not in tools.config['dev_mode'],
                 // api.ormcache('bundle', 'tuple(sorted(assets_params.items()))',
-                // cache='assets'))` — the port always applies the ormcache
+                // cache='assets'))` -- the port always applies the ormcache
                 // (see the status file)
                 .ormcache("assets", &["bundle", "tuple(sorted(assets_params.items()))"]),
             Method::new("_get_related_assets", _get_related_assets),
@@ -561,7 +561,7 @@ impl IrAsset {
         let path_def = fs2web(path_def);
         let path_parts: Vec<&str> = path_def.split('/').filter(|part| !part.is_empty()).collect();
         if path_parts.is_empty() {
-            // Python: `addon = path_parts[0]` — IndexError
+            // Python: `addon = path_parts[0]` -- IndexError
             return Err(OdooError::internal("list index out of range"));
         }
         let addon = path_parts[0];
@@ -686,7 +686,7 @@ async fn module_manifests(_recs: &Records, addons: &[String]) -> OdooResult<Vec<
 ///
 /// The DFS duplicates `odoo_tools::misc::topological_sort` because that
 /// function takes an `indexmap::IndexMap` and the `indexmap` crate is not a
-/// dependency of the base crate — the integrator may swap it for the
+/// dependency of the base crate -- the integrator may swap it for the
 /// odoo_tools call once `indexmap` is a dependency.
 fn sort_module_manifests(manifs: Vec<TopoManifest>) -> Vec<String> {
     // `sort_key(manif) = (not manif['application'], int(manif['sequence']), manif['name'])`
@@ -696,7 +696,7 @@ fn sort_module_manifests(manifs: Vec<TopoManifest>) -> Vec<String> {
         let b_key = (!b.application, b.sequence, b.name.clone());
         a_key.cmp(&b_key)
     });
-    // `{manif['name']: tuple(manif['depends']) for manif in manifs}` — the
+    // `{manif['name']: tuple(manif['depends']) for manif in manifs}` -- the
     // insertion order is the sorted order
     let graph: Vec<(String, Vec<String>)> =
         manifs.into_iter().map(|manif| (manif.name, manif.depends)).collect();
@@ -796,7 +796,7 @@ odoo_orm::method! {
 /// The `_parse_bundle_name` implementation (the pure logic of
 /// ir_asset.py:91-113).
 fn parse_bundle_name_impl(bundle_name: &str, debug_assets: bool) -> OdooResult<(String, bool, String, bool)> {
-    // Python: `bundle_name, asset_type = bundle_name.rsplit('.', 1)` — a
+    // Python: `bundle_name, asset_type = bundle_name.rsplit('.', 1)` -- a
     // name without a dot raises ValueError ("not enough values to unpack")
     let Some((bundle, asset_type)) = bundle_name.rsplit_once('.') else {
         return Err(OdooError::internal(format!(
@@ -807,7 +807,7 @@ fn parse_bundle_name_impl(bundle_name: &str, debug_assets: bool) -> OdooResult<(
     let mut asset_type = asset_type.to_string();
     if BINARY_EXTENSIONS.contains(&asset_type.as_str()) {
         asset_type = "binary".to_string();
-        // Python: `bundle_name = bundle_name.rsplit('.', 1)[0]` — keeps the
+        // Python: `bundle_name = bundle_name.rsplit('.', 1)[0]` -- keeps the
         // whole name when there is no dot left
         if let Some((head, _)) = bundle_name.rsplit_once('.') {
             bundle_name = head.to_string();
@@ -867,7 +867,7 @@ odoo_orm::method! {
     ///
     /// :param bundle: name of the bundle from which to fetch the file paths
     /// :param assets_params: parameters needed by overrides, mainly
-    ///     website_id — see `_get_asset_params`
+    ///     website_id -- see `_get_asset_params`
     /// :returns: the list of tuples (path, full_path, bundle, last_modified)
     async fn _get_asset_paths(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -1214,7 +1214,7 @@ mod tests {
             process_command_impl(&v!(["prepend", "base/static/src/x.js"])).unwrap(),
             (PREPEND_DIRECTIVE.to_string(), None, "base/static/src/x.js".to_string())
         );
-        // (directive, target, path) — the target directives keep the target
+        // (directive, target, path) -- the target directives keep the target
         assert_eq!(
             process_command_impl(&v!(["after", "web/static/src/a.js", "web/static/src/b.js"])).unwrap(),
             (AFTER_DIRECTIVE.to_string(), Some("web/static/src/a.js".to_string()), "web/static/src/b.js".to_string())

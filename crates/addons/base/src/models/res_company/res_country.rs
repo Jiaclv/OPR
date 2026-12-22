@@ -65,7 +65,7 @@ fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
     }
 }
 
-/// The `%(key)s` keys of an address format — the
+/// The `%(key)s` keys of an address format -- the
 /// `re.findall(r'\((.+?)\)', address_format)` of `get_address_fields`
 /// (res_country.py:166), as a pure function.
 pub fn address_format_keys(address_format: &str) -> Value {
@@ -78,7 +78,7 @@ pub fn address_format_keys(address_format: &str) -> Value {
     )
 }
 
-/// Whether `format % {key: 1 for key in address_fields}` would succeed — the
+/// Whether `format % {key: 1 for key in address_fields}` would succeed -- the
 /// check of `_check_address_format` (res_country.py:183). Python raises
 /// `ValueError` for an incomplete format (`%(street`, a trailing `%`) or an
 /// unsupported conversion character, and `KeyError` for an unknown mapping
@@ -134,7 +134,7 @@ pub fn address_format_keys_are_valid(format: &str, address_fields: &[String]) ->
     true
 }
 
-/// The flag URL of a country code — the body of `_compute_image_url`
+/// The flag URL of a country code -- the body of `_compute_image_url`
 /// (res_country.py:169-175) for one country; `None` for the falsy codes and
 /// the countries of `NO_FLAG_COUNTRIES`.
 pub fn flag_image_url(code: Option<&str>) -> Option<String> {

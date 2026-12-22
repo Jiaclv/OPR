@@ -29,13 +29,13 @@ use odoo_tools::set_expression::{SetDefinitions, Union};
 use odoo_tools::xml_utils::serialize::tostring;
 use odoo_tools::xml_utils::tree::XmlNode;
 
-/// `_logger = logging.getLogger(__name__)` — the logger of ir_ui_view.py.
+/// `_logger = logging.getLogger(__name__)` -- the logger of ir_ui_view.py.
 fn logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.ir_ui_view")
 }
 
 //
-// NodeRef / NodeInfo — the data the NameManager API carries.
+// NodeRef / NodeInfo -- the data the NameManager API carries.
 //
 
 /// A snapshot of an lxml element: everything `NameManager` and the
@@ -121,7 +121,7 @@ pub struct NodeInfo {
     pub view_groups: Union,
 }
 
-/// One entry of `available_fields` — the Python
+/// One entry of `available_fields` -- the Python
 /// `defaultdict(dict)` values, `{'groups': [...], 'info': {...}}` plus the
 /// keys `update_available_fields` merges in from `field_info`.
 #[derive(Clone, Debug, Default)]
@@ -188,6 +188,12 @@ pub struct NameManagerData {
 #[derive(Clone)]
 pub struct NameManager(Arc<Mutex<NameManagerData>>);
 
+impl std::fmt::Debug for NameManager {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("NameManager").finish_non_exhaustive()
+    }
+}
+
 impl NameManager {
     /// Lock the state, recovering from a poisoned lock (a panic in another
     /// holder must not cascade here).
@@ -204,7 +210,7 @@ impl NameManager {
         Self::with_definitions(model, parent, model_groups, group_definitions)
     }
 
-    /// `NameManager(...)` with the group definitions given by the caller —
+    /// `NameManager(...)` with the group definitions given by the caller --
     /// the pure form of the constructor, used by the tests (no `res.groups`
     /// model needed).
     pub fn with_definitions(
@@ -308,6 +314,15 @@ impl NameManager {
         self.lock().available_names.clone()
     }
 
+    /// `self.available_names.add(name)` -- used by `_add_missing_fields`
+    /// (unit base-ir-ui-view-2).
+    pub fn add_available_name(&self, name: &str) {
+        let mut data = self.lock();
+        if !data.available_names.iter().any(|known| known == name) {
+            data.available_names.push(name.to_string());
+        }
+    }
+
     /// A snapshot of `self.available_actions`.
     pub fn available_actions(&self) -> Vec<String> {
         self.lock().available_actions.clone()
@@ -318,7 +333,7 @@ impl NameManager {
         self.lock().used_fields.clone()
     }
 
-    /// `available_fields[name].setdefault('info', {})` — used by
+    /// `available_fields[name].setdefault('info', {})` -- used by
     /// `_add_missing_fields` (unit base-ir-ui-view-2).
     pub fn field_entry_set_default_info(&self, name: &str) {
         let mut data = self.lock();
@@ -326,7 +341,7 @@ impl NameManager {
         entry.info.get_or_insert_with(Object::new);
     }
 
-    /// `available_fields[name].setdefault('groups', []).append(groups)` —
+    /// `available_fields[name].setdefault('groups', []).append(groups)` --
     /// used by `_add_missing_fields` (unit base-ir-ui-view-2).
     pub fn field_entry_append_groups(&self, name: &str, groups: Union) {
         let mut data = self.lock();
@@ -416,7 +431,7 @@ impl NameManager {
             }
             let mut data = self.lock();
             let uses = used_fields_entry_or_default(&mut data.used_fields, name);
-            // Python: `self.used_fields[name][access_groups] = (use, node)` —
+            // Python: `self.used_fields[name][access_groups] = (use, node)` --
             // the dict is keyed by the group expression; its `key` is the
             // identity of the expression.
             let key = access_groups.key().to_string();
@@ -528,12 +543,12 @@ impl NameManager {
                 || model.class().fields.contains_key(name)
                 || field_info.contains_key(name);
             if !known {
-                // Name or id “%(name_or_id)s” in %(use)s does not exist.
+                // Name or id "%(name_or_id)s" in %(use)s does not exist.
                 let msg = format!("Name or id \u{201c}{name}\u{201d} in {use_} does not exist.");
                 self.raise_view_error(view, msg, None).await?;
             }
             if !available_actions.contains(name) && !available_names.contains(name) {
-                // Name or id “%(name_or_id)s” in %(use)s must be present in
+                // Name or id "%(name_or_id)s" in %(use)s must be present in
                 // view but is missing.
                 let msg = format!("Name or id \u{201c}{name}\u{201d} in {use_} must be present in view but is missing.");
                 self.raise_view_error(view, msg, None).await?;
@@ -583,7 +598,7 @@ impl NameManager {
                 }
             };
             // Python: `action = view.env['ir.actions.actions']
-            // .browse(action_id).exists()` — the port refuses `browse(0)`
+            // .browse(action_id).exists()` -- the port refuses `browse(0)`
             // (the id is not a valid real id), and id 0 never exists.
             let action_id = action_id.unwrap_or(0);
             let ids: Vec<Id> = if action_id == 0 { Vec::new() } else { vec![Id::Db(action_id)] };
@@ -602,7 +617,7 @@ impl NameManager {
 
         for (name, node) in &must_exist_groups {
             if self.group_definitions().get_id(name).is_none() {
-                // The group “%(name)s” defined in view does not exist!
+                // The group "%(name)s" defined in view does not exist!
                 let msg = format!("The group \u{201c}{name}\u{201d} defined in view does not exist!");
                 self.log_view_warning(view, msg, Some(node)).await?;
             }
@@ -636,7 +651,7 @@ impl NameManager {
                 }
                 Some(info) => {
                     if info.get("select").and_then(Value::as_str) == Some("multi") {
-                        // Field “%(name)s” used in %(use)s is present in view
+                        // Field "%(name)s" used in %(use)s is present in view
                         // but is in select multi.
                         let msg = format!(
                             "Field \u{201c}{name}\u{201d} used in {} is present in view but is in select multi.",
@@ -685,7 +700,7 @@ impl NameManager {
 
         let mut debug = Vec::new();
         if does_not_exist {
-            // - field “%(name)s” does not exist in model “%(model)s”.
+            // - field "%(name)s" does not exist in model "%(model)s".
             debug.push(format!(
                 "- field \u{201c}{name}\u{201d} does not exist in model \u{201c}{}\u{201d}.",
                 model.model_name()
@@ -758,10 +773,10 @@ impl NameManager {
 
     /// `get_missing_fields()` (ir_ui_view.py:3639): returns
     /// `{'field_name': (missing_groups | False, [mandatory_groups, use, node])}`
-    /// — `None` in the port's first slot is Python's `False` (hard error).
+    /// -- `None` in the port's first slot is Python's `False` (hard error).
     pub async fn get_missing_fields(&self) -> OdooResult<Vec<(String, (Option<Union>, Vec<UsedField>))>> {
         // Python computes the root name manager here (`parent = self; while
-        // parent.parent: ...`) but never uses it — dead code, not ported.
+        // parent.parent: ...`) but never uses it -- dead code, not ported.
         let mut missing_fields = Vec::new();
         let used_fields = self.used_fields();
         for (name, groups_uses) in used_fields {
@@ -826,7 +841,7 @@ impl NameManager {
     // The error helpers, through the dynamic calls on the view.
     //
 
-    /// `view._raise_view_error(message, node)` — the node crosses the call
+    /// `view._raise_view_error(message, node)` -- the node crosses the call
     /// boundary as its serialized XML (the port's convention); Python raises
     /// a `ValueError`, the port's ir.ui.view raises the equivalent.
     async fn raise_view_error(&self, view: &Records, message: String, node: Option<&NodeRef>) -> OdooResult<()> {
@@ -912,7 +927,7 @@ fn xmlid_to_res_model_res_id(ret: Ret) -> OdooResult<(String, i64)> {
     Ok((res_model, res_id))
 }
 
-/// Python: `issubclass(view.pool[model], view.pool[ancestor])` — the port
+/// Python: `issubclass(view.pool[model], view.pool[ancestor])` -- the port
 /// walks the `_inherit` chains, which is what the registry class MRO is
 /// built from. An unknown model raises, like Python's `view.pool[model]`
 /// `KeyError`.
@@ -1489,7 +1504,7 @@ mod tests {
         assert_eq!(missing.len(), 1);
         let (name, (missing_groups, uses)) = &missing[0];
         assert_eq!(name, FIELD_WITH_GROUPS);
-        // used_groups (E|F) <= field groups ((E|F)&G is not a superset) — the
+        // used_groups (E|F) <= field groups ((E|F)&G is not a superset) -- the
         // use cannot see the field: hard error would be case 1; here the
         // field groups do cover it, so it is a missing declaration
         assert!(missing_groups.is_some());

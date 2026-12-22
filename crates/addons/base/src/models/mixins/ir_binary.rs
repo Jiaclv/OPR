@@ -115,7 +115,7 @@ odoo_orm::method! {
 
         if access_token.as_deref().is_some_and(|token| !token.is_empty()) {
             // Python: `verify_limited_field_access_token(record, field,
-            // access_token, scope="binary")` — the port passes the record as
+            // access_token, scope="binary")` -- the port passes the record as
             // (name, id) and reads the hmac secret like tools.misc.hmac does
             let secret = database_secret(recs).await?;
             let record_id = record.int_ids()?[0];
@@ -152,7 +152,7 @@ odoo_orm::method! {
     async fn _record_to_stream(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): ir_binary.py:65 returns odoo.http.Stream — add odoo-http to the base crate (used by unit web-ctl-binary)")
+        todo!("TODO(port): ir_binary.py:65 returns odoo.http.Stream -- add odoo-http to the base crate (used by unit web-ctl-binary)")
     }
 }
 
@@ -180,7 +180,7 @@ odoo_orm::method! {
     async fn _get_stream_from(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): ir_binary.py:116 returns odoo.http.Stream — add odoo-http to the base crate (used by unit web-ctl-binary)")
+        todo!("TODO(port): ir_binary.py:116 returns odoo.http.Stream -- add odoo-http to the base crate (used by unit web-ctl-binary)")
     }
 }
 
@@ -198,7 +198,7 @@ odoo_orm::method! {
     async fn _get_image_stream_from(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): ir_binary.py:184 uses odoo.http.Stream + odoo.http.request (werkzeug conditional GET) — add odoo-http to the base crate (used by unit web-ctl-binary)")
+        todo!("TODO(port): ir_binary.py:184 uses odoo.http.Stream + odoo.http.request (werkzeug conditional GET) -- add odoo-http to the base crate (used by unit web-ctl-binary)")
     }
 }
 
@@ -208,7 +208,7 @@ odoo_orm::method! {
     async fn _get_placeholder_stream(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): ir_binary.py:289 returns Stream.from_path — needs odoo-http (used by unit web-ctl-binary)")
+        todo!("TODO(port): ir_binary.py:289 returns Stream.from_path -- needs odoo-http (used by unit web-ctl-binary)")
     }
 }
 

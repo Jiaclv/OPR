@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/base/models/ir_actions.py` lines 546-1398 (unit
-//! base-ir-actions-server): `IrActionsServer` — the `ir.actions.server`
+//! base-ir-actions-server): `IrActionsServer` -- the `ir.actions.server`
 //! model, its fields, its `_run_action_*` runners, `run`, the evaluation
 //! context and the compute/constraint methods around `state`.
 //!
@@ -14,7 +14,7 @@
 //!
 //! The module-level symbols of the Python file (`LoggerProxy`,
 //! `WEBHOOK_SAMPLE_VALUES`, `ServerActionWithWarningsError`) belong to lines
-//! 29-543 — unit base-ir-actions (`models::ir_actions`); the call sites that
+//! 29-543 -- unit base-ir-actions (`models::ir_actions`); the call sites that
 //! use them carry `todo!("... (unit base-ir-actions)")` until integration.
 
 // The submodule files live in the `ir_actions_server/` directory next to this
@@ -37,13 +37,13 @@ use odoo_orm::fields::{FieldDef, MethodSpec, SelectionSpec};
 use odoo_orm::method::Method;
 use odoo_orm::prelude::*;
 
-/// `_logger = logging.getLogger(__name__)` — the port emits through
+/// `_logger = logging.getLogger(__name__)` -- the port emits through
 /// `odoo::logging::Logger`; the logger name is the Python one.
 pub(crate) fn _logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.ir_actions")
 }
 
-/// `_server_action_logger = _logger.getChild("server_action_safe_eval")` —
+/// `_server_action_logger = _logger.getChild("server_action_safe_eval")` --
 /// the logger the evaluation-context `_logger` proxy writes to
 /// (the proxy itself is unit base-ir-actions).
 pub(crate) fn _server_action_logger() -> odoo::logging::Logger {
@@ -94,7 +94,7 @@ pub(crate) fn py_type_name(ty: &odoo_orm::fields::FieldType) -> &'static str {
 
 /// The dict key `_eval_value` results are stored under: the id, stringified
 /// (Python keys the result dict by the record itself; a `Value::Object` needs
-/// string keys — see the status file).
+/// string keys -- see the status file).
 pub(crate) fn id_key(id: &Id) -> String {
     id.to_value().to_string()
 }
@@ -182,7 +182,7 @@ impl ModelDef for IrActionsServer {
             // Multi
             FieldDef::many2one("parent_id", "ir.actions.server").string("Parent Action").index(true).ondelete("cascade"),
             FieldDef::one2many("child_ids", "ir.actions.server", "parent_id").copy(true)
-                // domain=lambda self: str(self._get_children_domain()) — the
+                // domain=lambda self: str(self._get_children_domain()) -- the
                 // exact string the lambda produces (the polish-notation repr
                 // of the AND of the three conditions, whose `unquote()`d
                 // values keep their bare names)
@@ -319,7 +319,7 @@ impl ModelDef for IrActionsServer {
             Method::new("_check_python_code", _check_python_code).constrains(&["code"]),
             Method::new("_check_children", _check_children).constrains(&["parent_id", "child_ids"]),
             Method::new("_get_readable_fields", _get_readable_fields),
-            // `_get_runner` (ir_actions.py:982) returns a method *object* —
+            // `_get_runner` (ir_actions.py:982) returns a method *object* --
             // the port keeps it as the private typed helper `get_runner` of
             // the `run` submodule (a `Value` cannot carry a function, see the
             // status file).
@@ -349,7 +349,7 @@ impl ModelDef for IrActionsServer {
 }
 
 /// The classes of this unit file, for `models::all()` (the order of the
-/// Python file: `IrActionsServer` only — `LoggerProxy` and
+/// Python file: `IrActionsServer` only -- `LoggerProxy` and
 /// `ServerActionWithWarningsError` are not model classes).
 pub fn defs() -> Vec<Arc<dyn ModelDef>> {
     vec![Arc::new(IrActionsServer)]

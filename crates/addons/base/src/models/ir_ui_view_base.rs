@@ -75,7 +75,7 @@ impl ModelDef for Base {
             Method::new("_get_view_cache_key", base_methods::_get_view_cache_key).model(),
             // Python: @api.model @tools.conditional('xml' not in
             // config['dev_mode'], api.ormcache('self._get_view_cache_key(
-            // view_id, view_type, **options)', cache='templates')) — the key
+            // view_id, view_type, **options)', cache='templates')) -- the key
             // expression is kept verbatim for the ormcache dispatcher.
             Method::new("_get_view_cache", base_methods::_get_view_cache)
                 .model()

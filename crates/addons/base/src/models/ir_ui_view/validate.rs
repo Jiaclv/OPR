@@ -86,7 +86,7 @@ odoo_orm::method! {
 }
 
 odoo_orm::method! {
-    /// `_check_xml(self)` (ir_ui_view.py:441): sanity checks — the view should
+    /// `_check_xml(self)` (ir_ui_view.py:441): sanity checks -- the view should
     /// not break anything upon rendering. Any exception raised below will
     /// cause a transaction rollback.
     pub async fn _check_xml(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -128,6 +128,15 @@ odoo_orm::method! {
                 }
             };
             // verify that all fields used are valid, etc.
+            // Python: `view._validate_view(combined_arch, view.model)` (the
+            // field validation of unit base-ir-ui-view-2 -- wired there, it
+            // returns the NameManager), then the attrs / states / rng checks
+            // of `check_view_xml_validate` below. The `_validate_view` walk
+            // holds the non-Send `XmlNode` across awaits and this registered
+            // method must return a `+ Send` future (the lxml-boundary gap the
+            // other "receives an lxml element" wrappers document; a public
+            // odoo-orm block_on bridge is the missing piece), so the field
+            // validation is not reached from here yet -- see the unit status.
             let info = view_info(&view).await;
             if let Err(e) = check_view_xml_validate(&info, &combined_arch) {
                 return Err(e);
@@ -232,7 +241,7 @@ async fn check_view_xml_parse(view: &Records) -> OdooResult<Option<String>> {
 /// validation and the generic arch checks.
 ///
 /// The field validation (`view._validate_view(combined_arch, view.model)`)
-/// lives in lines 1846-2509 — unit base-ir-ui-view-2 — so the ported `_check_xml`
+/// lives in lines 1846-2509 -- unit base-ir-ui-view-2 -- so the ported `_check_xml`
 /// stops there; the checks below are the rest of the Python block, kept as a
 /// free function for the integrator (they run right after `_validate_view`).
 /// It is synchronous and takes the pre-fetched [`ViewInfo`], like every XML
@@ -269,7 +278,7 @@ pub fn check_view_xml_validate(info: &ViewInfo, combined_arch: &str) -> OdooResu
         for node in odoo_tools::xml_utils::xpath::xpath_elements(view_arch, "//*[@__validate__]", &[])? {
             node.remove_attribute("__validate__");
         }
-        // Python: valid_view(view_arch, env=self.env, model=view.model) — the
+        // Python: valid_view(view_arch, env=self.env, model=view.model) -- the
         // environment cannot travel through the kwargs mapping; the builtin
         // validators of the port do not use it.
         let kwargs = vals! {"model": info.model.clone()};
@@ -324,11 +333,9 @@ odoo_orm::method! {
 
 /// `_has_cycle(field_name)` (orm/models.py:5127): whether following the given
 /// many2one field from ``self`` loops back onto one of its records. The
-/// BaseModel method is not ported yet (the ORM units do not carry it), so the
-/// check stops here.
-pub async fn has_cycle(_recs: &Records, field_name: &str) -> OdooResult<bool> {
-    let _ = field_name;
-    todo!("TODO(port): ir_ui_view.py:564 uses BaseModel._has_cycle (orm/models.py:5127, not ported in the ORM units yet)")
+/// BaseModel method is ported in the ORM (`models_misc::has_cycle`).
+pub async fn has_cycle(recs: &Records, field_name: &str) -> OdooResult<bool> {
+    odoo_orm::models_misc::has_cycle(recs, Some(field_name)).await
 }
 
 odoo_orm::method! {
@@ -348,7 +355,7 @@ odoo_orm::method! {
 }
 
 /// `_validate_xml_encoding` (ir_ui_view.py:600), the free-function form: a
-/// Unicode string with an encoding declaration is not supported in XML —
+/// Unicode string with an encoding declaration is not supported in XML --
 /// remove the encoding declaration.
 pub fn validate_xml_encoding(text: &str) -> OdooResult<()> {
     static RE: LazyLock<regex::Regex> =

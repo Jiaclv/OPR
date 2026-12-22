@@ -11,7 +11,7 @@ use odoo_orm::method::Method;
 use odoo_orm::model_class::ModelMeta;
 use odoo_orm::prelude::*;
 
-/// `_logger = logging.getLogger(__name__)` — the port emits through
+/// `_logger = logging.getLogger(__name__)` -- the port emits through
 /// `odoo::logging::Logger` (the logger name is the Python one).
 fn _logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.base.models.res_users_deletion")

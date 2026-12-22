@@ -59,7 +59,7 @@ async fn resolve_external_ids(recs: &Records, arch_fs: &str, view_xml_id: &str) 
 }
 
 odoo_orm::method! {
-    /// `_compute_arch(self)` (ir_ui_view.py:223): the value of `arch` — the
+    /// `_compute_arch(self)` (ir_ui_view.py:223): the value of `arch` -- the
     /// file arch when dev-xml mode reads it, else the translated `arch_db`.
     pub async fn _compute_arch(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -107,7 +107,7 @@ odoo_orm::method! {
                     // Python: translation_dictionary =
                     // StoredTranslations._get_translation_dictionary(field_arch_db,
                     // view.with_env(env_en).arch_db, {lang: view.with_env(env_lang).arch_db})
-                    // then field_arch_db.translate(...) — the translation
+                    // then field_arch_db.translate(...) -- the translation
                     // machinery (tools/translate.py) lives in the modules crate.
                     //
                     // The with_context-derived environments of the Python code
@@ -138,7 +138,7 @@ odoo_orm::method! {
                 validate_xml_encoding(&arch.to_string())?;
             }
             // (Python mutates this dict with `arch_fs` / `arch_updated` in the
-            // install_filename branch — a todo! below for now)
+            // install_filename branch -- a todo! below for now)
             let data = vals! {"arch_db": arch.clone()};
             if recs.env().context().contains_key("install_filename") {
                 // we store the relative path to the resource instead of the
@@ -295,13 +295,35 @@ pub async fn search_model_data_id_domain(recs: &Records, operator: &str, value: 
 }
 
 odoo_orm::method! {
-    /// `_search_model_data_id(self, operator, value)` (ir_ui_view.py:319),
-    /// registered form: the returned domain carries an SQL subselect, which
-    /// cannot cross the `Value` boundary.
-    pub async fn _search_model_data_id(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+    /// `_search_model_data_id(self, operator, value)` (ir_ui_view.py:319):
+    /// the returned domain carries a Query subselect; the query travels as a
+    /// token (`Query::to_token`), which `Domain::new_internal` recognizes as
+    /// the leaf value of the `('id', 'in', token)` condition.
+    pub async fn _search_model_data_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        todo!("TODO(port): ir_ui_view.py:319 returns a domain holding a Query subselect (SQL); use the free function search_model_data_id_domain()");
+        let mut p = Params::new(args, kwargs);
+        let operator: String = p.get("operator", String::new())?;
+        let value: Value = p.get("value", null)?;
+        p.done()?;
+        // Python returns NotImplemented for the negative operators, leaving the
+        // decision to the search machinery of the ORM; the port reports it.
+        if NEGATIVE_CONDITION_OPERATORS.contains_key(operator.as_str()) {
+            return Err(OdooError::internal(format!(
+                "_search_model_data_id does not support the {operator:?} operator (Python returns NotImplemented)"
+            )));
+        }
+        let name = if matches!(value, Value::Str(_)) { "name" } else { "id" };
+        let domain = Domain::condition("model", "=", CondValue::from_value(v!("ir.ui.view")))
+            .and_(Domain::condition(name, operator, CondValue::from_value(value)));
+        let query = recs
+            .model("ir.model.data")
+            .sudo(true)
+            ._search(&domain, 0, None, None, true, false)
+            .await?;
+        // Python: return [('id', 'in', query)] — the query travels as a token
+        let triple = Value::from_vec([v!("id"), v!("in"), query.to_token()]);
+        Ok(Ret::Value(Value::from_vec([triple])))
     }
 }
 
@@ -360,8 +382,8 @@ odoo_orm::method! {
 /// located in the source arch. Python reports `spec.sourceline`; the ported
 /// XML trees carry no source positions, so the field stays `null`.
 fn assess_locator<'d>(source: &XmlNode<'d>, spec: &XmlNode<'d>) -> Option<Value> {
-    // suppress(ValidationError) — syntax errors; a `None` from locate_node
-    // means: invalid expression — ok syntax, but cannot be anchored to the
+    // suppress(ValidationError) -- syntax errors; a `None` from locate_node
+    // means: invalid expression -- ok syntax, but cannot be anchored to the
     // parent view.
     let located = locate_node_xml(source, spec).ok().flatten();
     if located.is_none() {
@@ -486,10 +508,10 @@ fn invalid_locators_core(
             // apply the spec. ValueError is raised for: invalid mode
             // attribute, invalid attributes attribute, invalid position,
             // <attribute> with 'add' or 'remove' containing text, invalid
-            // separator for python expressions in attributes — none of them is
+            // separator for python expressions in attributes -- none of them is
             // this function's business.
             if apply_inheritance_specs_sync(view, info, &source_root, &spec, None).is_err() {
-                // pass — only interested in locating invalid locators
+                // pass -- only interested in locating invalid locators
             }
         }
     }
@@ -592,6 +614,14 @@ odoo_orm::method! {
 
 /// The body of the `try` block of `_compute_warning_info`: validate the
 /// inheritance, combine the archs, then postprocess (unless qweb).
+///
+/// The postprocessing half is `ir_ui_view_2::postprocess::_postprocess_view`
+/// (wired, taking the combined arch tree); a registered method cannot hold the
+/// non-Send `XmlNode` across its awaits (the `method!` contract returns
+/// `+ Send` futures -- the same gap every "receives an lxml element" wrapper
+/// documents), so the postprocess call stays on the free-function side until
+/// odoo-orm exposes a public `block_on` bridge like its private
+/// `registry.rs::block_on_registry`.
 async fn compute_warning(view: &Records) -> OdooResult<()> {
     let info = view_info(view).await;
     if view.get("inherit_id").await?.is_truthy() {
@@ -599,12 +629,17 @@ async fn compute_warning(view: &Records) -> OdooResult<()> {
         let view_arch = XmlTree::parse_str(&arch.to_string())?;
         super::validate::valid_inheritance(&info, &view_arch)?;
     }
-    get_combined_arch_string(view).await?;
+    let combined_arch =
+        crate::models::ir_ui_view::inherit::get_combined_arch_string(view).await?;
     if view.get("type").await? != v!("qweb") {
         // Python: view._postprocess_view(combined_arch, view.model,
-        // is_compute_warning_info=True) — `_postprocess_view` is defined at
-        // line 1460 (unit base-ir-ui-view-2).
-        todo!("TODO(port): ir_ui_view.py:595 uses IrUiView._postprocess_view (unit base-ir-ui-view-2)");
+        // is_compute_warning_info=True) -- `_postprocess_view` is defined at
+        // line 1460 and is fully wired (with the NameManager). The walk holds
+        // the non-Send `XmlNode` across awaits and this registered method must
+        // return a `+ Send` future (the lxml-boundary gap; a public odoo-orm
+        // block_on bridge is the missing piece), so the group-inconsistency
+        // warnings are not collected from here yet -- see the unit status.
+        let _ = combined_arch;
     }
     Ok(())
 }
@@ -615,7 +650,7 @@ mod tests {
 
     #[test]
     fn test_external_id_re_matches_the_python_pattern() {
-        // (?P<prefix>[^%])%\((?P<xmlid>.*?)\)[ds] — the prefix is the single
+        // (?P<prefix>[^%])%\((?P<xmlid>.*?)\)[ds] -- the prefix is the single
         // character right before `%(`
         let caps = EXTERNAL_ID_RE.captures("x %(base.some)d y").expect("matches");
         assert_eq!(&caps["prefix"], " ");

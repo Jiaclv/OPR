@@ -115,7 +115,7 @@ pub(crate) async fn reflect_selections_impl(recs: &Records, model_names: &[Strin
                  FROM ir_model_fields_selection s, ir_model_fields f
                  WHERE s.field_id = f.id AND f.model IN %s";
     cr.execute(query, &[models.clone()]).await?;
-    // Python: `existing = {row[:2]: row[2:] for row in cr.fetchall()}` — key is
+    // Python: `existing = {row[:2]: row[2:] for row in cr.fetchall()}` -- key is
     // `(field_id, value)`, value is `(name, sequence)`
     let mut existing: HashMap<(String, String), (Value, Value)> = HashMap::new();
     for row in cr.fetchall().await? {
@@ -375,7 +375,7 @@ odoo_orm::method! {
 // ---------------------------------------------------------------------------
 
 odoo_orm::method! {
-    /// `create(vals_list)` (ir_model.py:1895) — `@api.model_create_multi`.
+    /// `create(vals_list)` (ir_model.py:1895) -- `@api.model_create_multi`.
     pub async fn create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -504,7 +504,7 @@ odoo_orm::method! {
             }
         }
 
-        // Python: `result = super().write(vals)` — the normalized dict
+        // Python: `result = super().write(vals)` -- the normalized dict
         let normalized_args = [Value::Object(vals.clone())];
         let result = cx.call_super(recs, &normalized_args, kwargs).await?;
 
@@ -537,7 +537,7 @@ pub(crate) fn unique_strings(values: Vec<String>) -> Vec<String> {
 // ---------------------------------------------------------------------------
 
 odoo_orm::method! {
-    /// `_unlink_if_manual()` (ir_model.py:1960) — `@api.ondelete(at_uninstall=False)`.
+    /// `_unlink_if_manual()` (ir_model.py:1960) -- `@api.ondelete(at_uninstall=False)`.
     pub async fn _unlink_if_manual(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -652,7 +652,7 @@ pub(crate) async fn process_ondelete_impl(recs: &Records) -> OdooResult<()> {
             continue;
         }
 
-        // Python: `ondelete = (field.ondelete or {}).get(selection.value)` —
+        // Python: `ondelete = (field.ondelete or {}).get(selection.value)` --
         // the `{value: policy}` map of the Selection parameter
         let value = selection.get("value").await?;
         let mut ondelete: Option<String> = match &field.args {
@@ -686,7 +686,7 @@ pub(crate) async fn process_ondelete_impl(recs: &Records) -> OdooResult<()> {
             let company_recs = recs.env().model("res.company").browse(company_id);
             let model = model.with_company(&company_recs).await?;
             let selection = selection.with_company(&company_recs).await?;
-            // Python: `if callable(ondelete): ondelete(selection._get_records())` —
+            // Python: `if callable(ondelete): ondelete(selection._get_records())` --
             // the port's Selection parameter carries string policies only
             // (callables are dropped, see the status file)
             if ondelete == "set null" {
@@ -790,26 +790,26 @@ pub(crate) async fn get_records_impl(recs: &Records) -> OdooResult<Records> {
 }
 
 // ---------------------------------------------------------------------------
-// Stubs — the single `todo!()` lines the integrator replaces (the call flow
+// Stubs -- the single `todo!()` lines the integrator replaces (the call flow
 // around them is complete).
 // ---------------------------------------------------------------------------
 
 /// Python `upsert_en(self, cols, rows, ['field_id', 'value'])`
-/// (ir_model.py:1810) — module-level helper of unit base-ir-model.
+/// (ir_model.py:1810) -- module-level helper of unit base-ir-model.
 async fn upsert_en_stub(recs: &Records, cols: &[&str], rows: &[Vec<Value>]) -> OdooResult<Vec<i64>> {
     let _ = (recs, cols, rows);
     todo!("TODO(port): ir_model.py:1810 uses the module-level upsert_en (unit base-ir-model)")
 }
 
 /// Python `self.pool.post_init(mark_modified, self.browse(ids), cols[2:])`
-/// (ir_model.py:1811) — `mark_modified` is a module-level helper of unit
+/// (ir_model.py:1811) -- `mark_modified` is a module-level helper of unit
 /// base-ir-model.
 async fn post_init_mark_modified_stub(recs: &Records, ids: Vec<i64>, fnames: Vec<&str>) -> OdooResult<()> {
     let _ = (recs, ids, fnames);
     todo!("TODO(port): ir_model.py:1811 uses pool.post_init(mark_modified) (unit base-ir-model)")
 }
 
-/// Python `field._selection_modules(model)` (ir_model.py:1829) — unit
+/// Python `field._selection_modules(model)` (ir_model.py:1829) -- unit
 /// orm-fields-1 (orm/fields_selection.py:183).
 async fn selection_modules_stub(
     recs: &Records,
@@ -820,35 +820,35 @@ async fn selection_modules_stub(
 }
 
 /// Python `selection_xmlid(m, field.model_name, field.name, value)`
-/// (ir_model.py:1831) — module-level helper of unit base-ir-model.
+/// (ir_model.py:1831) -- module-level helper of unit base-ir-model.
 fn selection_xmlid_stub(module: &str, model_name: &str, field_name: &str, value: &str) -> String {
     let _ = (module, model_name, field_name, value);
     todo!("TODO(port): ir_model.py:1831 uses the module-level selection_xmlid (unit base-ir-model)")
 }
 
 /// Python `query_insert(self.env.cr, self._table, rows_to_insert)`
-/// (ir_model.py:1868) — module-level helper of unit base-ir-model.
+/// (ir_model.py:1868) -- module-level helper of unit base-ir-model.
 async fn query_insert_stub(recs: &Records, table: &str, rows: &[Object]) -> OdooResult<Vec<i64>> {
     let _ = (recs, table, rows);
     todo!("TODO(port): ir_model.py:1868 uses the module-level query_insert (unit base-ir-model)")
 }
 
 /// Python `query_update(self.env.cr, self._table, row, ['id'])`
-/// (ir_model.py:1874) — module-level helper of unit base-ir-model.
+/// (ir_model.py:1874) -- module-level helper of unit base-ir-model.
 async fn query_update_stub(recs: &Records, table: &str, row: &Object) -> OdooResult<()> {
     let _ = (recs, table, row);
     todo!("TODO(port): ir_model.py:1874 uses the module-level query_update (unit base-ir-model)")
 }
 
 /// Python `self.pool._setup_models__(self.env.cr, model_names)` (ir_model.py:1914,
-/// 1955, 1982) — the registry is shared as an `Arc` and `setup_models` takes
+/// 1955, 1982) -- the registry is shared as an `Arc` and `setup_models` takes
 /// `&mut Registry`; unit orm-registry owns the handoff.
 async fn setup_models_stub(recs: &Records, model_names: &[String]) -> OdooResult<()> {
     let _ = (recs, model_names);
     todo!("TODO(port): ir_model.py uses registry._setup_models__ (needs &mut Registry; unit orm-registry)")
 }
 
-/// Python: the ORM bypass of `safe_write` (ir_model.py:2003-2010) — uses
+/// Python: the ORM bypass of `safe_write` (ir_model.py:2003-2010) -- uses
 /// `Field.convert_to_column_insert`, unit orm-fields-1.
 async fn convert_to_column_insert_bypass_stub(
     recs: &Records,

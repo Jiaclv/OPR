@@ -73,7 +73,7 @@ impl ModelDef for IrProfileQuery {
 }
 
 /// `odoo.tools.speedscope.shorten`: the Python `repr` of the string,
-/// truncated to 150 characters — the `query_preview`.
+/// truncated to 150 characters -- the `query_preview`.
 ///
 /// The function is private in the odoo-tools speedscope port; the
 /// integrator makes it `pub` and this body delegates to it.
@@ -284,7 +284,7 @@ mod tests {
     /// A `ir.profile.query` record with the given full query (cache only).
     /// The fixture writes on the superuser null-cursor environment (no access
     /// machinery), then hands the recordset over to an environment with the
-    /// requested uid — the access check of `_explain_analyse_one` reads
+    /// requested uid -- the access check of `_explain_analyse_one` reads
     /// `env.is_system()`, i.e. superuser mode or `user._is_system()`.
     fn query_with(full_query: &str, uid: i64) -> Records {
         let mut registry = Registry::init("test_db_ir_profile_query", Vec::new());

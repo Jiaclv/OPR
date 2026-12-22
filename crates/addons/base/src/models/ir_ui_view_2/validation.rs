@@ -1,6 +1,6 @@
 //! Port of `odoo/addons/base/models/ir_ui_view.py` lines 1842-2509
 //! (unit base-ir-ui-view-2): the view validation of the second part of
-//! `IrUiView` — `_validate_view`, the per-tag validators and the validation
+//! `IrUiView` â€" `_validate_view`, the per-tag validators and the validation
 //! tools.
 //!
 //! The Python tag helpers take `name_manager` and `node_info` dicts; the
@@ -21,8 +21,8 @@ use odoo_tools::view_validation::{get_domain_value_names, get_expression_field_n
 use odoo_tools::xml_utils::tree::XmlNode;
 
 use super::{
-    att_names, comp_re, field_description_searchable, log_view_warning, view_error, NodeInfo,
-    QUARTER_PERIODS, RELATIVE_PERIODS, VIEW_MODIFIERS,
+    att_names, comp_re, field_description_searchable, log_view_warning, nm_node_info, nm_of,
+    node_ref, view_error, NodeInfo, QUARTER_PERIODS, RELATIVE_PERIODS, VIEW_MODIFIERS,
 };
 
 /// `re.fullmatch(r"(year|month)((-|\+)[1-9]\d*)?", default_period)`
@@ -50,45 +50,105 @@ fn truthy(value: Option<&str>) -> Option<&str> {
 
 /// `_validate_view(node, model_name, view_type=None, editable=True,
 /// node_info=None)` (ir_ui_view.py:1846): validate the given architecture
-/// node and return its corresponding NameManager. Python returns the
-/// NameManager; the port cannot build it yet (unit base-ir-ui-view-base),
-/// hence the `todo!`.
+/// node and return its corresponding NameManager.
 pub async fn _validate_view<'d>(
     recs: &Records,
     node: XmlNode<'d>,
     model_name: &str,
     view_type: Option<&str>,
     editable: bool,
-    _node_info: Option<&NodeInfo<'d>>,
-) -> OdooResult<()> {
+    node_info: Option<&NodeInfo<'d>>,
+) -> OdooResult<crate::models::ir_ui_view_base::NameManager> {
+    use crate::models::ir_ui_view_base::NameManager;
+
     recs.ensure_one()?;
 
     // view_type = view_type or self.type
-    let view_type = match view_type.filter(|view_type| !view_type.is_empty()) {
+    let declared_view_type = match view_type.filter(|view_type| !view_type.is_empty()) {
         Some(view_type) => view_type.to_string(),
         None => recs.get("type").await?.to_string(),
     };
-    if node.tag().as_deref() != Some(view_type.as_str()) {
-        return view_error(
+    if node.tag().as_deref() != Some(declared_view_type.as_str()) {
+        return Err(view_error(
             recs,
             format!(
-                "The root node of a {view_type} view should be a <{view_type}>, not a <{tag}>",
+                "The root node of a {declared_view_type} view should be a <{declared_view_type}>, \
+                 not a <{tag}>",
                 tag = node.tag().unwrap_or_default(),
             ),
             Some(&node),
         )
-        .await;
+        .await
+        .expect_err("_raise_view_error raises"));
     }
     if !recs.env().contains_model(model_name) {
-        return view_error(recs, format!("Model not found: {model_name}"), Some(&node)).await;
+        return Err(view_error(recs, format!("Model not found: {model_name}"), Some(&node))
+            .await
+            .expect_err("_raise_view_error raises"));
     }
 
-    let _ = editable;
-    // group_definitions = self.env['res.groups']._get_group_definitions()
-    todo!(
-        "TODO(port): ir_ui_view.py:1870 uses res.groups._get_group_definitions returning \
-         SetDefinitions — not expressible as Ret (unit base-access)"
-    );
+    let group_definitions = super::group_definitions(recs).await?;
+
+    // model_groups/view_groups: access groups for the model/view
+    let mut model_groups = match node_info {
+        Some(node_info) => node_info.model_groups.clone(),
+        None => group_definitions.universe(),
+    };
+    let view_groups = match node_info {
+        Some(node_info) => node_info.view_groups.clone(),
+        None => group_definitions.universe(),
+    };
+    let parent_name_manager = node_info.and_then(|node_info| node_info.name_manager.clone());
+
+    // combine model access groups with this model's access groups
+    let access_groups = super::postprocess::_get_access_groups(recs, &group_definitions, model_name).await?;
+    model_groups = model_groups.intersection(&access_groups);
+
+    // fields_get() optimization: validation does not require translations
+    let model = recs.env().model(model_name).with_context(odoo_orm::records::ContextReplace(vals! {"lang": null}));
+    let name_manager = NameManager::new(&model, parent_name_manager.as_ref(), model_groups.clone()).await?;
+
+    let view_type = node.tag().unwrap_or_default().to_string();
+    // use a stack to recursively traverse the tree
+    let mut stack = vec![(node, view_groups, editable, false)];
+    while let Some((node, view_groups, editable, validate)) = stack.pop() {
+        // compute default
+        let validate = validate
+            || node.get("__validate__").map(|value| !value.is_empty()).unwrap_or(false);
+        let mut node_info = NodeInfo {
+            editable: editable && super::postprocess::_editable_node(recs, &model, node).await?,
+            validate,
+            view_type: view_type.clone(),
+            mobile: false,
+            model_groups: model_groups.clone(),
+            view_groups: view_groups.clone(),
+            name_manager: Some(name_manager.clone()),
+            children: None,
+        };
+
+        if let Some(groups) = node.get("groups").filter(|groups| !groups.is_empty()) {
+            for group_name in groups.replace('!', "").split(',') {
+                name_manager.must_exist_group(group_name, &node_ref(&node)?);
+            }
+            node_info.view_groups =
+                node_info.view_groups.intersection(&group_definitions.parse(groups, false)?);
+        }
+
+        // tag-specific validation
+        Box::pin(dispatch_validate_tag(recs, &model, node, &mut node_info)).await?;
+
+        if validate {
+            Box::pin(_validate_attributes(recs, node, &mut node_info)).await?;
+        }
+
+        for child in node.element_children().into_iter().rev() {
+            stack.push((child, node_info.view_groups.clone(), node_info.editable, validate));
+        }
+    }
+
+    name_manager.check(recs).await?;
+
+    Ok(name_manager)
 }
 
 // ---------------------------------------------------------------------------
@@ -179,17 +239,28 @@ pub async fn _validate_tag_graph<'d>(
 }
 
 /// `_validate_tag_calendar(node, name_manager, node_info)` (ir_ui_view.py:1960).
-/// The body only feeds the NameManager.
 pub async fn _validate_tag_calendar<'d>(
-    recs: &Records,
+    _recs: &Records,
     _model: &Records,
     node: XmlNode<'d>,
-    _node_info: &NodeInfo<'d>,
+    node_info: &NodeInfo<'d>,
 ) -> OdooResult<()> {
-    let _ = (recs, node);
-    todo!(
-        "TODO(port): ir_ui_view.py:1963 uses NameManager.has_field (unit base-ir-ui-view-base)"
-    );
+    let name_manager = nm_of(node_info)?;
+    let nm_info = nm_node_info(node_info);
+    let snapshot = node_ref(&node)?;
+    for additional_field in ["date_start", "date_stop", "color", "all_day"] {
+        if let Some(fnames) = truthy(node.get(additional_field)) {
+            // fnames.split('.', 1)[0]
+            let name = fnames.split_once('.').map_or(fnames, |(head, _)| head);
+            name_manager.has_field(&snapshot, name, &nm_info, None);
+        }
+    }
+    for f in node.element_children() {
+        if f.tag().as_deref() == Some("filter") {
+            name_manager.has_field(&snapshot, f.get("name").unwrap_or_default(), &nm_info, None);
+        }
+    }
+    Ok(())
 }
 
 /// `_validate_tag_search(node, name_manager, node_info)` (ir_ui_view.py:1968).
@@ -199,7 +270,7 @@ pub async fn _validate_tag_search<'d>(
     node: XmlNode<'d>,
     node_info: &NodeInfo<'d>,
 ) -> OdooResult<()> {
-    // Python: `if node_info['validate'] and not node.iterdescendants(tag="field")` —
+    // Python: `if node_info['validate'] and not node.iterdescendants(tag="field")` â€"
     // `iterdescendants` returns an iterator, which is always truthy, so the
     // `Search tag requires at least one field element` warning never fires in
     // Python; kept for fidelity by not logging it.
@@ -238,9 +309,10 @@ pub async fn _validate_tag_field<'d>(
     recs: &Records,
     model: &Records,
     node: XmlNode<'d>,
-    node_info: &NodeInfo<'d>,
+    node_info: &mut NodeInfo<'d>,
 ) -> OdooResult<()> {
     let validate = node_info.validate;
+    let name_manager = nm_of(node_info)?;
 
     let Some(name) = truthy(node.get("name")) else {
         return view_error(
@@ -253,13 +325,11 @@ pub async fn _validate_tag_field<'d>(
 
     let field = model.class().field(name);
     if let Some(field) = field {
-        if field.groups.is_some() {
-            // group_definitions = self.env['res.groups']._get_group_definitions()
+        if let Some(groups) = super::field_groups_xmlids(field).filter(|groups| !groups.is_empty()) {
             // node_info['model_groups'] &= group_definitions.parse(field.groups, ...)
-            todo!(
-                "TODO(port): ir_ui_view.py:1993 uses res.groups._get_group_definitions \
-                 returning SetDefinitions — not expressible as Ret (unit base-access)"
-            );
+            let definitions = super::group_definitions(recs).await?;
+            node_info.model_groups =
+                node_info.model_groups.intersection(&definitions.parse(groups, false)?);
         }
 
         if validate && field.ty.is_relational() {
@@ -309,13 +379,18 @@ pub async fn _validate_tag_field<'d>(
             && odoo_orm::fields_properties::definition_record(field).is_some()
             && node_info.view_type != "search"
         {
-            let _ = odoo_orm::fields_properties::definition_record(field);
-            // name_manager.must_have_fields(node, {field._description_definition_record},
-            //                               node_info, use=f"definition record of {field.name}")
-            todo!(
-                "TODO(port): ir_ui_view.py:2016 uses NameManager.must_have_fields \
-                 (unit base-ir-ui-view-base)"
-            );
+            // must_have_fields(node, [definition_record], node_info,
+            //                  use=f"definition record of {field.name}")
+            // (`_description_definition_record` is `definition_record`)
+            let definition_record =
+                odoo_orm::fields_properties::definition_record(field).unwrap_or_default().to_string();
+            let snapshot = node_ref(&node)?;
+            name_manager.must_have_fields(
+                &snapshot,
+                &[definition_record],
+                &nm_node_info(node_info),
+                v!(format!("definition record of {}", field.name)),
+            )?;
         }
 
         for child in node.element_children() {
@@ -337,17 +412,26 @@ pub async fn _validate_tag_field<'d>(
             .await?;
         }
     } else if validate {
-        // `name not in name_manager.field_info` — the NameManager of the
-        // parent views decides whether the field was already seen.
-        let _ = name;
-        todo!(
-            "TODO(port): ir_ui_view.py:2027 uses NameManager.field_info \
-             (unit base-ir-ui-view-base)"
-        );
+        // elif validate and name not in name_manager.field_info: raise
+        let field_info = name_manager.field_info().await?;
+        if !field_info.contains_key(name) {
+            return view_error(
+                recs,
+                format!("Field \"{name}\" does not exist in model \"{}\"", model.model_name()),
+                Some(&node),
+            )
+            .await;
+        }
     }
 
-    // name_manager.has_field(node, name, node_info, {'id': node.get('id'), 'select': node.get('select')})
-    todo!("TODO(port): ir_ui_view.py:2034 uses NameManager.has_field (unit base-ir-ui-view-base)");
+    // name_manager.has_field(node, name, node_info, {'id': ..., 'select': ...})
+    let attrs = vals! {
+        "id": node.get("id").map(Value::from).unwrap_or(null),
+        "select": node.get("select").map(Value::from).unwrap_or(null),
+    };
+    let snapshot = node_ref(&node)?;
+    name_manager.has_field(&snapshot, name, &nm_node_info(node_info), Some(&attrs));
+    Ok(())
 }
 
 /// `_validate_tag_filter(node, name_manager, node_info)` (ir_ui_view.py:2036).
@@ -455,22 +539,29 @@ pub async fn _validate_tag_button<'d>(
     recs: &Records,
     model: &Records,
     node: XmlNode<'d>,
-    _node_info: &NodeInfo<'d>,
+    node_info: &NodeInfo<'d>,
 ) -> OdooResult<()> {
-    if let Some(special) = truthy(node.get("special")) {
+    if !node_info.validate {
+        // Python returns early before any check (`if not node_info['validate']`)
+        return Ok(());
+    }
+    let name = truthy(node.get("name"));
+    let special = truthy(node.get("special"));
+    let type_ = truthy(node.get("type"));
+    if let Some(special) = special {
         if !["cancel", "save", "add"].contains(&special) {
             // _("Invalid special '%(value)s' in button", value=special)
             return view_error(recs, format!("Invalid special '{special}' in button"), Some(&node))
                 .await;
         }
-    } else if let Some(type_) = truthy(node.get("type")) {
+    } else if let Some(type_) = type_ {
         if type_ != "action" && type_ != "object" {
             return Ok(());
-        } else if truthy(node.get("name")).is_none() {
+        } else if name.is_none() {
             return Ok(());
         } else if type_ == "object" {
-            let name = truthy(node.get("name")).unwrap_or_default();
-            // func = getattr(name_manager.model, name, None) — the port finds
+            let name = name.unwrap_or_default();
+            // func = getattr(name_manager.model, name, None) -- the port finds
             // registered methods, and fields like getattr does.
             let exists = model.class().method_chain(name).is_some()
                 || model.class().field(name).is_some();
@@ -503,26 +594,19 @@ pub async fn _validate_tag_button<'d>(
                 )
                 .await;
             }
-            // try: inspect.signature(func).bind() except TypeError: warn —
-            // the ported method signature is not introspectable; the Python
-            // then also runs `name_manager.has_action(name)`
-            // (ir_ui_view.py:2118, unit base-ir-ui-view-base).
-            let _ = (recs, model, node);
-            todo!(
-                "TODO(port): ir_ui_view.py:2111 uses inspect.signature(func).bind() — \
-                 no port equivalent for the parameter-count warning; then \
-                 ir_ui_view.py:2118 uses NameManager.has_action"
-            );
+            // try: inspect.signature(func).bind() except TypeError: warn -- the
+            // port's methods carry no signature (the parameter-count warning
+            // has no equivalent); Python then runs has_action unconditionally.
+            let name_manager = nm_of(node_info)?;
+            name_manager.has_action(name);
         } else {
-            // type_ == "action": name_manager.must_exist_action(name, node),
-            // then `name_manager.has_action(name)`
-            // (ir_ui_view.py:2116/2118, unit base-ir-ui-view-base).
-            let _ = truthy(node.get("name"));
-            todo!(
-                "TODO(port): ir_ui_view.py:2116 uses NameManager.must_exist_action, \
-                 then ir_ui_view.py:2118 uses NameManager.has_action \
-                 (unit base-ir-ui-view-base)"
+            // type_ == "action": must_exist_action(name, node), then has_action
+            let name_manager = nm_of(node_info)?;
+            name_manager.must_exist_action(
+                name.unwrap_or_default(),
+                &node_ref(&node)?,
             );
+            name_manager.has_action(name.unwrap_or_default());
         }
     }
 
@@ -594,10 +678,8 @@ pub async fn _validate_tag_groupby<'d>(
             Some(node_info),
         ))
         .await?;
-        // name_manager.has_field(node, name, node_info)
-        todo!(
-            "TODO(port): ir_ui_view.py:2151 uses NameManager.has_field (unit base-ir-ui-view-base)"
-        );
+        let name_manager = nm_of(node_info)?;
+        name_manager.has_field(&node_ref(&node)?, name, &nm_node_info(node_info), None);
     } else if node_info.validate {
         // "Field '%(field)s' found in 'groupby' node does not exist in model %(model)s"
         return view_error(
@@ -661,7 +743,9 @@ pub async fn _validate_tag_label<'d>(
     };
     let _ = for_;
     // name_manager.must_have_name(for_, '<label for="...">')
-    todo!("TODO(port): ir_ui_view.py:2178 uses NameManager.must_have_name (unit base-ir-ui-view-base)");
+    let name_manager = nm_of(node_info)?;
+    name_manager.must_have_name(for_, "<label for=\"...\">");
+    Ok(())
 }
 
 /// `_validate_tag_page(node, name_manager, node_info)` (ir_ui_view.py:2180).
@@ -822,7 +906,7 @@ pub async fn _check_progress_bar<'d>(recs: &Records, node: XmlNode<'d>) -> OdooR
     Ok(())
 }
 
-/// `_is_qweb_based_view(view_type)` (ir_ui_view.py:2233) — overridden by
+/// `_is_qweb_based_view(view_type)` (ir_ui_view.py:2233) â€" overridden by
 /// mail, web_gantt, web_hierarchy and web_map; registered on the model so
 /// they can specialize it.
 pub fn _is_qweb_based_view_value(view_type: &str) -> bool {
@@ -851,7 +935,7 @@ method! {
 pub async fn _validate_attributes<'d>(
     recs: &Records,
     node: XmlNode<'d>,
-    node_info: &NodeInfo<'d>,
+    node_info: &mut NodeInfo<'d>,
 ) -> OdooResult<()> {
     // python expression used for readonly, invisible, ... and thus are only
     // executed client side
@@ -875,7 +959,7 @@ pub async fn _validate_attributes<'d>(
             let vnames = match get_expression_field_names(&expr) {
                 Ok(vnames) => vnames,
                 Err(e) => {
-                    // 'Invalid context: “%(expr)s” is not a valid Python expression \n\n %(error)s'
+                    // 'Invalid context: â€œ%(expr)sâ€ is not a valid Python expression \n\n %(error)s'
                     return view_error(
                         recs,
                         format!(
@@ -888,14 +972,18 @@ pub async fn _validate_attributes<'d>(
                 }
             };
             if !vnames.is_empty() {
-                let _ = vnames;
                 // name_manager.must_have_fields(node, vnames, node_info, f"context ({expr})")
-                todo!(
-                    "TODO(port): ir_ui_view.py:2257 uses NameManager.must_have_fields \
-                     (unit base-ir-ui-view-base)"
-                );
+                let name_manager = nm_of(node_info)?;
+                let snapshot = node_ref(&node)?;
+                let vnames: Vec<String> = vnames.into_iter().collect();
+                name_manager.must_have_fields(
+                    &snapshot,
+                    &vnames,
+                    &nm_node_info(node_info),
+                    v!(format!("context ({expr})")),
+                )?;
             }
-            // for key, val_ast in get_dict_asts(expr).items(): ... — the
+            // for key, val_ast in get_dict_asts(expr).items(): ... â€" the
             // helper is not ported in odoo-tools yet (the `group_by` checks
             // of ir_ui_view.py:2259-2273 follow it).
             let _ = (attr, expr);
@@ -907,7 +995,7 @@ pub async fn _validate_attributes<'d>(
             // col check is mainly there for the tag 'group', but previous
             // check was generic in view form
             if expr.is_empty() || !expr.chars().all(|c| c.is_ascii_digit()) {
-                // _('“%(attribute)s” value must be an integer (%(value)s)', ...)
+                // _('â€œ%(attribute)sâ€ value must be an integer (%(value)s)', ...)
                 return view_error(
                     recs,
                     format!("\u{201c}{attr}\u{201d} value must be an integer ({expr})"),
@@ -918,12 +1006,16 @@ pub async fn _validate_attributes<'d>(
         } else if attr.starts_with("decoration-") {
             let vnames = get_expression_field_names(&expr)?;
             if !vnames.is_empty() {
-                let _ = vnames;
                 // name_manager.must_have_fields(node, vnames, node_info, f"{attr}={expr!r}")
-                todo!(
-                    "TODO(port): ir_ui_view.py:2288 uses NameManager.must_have_fields \
-                     (unit base-ir-ui-view-base)"
-                );
+                let name_manager = nm_of(node_info)?;
+                let snapshot = node_ref(&node)?;
+                let vnames: Vec<String> = vnames.into_iter().collect();
+                name_manager.must_have_fields(
+                    &snapshot,
+                    &vnames,
+                    &nm_node_info(node_info),
+                    v!(format!("{attr}={}", Value::from(expr).py_repr())),
+                )?;
             }
         } else if attr == "data-bs-toggle" && expr == "tab" {
             if node.get("role") != Some("tab") {
@@ -1170,7 +1262,7 @@ pub async fn _validate_data_icon_accessibility<'d>(
         valid_aria_attrs: &[String],
     ) -> bool {
         if depth > 2 {
-            // `_logger.warning('excessive depth in data-icon')` — the `log`
+            // `_logger.warning('excessive depth in data-icon')` â€" the `log`
             // crate is not a dependency of the unit builds; the port uses the
             // `odoo` logger with the Python logger's name.
             odoo::logging::Logger::new("odoo.addons.base.models.ir_ui_view")
@@ -1222,7 +1314,7 @@ pub async fn _validate_qweb_directive<'d>(
             "_is_qweb_based_view did not return a value",
         ));
     };
-    // Python matches every pattern with `re.match` — a prefix match — so the
+    // Python matches every pattern with `re.match` â€" a prefix match â€" so the
     // plain names and `t-att.*` all behave like `starts_with`.
     const ALLOWED: [&str; 13] = [
         "t-name", "t-out", "t-set", "t-value", "t-if", "t-else", "t-elif", "t-foreach", "t-as",
@@ -1249,7 +1341,7 @@ pub async fn _validate_expression<'d>(
     node: XmlNode<'d>,
     py_expression: &str,
     use_: &str,
-    _node_info: &NodeInfo<'d>,
+    node_info: &NodeInfo<'d>,
 ) -> OdooResult<()> {
     if ["0", "false", "1", "true"].contains(&py_expression.to_lowercase().as_str()) {
         // most (~95%) elements are 1/True/0/False
@@ -1258,7 +1350,7 @@ pub async fn _validate_expression<'d>(
     let fnames = match get_expression_field_names(py_expression) {
         Ok(fnames) => fnames,
         Err(e) => {
-            // _("Invalid %(use)s: “%(expr)s”\n%(error)s", ...)
+            // _("Invalid %(use)s: â€œ%(expr)sâ€\n%(error)s", ...)
             return view_error(
                 recs,
                 format!("Invalid {use_}: \u{201c}{py_expression}\u{201d}\n{e}"),
@@ -1267,9 +1359,17 @@ pub async fn _validate_expression<'d>(
             .await;
         }
     };
-    let _ = fnames;
     // name_manager.must_have_fields(node, fnames, node_info, f"{use} ({py_expression})")
-    todo!("TODO(port): ir_ui_view.py:2467 uses NameManager.must_have_fields (unit base-ir-ui-view-base)");
+    let name_manager = nm_of(node_info)?;
+    let snapshot = node_ref(&node)?;
+    let fnames: Vec<String> = fnames.into_iter().collect();
+    name_manager.must_have_fields(
+        &snapshot,
+        &fnames,
+        &nm_node_info(node_info),
+        v!(format!("{use_} ({py_expression})")),
+    )?;
+    Ok(())
 }
 
 /// `_validate_domain_identifiers(node, name_manager, domain, use, target_model,
@@ -1280,12 +1380,12 @@ pub async fn _validate_domain_identifiers<'d>(
     domain: &str,
     use_: &str,
     target_model: &str,
-    _node_info: &NodeInfo<'d>,
+    node_info: &NodeInfo<'d>,
 ) -> OdooResult<()> {
     let (fnames, vnames) = match get_domain_value_names(&v!(domain)) {
         Ok(result) => result,
         Err(e) => {
-            // _("Invalid %(use)s: “%(expr)s”\n%(error)s", ...)
+            // _("Invalid %(use)s: â€œ%(expr)sâ€\n%(error)s", ...)
             return view_error(
                 recs,
                 format!("Invalid {use_}: \u{201c}{domain}\u{201d}\n{e}"),
@@ -1297,7 +1397,16 @@ pub async fn _validate_domain_identifiers<'d>(
     let _ = vnames;
     _check_field_paths(recs, node, &fnames, target_model, &format!("{use_} ({domain})")).await?;
     // name_manager.must_have_fields(node, vnames, node_info, f"{use} ({domain})")
-    todo!("TODO(port): ir_ui_view.py:2477 uses NameManager.must_have_fields (unit base-ir-ui-view-base)");
+    let name_manager = nm_of(node_info)?;
+    let snapshot = node_ref(&node)?;
+    let vnames: Vec<String> = vnames.into_iter().collect();
+    name_manager.must_have_fields(
+        &snapshot,
+        &vnames,
+        &nm_node_info(node_info),
+        v!(format!("{use_} ({domain})")),
+    )?;
+    Ok(())
 }
 
 /// `_check_field_paths(node, field_paths, model_name, use)` (ir_ui_view.py:2479):
@@ -1321,7 +1430,7 @@ pub async fn _check_field_paths<'d>(
         }
         for (index, name) in names.iter().enumerate() {
             let Some(class) = model.as_ref() else {
-                // 'Non-relational field “%(field)s” in path “%(field_path)s” in %(use)s)'
+                // 'Non-relational field â€œ%(field)sâ€ in path â€œ%(field_path)sâ€ in %(use)s)'
                 // Python indexes `names[index - 1]`, which wraps around for 0.
                 let previous = if index == 0 { names[names.len() - 1] } else { names[index - 1] };
                 return view_error(
@@ -1344,7 +1453,7 @@ pub async fn _check_field_paths<'d>(
                 .await;
             };
             if !field_description_searchable(field) {
-                // 'Unsearchable field “%(field)s” in path “%(field_path)s” in %(use)s)'
+                // 'Unsearchable field â€œ%(field)sâ€ in path â€œ%(field_path)sâ€ in %(use)s)'
                 return view_error(
                     recs,
                     format!(
@@ -1366,16 +1475,15 @@ pub async fn _check_field_paths<'d>(
     Ok(())
 }
 
-/// Dispatch a `_validate_tag_*` call — the Rust stand-in for Python's
+/// Dispatch a `_validate_tag_*` call â€" the Rust stand-in for Python's
 /// `getattr(self, f"_validate_tag_{tag}", None)` (ir_ui_view.py:1909).
 /// Returns `Ok(true)` when a validator ran, `Ok(false)` when the tag has
 /// none.
-#[allow(dead_code)] // used by the integrator's `_validate_view` loop
 pub(crate) async fn dispatch_validate_tag<'d>(
     recs: &Records,
     model: &Records,
     node: XmlNode<'d>,
-    node_info: &NodeInfo<'d>,
+    node_info: &mut NodeInfo<'d>,
 ) -> OdooResult<bool> {
     let tag = node.tag().unwrap_or_default();
     match tag.as_str() {
@@ -1422,6 +1530,10 @@ mod tests {
             mobile: false,
             model_groups: universal_union(),
             view_groups: universal_union(),
+            // the fixtures register the NameManager-taking calls as stubs, the
+            // validators pull the manager from the node_info -- None keeps the
+            // helper usable for the validators that need no manager
+            name_manager: None,
             children: None,
         }
     }
@@ -1443,8 +1555,8 @@ mod tests {
     ) -> OdooResult<()> {
         let tree = parse(arch);
         let node = tree.root_element().unwrap();
-        let info = node_info(validate);
-        dispatch_validate_tag(recs, model, node, &info).await.map(|_| ())
+        let mut info = node_info(validate);
+        dispatch_validate_tag(recs, model, node, &mut info).await.map(|_| ())
     }
 
     /// CompRegexTest.test_comp_regex (test_ir_ui_view.py:5392).
@@ -1600,10 +1712,11 @@ mod tests {
     }
 
     /// With `for`, the label validator reaches the NameManager only
-    /// (ir_ui_view.py:2178) — the port keeps it as a `todo!`, which panics.
+    /// (ir_ui_view.py:2178): `must_have_name` is called -- the fixtures carry
+    /// no NameManager in the `node_info`, and the call says so.
     #[test]
-    #[should_panic(expected = "must_have_name")]
-    fn test_validate_tag_label_for_reaches_todo() {
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_tag_label_for_needs_name_manager() {
         testutil::block_on(async {
             let recs = testutil::view_recs();
             let model = testutil::model_recs(vec![]);
@@ -1848,7 +1961,7 @@ mod tests {
         check_attr(&recs, "<group colspan=\"3\"/>", true).await.unwrap();
         check_attr(&recs, "<group col=\"0\"/>", true).await.unwrap();
 
-        // forbidden tooltip attributes — the Python pattern requires the
+        // forbidden tooltip attributes â€" the Python pattern requires the
         // `-template` / `-info` suffix, plain `data-tooltip` is allowed
         check_attr(&recs, "<div data-tooltip=\"x\"/>", true).await.unwrap();
         let err = check_attr(&recs, "<div data-tooltip-template=\"x\"/>", true).await.unwrap_err();
@@ -1895,10 +2008,12 @@ mod tests {
     }
 
     /// Non-trivial modifier expressions reach the NameManager
-    /// (ir_ui_view.py:2467) — the port keeps it as a `todo!`, which panics.
+    /// (ir_ui_view.py:2467): `must_have_fields` is called with the parsed
+    /// names -- the fixtures carry no NameManager in the `node_info`, and the
+    /// call says so (the real traversal runs inside `_validate_view`).
     #[test]
-    #[should_panic(expected = "must_have_fields")]
-    fn test_validate_attributes_modifier_reaches_todo() {
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_attributes_modifier_needs_name_manager() {
         testutil::block_on(async {
             let recs = testutil::view_recs();
             check_attr(&recs, "<field invisible=\"b == 'c'\"/>", true).await.unwrap();
@@ -1906,10 +2021,10 @@ mod tests {
     }
 
     /// decoration-* expressions reach the NameManager with the parsed names
-    /// (ir_ui_view.py:2288).
+    /// (ir_ui_view.py:2288) -- same fixture shape as the modifiers above.
     #[test]
-    #[should_panic(expected = "must_have_fields")]
-    fn test_validate_attributes_decoration_reaches_todo() {
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_attributes_decoration_needs_name_manager() {
         testutil::block_on(async {
             let recs = testutil::view_recs();
             check_attr(&recs, "<div decoration-info=\"state == 'x'\"/>", true).await.unwrap();
@@ -1936,7 +2051,7 @@ mod tests {
         let node = tree.root_element().unwrap();
         let mut info = node_info(validate);
         info.view_type = view_type.to_string();
-        _validate_attributes(recs, node, &info).await
+        _validate_attributes(recs, node, &mut info).await
     }
 
     /// `_validate_tag_filter` (ir_ui_view.py:2036): the date field checks and
@@ -2072,7 +2187,7 @@ mod tests {
             "{err}"
         );
 
-        // a valid object action reaches the inspect.signature gap — covered by
+        // a valid object action reaches the inspect.signature gap â€" covered by
         // `test_validate_tag_button_object_action_reaches_todo` below (a
         // `todo!` panics instead of returning an error).
 
@@ -2082,11 +2197,13 @@ mod tests {
         });
     }
 
-    /// A valid object action reaches the `inspect.signature` gap (ir_ui_view.py:2111);
-    /// the port keeps it as a `todo!`, which panics.
+    /// A valid object action reaches `has_action` (ir_ui_view.py:2118) after
+    /// the public-method checks: the fixture carries no NameManager in the
+    /// `node_info`, and the call says so (the real traversal runs inside
+    /// `_validate_view`).
     #[test]
-    #[should_panic(expected = "inspect.signature")]
-    fn test_validate_tag_button_object_action_reaches_todo() {
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_tag_button_object_action_needs_name_manager() {
         testutil::block_on(async {
             let recs = testutil::view_recs();
             let model = testutil::button_model_recs();
@@ -2156,10 +2273,11 @@ mod tests {
     }
 
     /// A valid domain walks the field paths, then reaches the NameManager
-    /// (ir_ui_view.py:2477) — the port keeps it as a `todo!`, which panics.
+    /// (ir_ui_view.py:2477): `must_have_fields` is called -- the fixtures
+    /// carry no NameManager in the `node_info`, and the call says so.
     #[test]
-    #[should_panic(expected = "must_have_fields")]
-    fn test_validate_domain_identifiers_valid_reaches_todo() {
+    #[should_panic(expected = "node_info carries no name_manager")]
+    fn test_validate_domain_identifiers_valid_needs_name_manager() {
         testutil::block_on(async {
             let recs = testutil::registry_recs();
             let tree = parse("<field/>");
@@ -2195,16 +2313,18 @@ mod tests {
         });
     }
 
-    /// A known model reaches the group definitions gap (ir_ui_view.py:1870) —
-    /// the port keeps it as a `todo!`, which panics.
+    /// A known model reaches the traversal: `_validate_view` now runs
+    /// (ir_ui_view.py:1870-1920); the fixture registry carries no `res.groups`
+    /// for the group definitions of the traversal, which is the first thing
+    /// the loop needs (`env['res.groups']._get_group_definitions()`).
     #[test]
-    #[should_panic(expected = "_get_group_definitions")]
-    fn test_validate_view_checks_known_model_reaches_todo() {
+    #[should_panic(expected = "\"res.groups\" not found in registry")]
+    fn test_validate_view_checks_known_model_traverses() {
         testutil::block_on(async {
             let recs = testutil::view_recs_single();
             let tree = parse("<list/>");
             let node = tree.root_element().unwrap();
-            _validate_view(&recs, node, "m1", Some("list"), true, None).await.unwrap();
+            let _ = _validate_view(&recs, node, "m1", Some("list"), true, None).await;
         });
     }
 }

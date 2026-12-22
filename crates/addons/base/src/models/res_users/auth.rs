@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_users.py` — the `ResUsers` methods
+//! Port of `odoo/addons/base/models/res_users.py` -- the `ResUsers` methods
 //! about passwords, authentication, login and the session token (the `def`s
 //! at lines 279-434, 856-878, 880-1081, 958-999, 1001-1060, 1138-1179,
 //! 1259, 1324-1454 that belong to unit base-res-users).
@@ -18,7 +18,7 @@ use super::crypt_context::{
     legacy_session_token_hash_compute, session_token_hash_compute, CryptContext, MIN_ROUNDS,
 };
 
-/// `_logger = logging.getLogger(__name__)` — the port emits through
+/// `_logger = logging.getLogger(__name__)` -- the port emits through
 /// `odoo::logging::Logger` (the `log` facade macros are not a dependency of
 /// this unit); the logger name is the Python one.
 fn _logger() -> odoo::logging::Logger {
@@ -52,12 +52,12 @@ async fn update_base_url(icp: &Records, base: &str) -> OdooResult<()> {
     Ok(())
 }
 
-/// `id in self._ids` — whether the integer id is one of the record's.
+/// `id in self._ids` -- whether the integer id is one of the record's.
 pub(super) fn has_db_id(recs: &Records, uid: i64) -> bool {
     recs.ids().iter().any(|id| matches!(id, Id::Db(i) if *i == uid))
 }
 
-/// `any(self._ids)` — Python truthiness of the ids (`id 0` is falsy, like
+/// `any(self._ids)` -- Python truthiness of the ids (`id 0` is falsy, like
 /// the `NewId`s).
 pub(super) fn any_id_truthy(recs: &Records) -> bool {
     recs.ids().iter().any(|id| match id {
@@ -104,7 +104,7 @@ method! {
 }
 
 method! {
-    /// `_set_password()` (res_users.py:296): the inverse of `password` —
+    /// `_set_password()` (res_users.py:296): the inverse of `password` --
     /// encrypt the plaintext and store the hash.
     pub(super) async fn _set_password(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -346,7 +346,7 @@ async fn rpc_api_keys_only(recs: &Records) -> OdooResult<bool> {
         .is_truthy())
 }
 
-/// `odoo.http.request` — see [`super::check_identity`].
+/// `odoo.http.request` -- see [`super::check_identity`].
 pub(super) fn have_request() -> bool {
     super::check_identity::have_request()
 }
@@ -412,7 +412,7 @@ async fn login_body(recs: &Records, credential: &Object, user_agent_env: &Object
 
     // res_users.py:892: the browser-reported timezone, resolved to the
     // canonical zone name. The port keeps the reported name when it is a
-    // known timezone (no chrono-tz here to resolve the deprecated aliases —
+    // known timezone (no chrono-tz here to resolve the deprecated aliases --
     // see the unit status file).
     let mut tz: Option<String> = None;
     if let Some(browser_tz) = request_cookie_tz() {
@@ -763,7 +763,7 @@ method! {
 ///
 /// The Python method returns the parts as `SQL` objects (an override point of
 /// `auth_passkey`); the port keeps it a private helper returning the rendered
-/// query — see the unit status file.
+/// query -- see the unit status file.
 async fn session_token_query_sql(recs: &Records) -> OdooResult<SQL> {
     let fields = call_value(recs, "_get_session_token_fields", &[], &Object::new()).await?;
     let mut names: Vec<String> = fields
@@ -969,7 +969,7 @@ method! {
     }
 }
 
-/// `time.time()` — see [`super::check_identity::time_time`].
+/// `time.time()` -- see [`super::check_identity::time_time`].
 fn time_f64() -> f64 {
     super::check_identity::time_time()
 }
@@ -1325,7 +1325,7 @@ method! {
         for env in recs.env().transaction().envs() {
             let user = env.user();
             if recs.contains(&user)? {
-                // Python: reset_cached_properties(env) — nothing to reset in
+                // Python: reset_cached_properties(env) -- nothing to reset in
                 // the port (see the method docstring)
             }
         }

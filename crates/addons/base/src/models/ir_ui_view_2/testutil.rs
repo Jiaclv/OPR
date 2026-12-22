@@ -162,7 +162,7 @@ pub fn view_recs() -> Records {
 }
 
 /// A single-record recordset of `ir.ui.view` (database id 1, no database
-/// behind it — the tests only call methods that do not read fields).
+/// behind it -- the tests only call methods that do not read fields).
 pub fn view_recs_single() -> Records {
     Records::new(env(), view_class(), vec![Id::Db(1)])
 }

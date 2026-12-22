@@ -9,17 +9,17 @@
 //! the partner list to merge.
 //!
 //! Submodules, following the sections of the Python file:
-//! - [`update`]: the "Update method" section — `_get_fk_on`,
+//! - [`update`]: the "Update method" section -- `_get_fk_on`,
 //!   `_has_check_or_unique_constraint`, `_update_foreign_keys_generic`,
 //!   `_update_reference_fields_generic`, `_update_foreign_keys`,
 //!   `_update_reference_fields`;
-//! - [`merge`]: the merge itself — `_get_summable_fields`, `_merge_values`,
+//! - [`merge`]: the merge itself -- `_get_summable_fields`, `_merge_values`,
 //!   `_update_values`, `_merge_bank_accounts`, `_merge`,
 //!   `_log_merge_operation`;
-//! - [`query`]: the "Helpers" section — `_generate_query`,
+//! - [`query`]: the "Helpers" section -- `_generate_query`,
 //!   `_compute_selected_groupby`, `_partner_use_in`, `_get_ordered_partner`,
 //!   `_compute_models`;
-//! - [`actions`]: the "Actions" section — `default_get`, `action_skip`,
+//! - [`actions`]: the "Actions" section -- `default_get`, `action_skip`,
 //!   `_action_next_screen`, `_process_query`, `action_start_manual_process`,
 //!   `action_start_automatic_process`, `parent_migration_process_cb`,
 //!   `action_update_all_process`, `action_merge`.
@@ -29,7 +29,7 @@
 //! `account_reports` ...) walk the method chain; the wizard's own methods
 //! call each other through `recs.call(...)` for the same reason. Where a
 //! Python parameter is a recordset, the registered method takes the ids
-//! instead (`Records` cannot travel inside a `Value` — see the status file).
+//! instead (`Records` cannot travel inside a `Value` -- see the status file).
 
 use std::sync::Arc;
 
@@ -77,7 +77,7 @@ pub(crate) fn command_link(id: i64) -> Value {
 
 /// Python `SQL.__eq__` against a non-SQL value (tools/sql.py:100): always
 /// `False`. `_generate_query` compares `SQL.identifier(field)` against plain
-/// strings, and these comparisons never match in the Python source either —
+/// strings, and these comparisons never match in the Python source either --
 /// the `lower()` / space-removal branches are dead code there. The port keeps
 /// the same comparisons instead of "fixing" them, so the generated query is
 /// the one the Python server builds.

@@ -90,7 +90,7 @@ method! {
         let Ret::Value(mut result) = result else {
             return Err(OdooError::internal("super().default_get() did not return a dict"));
         };
-        // result['view_id'] = view_ids and view_ids[0] — the empty case keeps
+        // result['view_id'] = view_ids and view_ids[0] -- the empty case keeps
         // the falsy `[]` like Python.
         let view_id = if view_ids.is_empty() { v!([]) } else { v!(view_ids[0]) };
         result.insert("view_id".to_string(), view_id);
@@ -184,11 +184,11 @@ method! {
 
 /// `request and request.cookies.get('color_scheme') == 'dark'`
 /// (ir_ui_view.py:2797): the request global lives in odoo-http, above the
-/// model units, so the port cannot read it here. The call stays lazy — like
-/// Python's `and` — so the paths that never reach it keep working.
+/// model units, so the port cannot read it here. The call stays lazy -- like
+/// Python's `and` -- so the paths that never reach it keep working.
 fn dark_color_scheme_from_request() -> bool {
     todo!(
-        "TODO(port): ir_ui_view.py:2797 uses odoo.http.request (cookies) — odoo-http is not \
+        "TODO(port): ir_ui_view.py:2797 uses odoo.http.request (cookies) -- odoo-http is not \
          a dependency of the model units (integrator: wire it)"
     );
 }

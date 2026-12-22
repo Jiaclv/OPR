@@ -1,6 +1,6 @@
 //! The `field` parameter of the converters of `ir_fields.py`: Python passes
 //! live `Field` objects (`model._fields[name]`) or a `FakeField` named tuple;
-//! the port carries the attributes the converters actually read — `name`,
+//! the port carries the attributes the converters actually read -- `name`,
 //! `type`, `model_name`, `comodel_name`, `selection` being callable, and the
 //! `FieldDef` for the ORM-level conversions (`convert_to_cache`,
 //! `_description_selection`).
@@ -69,7 +69,7 @@ impl FieldRef {
         }
     }
 
-    /// `field.model_name` — a `FakeField` has none (Python: `AttributeError`,
+    /// `field.model_name` -- a `FakeField` has none (Python: `AttributeError`,
     /// as `db_id_for` is the only user of fake fields).
     pub fn model_name(&self) -> OdooResult<&str> {
         match self {
@@ -88,7 +88,7 @@ impl FieldRef {
         }
     }
 
-    /// `field.type` — the Python type string the dispatch of `to_field`
+    /// `field.type` -- the Python type string the dispatch of `to_field`
     /// looks up (`_str_to_<fromtype>_to_<type>`). A `FakeField` has none
     /// (it never goes through the dispatch).
     pub fn type_name(&self) -> Option<&'static str> {
@@ -111,7 +111,7 @@ impl FieldRef {
     }
 
     /// `callable(field.selection)`: whether the selection is computed by a
-    /// method (`SelectionSpec::Method`) rather than a static list — the
+    /// method (`SelectionSpec::Method`) rather than a static list -- the
     /// branch `_str_to_selection` takes to gather the labels.
     pub fn selection_is_callable(&self) -> bool {
         matches!(

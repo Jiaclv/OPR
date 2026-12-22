@@ -4,15 +4,15 @@
 //! `render` renders a qweb template *without database and outside the
 //! registry*: the Python version builds a `MockIrQWeb` subclass of `IrQweb`
 //! over a `MockRegistry` / `MockEnv` and calls `_render` on it. The Rust port
-//! builds the same sandbox out of the ORM structures — a scratch [`Registry`]
+//! builds the same sandbox out of the ORM structures -- a scratch [`Registry`]
 //! holding an `ir.qweb` [`ModelClass`] whose method chains start with the
-//! mock overrides, an [`Environment`] on a detached cursor — and the final
+//! mock overrides, an [`Environment`] on a detached cursor -- and the final
 //! `renderer._render(...)` call is a `todo!()` for the integrator: the QWeb
 //! engine itself lives in the units `base-ir-qweb` / `base-ir-qweb-2`, and a
 //! unit may not call another unit's methods. See "For the integrator" in
 //! `porting/status/base-ir-qweb-render.md` for the exact wiring.
 //!
-//! STATUS: partial — the engine call and the two loader-backed mock methods
+//! STATUS: partial -- the engine call and the two loader-backed mock methods
 //! are `todo!()` at their call site.
 
 use std::sync::Arc;
@@ -28,7 +28,7 @@ use odoo_orm::records::Records;
 use odoo_orm::registry::Registry;
 use odoo_orm::utils::SUPERUSER_ID;
 
-/// The model classes of this file: the Python file defines no model class —
+/// The model classes of this file: the Python file defines no model class --
 /// `render` is a module-level function. The port still registers the pure
 /// `ir.qweb` extension so the unit's contribution is visible in the registry
 /// (no method is attached to the real `ir.qweb`: the mock overrides below are
@@ -51,7 +51,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 }
 
 /// The loader passed to [`render`]: `load(template_name)` returns the tuple
-/// `(etree, xmlid)` — the tree representation is the one the QWeb engine
+/// `(etree, xmlid)` -- the tree representation is the one the QWeb engine
 /// (`_render`, unit base-ir-qweb) uses.
 pub type LoadFn = Arc<dyn Fn(&str) -> OdooResult<(Value, String)> + Send + Sync>;
 
@@ -70,7 +70,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._preload_trees(refs)` — loads every ref through the
+    /// `MockIrQWeb._preload_trees(refs)` -- loads every ref through the
     /// `load` callable of the mock environment context.
     async fn mock_preload_trees(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -78,7 +78,7 @@ method! {
         // Python: values[ref] = values[vid] = {'tree': tree,
         //     'template': etree.tostring(tree, encoding='unicode'),
         //     'xmlid': vid, 'ref': None}
-        // with `tree, vid = self.env.context['load'](ref)` — a callable
+        // with `tree, vid = self.env.context['load'](ref)` -- a callable
         // cannot travel through the `Object` context of the port, so the
         // loader protocol is left to the engine wiring.
         let _ = (recs, args, kwargs);
@@ -87,7 +87,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._load(ref)` — load the template referenced by ``ref``:
+    /// `MockIrQWeb._load(ref)` -- load the template referenced by ``ref``:
     /// returns `(self.env.context['load'](ref))`.
     async fn mock_load(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -99,7 +99,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._prepare_environment(values)` — sets the ``true``/``false``
+    /// `MockIrQWeb._prepare_environment(values)` -- sets the ``true``/``false``
     /// qweb values and returns the renderer itself.
     async fn mock_prepare_environment(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -119,7 +119,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._get_field(*args)` — fields are not allowed in this
+    /// `MockIrQWeb._get_field(*args)` -- fields are not allowed in this
     /// rendering mode.
     async fn mock_get_field(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -132,7 +132,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._get_widget(*args)` — widgets are not allowed in this
+    /// `MockIrQWeb._get_widget(*args)` -- widgets are not allowed in this
     /// rendering mode.
     async fn mock_get_widget(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -145,7 +145,7 @@ method! {
 }
 
 method! {
-    /// `MockIrQWeb._get_asset_nodes(*args)` — assets are not allowed in this
+    /// `MockIrQWeb._get_asset_nodes(*args)` -- assets are not allowed in this
     /// rendering mode.
     async fn mock_get_asset_nodes(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -173,13 +173,13 @@ fn required_arg<T: FromValue>(name: &str, value: Option<T>) -> OdooResult<T> {
 ///   template `t-call`);
 /// * `options`: used to compile the template.
 ///
-/// Returns the rendered bytes marked as markup-safe (a `String` in the port —
+/// Returns the rendered bytes marked as markup-safe (a `String` in the port --
 /// the Python `Markup` marker is the caller's business).
 ///
 /// NOTE(integrator): the mock sandbox below mirrors `MockRegistry` /
 /// `MockIrQWeb` / `MockCr` / `MockTransaction` / `MockEnv`; the final
 /// `renderer._render(...)` needs the QWeb engine (unit base-ir-qweb /
-/// base-ir-qweb-2) composed into the mock `ir.qweb` class — see the `todo!`
+/// base-ir-qweb-2) composed into the mock `ir.qweb` class -- see the `todo!`
 /// at the end of this function for the exact steps.
 pub async fn render(
     template_name: Value,
@@ -194,7 +194,7 @@ pub async fn render(
 
     // class MockIrQWeb(IrQWeb): the mock overrides, chained ahead of the
     // engine's methods (the integrator appends the engine's ir.qweb methods
-    // — `_render`, `_render_iterall`, `_compile`, ... — after these).
+    // -- `_render`, `_render_iterall`, `_compile`, ... -- after these).
     let mut ir_qweb = ModelClass::new("ir.qweb", ModelMeta::new("ir.qweb").abstract_());
     let mock_methods: [(&'static str, Method); 7] = [
         ("_get_template_info", Method::new("_get_template_info", mock_get_template_info)),
@@ -212,7 +212,7 @@ pub async fn render(
     let registry = Arc::new(registry);
 
     // class MockCr / MockTransaction / MockEnv: an environment on a detached
-    // cursor (no connection), superuser, empty context — `MockEnv.context`.
+    // cursor (no connection), superuser, empty context -- `MockEnv.context`.
     let env = Environment::new(
         odoo::sql_db::Cursor::detached(""),
         SUPERUSER_ID,

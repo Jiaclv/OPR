@@ -173,3 +173,7 @@ unblocks it:
   (`_validate_custom_views` / `_validate_module_views` are already called
   dynamically by the committed odoo-modules with Value arguments — signatures
   match)
+
+
+## Integration pass (base-integration)
+Integration pass: the NameManager is threaded through `_postprocess_view` / `_validate_view` and every tag helper (the NodeInfo carries `name_manager`, see base-integration.md); the group-definitions todos are wired over `res_groups::set_definitions_from_value`; the x2many/kanban arch fetches use `default_view` + `get_combined_arch_string`; `_search_model_data_id` returns the Query token. The fixture tests assert the traversal boundary instead of the removed todo panics.

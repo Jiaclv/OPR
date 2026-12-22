@@ -33,7 +33,7 @@ impl ModelDef for IrExports {
                 .string("Export ID")
                 .copy(true),
             // Python: fields.Many2many('res.lang', ...) without an explicit
-            // relation — the implicit naming of fields_relational.py
+            // relation -- the implicit naming of fields_relational.py
             // (_setup_relation) is `'%s_%s_rel' % sorted([model._table,
             // comodel._table])`, with `{model._table}_id` / `{comodel._table}_id`
             // as columns.
@@ -107,7 +107,7 @@ async fn _get_property_fields_impl(
         }
 
         // Python: search_fetch(domain_definition, [definition_record_field,
-        // 'display_name'], order='id') — Avoid complex order.
+        // 'display_name'], order='id') -- Avoid complex order.
         let definition_query = target_model
             ._search(&Domain::and_all(domain_definition), 0, None, Some("id"), true, false)
             .await?;
@@ -252,7 +252,7 @@ fn _get_fields_info_impl<'a>(
         let mut sorted_fields = export_fields.clone();
         sorted_fields.sort();
         let mut field_info: Vec<Object> = Vec::new();
-        // Python: itertools.groupby(sorted(export_fields), key=(base, length)) —
+        // Python: itertools.groupby(sorted(export_fields), key=(base, length)) --
         // consecutive items with the same key.
         let mut index = 0;
         while index < sorted_fields.len() {

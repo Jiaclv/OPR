@@ -1,4 +1,4 @@
-//! `res_partner.py` — the defaults, `write` / `create` and lookup methods of
+//! `res_partner.py` -- the defaults, `write` / `create` and lookup methods of
 //! `ResPartner` whose `def` lies in lines 132-1399 (unit base-res-partner):
 //! `_default_category` (286) and `default_get` (290), the `tz` default (313),
 //! `_clean_website` (951), `write` (985), `create` (1061),
@@ -63,7 +63,7 @@ method! {
         {
             let parent_id = values_object.get("parent_id").cloned().unwrap_or(Value::Null);
             let parent = recs.browse(vec![Id::from_value(&parent_id)?]);
-            // Python: `values['company_id'] = parent.company_id.id` — `None`
+            // Python: `values['company_id'] = parent.company_id.id` -- `None`
             // when the parent has no company
             let company_id = parent.get("company_id").await?;
             values_object.insert("company_id".to_string(), company_id);
@@ -119,7 +119,7 @@ method! {
         let vals: Object = p.get("vals", Object::new())?;
         p.done()?;
         let mut vals = vals;
-        // Python: `self._clean_additional_identifiers(vals)` — the method
+        // Python: `self._clean_additional_identifiers(vals)` -- the method
         // (res_partner.py:1892) belongs to unit base-res-partner-2 and cleans
         // the dict *in place*, which the calling convention cannot observe;
         // see the status file ("For the integrator").
@@ -290,7 +290,7 @@ method! {
                         }
                     }
                     if !stale.is_empty() {
-                        // Python: `super(ResPartner, partner).write(...)` — the
+                        // Python: `super(ResPartner, partner).write(...)` -- the
                         // base implementation, without the res.partner override
                         partner.write(stale).await?;
                     }
@@ -334,7 +334,7 @@ method! {
             }
         }
         for vals in &mut vals_list {
-            // Python: `self._clean_additional_identifiers(vals)` — see the
+            // Python: `self._clean_additional_identifiers(vals)` -- see the
             // note in `partner_write` (in-place mutation, unit base-res-partner-2)
             recs.call("_clean_additional_identifiers", &[Value::Object(vals.clone())], &Object::new()).await?;
             if vals.get("website").is_some_and(Value::is_truthy) {
@@ -355,7 +355,7 @@ method! {
             context.shift_remove("default_user_ids");
             create_self = recs.with_context(ContextReplace(context));
         }
-        // Python: `super(ResPartner, create_self).create(vals_list)` — the
+        // Python: `super(ResPartner, create_self).create(vals_list)` -- the
         // base implementation
         let partners = create_self.create(vals_list.clone()).await?;
         // due to ir.default, compute is not called as there is a default value
@@ -502,7 +502,7 @@ method! {
                     let value = parent.get(fname).await?;
                     if value.is_truthy() {
                         // Python: `to_write[f] = v.id if isinstance(v, models.BaseModel) else v`
-                        // — the port's relational `get` already returns ids
+                        // -- the port's relational `get` already returns ids
                         to_write.insert(fname.to_string(), value);
                     }
                 }
@@ -593,7 +593,7 @@ method! {
         let values: Object = p.get("values", Object::new())?;
         p.done()?;
         recs.ensure_one()?;
-        // Python: `return self.create(values)` — full dispatch, so the
+        // Python: `return self.create(values)` -- full dispatch, so the
         // res.partner override runs
         recs.call("create", &[Value::Object(values)], &Object::new()).await
     }

@@ -1,10 +1,10 @@
-//! Port of `odoo/addons/base/models/res_config.py` (unit base-res-config) —
-//! the `res.config` / `res.config.settings` configuration machinery — plus the
+//! Port of `odoo/addons/base/models/res_config.py` (unit base-res-config) --
+//! the `res.config` / `res.config.settings` configuration machinery -- plus the
 //! base settings wizards, one submodule per Python file under `res_config/`:
 //! `wizard/base_language_install.py`, `wizard/base_import_language.py`,
 //! `wizard/base_export_language.py` and `wizard/wizard_ir_model_menu_create.py`.
 //!
-//! STATUS: partial — the gaps (`TranslationImporter`, `trans_export`, the
+//! STATUS: partial -- the gaps (`TranslationImporter`, `trans_export`, the
 //! settings-specific field attributes) are `todo!()` at their call site and
 //! listed in `porting/status/base-res-config.md`.
 
@@ -127,7 +127,7 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `action_next()` (res_config.py:61): action handler for the ``next``
-    /// event — `self.execute() or self.next()`.
+    /// event -- `self.execute() or self.next()`.
     async fn action_next(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -143,7 +143,7 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `action_skip()` (res_config.py:72): action handler for the ``skip``
-    /// event — `self.cancel() or self.next()`.
+    /// event -- `self.cancel() or self.next()`.
     async fn action_skip(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -159,7 +159,7 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `action_cancel()` (res_config.py:83): action handler for the ``cancel``
-    /// event — `self.cancel() or self.next()`.
+    /// event -- `self.cancel() or self.next()`.
     async fn action_cancel(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -309,7 +309,7 @@ async fn install_modules(_recs: &Records, modules: &Records) -> OdooResult<Optio
 }
 
 odoo_orm::method! {
-    /// `_install_modules(modules)` (res_config.py:162) — the registered form;
+    /// `_install_modules(modules)` (res_config.py:162) -- the registered form;
     /// `modules` travels as ids (contract §14).
     #[allow(non_snake_case)]
     async fn _install_modules(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -346,7 +346,7 @@ pub struct ConfigFieldAttrs {
 /// `field.config_parameter`, `field.group`, `field.implied_group`). The port's
 /// `FieldDef` has no slot for these settings-specific parameters yet (they
 /// would need an extension of `orm/fields.py`), so every field is treated as
-/// not carrying them — exactly like Python's `hasattr` being false. When the
+/// not carrying them -- exactly like Python's `hasattr` being false. When the
 /// ORM grows a slot for model-specific parameters, this is the only function
 /// to change (see the status file).
 fn config_field_attrs(_field: &FieldDef) -> ConfigFieldAttrs {
@@ -452,7 +452,7 @@ fn field_display(name: &str) -> String {
     format!("res.config.settings.{name}")
 }
 
-/// The classified fields of a settings model — the Python result dict
+/// The classified fields of a settings model -- the Python result dict
 /// `{'default': ..., 'group': ..., 'module': ..., 'config': ..., 'other': ...}`
 /// with the groups and modules kept as recordsets for the internal callers.
 #[derive(Debug)]
@@ -518,7 +518,7 @@ impl ClassifiedFields {
 
 /// The local `ref(xml_id)` of `_get_classified_fields` (res_config.py:193):
 /// browse the record an xml id points to, without the existence check of
-/// `env.ref` — a deleted record browses to an empty recordset, as in Python.
+/// `env.ref` -- a deleted record browses to an empty recordset, as in Python.
 async fn ref_record(recs: &Records, xml_id: &str) -> OdooResult<Records> {
     let result = recs
         .model("ir.model.data")
@@ -608,9 +608,9 @@ async fn get_classified_fields(recs: &Records, fnames: Option<&[String]>) -> Odo
 }
 
 odoo_orm::method! {
-    /// `_get_classified_fields(fnames=None)` (res_config.py:177) — the
+    /// `_get_classified_fields(fnames=None)` (res_config.py:177) -- the
     /// registered form. Deviation (contract §14): the recordsets travel as
-    /// ids — `module` is the list of `ir.module.module` ids and each `group`
+    /// ids -- `module` is the list of `ir.module.module` ids and each `group`
     /// entry is `[name, [group ids], implied id]`.
     #[allow(non_snake_case)]
     async fn _get_classified_fields(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -692,7 +692,7 @@ odoo_orm::method! {
                 }
             }
             let mut value = Value::from(all);
-            // Python: `str(int(res[name]))` — True, False -> '1', '0'
+            // Python: `str(int(res[name]))` -- True, False -> '1', '0'
             if recs.class().get_field(name)?.ty == FieldType::Selection {
                 value = Value::from(if all { "1" } else { "0" });
             }
@@ -723,7 +723,7 @@ odoo_orm::method! {
                     let value = icp_get(&ir_config_parameter, "get_int", icp, default.unwrap_or_else(|| v!(0)))
                         .await?;
                     // Python: `if isinstance(value, models.BaseModel): value = value.id`
-                    // — get_int returns an id here; a deleted record must not
+                    // -- get_int returns an id here; a deleted record must not
                     // block the settings screen, so `browse(value).exists().id`
                     let id = value.to_i64().unwrap_or(0);
                     let comodel = field.comodel().unwrap_or_default().to_string();
@@ -763,7 +763,7 @@ odoo_orm::method! {
 }
 
 /// `field.default(self)` when the field has a default, `None` otherwise
-/// (res_config.py:268 — `field.default(self) if field.default else False`).
+/// (res_config.py:268 -- `field.default(self) if field.default else False`).
 async fn field_default_value(field: &FieldDef, recs: &Records) -> OdooResult<Option<Value>> {
     match &field.default {
         None => Ok(None),
@@ -782,7 +782,7 @@ async fn field_default_value(field: &FieldDef, recs: &Records) -> OdooResult<Opt
     }
 }
 
-/// `IrConfigParameter.get_str(icp, default)` and friends — the value of an
+/// `IrConfigParameter.get_str(icp, default)` and friends -- the value of an
 /// ir.config_parameter, read through the (sudoed) recordset bound in
 /// `default_get`.
 async fn icp_get(
@@ -832,7 +832,7 @@ odoo_orm::method! {
         // default values fields
         let ir_default = recs.model("ir.default").sudo(true);
         for (name, model, field) in &classified.defaults {
-            // Python: `value = self[name]` — `.id` for a many2one, `.ids` for
+            // Python: `value = self[name]` -- `.id` for a many2one, `.ids` for
             // the other relational fields; the port's `get` already returns
             // the ids in those shapes (contract §6)
             let value = recs.get(name).await?;
@@ -1108,7 +1108,7 @@ async fn get_option_path_impl(recs: &Records, menu_xml_id: &str) -> OdooResult<(
         .await?
         .ok_or_else(|| OdooError::internal(format!("No record found for unique ID {menu_xml_id}")))?;
     let complete_name = ir_ui_menu.get("complete_name").await?.to_string();
-    // Python: `ir_ui_menu.action.id` — a reference value `model,id`; an empty
+    // Python: `ir_ui_menu.action.id` -- a reference value `model,id`; an empty
     // action yields False
     let action = ir_ui_menu.get("action").await?;
     let action_id = match action.as_i64() {
@@ -1396,7 +1396,7 @@ async fn navigate_record_value(
             )))
         }
     };
-    // Python: `old_value[:1]` — the first record only
+    // Python: `old_value[:1]` -- the first record only
     let records = recs.model(&comodel).browse(ids.into_iter().take(1).collect::<Vec<_>>());
     let related_field = records.class().get_field(fname)?.clone();
     *current_field = related_field;
@@ -1468,7 +1468,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 }
 
 // ---------------------------------------------------------------------------
-// Tests — the pure classification and message-formatting logic of
+// Tests -- the pure classification and message-formatting logic of
 // `res_config.py`, with the expectations of `base/tests/test_res_config.py`
 // (its database-free parts: the `%(field:...)s` / `%(menu:...)s` messages).
 // ---------------------------------------------------------------------------
@@ -1573,7 +1573,7 @@ mod tests {
             &attrs(None, None, None, Some("my.group")),
         )
         .unwrap();
-        // Python: `getattr(field, 'group', 'base.group_user')` — the default
+        // Python: `getattr(field, 'group', 'base.group_user')` -- the default
         assert_eq!(
             classified,
             ClassifiedField::Group {
@@ -1594,7 +1594,7 @@ mod tests {
 
     #[test]
     fn test_classify_module_fields() {
-        // `module_baz = fields.Boolean(...)` — no attribute needed
+        // `module_baz = fields.Boolean(...)` -- no attribute needed
         let field = field_of_type(FieldType::Boolean, "module_baz");
         let classified = classify_field("module_baz", &field, &attrs(None, None, None, None)).unwrap();
         assert_eq!(

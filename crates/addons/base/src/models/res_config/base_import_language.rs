@@ -55,7 +55,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let lang = recs.model("res.lang");
-        // Python: `tools.groupby(self, operator.itemgetter('overwrite'))` — the
+        // Python: `tools.groupby(self, operator.itemgetter('overwrite'))` -- the
         // consecutive records sharing the same `overwrite` value
         let mut groups: Vec<(bool, Vec<Records>)> = Vec::new();
         for record in recs.iter() {

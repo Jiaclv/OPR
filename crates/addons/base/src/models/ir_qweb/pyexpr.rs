@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 1478-1715 (unit
-//! base-ir-qweb): the compilation of python expressions and format strings —
+//! base-ir-qweb): the compilation of python expressions and format strings â€"
 //! `_compile_format`, `_compile_expr_tokens`, `_compile_expr`,
 //! `_compile_bool` and `_compile_to_str`.
 //!
@@ -56,7 +56,7 @@ pub enum Exact {
     Comment,
     Encoding,
     EndMarker,
-    /// `token.DEDENT`, in the skip list of the emission pass — an expression
+    /// `token.DEDENT`, in the skip list of the emission pass â€" an expression
     /// in brackets never produces one; the variant mirrors the condition.
     Dedent,
     /// the pseudo token `token.QWEB` a bracket group is replaced with
@@ -89,7 +89,7 @@ fn is_ident_cont(c: char) -> bool {
 }
 
 /// Tokenize `({expr})` the way `_compile_expr` does (ir_qweb.py:1671). The
-/// errors stand for `tokenize.TokenError` — `_compile_expr` turns them into
+/// errors stand for `tokenize.TokenError` â€" `_compile_expr` turns them into
 /// `ValueError("Can not compile expression: ..")`.
 pub fn py_tokenize(expr: &str) -> Result<Vec<PyToken>, OdooError> {
     let err = |message: String| OdooError::internal(message);
@@ -113,7 +113,7 @@ pub fn py_tokenize(expr: &str) -> Result<Vec<PyToken>, OdooError> {
         out.push(PyToken::new(exact, string, start, end));
     };
 
-    // the wrapping '(' — the caller always opens the expression with it
+    // the wrapping '(' â€" the caller always opens the expression with it
     push(&mut out, Exact::LPar, 0, 1, (1, 0), (1, 1));
 
     while pos < len {
@@ -270,7 +270,7 @@ fn quote_run(chars: &[char], pos: usize, quote: char) -> usize {
 
 /// Lex a string literal starting at `pos` (a quote or a prefix). F-strings
 /// emit `FSTRING_START`, then literal `FSTRING_MIDDLE` and interpolation
-/// tokens (`LBRACE` .. `RBRACE`), then `FSTRING_END` — the Python 3.12+
+/// tokens (`LBRACE` .. `RBRACE`), then `FSTRING_END` â€" the Python 3.12+
 /// token shapes the compiler passes through verbatim.
 #[allow(clippy::too_many_arguments)]
 fn lex_string(
@@ -639,7 +639,7 @@ pub fn _compile_expr_tokens(
     raise_on_missing: bool,
 ) -> OdooResult<String> {
     // Pass 1 (ir_qweb.py:1521-1557): find and extract the current scope's
-    // allowed values — the local variables of a lambda and the targets of a
+    // allowed values â€" the local variables of a lambda and the targets of a
     // comprehension, which are accessed directly instead of through the
     // rendering environment.
     let mut argument_names = argument_names.cloned().unwrap_or_default();
@@ -927,7 +927,7 @@ mod tests {
     use super::*;
 
     fn compile(expr: &str) -> String {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         _compile_expr(expr, &mut ctx, false).unwrap()
     }
 
@@ -935,12 +935,12 @@ mod tests {
     /// (with `x: 10` -> 16) and `list(x for x in (1,2))` (-> `[1, 2]`)
     /// compile and evaluate in Python. The Rust safe_eval parser does not
     /// accept a bare generator expression as a call argument yet (unit
-    /// tools-c), so the compile-time validation of the generated code fails —
+    /// tools-c), so the compile-time validation of the generated code fails â€"
     /// the cases are kept visible as the known gap.
     #[test]
     fn test_compile_expr_genexp_gap() {
         for expr in ["sum(x for x in range(4)) + ((x))", "list(x for x in (1,2))"] {
-            let mut ctx = CompileContext::default();
+            let mut ctx = CompileContext::new(String::new());
             let err = _compile_expr(expr, &mut ctx, false).unwrap_err();
             assert!(
                 err.to_string().contains("invalid syntax in call arguments"),
@@ -950,7 +950,7 @@ mod tests {
     }
 
     fn compile_missing(expr: &str) -> String {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         _compile_expr(expr, &mut ctx, true).unwrap()
     }
 
@@ -1070,21 +1070,21 @@ mod tests {
 
     #[test]
     fn test_compile_expr_errors() {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let err = _compile_expr("fn(a=open", &mut ctx, false).unwrap_err();
         assert_eq!(err.to_string(), "Can not compile expression: fn(a=open");
 
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let err = _compile_expr("lambda a, b=", &mut ctx, false).unwrap_err();
         assert_eq!(err.to_string(), "Lambda default values are not supported");
 
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let err = _compile_expr("__class__", &mut ctx, false).unwrap_err();
         assert_eq!(err.to_string(), "Using variable names with '__' is not allowed: '__class__'");
 
         // test_compile_expr_security of test_ir_qweb.py: the lambda default
         // must be rejected
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let err = _compile_expr("(lambda a=open: a)()", &mut ctx, false).unwrap_err();
         assert_eq!(err.to_string(), "Lambda default values are not supported");
     }
@@ -1104,7 +1104,7 @@ mod tests {
 
     #[test]
     fn test_compile_format() {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         assert_eq!(
             _compile_format("Hello #{world} !", &mut ctx).unwrap(),
             "'Hello %s !' % (self._compile_to_str(((values.get('world')))),)"
@@ -1192,7 +1192,7 @@ mod tests {
     }
 
     fn assert_expr(expr: &str, q_values: Object, expected: Value) {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let namespace = _compile_expr(expr, &mut ctx, false).unwrap();
         let out = eval_namespaced(&namespace, q_values, "");
         assert_eq!(out.get("result").unwrap(), &expected, "Should compile: {expr}");
@@ -1266,7 +1266,7 @@ mod tests {
     /// in the evaluated program itself.
     #[test]
     fn test_compile_expr_fn_call() {
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let namespace = _compile_expr("fn(a=11, b=22) or a", &mut ctx, false).unwrap();
         let out = eval_namespaced(
             &namespace,
@@ -1275,7 +1275,7 @@ mod tests {
         );
         assert_eq!(out.get("result").unwrap(), &Value::from(1i64));
 
-        let mut ctx = CompileContext::default();
+        let mut ctx = CompileContext::new(String::new());
         let namespace = _compile_expr("fn(a=11, b=22) or a", &mut ctx, false).unwrap();
         let out = eval_namespaced(
             &namespace,

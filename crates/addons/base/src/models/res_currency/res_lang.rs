@@ -323,7 +323,7 @@ pub fn date_format_selection(current_year: i32) -> Vec<(String, String)> {
 /// Windows-1252.
 pub fn fix_xa0(s: &str) -> String {
     if s == "\u{00a0}" {
-        // Python: '\xc2\xa0' — the two characters U+00C2 U+00A0
+        // Python: '\xc2\xa0' -- the two characters U+00C2 U+00A0
         return "\u{00c2}\u{00a0}".to_string();
     }
     s.to_string()
@@ -386,7 +386,7 @@ impl ModelDef for ResLang {
 
     fn fields(&self) -> Vec<FieldDef> {
         vec![
-            // Python: `copy=mark_as_copy('name')` — the callable copy marker
+            // Python: `copy=mark_as_copy('name')` -- the callable copy marker
             // is not portable through `FieldDef.copy(bool)`, see the status
             // file.
             FieldDef::char("name").required(true).copy(true),
@@ -761,7 +761,7 @@ method! {
     }
 }
 
-/// `_get_data(self, **kwargs)` (res_lang.py:322): the typed entry point — get
+/// `_get_data(self, **kwargs)` (res_lang.py:322): the typed entry point -- get
 /// the language data for the given field value in kwargs.
 ///
 /// For example, `get_data(recs, code='en_US')` will return the LangData for
@@ -905,7 +905,7 @@ pub async fn get_active_by(recs: &Records, field: &str) -> OdooResult<LangDataDi
         }
         Ok(LangDataDict::new(data))
     } else {
-        // Python: `self.sudo()._get_active_by('code').values()` — the
+        // Python: `self.sudo()._get_active_by('code').values()` -- the
         // recursion needs the boxing indirection of an `async fn`
         let by_code = Box::pin(get_active_by(recs, "code")).await?;
         let mut data = Vec::new();
@@ -927,7 +927,7 @@ method! {
         let activated = recs
             .filtered(|record| Box::pin(async move { Ok(!record.get("active").await?.is_truthy()) }))
             .await?;
-        // Python: `res = super(ResLang, activated).action_unarchive()` — super
+        // Python: `res = super(ResLang, activated).action_unarchive()` -- super
         // is bound to the filtered subset
         let res = cx.call_super(&activated, &[], &Object::new()).await?;
         // Automatically load translation

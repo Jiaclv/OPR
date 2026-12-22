@@ -21,7 +21,7 @@ odoo_orm::method! {
         let mut p = Params::new(args, kwargs);
         let error: Value = p.get("error", null)?;
         p.done()?;
-        let _ = recs; // Python: self.env._(...) — the port keeps the English text
+        let _ = recs; // Python: self.env._(...) -- the port keeps the English text
         let kind = error.idx(0).map(Value::to_string).unwrap_or_default();
         let value = error.idx(1).cloned().unwrap_or(null);
         match kind.as_str() {
@@ -369,7 +369,7 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let _ = recs;
-        // Python: self.env.cr.cache.pop('_compile_batch_', None) — the ported
+        // Python: self.env.cr.cache.pop('_compile_batch_', None) -- the ported
         // Cursor exposes no `cache` accessor yet
         todo!("TODO(port): ir_ui_view.py:1275 uses Cursor.cache (request-scoped cache dict, no accessor on the ported Cursor yet)");
         #[allow(unreachable_code)]
@@ -406,7 +406,7 @@ odoo_orm::method! {
         let cache_key = Value::Tuple(context.values().cloned().collect());
 
         // Python: compile_batch = self.env.cr.cache.setdefault(
-        //     '_compile_batch_', {}).setdefault(cache_key, {}) — the ported
+        //     '_compile_batch_', {}).setdefault(cache_key, {}) -- the ported
         // Cursor exposes no `cache` accessor yet
         let _ = cache_key;
         todo!("TODO(port): ir_ui_view.py:1289 uses Cursor.cache (request-scoped cache dict, no accessor on the ported Cursor yet)");

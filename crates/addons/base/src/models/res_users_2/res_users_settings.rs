@@ -36,7 +36,7 @@ impl ModelDef for ResUsersSettings {
         ModelMeta::new("res.users.settings") // _name
             .description("User Settings") // _description
             .rec_name("user_id") // _rec_name
-            // _unique_user_id = models.Constraint('UNIQUE(user_id)', ...) —
+            // _unique_user_id = models.Constraint('UNIQUE(user_id)', ...) --
             // the constraint name is the class attribute name (TableObject
             // `__set_name__`)
             .sql_constraint(SqlConstraint::new(

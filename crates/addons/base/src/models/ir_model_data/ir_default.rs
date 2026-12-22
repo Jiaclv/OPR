@@ -22,7 +22,7 @@ impl ModelDef for IrDefault {
             .rec_name("field_id")
             .allow_sudo_commands(false) // `_allow_sudo_commands = False`
         // `_clear_cache_name = 'default'` has no declaration slot on
-        // `ModelMeta` yet — see the status file.
+        // `ModelMeta` yet -- see the status file.
     }
 
     fn fields(&self) -> Vec<FieldDef> {
@@ -60,7 +60,7 @@ impl ModelDef for IrDefault {
             // 'model_name', 'condition')` (ir_default.py:177). NOT registered
             // as an ormcache for now: the port's ormcache key evaluator does
             // not resolve `self.env.company.id` (unit orm-core), so the key
-            // would shift onto the arguments — `default_get` would fail, and
+            // would shift onto the arguments -- `default_get` would fail, and
             // a wrong key would share entries between companies. The body is
             // faithful; internal callers go through
             // [`get_model_defaults_impl`]. Re-add the decorator when the
@@ -135,7 +135,7 @@ fn scope_domain(field_id: &Value, user_id: &Value, company_id: &Value, condition
 /// The port keeps the body separate from the `method!` wrapper so that the
 /// internal callers (Python goes through the ormcache wrapper) can bypass the
 /// cache: its key expressions include `self.env.company.id`, which the port's
-/// key evaluator does not resolve yet (unit orm-core) — caching here would
+/// key evaluator does not resolve yet (unit orm-core) -- caching here would
 /// share entries between companies.
 async fn get_model_defaults_impl(recs: &Records, model_name: &str, condition: &Value) -> OdooResult<Object> {
     recs.flush_model(None).await?;
@@ -579,7 +579,7 @@ odoo_orm::method! {
             let company = self_super.env().model("res.company").browse(company_id);
             let self_with_company = self_super.with_company(&company).await?;
             // Python: `self_super.with_company(id_)._get_model_defaults(model_name)`
-            // — through the ormcache wrapper; the port calls the body (see
+            // -- through the ormcache wrapper; the port calls the body (see
             // [`get_model_defaults_impl`]).
             let defaults = get_model_defaults_impl(&self_with_company, &model_name, &v!(false)).await?;
             let value = defaults.get(&field_name).cloned().unwrap_or(null);

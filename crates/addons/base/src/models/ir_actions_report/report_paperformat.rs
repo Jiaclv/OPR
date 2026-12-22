@@ -77,7 +77,7 @@ fn print_page_size(
     orientation: Option<&str>,
 ) -> OdooResult<(f64, f64)> {
     let (mut width, mut height) = (0.0, 0.0);
-    // `if record.format:` — an empty or unset format means 0 x 0
+    // `if record.format:` -- an empty or unset format means 0 x 0
     if let Some(format) = format.filter(|format| !format.is_empty()) {
         if format == "custom" {
             width = page_width as f64;
@@ -265,7 +265,7 @@ mod tests {
         }
     }
 
-    /// A registry with `report.paperformat` only (plus an `ir.default` stub —
+    /// A registry with `report.paperformat` only (plus an `ir.default` stub --
     /// the field machinery looks it up in the registry).
     fn paperformat_env() -> (Environment, Arc<ModelClass>) {
         let mut registry = Registry::init("test_db_paperformat", Vec::new());

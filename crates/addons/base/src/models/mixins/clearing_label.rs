@@ -41,7 +41,7 @@ impl ModelDef for ClearingLabel {
     }
 }
 
-/// The formatted display name: `{name} \v --{country name}--` — the vertical
+/// The formatted display name: `{name} \v --{country name}--` -- the vertical
 /// tab keeps the country part out of single-line displays, as in Python.
 fn formatted_display_name(name: &str, country_name: &str) -> String {
     format!("{name} \u{b} --{country_name}--")

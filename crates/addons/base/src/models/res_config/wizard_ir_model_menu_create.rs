@@ -49,7 +49,7 @@ odoo_orm::method! {
         p.done()?;
         for menu in recs.iter() {
             // Python: `self.env['ir.model'].browse(self.env.context.get('model_id'))`
-            // — a falsy id browses to an empty recordset
+            // -- a falsy id browses to an empty recordset
             let model_id = menu.env().context().opt::<i64>("model_id")?.unwrap_or(0);
             let ids = if model_id != 0 { vec![Id::Db(model_id)] } else { Vec::new() };
             let model = menu.model("ir.model").browse(ids);

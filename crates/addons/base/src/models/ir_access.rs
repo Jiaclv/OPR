@@ -1,11 +1,11 @@
 //! Port of `odoo/addons/base/models/ir_access.py` (unit base-access):
 //! the module constants (`CRUD_SELECTION`, `IN_SELECTION`, `OPERATION_NAME`,
 //! `ACCESS_ERROR_MESSAGE`), the `AccessInfo` named tuple and the `ir.access`
-//! model — access control records with domains.
+//! model -- access control records with domains.
 //!
 //! Wire notes (the ORM's `models_access.rs` calls these methods dynamically):
 //! - `_get_all_access()` returns
-//!   `{model_name: [[id, group_id, operation, domain], ...]}` — `group_id`
+//!   `{model_name: [[id, group_id, operation, domain], ...]}` -- `group_id`
 //!   travels as `false` when unset and `domain` as the legacy list of the
 //!   pre-evaluated `Domain` (or the raw string Python kept when the
 //!   pre-evaluation failed);
@@ -14,7 +14,7 @@
 //! - `_make_model_access_error(model_name, operation)` /
 //!   `_make_record_access_error(model_name, ids, operation)` return the
 //!   message string (Python returns an `AccessError` object; the caller wraps
-//!   it — the recordset travels as `(model_name, ids)`).
+//!   it -- the recordset travels as `(model_name, ids)`).
 
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -55,7 +55,7 @@ const CRUD_SELECTION: &[(&str, &str)] = &[
 
 /// `IN_SELECTION` (ir_access.py:34): for each of the four access operations,
 /// the combined codes that include it (Python builds frozensets from
-/// `CRUD_SELECTION`; the port keeps the code list in `CRUD_SELECTION` order —
+/// `CRUD_SELECTION`; the port keeps the code list in `CRUD_SELECTION` order --
 /// membership only).
 static IN_SELECTION: OnceLock<Vec<(&'static str, Vec<&'static str>)>> = OnceLock::new();
 
@@ -373,7 +373,7 @@ fn compute_sql_for(table: &TableSQL, operation: &str) -> OdooResult<SQL> {
 //
 
 /// `''.join(('c' if for_create else '', 'r' if for_read else '', 'u' if
-/// for_write else '', 'd' if for_unlink else ''))` — the raw code, without
+/// for_write else '', 'd' if for_unlink else ''))` -- the raw code, without
 /// the `or 'r'` fallback of `_inverse_for_operations`.
 fn join_operation(for_create: bool, for_read: bool, for_write: bool, for_unlink: bool) -> String {
     let mut operation = String::new();
@@ -427,7 +427,7 @@ odoo_orm::method! {
 
 odoo_orm::method! {
     /// `_compute_is_standard(self)` (ir_access.py:139): whether the access is
-    /// defined by a module — it has an external id that is not an export or
+    /// defined by a module -- it has an external id that is not an export or
     /// a customization.
     pub async fn _compute_is_standard(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -468,7 +468,7 @@ odoo_orm::method! {
 /// field closures.
 async fn compute_for(recs: &Records, operation: &str) -> OdooResult<()> {
     let Some(codes) = in_selection_of(operation) else {
-        // Python: `operations = IN_SELECTION[operation]` — a `KeyError`.
+        // Python: `operations = IN_SELECTION[operation]` -- a `KeyError`.
         return Err(OdooError::internal(format!("KeyError: {operation:?}")));
     };
     let field_name = format!("for_{operation}");
@@ -747,7 +747,7 @@ pub async fn get_all_access(recs: &Records) -> OdooResult<AccessInfosByModel> {
 /// The pre-evaluation of one access domain (ir_access.py:298-302):
 /// `ast.literal_eval` the domain string, build the `Domain` and optimize it
 /// against the model; on failure keep the raw string (Python catches the
-/// `ValueError` of `literal_eval` and logs at debug level — the port catches
+/// `ValueError` of `literal_eval` and logs at debug level -- the port catches
 /// every evaluation failure, see the status file).
 async fn preevaluate_domain(domain_text: &str, model: &Records) -> AccessDomain {
     let domain_text = domain_text.trim();
@@ -800,7 +800,7 @@ odoo_orm::method! {
     ///
     /// The `user` entry is `null`: Python puts the user recordset there, and
     /// a recordset cannot travel inside a `Value` (contract §13); domains
-    /// referring to `user.…` fail evaluation instead of resolving.
+    /// referring to `user....` fail evaluation instead of resolving.
     pub async fn _eval_context(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -847,7 +847,7 @@ odoo_orm::method! {
 /// the model-access error.
 pub async fn make_model_access_error(recs: &Records, model_name: &str, operation: &str) -> OdooResult<String> {
     let document_kind = ir_model_description(recs, model_name).await?;
-    // Python: `ACCESS_ERROR_MESSAGE[operation]` — a `KeyError` when unknown.
+    // Python: `ACCESS_ERROR_MESSAGE[operation]` -- a `KeyError` when unknown.
     let Some(operation_error) = access_error_message(operation, &document_kind, model_name) else {
         return Err(OdooError::internal(format!("KeyError: {operation:?}")));
     };
@@ -997,7 +997,7 @@ pub async fn make_record_access_error(recs: &Records, records: &Records, operati
     let model_description = ir_model_description(recs, model_name).await?;
     let user = self_recs.env().user();
     let user_description = format!("{} (id={})", user.get("name").await?.to_string(), self_recs.env().uid());
-    // Python: `self.env._(OPERATION_NAME[operation])` — a `KeyError` when unknown.
+    // Python: `self.env._(OPERATION_NAME[operation])` -- a `KeyError` when unknown.
     let Some(operation_label) = operation_name(operation) else {
         return Err(OdooError::internal(format!("KeyError: {operation:?}")));
     };
@@ -1035,7 +1035,7 @@ pub async fn make_record_access_error(recs: &Records, records: &Records, operati
                     Switching company may help - in Odoo, not in real life!";
             }
             Some(company) if user.recs("company_ids").await?.contains(company)? => {
-                // Python: `context = {'suggested_company': {...}}` — the payload
+                // Python: `context = {'suggested_company': {...}}` -- the payload
                 // cannot travel on an `OdooError`; dropped (see the status file).
                 let display_name = company.get("display_name").await?.to_string();
                 resolution_info += &format!(
@@ -1102,7 +1102,7 @@ odoo_orm::method! {
 /// travels as `(model_name, ids)` on the registered form.
 pub async fn get_failed_accesses(recs: &Records, records: &Records, operation: &str) -> OdooResult<Records> {
     let Some(operations) = in_selection_of(operation) else {
-        // Python: `operations = IN_SELECTION[operation]` — a `KeyError`.
+        // Python: `operations = IN_SELECTION[operation]` -- a `KeyError`.
         return Err(OdooError::internal(format!("KeyError: {operation:?}")));
     };
     let model = records.browse(()).sudo(true).with_context(vals! {"active_test": false});
@@ -1231,7 +1231,7 @@ pub fn set_definitions_from_value(value: &Value) -> OdooResult<SetDefinitions> {
     SetDefinitions::new(&entries.into_iter().collect())
 }
 
-/// `self._get_group_definitions()` — the dynamic call returns the data dict;
+/// `self._get_group_definitions()` -- the dynamic call returns the data dict;
 /// rebuild the `SetDefinitions` from it.
 async fn set_definitions(recs: &Records) -> OdooResult<SetDefinitions> {
     let value = match recs.call("_get_group_definitions", &[], &Object::new()).await? {
@@ -1254,7 +1254,7 @@ fn skip_to_access(condition: &DomainCondition) -> Domain {
     if matches!(operator.as_str(), "any" | "not any" | "any!" | "not any!")
         && matches!(value, Value::Array(_) | Value::Tuple(_))
     {
-        // Python: `Domain(condition.value).map_conditions(skip_access)` — a
+        // Python: `Domain(condition.value).map_conditions(skip_access)` -- a
         // `Domain()` failure (internal operators in the subdomain list) cannot
         // travel out of the sync mapping; the condition is kept unmapped and
         // the failure surfaces at `validate()` (see the status file).
@@ -1280,7 +1280,7 @@ fn condition_triple(condition: &DomainCondition) -> (String, String, Value) {
     (field_expr, operator, value)
 }
 
-/// The tree of a domain, read from its legacy (polish notation) list form —
+/// The tree of a domain, read from its legacy (polish notation) list form --
 /// the port's `Domain` AST internals (`NaryDomain::children`, ...) are
 /// crate-private (see the status file).
 #[derive(Debug)]
@@ -1292,7 +1292,7 @@ enum DomTree {
     Not(Box<DomTree>),
     And(Vec<DomTree>),
     Or(Vec<DomTree>),
-    /// Python: `not hasattr(domain, 'OPERATOR')` — a custom domain.
+    /// Python: `not hasattr(domain, 'OPERATOR')` -- a custom domain.
     Custom,
 }
 
@@ -1323,7 +1323,7 @@ fn parse_dom_tree(items: &[Value], position: &mut usize) -> DomTree {
                 let child = parse_dom_tree(items, position);
                 DomTree::Not(Box::new(child))
             }
-            // Python: `yield self` — the custom domain object itself.
+            // Python: `yield self` -- the custom domain object itself.
             _ => DomTree::Custom,
         },
         parts => {
@@ -1416,7 +1416,7 @@ mod tests {
 
     #[test]
     fn test_crud_selection_table() {
-        // ir_access.py:16 — 15 combined codes
+        // ir_access.py:16 -- 15 combined codes
         assert_eq!(CRUD_SELECTION.len(), 15);
         assert_eq!(CRUD_SELECTION[0], ("crud", "Create, Read, Update, Delete"));
         assert_eq!(CRUD_SELECTION[11], ("c", "Create"));
@@ -1425,7 +1425,7 @@ mod tests {
 
     #[test]
     fn test_in_selection_table() {
-        // ir_access.py:34 — the codes containing each letter of 'crud'
+        // ir_access.py:34 -- the codes containing each letter of 'crud'
         let read = in_selection_of("read").unwrap();
         for code in ["crud", "cru", "crd", "rud", "cr", "ru", "rd", "r"] {
             assert!(read.contains(&code), "{code} in read");
@@ -1520,7 +1520,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_skip_to_access_mapping() {
-        // ir_access.py:192 — plain conditions are kept
+        // ir_access.py:192 -- plain conditions are kept
         let domain = Domain::new_internal(&v!([v!(["a", "=", "x"])])).unwrap();
         let mapped = domain.map_conditions(&mut skip_to_access);
         assert_eq!(
@@ -1582,7 +1582,7 @@ mod tests {
         // TRUE / FALSE leaves
         assert!(matches!(dom_tree(&Domain::true_()), DomTree::True));
         assert!(matches!(dom_tree(&Domain::false_()), DomTree::False));
-        // a NOT — on a dotted field (a plain '=' inverts into '!=', like
+        // a NOT -- on a dotted field (a plain '=' inverts into '!=', like
         // Python's DomainCondition.__invert__)
         let domain = Domain::condition("partner_id.name", "=", CondValue::from_value(v!(1))).not();
         match dom_tree(&domain) {
@@ -1603,7 +1603,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_preevaluate_domain() {
-        // ir_access.py:298 — a valid literal is evaluated and optimized (the
+        // ir_access.py:298 -- a valid literal is evaluated and optimized (the
         // BASIC optimization normalizes '=' into 'in', like Python's
         // @operator_optimization(['=', '!=']))
         let partner = partner_recs("ir_access_preevaluate");

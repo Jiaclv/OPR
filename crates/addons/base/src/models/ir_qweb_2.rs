@@ -1,7 +1,7 @@
 //! Port of `odoo/addons/base/models/ir_qweb.py` lines 1719-3122 (unit base-ir-qweb-2).
 //!
 //! This is the **second part** of the `IrQweb` abstract model: every method
-//! whose `def` lies between lines 1719 and 3122 of the Python file —
+//! whose `def` lies between lines 1719 and 3122 of the Python file --
 //! `_directives_eval_order` and the `_compile_directive_*` family (the
 //! directive -> python-code generation), the rendering-time helpers
 //! (`_render_attributes`, `_post_processing_att`, `_debug_trace`,
@@ -20,12 +20,12 @@
 //! Unit boundary: the `ir.qweb` methods defined before line 1719 of the
 //! Python file (`_compile_expr`, `_compile_format`, `_append_text`,
 //! `_flush_text`, `_rstrip_text`, `_is_static_node`, `_pre_processing_att`,
-//! `_compile_bool`) are `todo!()` seams at the bottom of `compile::seams`
-//! until both units agree on the shared `CompileContext` representation (see
-//! "For the integrator" in the status file). The constants below mirror
-//! module-level constants of the Python file owned by unit base-ir-qweb; they
-//! are duplicated here so this unit compiles standalone — the integrator may
-//! want to hoist them into one place.
+//! `_compile_bool`) live in `ir_qweb.rs` (unit base-ir-qweb); since the
+//! integration pass the two units share THIS `CompileContext` definition, and
+//! the seams at the bottom of `compile.rs` call those part-1 functions. The
+//! constants below mirror module-level constants of the Python file owned by
+//! unit base-ir-qweb; they are duplicated here (the port compiles, the
+//! constants are equal) -- hoisting them into one place is optional cleanup.
 
 use std::sync::{Arc, LazyLock};
 
@@ -77,7 +77,7 @@ pub static VARNAME_REGEXP: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z_][A-Za-z0-9_]*$").unwrap());
 
 /// `SPECIAL_DIRECTIVES` (ir_qweb.py:487): attribute names used outside the
-/// context of the QWeb — the fixed set plus `MOVABLE_BRANDING`
+/// context of the QWeb -- the fixed set plus `MOVABLE_BRANDING`
 /// (`ir_ui_view.py:33`, unit base-ir-ui-view).
 pub const SPECIAL_DIRECTIVES: [&str; 10] = [
     "t-translation",
@@ -298,10 +298,12 @@ pub struct CompileContext {
     pub ref_name: Option<String>,
     /// `compile_context['ref_xml']`: the str xml of the reference template.
     pub ref_xml: Option<String>,
+    /// `compile_context['template']`: the identifier passed to `_compile`.
+    pub template: Value,
     /// `compile_context['nsmap']`: the namespaces in scope.
     pub nsmap: NsMap,
     /// `compile_context['_qweb_error_path_xml']`: `(ref, path, xml)` of the
-    /// last node being compiled — mutable, like the Python list.
+    /// last node being compiled -- mutable, like the Python list.
     pub qweb_error_path_xml: [Value; 3],
     /// `compile_context['make_name']`: the unique-name generator.
     pub make_name: NameGen,
@@ -331,6 +333,7 @@ impl CompileContext {
             ref_: null,
             ref_name: None,
             ref_xml: None,
+            template: null,
             nsmap: Vec::new(),
             qweb_error_path_xml: [null, null, null],
             make_name: NameGen::new(def_name),
@@ -387,7 +390,7 @@ pub fn element_tags<'d>(el: &XmlNode<'d>) -> (String, String) {
 }
 
 /// `etree.tostring(etree.Element(el.tag, el.attrib), encoding='unicode')`:
-/// the debug xml of the element — an open tag with its attributes only.
+/// the debug xml of the element -- an open tag with its attributes only.
 pub fn element_open_tag_xml<'d>(el: &XmlNode<'d>) -> OdooResult<String> {
     let tree = XmlTree::new();
     let probe = tree.create_element(&el.tag().unwrap_or_default());
@@ -404,7 +407,7 @@ pub fn clear_attrib<'d>(el: &XmlNode<'d>) {
     }
 }
 
-/// `{el.attrib!r}` — the attributes as a Python dict repr (used in the
+/// `{el.attrib!r}` -- the attributes as a Python dict repr (used in the
 /// profiling enter/leave calls of `_compile_directive`).
 pub fn attrib_repr<'d>(el: &XmlNode<'d>) -> String {
     let pairs: Vec<String> = el
@@ -416,7 +419,7 @@ pub fn attrib_repr<'d>(el: &XmlNode<'d>) -> String {
 }
 
 /// `compile_context['root'].getpath(el)`: the XPath of the element. The tree
-/// root is not needed to build it — the parents are walked instead. Like
+/// root is not needed to build it -- the parents are walked instead. Like
 /// lxml, a positional predicate is emitted only when the tag is not unique
 /// among its siblings.
 pub fn getpath<'d>(el: &XmlNode<'d>) -> String {
@@ -483,7 +486,7 @@ impl ModelDef for IrQweb {
             //     api.ormcache('bundle', 'css', 'js', 'binary',
             //                  'tuple(sorted(assets_params.items()))', 'rtl',
             //                  'autoprefix', cache='assets'))
-            // — the cache is registered unconditionally; the key list uses the
+            // -- the cache is registered unconditionally; the key list uses the
             //   argument names (the port's ormcache has no callable keys).
             Method::new("_generate_asset_links_cache", generate_asset_links_cache_m)
                 .ormcache("assets", &["bundle", "css", "js", "binary", "assets_params", "rtl", "autoprefix"]),
@@ -535,7 +538,7 @@ mod tests {
     #[test]
     fn test_has_malicious_scheme() {
         // MALICIOUS_SCHEMES = re.compile(r'javascript:(?!((window\.)?)history\.back\(\)$)', re.I)
-        // — a `.findall`, so any `javascript:` occurrence in the href counts,
+        // -- a `.findall`, so any `javascript:` occurrence in the href counts,
         // wherever it stands in the URL.
         assert!(has_malicious_scheme("javascript:alert(1)"));
         assert!(has_malicious_scheme("JavaScript:doEvil()"));

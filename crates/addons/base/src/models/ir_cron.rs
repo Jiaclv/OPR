@@ -1,4 +1,4 @@
-﻿//! Port of `odoo/addons/base/models/ir_cron.py` (unit base-ir-cron).
+//! Port of `odoo/addons/base/models/ir_cron.py` (unit base-ir-cron).
 //!
 //! `IrCron` describes cron jobs (also called actions or tasks); `IrCronTrigger`
 //! and `IrCronProgress` hold the triggers and the progress records of the
@@ -11,14 +11,14 @@
 //! - the *worker functions* (the Python `@staticmethod`s taking a raw
 //!   `BaseCursor`: `_process_jobs`, `_process_jobs_loop`, `_check_version`,
 //!   `_check_modules_state`, `_get_ready_sql_condition`, `_get_all_ready_jobs`,
-//!   `_acquire_one_job`) — a `Cursor` cannot travel through the dynamic
+//!   `_acquire_one_job`) -- a `Cursor` cannot travel through the dynamic
 //!   calling convention, so they are plain async functions of this module with
 //!   the Python names (see the status file, "Deviations": overriding
 //!   `_process_job` from another module needs an integrator seam).
 //!
 //! `_acquire_one_job` needs PostgreSQL row locking (`FOR NO KEY UPDATE SKIP
 //! LOCKED`); it keeps its structure (the exact SQL of the Python source) and
-//! is a `todo!()` — as is the direct trigger, which reports failures through a
+//! is a `todo!()` -- as is the direct trigger, which reports failures through a
 //! pluggable logging handler (`ListLogHandler`, Python `logging` machinery).
 
 use std::sync::{Arc, LazyLock};
@@ -392,7 +392,7 @@ method! {
         let _ = field_list;
         if recs.env().context().get("default_state").is_none() {
             let model = recs.with_context(vals! {"default_state": "code"});
-            // Python: `super(IrCron, model).default_get(fields)` — the next
+            // Python: `super(IrCron, model).default_get(fields)` -- the next
             // implementation runs on the context-extended recordset.
             return cx.call_super(&model, args, kwargs).await;
         }
@@ -426,7 +426,7 @@ method! {
             let name = recs.get("name").await?.to_string();
             return Err(OdooError::user(format!("Job '{name}' already executing")));
         }
-        // Python: `with ListLogHandler(_logger, logging.ERROR) as capture:` — the
+        // Python: `with ListLogHandler(_logger, logging.ERROR) as capture:` -- the
         // ERROR logs of the run are captured to report the exception to the
         // client (`display_exception` client action, data from
         // `odoo.http.dispatcher.serialize_exception`). The port has no
@@ -517,13 +517,13 @@ async fn process_jobs_loop(cron_cr: &Cursor, job_ids: &[i64]) -> Result<(), Proc
         };
         log::debug!(target: TARGET, "job {job_id} acquired");
         // take into account overridings of _process_job() on that database,
-        // check_signaling — Python: `registry[IrCron._name]._process_job`.
+        // check_signaling -- Python: `registry[IrCron._name]._process_job`.
         // DEVIATION: the port calls the local function; dispatching to an
         // override needs an integrator seam (a cursor cannot travel through
         // the dynamic calling convention).
         let registry = Registry::get_or_new(cron_cr.dbname())?;
         // run each job in an insolated context from other jobs
-        // (Python: contextvars.copy_context().run(...) — no contextvars in the port)
+        // (Python: contextvars.copy_context().run(...) -- no contextvars in the port)
         process_job(&registry, cron_cr, &mut job).await?;
         cron_cr.commit().await?;
         log::debug!(target: TARGET, "job {job_id} updated and released");
@@ -828,12 +828,12 @@ pub async fn process_job(
             cron_cr.postcommit.add(notifydb_callback(env.clone())); // See: `_notifydb`
         }
     }
-    // Python: `else: raise RuntimeError(f"unreachable {status=}")` — the three
+    // Python: `else: raise RuntimeError(f"unreachable {status=}")` -- the three
     // statuses above are exhaustive.
     Ok(())
 }
 
-/// The decision table of [`run_job`] — Python:
+/// The decision table of [`run_job`] -- Python:
 ///
 /// ```text
 /// match (success, done, remaining):
@@ -931,7 +931,7 @@ pub async fn run_job(registry: &Arc<Registry>, job: &mut Object) -> OdooResult<C
         && (loop_count < MIN_RUNS_PER_JOB || monotonic_secs() < cron_end_time)
     {
         // Python: cron, progress = cron._add_progress(timed_out_counter=...)
-        // — the port returns the progress recordset and injects the context
+        // -- the port returns the progress recordset and injects the context
         // key here (see `_add_progress`, Deviations in the status file).
         let progress = ret_records(
             cron
@@ -971,7 +971,7 @@ pub async fn run_job(registry: &Arc<Registry>, job: &mut Object) -> OdooResult<C
             status = Some(outcome);
         }
         if deactivate {
-            // Python: job['active'] = False — the job dict is the job state the
+            // Python: job['active'] = False -- the job dict is the job state the
             // reschedule step uses.
             if let Some(active) = job.get_mut("active") {
                 *active = v!(false);
@@ -1493,7 +1493,7 @@ method! {
             .create(trigger_values)
             .await?;
         {
-            // Python: `if _logger.isEnabledFor(logging.DEBUG)` — the log crate
+            // Python: `if _logger.isEnabledFor(logging.DEBUG)` -- the log crate
             // checks the level itself
             let ats = at_list
                 .iter()
@@ -2011,7 +2011,7 @@ mod tests {
     // The `match (success, done, remaining)` of `_run_job`.
     #[test]
     fn test_run_loop_outcome() {
-        // (False, d, r) if d and r: failed but committed progress — keep looping
+        // (False, d, r) if d and r: failed but committed progress -- keep looping
         assert_eq!(run_loop_outcome(false, 2, 3, 0, false), (None, false));
         // (False, _, _): failed without progress this time
         assert_eq!(run_loop_outcome(false, 0, 0, 0, false), (Some(CompletionStatus::Failed), false));

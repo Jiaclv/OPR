@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/ir_actions.py` — the `IrActionsServer`
+//! Port of `odoo/addons/base/models/ir_actions.py` -- the `IrActionsServer`
 //! CRUD, bindings, checkers and onchange `_set_*` methods (the `def`s at
 //! lines 696-717, 963-1013, 1311-1340 and 1382-1398 of the Python file, unit
 //! base-ir-actions-server).
@@ -38,7 +38,7 @@ fn union_readable_fields(base: Value, extra: &[&'static str]) -> Value {
 }
 
 method! {
-    /// `create(vals_list)` — `@api.model_create_multi`: inherit the model and
+    /// `create(vals_list)` -- `@api.model_create_multi`: inherit the model and
     /// groups of the parent action, and create the first history entries
     /// (ir_actions.py:696).
     pub(super) async fn create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
@@ -117,7 +117,7 @@ method! {
 }
 
 method! {
-    /// `_check_python_code()` — `@api.constrains('code')`: the code must
+    /// `_check_python_code()` -- `@api.constrains('code')`: the code must
     /// compile (ir_actions.py:963).
     pub(super) async fn _check_python_code(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -135,7 +135,7 @@ method! {
 }
 
 method! {
-    /// `_check_children()` — `@api.constrains('parent_id', 'child_ids')`: no
+    /// `_check_children()` -- `@api.constrains('parent_id', 'child_ids')`: no
     /// recursion and no child with warnings (ir_actions.py:970).
     pub(super) async fn _check_children(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -230,7 +230,7 @@ method! {
 }
 
 method! {
-    /// `_selection_target_model()` — `@api.model`: the models of the
+    /// `_selection_target_model()` -- `@api.model`: the models of the
     /// `resource_ref` reference field (ir_actions.py:1312).
     pub(super) async fn _selection_target_model(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -247,7 +247,7 @@ method! {
 }
 
 method! {
-    /// `_set_crud_model_id()` — `@api.onchange('crud_model_id')`: reset the
+    /// `_set_crud_model_id()` -- `@api.onchange('crud_model_id')`: reset the
     /// reference and the link field that do not match the target model
     /// (ir_actions.py:1316).
     pub(super) async fn _set_crud_model_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -287,7 +287,7 @@ method! {
 }
 
 method! {
-    /// `_set_resource_ref()` — `@api.onchange('resource_ref')`: the value is
+    /// `_set_resource_ref()` -- `@api.onchange('resource_ref')`: the value is
     /// the id of the referenced record (ir_actions.py:1325).
     pub(super) async fn _set_resource_ref(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -318,7 +318,7 @@ method! {
 }
 
 method! {
-    /// `_set_selection_value()` — `@api.onchange('selection_value')`: the
+    /// `_set_selection_value()` -- `@api.onchange('selection_value')`: the
     /// value is the selected option (ir_actions.py:1331).
     pub(super) async fn _set_selection_value(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -341,7 +341,7 @@ method! {
 }
 
 method! {
-    /// `_set_property_selection()` — `@api.onchange('property_selection')`:
+    /// `_set_property_selection()` -- `@api.onchange('property_selection')`:
     /// the value is the selected property option (ir_actions.py:1337).
     pub(super) async fn _set_property_selection(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>

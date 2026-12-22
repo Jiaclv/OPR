@@ -169,3 +169,7 @@
   crypt vectors (hashlib/hmac/passlib format), session-token HMAC keys with
   CPython `str(tuple)` shapes (including escaping), ab64, scheme identify /
   migration, group-spec parsing and domain shapes.
+
+
+## Integration pass (base-integration)
+Integration pass: the request helpers of check_identity.rs are wired to odoo-http; the module is `pub` so base-res-users-2 calls the `check_identity` decorator; the `_get_group_definitions().get_id` todos in groups.rs are implemented (data dict + `set_definitions_from_value`); `tz_offset` uses chrono-tz; `request_session_debug` reads the session.

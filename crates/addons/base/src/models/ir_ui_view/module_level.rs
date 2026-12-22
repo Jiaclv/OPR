@@ -57,7 +57,7 @@ pub fn ref_re_captures(context: &str) -> Vec<(String, String)> {
 // TRANSLATED_ATTRS_RE (ir_ui_view.py:142) is built from `TRANSLATED_ATTRS`
 // (tools/translate.py:86 plus its `t-attf-` variants), which lives in the
 // modules crate (`odoo_modules::translate_io::TRANSLATED_ATTRS`, unit
-// modules-translate) — a dependency this unit does not have. The list below is
+// modules-translate) -- a dependency this unit does not have. The list below is
 // transcribed from translate.py and must be kept in sync with it; the
 // integrator may switch the source once both units are merged.
 pub(crate) static TRANSLATED_ATTRS: &[&str] = &[
@@ -159,7 +159,7 @@ pub fn get_view_arch_from_file(filepath: &str, xmlid: &str) -> OdooResult<Option
                 .next();
                 if let Some(field_view) = field_view {
                     let ref_ = field_view.get("ref").unwrap_or_default();
-                    // Python: ref.rpartition('.') — ('', '', whole) when there
+                    // Python: ref.rpartition('.') -- ('', '', whole) when there
                     // is no separator
                     let (ref_module, ref_view_id) = match ref_.rfind('.') {
                         Some(pos) => (&ref_[..pos], &ref_[pos + 1..]),
@@ -197,7 +197,7 @@ pub fn get_view_arch_from_file(filepath: &str, xmlid: &str) -> OdooResult<Option
     }
 
     // Python: _logger.warning("Could not find view arch definition in file
-    // '%s' for xmlid '%s'", filepath, xmlid) — the unit crate has no `log`
+    // '%s' for xmlid '%s'", filepath, xmlid) -- the unit crate has no `log`
     // dependency, so the port logs through the server logger
     odoo::logging::Logger::new("odoo.addons.base.models.ir_ui_view").warning(format!(
         "Could not find view arch definition in file '{}' for xmlid '{}'",
@@ -319,7 +319,7 @@ mod tests {
         let path = write_temp("record_view.xml", content);
         // the record branch needs convert._fix_multiple_roots (unit
         // modules-loading); assert that the xmlid without the suffix at least
-        // reaches the record node — the panic of the todo carries the marker
+        // reaches the record node -- the panic of the todo carries the marker
         let result = std::panic::catch_unwind(|| {
             get_view_arch_from_file(&path, "base.partner_form_ir_ui_view").unwrap()
         });

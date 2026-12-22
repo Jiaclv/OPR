@@ -4,6 +4,7 @@ use std::io::Read as _;
 
 use odoo::prelude::*;
 use odoo_orm::addon::ModelDef;
+use odoo_orm::cache::OrmCache;
 use odoo_orm::domains::Domain;
 use odoo_orm::fields::{FieldDef, SelectionSpec};
 use odoo_orm::method;
@@ -47,7 +48,7 @@ pub struct CompanyDefaultFor {
 }
 
 /// `_compute_from_ir_default(self)` (res_company.py:21): the compute of a
-/// `company_default_for` field — the `ir.default` fallback of the target
+/// `company_default_for` field -- the `ir.default` fallback of the target
 /// field, for every company of ``recs``.
 ///
 /// The Python closure captures `fname` / `target_model` / `target_fname`; the
@@ -63,7 +64,7 @@ pub async fn _compute_from_ir_default(
 }
 
 /// `_inverse_to_ir_default(self)` (res_company.py:30): the inverse of a
-/// `company_default_for` field — write the value back to `ir.default` as
+/// `company_default_for` field -- write the value back to `ir.default` as
 /// superuser (guarding against invalidation).
 pub async fn _inverse_to_ir_default(
     _recs: &Records,
@@ -75,7 +76,7 @@ pub async fn _inverse_to_ir_default(
 }
 
 /// `_compute_sql_ir_default(self, table)` (res_company.py:36): the SQL
-/// expression of a `company_default_for` field — a `jsonb` lookup of the
+/// expression of a `company_default_for` field -- a `jsonb` lookup of the
 /// per-company defaults, joined on the comodel for a many2one.
 pub async fn _compute_sql_ir_default(
     _recs: &Records,
@@ -125,7 +126,7 @@ impl ModelDef for ResCompany {
             FieldDef::char("parent_path").index(true),
             // Python leaves the relation of these two non-stored many2manys
             // implicit: `Many2many._setup_relation` stores no relation table on
-            // a non-stored field — empty strings count as unset and the setup
+            // a non-stored field -- empty strings count as unset and the setup
             // nulls them (fields_relational.rs).
             FieldDef::many2many("parent_ids", "res.company", "", "", "").compute("_compute_parent_ids").compute_sudo(true),
             FieldDef::many2one("root_id", "res.company").compute("_compute_parent_ids").compute_sudo(true),
@@ -218,7 +219,7 @@ impl ModelDef for ResCompany {
                 .depends(&["parent_id", "parent_id.company_details"]),
             Method::new("_compute_parent_ids", company_compute_parent_ids).depends(&["parent_path"]),
             // Python: `@api.depends(lambda self: [f'partner_id.{fname}' for
-            // fname in self._get_company_address_field_names()])` — the
+            // fname in self._get_company_address_field_names()])` -- the
             // computed result, written out (the address field names are
             // constant)
             Method::new("_compute_address", company_compute_address).depends(&[
@@ -254,7 +255,7 @@ impl ModelDef for ResCompany {
             Method::new("_check_active", company_check_active).constrains(&["active"]),
             // Python: `@api.constrains(lambda self:
             // self._get_company_root_delegated_field_names() + ['parent_id'])`
-            // — the computed result, written out
+            // -- the computed result, written out
             Method::new("_check_root_delegated_fields", company_check_root_delegated_fields)
                 .constrains(&["currency_id", "parent_id"]),
             Method::new("_get_main_company", company_get_main_company).model(),
@@ -275,7 +276,7 @@ impl ModelDef for ResCompany {
         // Python `_valid_field_parameter` (res_company.py:550) additionally
         // accepts the `company_default_for` field parameter; the port has no
         // per-model hook for it (`FieldDef::valid_field_parameter` is not part
-        // of a method chain) — dropped, see the status file.
+        // of a method chain) -- dropped, see the status file.
     }
 }
 
@@ -341,7 +342,7 @@ method! {
         let mut file = odoo_tools::misc::file_open("base/static/img/res_company_logo.png", "rb", &[], &[])?;
         let mut content = Vec::new();
         file.read_to_end(&mut content)?;
-        // Python: `BinaryBytes(f.read(), filename='logo.png')` — the filename
+        // Python: `BinaryBytes(f.read(), filename='logo.png')` -- the filename
         // of the binary has no equivalent in the port's values
         Ok(Ret::Value(Value::binary(content)))
     }
@@ -495,7 +496,7 @@ method! {
                 })?;
                 company.set("root_id", Value::from(root)).await?;
             } else {
-                // `company.parent_ids = company` — the company itself
+                // `company.parent_ids = company` -- the company itself
                 let own_ids = company.ids().iter().map(Id::to_value).collect::<Vec<_>>();
                 company.set("parent_ids", Value::from_vec(own_ids.clone())).await?;
                 company.set("root_id", own_ids.first().cloned().unwrap_or(null)).await?;
@@ -895,7 +896,7 @@ method! {
             constraint = Domain::condition("id", "in", Value::from_vec(ids));
             newself = newself.sudo(true);
         }
-        // Python: `newself.with_context(context)` — the popped copy replaces
+        // Python: `newself.with_context(context)` -- the popped copy replaces
         // the whole context (the positional-dict form of `with_context`)
         let newself = newself.with_context(ContextReplace(context));
         // Python: `super(ResCompany, newself)._search_display_name(operator, value)`
@@ -1185,7 +1186,7 @@ method! {
         Params::new(args, kwargs).done()?;
         let main_company = match recs.sudo(true).env().ref_("base.main_company", false).await? {
             Some(found) => found,
-            // Python: `except ValueError` — the xml id does not exist; the
+            // Python: `except ValueError` -- the xml id does not exist; the
             // port asks `ref` not to raise instead
             None => recs.model("res.company").sudo(true).search(&v!([]), 0, Some(1), Some("id")).await?,
         };
@@ -1321,7 +1322,7 @@ method! {
                     "name": format!("Public user for {name}"),
                     "login": format!("public-user@company-{id}.com"),
                     "company_id": id.clone(),
-                    // Python: `[(6, 0, [self.id])]` — Command.set
+                    // Python: `[(6, 0, [self.id])]` -- Command.set
                     "company_ids": v!([v!([6, 0, v!([id])])]),
                 }))
                 .await?;
@@ -1336,7 +1337,7 @@ method! {
     ///
     /// The port's `FieldDef` cannot carry the `company_default_for` parameter
     /// (res_company.py:19), so no field can declare it and the loop below
-    /// finds nothing — like Python when no field declares the parameter.
+    /// finds nothing -- like Python when no field declares the parameter.
     pub async fn company_init_company_defaults(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -1395,10 +1396,20 @@ impl ZeepOrmCache {
     }
 
     /// `add(self, url, content)` (res_company.py:587): store the resource.
-    /// Python mutates the cached dict in place; the port has no write-back
-    /// into the ormcache yet.
-    pub fn add(&self, _url: &str, _content: Value) -> OdooResult<()> {
-        todo!("TODO(port): res_company.py:587 needs the ormcache write-back API (unit orm-core cache.rs)")
+    /// Python mutates the dict the ormcache holds in place
+    /// (`self.company._get_zeep_cache__()[url] = content`); `Value` maps are
+    /// cloned on read, so the port stores an updated copy through the
+    /// ormcache write-back API (`OrmCache::add_value`).
+    pub async fn add(&self, url: &str, content: Value) -> OdooResult<()> {
+        let kwargs = Object::new();
+        let cache = OrmCache::of_method(&self.company, "_get_zeep_cache__")?;
+        // the dict as cached (`{}` when nothing is cached yet)
+        let mut cached = Object::from_value(
+            &cache.get_value(&self.company, &[], &kwargs, v!({})).await?,
+        )?;
+        cached.insert(url.to_string(), content);
+        cache.add_value(&self.company, &[], &kwargs, Value::Object(cached)).await?;
+        Ok(())
     }
 
     /// `get(self, url)` (res_company.py:590): the cached resource.

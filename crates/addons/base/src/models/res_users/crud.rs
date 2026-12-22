@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/base/models/res_users.py` — the `ResUsers` CRUD
+//! Port of `odoo/addons/base/models/res_users.py` -- the `ResUsers` CRUD
 //! overrides (the `def`s at lines 676-812 and 759-778 that belong to unit
 //! base-res-users).
 
@@ -66,7 +66,7 @@ method! {
         if vals.get("active").map(Value::is_truthy).unwrap_or(false) && has_db_id(recs, SUPERUSER_ID) {
             return Err(OdooError::user("You cannot activate the superuser."));
         }
-        // vals.get('active') == False — a written explicit False
+        // vals.get('active') == False -- a written explicit False
         let active_false = matches!(vals.get("active"), Some(Value::Bool(false)));
         if active_false && has_db_id(recs, recs.env().uid()) {
             return Err(OdooError::user("You cannot deactivate the user you're currently logged in as."));
@@ -101,7 +101,7 @@ method! {
         if vals.contains_key("group_ids") {
             // After write to make sure permission check passes. The port's
             // context cannot hold the NO_GROUP_CHANGE_LOG sentinel (a plain
-            // object in Python), so the logging always runs — see the status
+            // object in Python), so the logging always runs -- see the status
             // file.
             recs.call("_log_group_changes", &[], &vals! {"vals": Value::Object(vals.clone()), "old_group_ids": Value::Object(old_group_ids)}).await?;
         }
@@ -204,7 +204,7 @@ method! {
             .with_context(vals! {"active_test": false})
             .search(&v!([v!(["user_ids", "in", Value::from_vec(ids)])]), 0, None, None)
             .await?;
-        // filtered(lambda f: f.user_ids <= self) — the user ids of the filter
+        // filtered(lambda f: f.user_ids <= self) -- the user ids of the filter
         // are a subset of self
         let filters = filters
             .filtered(|f| {

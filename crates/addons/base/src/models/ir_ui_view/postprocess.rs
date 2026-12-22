@@ -5,7 +5,7 @@
 //!
 //! They all take an lxml element, so the logic is ported as free functions and
 //! the registered forms are `todo!()` wrappers. The main engine
-//! (`_postprocess_view`) is defined at line 1460 — unit base-ir-ui-view-2.
+//! (`_postprocess_view`) is defined at line 1460 -- unit base-ir-ui-view-2.
 
 use odoo::prelude::*;
 use odoo_orm::prelude::*;
@@ -34,18 +34,66 @@ pub async fn postprocess_and_fields_xml<'d>(
     recs: Option<&Records>,
     tree: &XmlTree,
     model: Option<&str>,
-    _options: &Object,
+    options: &Object,
 ) -> OdooResult<(String, Object)> {
-    // self and self.ensure_one() — self is at most one view
-    if let Some(recs) = recs {
-        recs.ensure_one()?;
-    }
-    let _ = (tree, model);
+    // self and self.ensure_one() -- self is at most one view; the port needs
+    // the view recordset for the model-method calls of `_postprocess_view`.
+    let view = recs.ok_or_else(|| {
+        OdooError::internal(
+            "postprocess_and_fields needs the view recordset (self) -- the port's model calls take one",
+        )
+    })?;
+    view.ensure_one()?;
 
-    // Python: name_manager = self._postprocess_view(node, model or self.model,
-    // **options) — `_postprocess_view` is defined at line 1460 (unit
-    // base-ir-ui-view-2) and returns a NameManager (unit base-ir-ui-view-base).
-    todo!("TODO(port): ir_ui_view.py:1337 uses IrUiView._postprocess_view (unit base-ir-ui-view-2) and NameManager (unit base-ir-ui-view-base)");
+    // name_manager = self._postprocess_view(node, model or self.model, **options)
+    let node = tree
+        .root_element()
+        .ok_or_else(|| OdooError::internal("the arch tree has no root element"))?;
+    let model_name = match model.filter(|model| !model.is_empty()) {
+        Some(model) => model.to_string(),
+        None => view.get("model").await?.to_string(),
+    };
+    let name_manager =
+        crate::models::ir_ui_view_2::postprocess::_postprocess_view(
+            view,
+            node,
+            &model_name,
+            true,
+            None,
+            options,
+        )
+        .await?;
+
+    // arch = etree.tostring(node, encoding="unicode").replace('\t', '')
+    let arch = odoo_tools::xml_utils::serialize::tostring(&node)?.replace('\t', "");
+
+    // models.setdefault(name_manager.model._name, set())
+    //     .update(name_manager.available_fields); name_managers.extend(children)
+    let mut models: Object = Object::new();
+    let mut name_managers = vec![name_manager];
+    while let Some(name_manager) = name_managers.pop() {
+        let model_of_manager = name_manager.model();
+        let entry = models
+            .entry(model_of_manager.model_name().to_string())
+            .or_insert_with(|| v!([]));
+        // a Python set of the field names; kept sorted for determinism
+        let mut names: Vec<String> = entry
+            .as_slice()
+            .unwrap_or_default()
+            .iter()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect();
+        for (field_name, _) in name_manager.available_fields() {
+            if !names.contains(&field_name) {
+                names.push(field_name);
+            }
+        }
+        names.sort();
+        *entry = Value::from_vec(names.into_iter().map(Value::from).collect::<Vec<_>>());
+        name_managers.extend(name_manager.children());
+    }
+    Ok((arch, models))
 }
 
 odoo_orm::method! {
@@ -59,26 +107,75 @@ odoo_orm::method! {
 }
 
 /// `_postprocess_access_rights(tree)` (ir_ui_view.py:1348), the free-function
-/// form: apply group restrictions — elements with a `groups` attribute should
+/// form: apply group restrictions -- elements with a `groups` attribute should
 /// be removed from the view for people who are not members, and the
 /// `can_create` / `can_write` / action attributes are set from the model
 /// access rights (see [`postprocess_model_access_rights_xml`]).
 pub async fn postprocess_access_rights_xml(recs: &Records, tree: &XmlTree) -> OdooResult<()> {
-    let _user_group_ids = recs.env().user().call("_get_group_ids", &[], &Object::new()).await?;
-    // Python filters `//*[@__groups_key__]` in ``tree`` — the tree walk of
-    // this half is carried by the todo below.
-    let _ = tree;
-    // Python: group_definitions = self.env['res.groups']._get_group_definitions();
-    // def has_access(groups_key):
-    //     groups = group_definitions.from_key(groups_key)
-    //     return groups.matches(user_group_ids)
-    //
-    // The group-definitions object of `res.groups` (unit base-access) carries
-    // the `from_key(...).matches(...)` API; a `Value` cannot carry it, so the
-    // group-filtering half of the method stops here for now. The
-    // `@model_access_rights` half ([`postprocess_model_access_rights_xml`]) is
-    // fully ported below.
-    todo!("TODO(port): ir_ui_view.py:1363 uses res.groups._get_group_definitions().from_key(...).matches(...) (unit base-access)");
+    // Python: group_definitions = self.env['res.groups']._get_group_definitions()
+    // and user_group_ids = self.env.user._get_group_ids() -- both fetched before
+    // the tree walk, so no XML value is held across an `.await`.
+    let definitions_value = recs
+        .model("res.groups")
+        .call("_get_group_definitions", &[], &Object::new())
+        .await?;
+    let Ret::Value(definitions_value) = definitions_value else {
+        return Err(OdooError::internal(
+            "res.groups._get_group_definitions did not return a value",
+        ));
+    };
+    let group_definitions =
+        crate::models::res_groups::set_definitions_from_value(&definitions_value)?;
+    let user_group_ids =
+        match recs.env().user().call("_get_group_ids", &[], &Object::new()).await? {
+            Ret::Value(ids) => ids.to_ids().unwrap_or_default(),
+            _ => return Err(OdooError::internal("res.users._get_group_ids did not return ids")),
+        };
+
+    // check the read/visibility access: `//*[@__groups_key__]`
+    let root = tree
+        .root_element()
+        .ok_or_else(|| OdooError::internal("the arch tree has no root element"))?;
+    let targets = odoo_tools::xml_utils::xpath::xpath_elements(root, "//*[@__groups_key__]", &[])?;
+    for node in targets {
+        // `has_access(node.attrib.pop('__groups_key__'))`
+        let groups_key = node.get("__groups_key__").unwrap_or_default().to_string();
+        let groups = group_definitions.from_key(&groups_key)?;
+        node.remove_attribute("__groups_key__");
+        if !groups.matches(&user_group_ids) {
+            let tail = node.tail();
+            let parent = node.getparent();
+            let previous = node.getprevious();
+            parent.as_ref().map(|parent| parent.remove(&node));
+            if let Some(tail) = tail.filter(|tail| !tail.is_empty()) {
+                if let Some(previous) = previous {
+                    let joined = match previous.tail() {
+                        Some(existing) => format!("{existing}{tail}"),
+                        None => tail,
+                    };
+                    previous.set_tail(Some(&joined));
+                } else if let Some(parent) = parent {
+                    let joined = match parent.text() {
+                        Some(existing) => format!("{existing}{tail}"),
+                        None => tail,
+                    };
+                    parent.set_text(Some(&joined));
+                }
+            }
+        } else if node.tag().as_deref() == Some("t") && node.attrib().is_empty() {
+            // Move the content of `<t groups="">` blocks out of the node and
+            // remove it (keeps the structure the web client expects).
+            for child in node.element_children().into_iter().rev() {
+                node.addnext(child);
+            }
+            if let Some(parent) = node.getparent() {
+                parent.remove(&node);
+            }
+        }
+    }
+
+    // check the create and write access
+    postprocess_model_access_rights_xml(recs, &root).await
 }
 
 /// The `@model_access_rights` half of `_postprocess_access_rights`
@@ -142,7 +239,7 @@ pub struct GroupAccessFlags {
     pub can_write: bool,
 }
 
-/// The second pass of [`postprocess_model_access_rights_xml`] — pure tree
+/// The second pass of [`postprocess_model_access_rights_xml`] -- pure tree
 /// surgery over the fetched flags.
 pub fn apply_model_access_rights(node: &XmlNode<'_>, access: &std::collections::HashMap<String, ModelAccessFlags>) {
     let Ok(targets) = odoo_tools::xml_utils::xpath::xpath_elements(*node, "//*[@model_access_rights]", &[]) else {
@@ -209,11 +306,18 @@ pub fn postprocess_debug_to_cache_xml(tree: &XmlTree) -> OdooResult<()> {
     let Some(root) = tree.root_element() else {
         return Ok(());
     };
-    for node in odoo_tools::xml_utils::xpath::xpath_elements(root, "//*[@groups]", &[])? {
+    postprocess_debug_to_cache_node(&root)
+}
+
+/// [`postprocess_debug_to_cache_xml`] over an element handle (the form the
+/// `_postprocess_view` traversal of unit base-ir-ui-view-2 calls, which holds
+/// the root node without its tree).
+pub fn postprocess_debug_to_cache_node(root: &XmlNode<'_>) -> OdooResult<()> {
+    for node in odoo_tools::xml_utils::xpath::xpath_elements(*root, "//*[@groups]", &[])? {
         let groups_attr = node.get("groups").unwrap_or_default();
         if groups_attr.contains("base.group_no_one") {
             let groups: Vec<&str> = groups_attr.split(',').collect();
-            // Python: str('base.group_no_one' in groups) — exact membership in
+            // Python: str('base.group_no_one' in groups) -- exact membership in
             // the split list
             let debug = groups.contains(&"base.group_no_one");
             node.set("__debug__", if debug { "True" } else { "False" });

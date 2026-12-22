@@ -97,7 +97,7 @@ fn is_deletable_external_id(ex_id: &str) -> bool {
 
 /// The `python_method`/`action_id` conflict resolution of `create`
 /// (ir_embedded_actions.py:49-54): when both keys are given, keep the truthy
-/// one — the action surely comes from the python method when it is set.
+/// one -- the action surely comes from the python method when it is set.
 fn resolve_action_python_method_conflict(vals: &mut Object) {
     if vals.contains_key("python_method") && vals.contains_key("action_id") {
         if vals.get("python_method").map(Value::is_truthy).unwrap_or(false) {
@@ -169,7 +169,7 @@ odoo_orm::method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        // Python: `external_ids = self._get_external_ids()` — a dict keyed by
+        // Python: `external_ids = self._get_external_ids()` -- a dict keyed by
         // id; the port keeps (id, [xmlid, ...]) pairs in recordset order
         let external_ids = recs.get_external_ids().await?;
         for record in recs.iter() {
@@ -203,7 +203,7 @@ odoo_orm::method! {
             return Ok(Ret::None);
         };
         let domain_id = Value::from_vec([Value::from_vec([v!("id"), v!("="), Value::from(active_id)])]);
-        // Python: `self.grouped('parent_res_model')` — a dict str -> records
+        // Python: `self.grouped('parent_res_model')` -- a dict str -> records
         let grouped = recs.grouped_field("parent_res_model").await?;
         for (parent_res_model, (_value, records)) in grouped {
             let active_model_record =

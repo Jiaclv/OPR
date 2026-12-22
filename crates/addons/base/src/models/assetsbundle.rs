@@ -56,7 +56,7 @@ use web_assets::{py_display_url, remove_comments, AssetContent};
 pub const ANY_UNIQUE: &str = "_______";
 
 /// `EXTENSIONS = (".js", ".css", ".scss", ".sass", ".less", ".xml")`
-/// (assetsbundle.py:26) — the `file_open` filter of the text assets.
+/// (assetsbundle.py:26) -- the `file_open` filter of the text assets.
 pub const EXTENSIONS: [&str; 6] = [".js", ".css", ".scss", ".sass", ".less", ".xml"];
 
 /// `TRACKED_BUNDLES = ['web.assets_web']` (assetsbundle.py:45).
@@ -172,7 +172,7 @@ pub(crate) fn py_repr_str(value: &str) -> String {
 /// The logger name of the Python module (`_logger = logging.getLogger(__name__)`).
 pub(crate) const LOGGER_TARGET: &str = "odoo.addons.base.models.assetsbundle";
 
-/// `str(uuid.uuid4())` (assetsbundle.py:787) — a random v4 uuid in its
+/// `str(uuid.uuid4())` (assetsbundle.py:787) -- a random v4 uuid in its
 /// hyphenated form, like Python's `str()`.
 pub(crate) fn uuid4_str() -> String {
     uuid::Uuid::new_v4().to_string()
@@ -180,7 +180,7 @@ pub(crate) fn uuid4_str() -> String {
 
 /// `textwrap.dedent` (the Python stdlib function used by `js` and
 /// `SassStylesheetAsset.get_source`; no equivalent in the port's crates), a
-/// faithful port of `textwrap.dedent` — whitespace-only lines are ignored for
+/// faithful port of `textwrap.dedent` -- whitespace-only lines are ignored for
 /// the common margin, and the margin is removed from every line.
 pub(crate) fn textwrap_dedent(text: &str) -> String {
     static WHITESPACE_ONLY: LazyLock<Regex> =
@@ -215,7 +215,7 @@ pub(crate) fn textwrap_dedent(text: &str) -> String {
     }
     match margin {
         Some(margin) if !margin.is_empty() => {
-            // `text = re.sub(r'(?m)^' + margin, '', text)` — the margin is
+            // `text = re.sub(r'(?m)^' + margin, '', text)` -- the margin is
             // whitespace only, so it is literal in the pattern
             let pattern = Regex::new(&format!("(?m)^{margin}")).unwrap();
             pattern.replace_all(&stripped, "").into_owned()
@@ -241,9 +241,9 @@ pub(crate) struct BundleRef {
 /// hold the data `generate_xml_bundle` reads.
 #[derive(Debug)]
 pub enum XmlBlock {
-    /// `{"type": "templates", "templates": [...]}` — `(element, url, inherit_from)`
+    /// `{"type": "templates", "templates": [...]}` -- `(element, url, inherit_from)`
     Templates(Vec<XmlTemplate>),
-    /// `{"type": "extensions", "extensions": OrderedDict}` — the ordered
+    /// `{"type": "extensions", "extensions": OrderedDict}` -- the ordered
     /// mapping of the inherited template to its extension elements
     Extensions(Vec<(String, Vec<XmlExtension>)>),
 }
@@ -617,7 +617,7 @@ impl AssetsBundle {
     }
 
     /// `get_asset_url(self, unique=ANY_UNIQUE, extension='%', ignore_params=False)`
-    /// (assetsbundle.py:178) — the callers pass the defaults explicitly.
+    /// (assetsbundle.py:178) -- the callers pass the defaults explicitly.
     pub async fn get_asset_url(&self, unique: &str, extension: &str, ignore_params: bool) -> OdooResult<String> {
         let direction = if self.is_css(extension) && self.rtl { ".rtl" } else { "" };
         let autoprefixed = if self.is_css(extension) && self.autoprefix { ".autoprefixed" } else { "" };
@@ -821,7 +821,7 @@ impl AssetsBundle {
     ///
     /// :return the ir.attachment records for a given bundle.
     pub async fn save_attachment(&self, extension: &str, content: BundleContent) -> OdooResult<Records> {
-        // `assert self.has_binary or extension in (...)` — an internal invariant
+        // `assert self.has_binary or extension in (...)` -- an internal invariant
         if !(self.has_binary
             || matches!(
                 extension,
@@ -1004,7 +1004,7 @@ impl AssetsBundle {
         }
 
         let mut content_bundle = content_bundle_list.join(";\n");
-        // `if template_bundle:` — the empty bundle built by `js` is falsy
+        // `if template_bundle:` -- the empty bundle built by `js` is falsy
         if let Some(template_bundle) = template_bundle {
             if !template_bundle.is_empty() {
                 content_bundle.push_str(&template_bundle);
@@ -1130,7 +1130,7 @@ impl AssetsBundle {
         let mut block: Option<(usize, bool)> = None;
         for asset in &self.templates {
             // Load content. (`asset.content` raises XMLAssetError for the
-            // fetch errors, and Python only catches etree.ParseError here —
+            // fetch errors, and Python only catches etree.ParseError here --
             // so it propagates.)
             let raw_content = asset.content().await?;
             let content = raw_content.trim();
@@ -1142,7 +1142,7 @@ impl AssetsBundle {
             };
             let tree = match XmlTree::parse_bytes(template.as_bytes()) {
                 Ok(tree) => tree,
-                // `except etree.ParseError as e:` — lxml reports `e.msg`; the
+                // `except etree.ParseError as e:` -- lxml reports `e.msg`; the
                 // port's parser reports the whole error, which stands in.
                 Err(error) => {
                     return Err(asset.generate_error(&format!("Could not parse file: {error}")))
@@ -1190,7 +1190,7 @@ impl AssetsBundle {
                         blocks.push(XmlBlock::Extensions(Vec::new()));
                         block = Some((blocks.len() - 1, true));
                     }
-                    // `block["extensions"].setdefault(inherit_from, [])` —
+                    // `block["extensions"].setdefault(inherit_from, [])` --
                     // inherit_from is set (and truthy) on this branch
                     let Some((index, _)) = block else { unreachable!() };
                     let XmlBlock::Extensions(extensions) = &mut blocks[index] else {
@@ -1414,7 +1414,7 @@ css_error_message {{
 
             if self.css_errors().is_empty() && old_attachments.is_some() {
                 self._unlink_attachments(old_attachments.unwrap()).await?;
-                // old_attachments = None — it is not used afterwards
+                // old_attachments = None -- it is not used afterwards
             }
 
             let mut fragments = split_with_captures(&RX_CSS_SPLIT, &compiled);
@@ -1468,7 +1468,7 @@ css_error_message {{
         source: &str,
     ) -> PipelineResult<String> {
         let mut imports: Vec<String> = Vec::new();
-        // sanitize(matchobj) — `re.sub(self.rx_preprocess_imports, sanitize, source)`
+        // sanitize(matchobj) -- `re.sub(self.rx_preprocess_imports, sanitize, source)`
         let source = RX_PREPROCESS_IMPORTS
             .replace_all(source, |caps: &Captures| {
                 let reference = caps.get(2).map(|m| m.as_str()).unwrap_or("");
@@ -1873,7 +1873,7 @@ mod tests {
     }
 
     /// `get_checksum`/`get_version` (assetsbundle.py:153, 150) on inline js
-    /// assets — the golden values computed with Python `hashlib.sha512` (see
+    /// assets -- the golden values computed with Python `hashlib.sha512` (see
     /// porting/tmp/probe_checksum.py).
     #[test]
     fn checksum_and_version_of_inline_js() {
@@ -1894,7 +1894,7 @@ mod tests {
         )
         .await
         .unwrap();
-        // unique_descriptor = f'{url or inline},{last_modified}' — the url of
+        // unique_descriptor = f'{url or inline},{last_modified}' -- the url of
         // the file with last_modified -1 (rendered `-1.0` like Python)
         let checksum = bundle.get_checksum("js").await.unwrap();
         assert_eq!(
@@ -2119,7 +2119,7 @@ mod tests {
     }
 
     /// The warning of `__init__` for a binary bundle without binaries
-    /// (assetsbundle.py:122) — and the file dispatch of the constructor.
+    /// (assetsbundle.py:122) -- and the file dispatch of the constructor.
     #[test]
     fn binary_bundle_without_binary_file_warns() {
         test_support::block_on(async {
@@ -2147,7 +2147,7 @@ mod tests {
 
     /// `preprocess_css` (assetsbundle.py:611) with plain css assets: the
     /// assets are minified and joined. The header name is the base
-    /// `name` property — `'<inline asset>'` when the asset has an inline
+    /// `name` property -- `'<inline asset>'` when the asset has an inline
     /// content, url or not.
     #[test]
     fn preprocess_css_plain_assets() {
@@ -2179,7 +2179,7 @@ mod tests {
         });
     }
 
-    /// `run_rtlcss` (assetsbundle.py:694) — without an addons path configured,
+    /// `run_rtlcss` (assetsbundle.py:694) -- without an addons path configured,
     /// `file_path("base/data/rtlcss.json")` fails (the Python `file_path`
     /// raises as well).
     #[test]
@@ -2364,7 +2364,7 @@ mod tests {
         });
     }
 
-    /// `autoprefix_css` (assetsbundle.py:678) — golden outputs computed with
+    /// `autoprefix_css` (assetsbundle.py:678) -- golden outputs computed with
     /// the Python source (porting/tmp/probe_fixes.py): the source is stripped
     /// first, so the samples embed the declarations in a rule (a declaration
     /// needs a preceding space or tab to be prefixed).
@@ -2519,7 +2519,7 @@ mod tests {
         );
         // the template literal is escaped and the parents are all defined
         // (`xml:space` without the xmlns declaration, like lxml; the attribute
-        // order of the extension element is the serializer's — lxml would
+        // order of the extension element is the serializer's -- lxml would
         // keep the document order of `t-name="second"` first)
         assert!(js.contains("<t t-name=\"first\" xml:space=\"preserve\">hello</t>"), "{js}");
         assert!(
@@ -2714,7 +2714,7 @@ mod tests {
 
     /// `js` and `css` return the saved attachment; here only the
     /// template-bundle shaping is exercised (the minified path needs `rjsmin`,
-    /// the saving needs the database — see the status file).
+    /// the saving needs the database -- see the status file).
     #[test]
     fn template_bundle_shape() {
         test_support::block_on(async {
@@ -2767,7 +2767,7 @@ mod tests {
         });
     }
 
-    /// `textwrap_dedent` — the behaviors of the Python stdlib function.
+    /// `textwrap_dedent` -- the behaviors of the Python stdlib function.
     #[test]
     fn dedent_matches_python() {
         // the common margin is removed
@@ -2782,7 +2782,7 @@ mod tests {
         assert_eq!(textwrap_dedent("      a\n        b"), "a\n  b");
     }
 
-    /// `uuid4_str` — the shape and the uniqueness of the asset ids.
+    /// `uuid4_str` -- the shape and the uniqueness of the asset ids.
     #[test]
     fn uuid4_shape_and_uniqueness() {
         let mut seen = std::collections::HashSet::new();
@@ -2799,7 +2799,7 @@ mod tests {
         }
     }
 
-    /// `source_root_of` — the source root of the sourcemap generators
+    /// `source_root_of` -- the source root of the sourcemap generators
     /// (assetsbundle.py:394-398), computed with the Python expression.
     #[test]
     fn sourcemap_source_root() {

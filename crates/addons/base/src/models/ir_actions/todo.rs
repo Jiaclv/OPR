@@ -54,7 +54,7 @@ impl ModelDef for IrActionsTodo {
 }
 
 method! {
-    /// `create(vals_list)` — `@api.model_create_multi` (ir_actions.py:1417).
+    /// `create(vals_list)` -- `@api.model_create_multi` (ir_actions.py:1417).
     async fn todo_create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -95,7 +95,7 @@ method! {
 }
 
 method! {
-    /// `ensure_one_open_todo()` — `@api.model`: only one wizard may be in the
+    /// `ensure_one_open_todo()` -- `@api.model`: only one wizard may be in the
     /// open state; the latest open one wins (ir_actions.py:1431).
     async fn todo_ensure_one_open_todo(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
@@ -285,7 +285,7 @@ impl ModelDef for IrActionsClient {
 }
 
 method! {
-    /// `_compute_params()` — `@api.depends('params_store')` (ir_actions.py:1503).
+    /// `_compute_params()` -- `@api.depends('params_store')` (ir_actions.py:1503).
     async fn client_compute_params(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
