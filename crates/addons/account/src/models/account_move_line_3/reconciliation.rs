@@ -51,7 +51,7 @@ fn shadowed_kwargs(shadowed_aml_values: Option<&Value>) -> Object {
 }
 
 // ---------------------------------------------------------------------------
-// `_prepare_reconciliation_amls` (account_move_line.py:2920) â€” `@api.model`.
+// `_prepare_reconciliation_amls` (account_move_line.py:2920) — `@api.model`.
 // ---------------------------------------------------------------------------
 
 /// The body of `_prepare_reconciliation_amls(values_list, shadowed_aml_values)`:
@@ -97,7 +97,7 @@ pub(crate) async fn prepare_reconciliation_amls_impl(
 
     let mut debit_iter = debit_values_list.into_iter();
     let mut credit_iter = credit_values_list.into_iter();
-    // Python: `if not debit_values` â€” `None` and any falsy value both mean
+    // Python: `if not debit_values` — `None` and any falsy value both mean
     // "move to the next line"
     let is_falsy = |value: &Option<Value>| match value {
         Some(value) => !value.is_truthy(),
@@ -149,7 +149,7 @@ pub(crate) async fn prepare_reconciliation_amls_impl(
 }
 
 method! {
-    /// `_prepare_reconciliation_amls(values_list, shadowed_aml_values=None)` â€”
+    /// `_prepare_reconciliation_amls(values_list, shadowed_aml_values=None)` —
     /// `@api.model` (account_move_line.py:2920). The `values_list` dicts carry
     /// their aml as ids (a recordset cannot travel, contract Â§14); the result
     /// is the `(all_results, fully_reconciled_aml_ids)` tuple of the Python
@@ -175,10 +175,10 @@ method! {
 }
 
 // ---------------------------------------------------------------------------
-// `_prepare_reconciliation_plan` (account_move_line.py:2987) â€” `@api.model`.
+// `_prepare_reconciliation_plan` (account_move_line.py:2987) — `@api.model`.
 // ---------------------------------------------------------------------------
 
-/// `def is_exchange_line(aml)` â€” the inner helper of
+/// `def is_exchange_line(aml)` — the inner helper of
 /// `_prepare_reconciliation_plan`: lines only fixing the amount in company
 /// currency are matched first, whatever their date.
 async fn is_exchange_line(
@@ -200,7 +200,7 @@ async fn is_exchange_line(
         && !super::helpers::currency_is_zero(&company_currency_id, amount_residual).await?)
 }
 
-/// `def process_amls(amls)` â€” the inner helper of
+/// `def process_amls(amls)` — the inner helper of
 /// `_prepare_reconciliation_plan`. Reconcile one group of amls; the amls fully
 /// reconciled here are merged into ``all_fully_reconciled_aml_ids`` and the
 /// partial results appended to ``all_results``.
@@ -273,7 +273,7 @@ async fn process_amls(
     Ok(())
 }
 
-/// `def process_leaf(plan_node)` â€” the inner helper of
+/// `def process_leaf(plan_node)` — the inner helper of
 /// `_prepare_reconciliation_plan`: the sub plan nodes first, then the group of
 /// amls of the node itself.
 fn process_leaf<'a>(
@@ -336,7 +336,7 @@ pub(crate) async fn prepare_reconciliation_plan_impl(
 
 method! {
     /// `_prepare_reconciliation_plan(plan, amls_values_map,
-    /// shadowed_aml_values=None)` â€” `@api.model` (account_move_line.py:2987).
+    /// shadowed_aml_values=None)` — `@api.model` (account_move_line.py:2987).
     /// The `plan` node travels as the encoded form of [`plan_node_to_value`]
     /// and `amls_values_map` as the list of its values dicts (each one carries
     /// its aml as ids, see the status file).
@@ -475,10 +475,10 @@ method! {
 }
 
 // ---------------------------------------------------------------------------
-// `_optimize_reconciliation_plan` (account_move_line.py:3071) â€” `@api.model`.
+// `_optimize_reconciliation_plan` (account_move_line.py:3071) — `@api.model`.
 // ---------------------------------------------------------------------------
 
-/// `def process_amls(amls)` â€” the inner helper of
+/// `def process_amls(amls)` — the inner helper of
 /// `_optimize_reconciliation_plan`: sort the amls of a group and split them by
 /// currency.
 async fn optimize_process_amls(
@@ -556,7 +556,7 @@ async fn optimize_process_amls(
     Ok(PlanNode { amls: sorted_amls, aml_ids, nodes, partials: recs.model("account.move.line") })
 }
 
-/// `def process_children(children)` â€” the inner helper of
+/// `def process_children(children)` — the inner helper of
 /// `_optimize_reconciliation_plan`: one plan node per child, the union of the
 /// child amls.
 async fn optimize_process_children(
@@ -584,7 +584,7 @@ async fn optimize_process_children(
     Ok(node)
 }
 
-/// `def process_leaf(item)` â€” the inner helper of
+/// `def process_leaf(item)` — the inner helper of
 /// `_optimize_reconciliation_plan`: a recordset goes to `process_amls`, a list
 /// to `process_children`; a falsy item gives nothing.
 fn optimize_process_leaf<'a>(
@@ -644,7 +644,7 @@ pub(crate) async fn optimize_reconciliation_plan_impl(
 
 method! {
     /// `_optimize_reconciliation_plan(reconciliation_plan,
-    /// shadowed_aml_values=None)` â€” `@api.model` (account_move_line.py:3071).
+    /// shadowed_aml_values=None)` — `@api.model` (account_move_line.py:3071).
     /// The plan items travel as ids ([`plan_items_of`]); the result is the
     /// `(plan_list, all_aml_ids)` tuple, the nodes encoded by
     /// [`plan_node_to_value`] and the recordset as ids.
@@ -752,7 +752,7 @@ method! {
 // ---------------------------------------------------------------------------
 
 method! {
-    /// `_reconcile_plan(reconciliation_plan)` â€” `@api.model`
+    /// `_reconcile_plan(reconciliation_plan)` — `@api.model`
     /// (account_move_line.py:3179): reconcile the amls following the
     /// reconciliation plan. The plan items travel as ids ([`plan_items_of`]).
     #[allow(unreachable_code)]
@@ -770,7 +770,7 @@ method! {
         let move_container = Value::Object(vals! {"records": ids_value(&all_moves)});
         let _ = &plan_list;
         // Python: `with all_amls.move_id._check_balanced(move_container),
-        // all_amls.move_id._sync_dynamic_lines(move_container):` â€” the two
+        // all_amls.move_id._sync_dynamic_lines(move_container):` — the two
         // context managers cannot be entered through the dynamic-call boundary.
         let _ = &move_container;
         todo!(
@@ -795,7 +795,7 @@ method! {
     }
 }
 
-/// `def is_line_reconciled(aml, has_multiple_currencies)` â€” the inner helper
+/// `def is_line_reconciled(aml, has_multiple_currencies)` — the inner helper
 /// of `_reconcile_plan_with_sync`: check if the journal item passed as
 /// parameter is now fully reconciled.
 async fn is_line_reconciled(
@@ -1470,7 +1470,7 @@ method! {
 }
 
 method! {
-    /// `_create_exchange_difference_moves(exchange_diff_values_list)` â€”
+    /// `_create_exchange_difference_moves(exchange_diff_values_list)` —
     /// `@api.model` (account_move_line.py:3491): create the exchange difference
     /// journal entries on the current journal items.
     pub async fn _create_exchange_difference_moves(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
