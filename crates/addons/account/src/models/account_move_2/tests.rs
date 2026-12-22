@@ -5,6 +5,9 @@
 use super::*;
 use model::AccountMove;
 
+use odoo::prelude::*;
+use odoo_orm::fields::FieldDef;
+
 #[test]
 fn test_meta_describes_the_python_class() {
     let mv = AccountMove;
@@ -356,4 +359,96 @@ fn test_class_indexes_keep_the_python_definitions() {
         Some((true, "(name, journal_id) WHERE (state = 'posted'AND name != '/')")),
     );
     assert_eq!(UNIQUE_NAME_INDEX_MESSAGE, "Another entry with the same name already exists.");
+}
+
+/// The class attributes of `AccountMove` carried by the meta (account_move.py:
+/// 83, 90, 824-836): `_explanation`, `_rec_names_search` and the class-level
+/// indexes as table objects.
+#[test]
+fn test_meta_carries_the_explanation_and_the_indexes() {
+    let meta = AccountMove.meta();
+    assert_eq!(
+        meta.explanation,
+        Some(
+            "The core model for financial accounting (journal entries, invoices, bills). Each record represents a transaction between the company and another party, or internal financial adjustments."
+                .to_string()
+        )
+    );
+    assert_eq!(
+        meta.rec_names_search,
+        Some(vec!["name".to_string(), "partner_id.name".to_string(), "ref".to_string()])
+    );
+    let names: Vec<&str> = meta.indexes.iter().map(|index| index.name.as_str()).collect();
+    assert_eq!(
+        names,
+        vec![
+            "checked_idx",
+            "payment_idx",
+            "unique_name",
+            "journal_id_date_idx",
+            "journal_id_company_id_idx",
+            "made_gaps",
+            "duplicate_bills_idx",
+            "duplicate_invoices_idx",
+            "account_move_sanitize_payment_ref_idx",
+        ]
+    );
+    let checked_idx = meta.indexes.iter().find(|index| index.name == "checked_idx").unwrap();
+    assert_eq!(checked_idx.get_definition(), "INDEX (journal_id) WHERE (review_state IN ('todo', 'anomaly'))");
+    let unique_name = meta.indexes.iter().find(|index| index.name == "unique_name").unwrap();
+    assert_eq!(unique_name.get_definition(), "UNIQUE INDEX (name, journal_id) WHERE (state = 'posted'AND name != '/')");
+    assert_eq!(unique_name.message, UNIQUE_NAME_INDEX_MESSAGE);
+}
+
+/// The three `compute_sql=` fields (account_move.py:488, 634, 710) resolve
+/// their SQL through the ORM: the `_compute_sql_*` methods take their table
+/// back from a token and read the columns through the fields.
+#[tokio::test]
+async fn test_compute_sql_fields_produce_their_sql() {
+    use odoo_orm::environments::Environment;
+    use odoo_orm::model_class::{MethodChain, ModelClass};
+    use odoo_orm::query::Query;
+    use odoo_orm::registry::Registry;
+
+    // the defining class with its fields set up and its methods installed
+    let mut class = ModelClass::new("account.move", AccountMove.meta());
+    for field in AccountMove.fields() {
+        let name = field.name.clone();
+        let mut field = field;
+        field.setup_attrs("account.move", &name);
+        class.fields.insert(name, field);
+    }
+    let mut id = FieldDef::id();
+    id.setup_attrs("account.move", "id");
+    class.fields.insert("id".into(), id);
+    for method in AccountMove.methods() {
+        class.methods.insert(method.name.to_string(), Arc::new(MethodChain::from_methods(vec![method])));
+    }
+    let mut registry = Registry::init("account_move_sql", Vec::new());
+    registry.set_model("account.move", Arc::new(class));
+    let recs = Environment::detached(Arc::new(registry)).model("account.move");
+    let query = Query::new(Some(&recs), None, None).unwrap();
+    let table = query.table();
+    let alias = table.alias();
+
+    let (sql, params) = table.get_field_sql("sanitize_payment_reference").await.unwrap().sql_tuple();
+    assert_eq!(
+        sql,
+        format!("regexp_replace(COALESCE(\"{alias}\".\"payment_reference\", \"{alias}\".\"ref\", ''), '[^a-zA-Z0-9]', '', 'g')")
+    );
+    assert_eq!(params, Vec::<Value>::new());
+
+    let (sql, params) = table.get_field_sql("move_sent_values").await.unwrap().sql_tuple();
+    assert_eq!(sql, format!("CASE WHEN \"{alias}\".\"is_move_sent\" THEN 'sent' ELSE 'not_sent' END"));
+    assert_eq!(params, Vec::<Value>::new());
+
+    let (sql, params) = table.get_field_sql("status_in_payment").await.unwrap().sql_tuple();
+    assert_eq!(
+        sql,
+        format!(
+            "CASE\n            WHEN \"{alias}\".\"state\" = 'draft' THEN 'draft'\n            WHEN \"{alias}\".\"state\" = 'cancel' THEN 'cancel'\n            ELSE \"{alias}\".\"payment_state\"\n            END"
+        )
+    );
+    // the literal arguments of the Python SQL() are inlined by `SQL::format`
+    assert_eq!(params, Vec::<Value>::new());
 }

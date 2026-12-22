@@ -77,11 +77,11 @@ as the porting brief allows.
 - `py_str_format` implements Python `str.format(**values)` only for the shapes
   sequence.mixin generates (`{name}` and the zero-padded `{name:0{length}d}` specs);
   any other spec raises an internal error instead of failing silently.
-- The three `compute_sql` methods take the table alias as a string and return the SQL
-  text (`Value` cannot carry the parametrized `SQL` object). The Rust ORM has no
-  `compute_sql` field attribute at all (SQL-computed fields were dropped,
-  `models_read.rs:294`), so these methods are registered for parity but never dispatched
-  by the field machinery.
+- The three `compute_sql` methods receive their table as a token (`TableSQL::from_token`,
+  wired 2026-12-22 by the lead on the ORM's `FieldDef::compute_sql`), read the columns
+  through `TableSQL::get_field_sql` and return the `[sql, params]` pair of the built SQL
+  (`SQL::format` inlines its literal arguments, so `params` is empty and the named
+  placeholders of `_compute_sql_sanitize_payment_reference` are positional — same rendered SQL).
 - `_search_secured` returns Python's `NotImplemented` as `OdooError::internal` (same
   convention as `base-res-partner` for `_search_display_name`).
 - Selection labels (`_compute_type_name`, `_compute_adjusting_entry_origin_label` and the
@@ -106,14 +106,13 @@ as the porting brief allows.
 - Replace the local transcription of `PAYMENT_STATE_SELECTION` /
   `REVIEW_STATE_SELECTION` in `account_move_2.rs` with the `pub` items of unit
   account-mdl-account_move (`account_move.rs`).
-- The class-level indexes of account_move.py:824-836 are only data here
-  (`CLASS_INDEXES`); wire them into the schema machinery once `ModelMeta` /
-  `collect_table_objects` supports index table objects (the `_unique_name` message is
-  `UNIQUE_NAME_INDEX_MESSAGE`).
-- ModelMeta carries none of `_explanation`, `_mail_post_access = 'read'`,
-  `_sequence_index = "journal_id"`, `_rec_names_search = ('name', 'partner_id.name',
-  'ref')`, `_mailing_enabled = True` (documented in the header of `model.rs`); add them
-  to the ORM contract when the registry needs them.
+- (done 2026-12-22) The class-level indexes of account_move.py:824-836 are table objects
+  of the model (`ModelMeta::index`, built from `CLASS_INDEXES` with the names without
+  their leading underscore; the `_unique_name` message is `UNIQUE_NAME_INDEX_MESSAGE`).
+- (partly done 2026-12-22) ModelMeta carries `_explanation` and `_rec_names_search` now;
+  still without a slot: `_mail_post_access = 'read'`, `_sequence_index = "journal_id"`,
+  `_mailing_enabled = True` (mail / sequence mixin class attributes, documented in the
+  header of `model.rs`) — add them when those mixins are ported.
 - The compute/inverse/search attributes of fields whose methods belong to units
   account-mdl-account_move_3..7 (`_inverse_*`, `_compute_tax_totals`,
   `_compute_payments_widget_reconciled_info`, `_compute_reconciled_payment_ids`,

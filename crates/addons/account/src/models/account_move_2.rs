@@ -83,12 +83,10 @@ pub const REVIEW_STATE_SELECTION: [(&str, &str); 4] = [
 /// `models.UniqueIndex` class attributes, account_move.py:824-836). The
 /// composed model class of the port only collects the SQL *constraints*
 /// (`ModelMeta::sql_constraints`, `model_classes.rs::collect_table_objects`);
-/// indexes declared as class attributes have no registration path yet. They
-/// are kept here as data, in the order of the Python file, for the integrator
-/// to wire into the schema machinery.
-///
-/// INTEGRATION: register these with the schema setup once `ModelMeta` (or
-/// `collect_table_objects`) carries index table objects.
+/// The class-level indexes of `AccountMove` (account_move.py:824-836), as
+/// data in the order of the Python file: `meta()` turns each entry into a
+/// `models.Index` / `models.UniqueIndex` table object of the model
+/// (`ModelMeta::index`), the names without their leading underscore.
 pub const CLASS_INDEXES: &[(&str, &str, bool)] = &[
     // (name, definition, unique)
     (

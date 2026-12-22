@@ -5,27 +5,26 @@
 //! in the sibling submodules.
 //!
 //! Python class attributes with no `ModelMeta` equivalent yet (kept here for
-//! the integrator): `_explanation` ("The core model for financial accounting
-//! (journal entries, invoices, bills). Each record represents a transaction
-//! between the company and another party, or internal financial
-//! adjustments."), `_mail_post_access = 'read'`, `_sequence_index =
-//! "journal_id"`, `_rec_names_search = ('name', 'partner_id.name', 'ref')`
-//! and `_mailing_enabled = True`. The `tracking=True` parameter of the fields
-//! has no `FieldDef` equivalent either (it belongs to the mail.thread
-//! machinery); see the status file.
+//! the integrator): `_mail_post_access = 'read'`, `_sequence_index =
+//! "journal_id"` and `_mailing_enabled = True` (mail / sequence mixin class
+//! attributes). `_explanation` and `_rec_names_search` are declared on the
+//! meta since 2026-12-22. The `tracking=True` parameter of the fields was
+//! dropped (the `FieldDef::tracking` slot exists since 2026-12-22; the fields
+//! get it back at the account integration, see the status file).
 
 use std::sync::Arc;
 
 use odoo::prelude::*;
 use odoo_orm::fields::{IndexSpec, MethodSpec, SelectionSpec};
 use odoo_orm::prelude::*;
+use odoo_orm::table_objects::TableObject;
 
 use super::compute_amounts;
 use super::compute_invoice;
 use super::compute_sequence;
 use super::compute_widgets;
 use super::sql_computes;
-use super::{PAYMENT_STATE_SELECTION, REVIEW_STATE_SELECTION};
+use super::{CLASS_INDEXES, PAYMENT_STATE_SELECTION, REVIEW_STATE_SELECTION, UNIQUE_NAME_INDEX_MESSAGE};
 
 /// `[(value, label), ...]` as the static selection of a field.
 fn selection(pairs: &[(&str, &str)]) -> SelectionSpec {
@@ -52,7 +51,7 @@ impl ModelDef for AccountMove {
         //              'mail.activity.mixin', 'sequence.mixin',
         //              'product.catalog.mixin', 'account.document.import.mixin']`
         // — the `_name` is kept (the redefinition case of contract §4).
-        ModelMeta {
+        let meta = ModelMeta {
             inherit: vec![
                 "portal.mixin".into(),
                 "mail.thread.main.attachment".into(),
@@ -63,7 +62,13 @@ impl ModelDef for AccountMove {
             ],
             ..ModelMeta::new("account.move")
                 .description("Journal Entry")
+                // `_explanation` (account_move.py:83)
+                .explanation(
+                    "The core model for financial accounting (journal entries, invoices, bills). Each record represents a transaction between the company and another party, or internal financial adjustments.",
+                )
                 .order("date desc, name desc, invoice_date desc, id desc")
+                // `_rec_names_search = ('name', 'partner_id.name', 'ref')` (account_move.py:90)
+                .rec_names_search(&["name", "partner_id.name", "ref"])
                 // `_check_company_auto = True` (account_move.py:88)
                 .check_company_auto(true)
                 // `_check_document_tax_mode_set = models.Constraint(...)`
@@ -73,7 +78,19 @@ impl ModelDef for AccountMove {
                     "check(move_type NOT IN ('out_invoice', 'out_refund', 'out_receipt', 'in_invoice', 'in_refund', 'in_receipt') OR document_tax_mode IS NOT NULL)",
                     "The document tax mode must be set.",
                 ))
-        }
+        };
+        // the class-level `models.Index` / `models.UniqueIndex` attributes
+        // (account_move.py:824-836), in file order; the name of the SQL object
+        // is the class attribute without its leading underscore
+        // (`TableObject.__set_name__`, table_objects.py:47)
+        CLASS_INDEXES.iter().fold(meta, |meta, (name, definition, unique)| {
+            let name = name.trim_start_matches('_');
+            if *unique {
+                meta.index(TableObject::unique_index(name, *definition, UNIQUE_NAME_INDEX_MESSAGE))
+            } else {
+                meta.index(TableObject::index(name, *definition))
+            }
+        })
     }
 
     fn fields(&self) -> Vec<FieldDef> {
@@ -454,6 +471,7 @@ impl ModelDef for AccountMove {
             FieldDef::char("sanitize_payment_reference")
                 .string("Label sanitize")
                 .compute("_compute_sanitize_payment_reference")
+                .compute_sql("_compute_sql_sanitize_payment_reference")
                 .compute_sudo(false),
             FieldDef::boolean("display_qr_code")
                 .string("Display QR-code")
@@ -605,6 +623,7 @@ impl ModelDef for AccountMove {
                 },
             )
             .compute("_compute_status_in_payment")
+            .compute_sql("_compute_sql_status_in_payment")
             .compute_sudo(false),
             FieldDef::char("amount_total_words")
                 .string("Amount total in words")
@@ -669,6 +688,7 @@ impl ModelDef for AccountMove {
             )
             .string("Sent")
             .compute("_compute_move_sent_values")
+            .compute_sql("_compute_sql_move_sent_values")
             .compute_sudo(false),
             FieldDef::many2one("invoice_user_id", "res.users")
                 .string("Salesperson")
