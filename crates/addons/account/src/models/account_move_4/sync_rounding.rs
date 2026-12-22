@@ -174,12 +174,21 @@ async fn apply_cash_rounding(
                 "has_access",
             )?;
             if is_internal.is_truthy() && has_access.is_truthy() {
-                // Python raises a RedirectWarning offering the configuration
-                // action of the cash rounding; the port's exception set has no
-                // redirect-warning kind yet (the action and button text are
-                // `self.invoice_cash_rounding_id._get_records_action(target='new')`
-                // and "Configure").
-                todo!("TODO(port): account_move.py:3234 RedirectWarning (no equivalent in OdooError)")
+                // Python: `raise RedirectWarning(message=..., action=self.invoice_cash_rounding_id._get_records_action(target='new'), button_text="Configure")`
+                let display_name = cash_rounding.get("display_name").await?;
+                let action = ret_value(
+                    cash_rounding.call("_get_records_action", &[Value::Null], &vals! {"target": "new"}).await?,
+                    "account.cash.rounding._get_records_action",
+                )?;
+                return Err(OdooError::RedirectWarning {
+                    message: format!(
+                        "The cash rounding method \"{}\" has no Profit/Loss Accounts set, so no rounding line can be added.",
+                        display_name.to_string()
+                    ),
+                    action,
+                    button_text: "Configure".to_string(),
+                    additional_context: Value::Null,
+                });
             } else {
                 // Python: `self.env['account.account'].search([
                 //     *self.env['account.account']._check_company_domain(self.env.company),

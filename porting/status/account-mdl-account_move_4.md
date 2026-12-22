@@ -136,8 +136,8 @@
 - `_set_links_to_new_tab` (account_move.py:4180) — `lxml.html` (`html.fromstring`/`xpath`/
   `tostring`): no HTML-parser dependency in the workspace; the non-(str/bytes) passthrough
   is ported before the todo.
-- `_recompute_cash_rounding_lines` (account_move.py:3234) — the `RedirectWarning` raise
-  (no redirect-warning kind in `OdooError`); the fallback account search branch is ported.
+- (done 2026-12-22, the lead) `_recompute_cash_rounding_lines` (account_move.py:3234) — the
+  `RedirectWarning` raise uses `OdooError::RedirectWarning { message, action, button_text, additional_context }`.
 
 ## Dropped (no Rust equivalent needed)
 - The module-level `import` block of the Python file.
@@ -166,8 +166,8 @@
   and returns the dict, so dynamic callers keep the Python contract.
 - `getattr(self, '_get_invoice_reference_<model>_<type>', None)` is resolved through
   `class().method_chain(name)` (None → the Python UserError).
-- `RedirectWarning` has no equivalent in `OdooError` (also noted by unit
-  account-mdl-account_move_3 for `_onchange_partner_id`).
+- (corrected 2026-12-22) `RedirectWarning` is `OdooError::RedirectWarning`; unit
+  account-mdl-account_move_3's `_onchange_partner_id` can use it too.
 - `_()` / `self.env._(...)` keep the English source text (translations are data in the
   port); float interpolations (`amount_total`, balances) use `py_float_repr` for the Python
   `str(float)` shape.
