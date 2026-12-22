@@ -6,8 +6,8 @@
   (292), terms.py (29), webmanifest.py (9)
 - Status: complete (every symbol ported or `todo!()`ed; the gaps are the
   cross-addon calls into the `portal` controller — that addon is scaffolded,
-  not ported — plus the zip building that needs the `zip` crate and the lazy
-  QWeb render seam listed below)
+  not ported — plus the lazy QWeb render seam listed below. `_build_zip_from_data`
+  is implemented with the `zip` crate the lead added to the addon manifest)
 
 ## Ported
 - `src/controllers/download_docs.rs` (the port of `download_docs.py`): the
@@ -37,9 +37,16 @@
   empty-body response of `Response::load(None)`,
   `download_move_attachments` — the `move.name.replace('/', '_')` prefix, the
   `get_extension` rename, `_get_move_zip_export_docs`, the
-  rename_duplicates + zip path) — `_build_zip_from_data` itself is a `todo!`
-  (see below); `defs()` lists the 3 routes of `download_docs.py` in the Python
-  order and appends `portal::defs()` and `terms::defs()`.
+  rename_duplicates + zip path); `_build_zip_from_data` — the in-memory
+  `zipfile.ZipFile(buffer, 'w', ZIP_DEFLATED)` through `zip::ZipWriter` +
+  `SimpleFileOptions::default().compression_method(Deflated)` over a
+  `Cursor<Vec<u8>>`, one `start_file` + `write_all` per doc with the
+  `bytes(doc_data['content'])` bytes-only strictness (a non-dict doc, a
+  missing filename/content or a non-bytes content raise the internal error
+  the Python TypeError/KeyError shapes stand for), `finish()` →
+  `into_inner()` as `buffer.getvalue()`; `defs()` lists the 3 routes of
+  `download_docs.py` in the Python order and appends `portal::defs()` and
+  `terms::defs()`.
 - `src/controllers/download_docs/portal.rs` (the port of `portal.py`, the
   `PortalAccount` extension of `portal.CustomerPortal`):
   `_prepare_portal_counter_values` (the three counters as
@@ -116,7 +123,7 @@
 - `src/controllers/download_docs/webmanifest.rs` (the port of
   `webmanifest.py`): the `_has_share_target()` override returning `true`,
   with the INTEGRATION note on wiring `web`'s `_get_webmanifest` to it.
-- Tests (12): `_get_headers` (the four header pairs and the RFC 6266 filename
+- Tests (13): `_get_headers` (the four header pairs and the RFC 6266 filename
   form), `rename_duplicates` (the ` (n)` forms, no-extension names, the fresh
   slot of a renamed file), `get_extension`, `merged_params`, the whole route
   table of `defs()` (9 routes: paths, types, auths, readonly, methods,
@@ -125,15 +132,12 @@
   `_prepare_portal_counter_values` (invoice/bill counters against a detached
   registry fixture), `whitelist_contains`, `sitemap_terms` (the entry, the qs
   guard, the plain-terms negative) with an `ir.config_parameter` /
-  `res.users` / `res.company` fixture, the `/terms` route shape and
-  `_has_share_target`.
+  `res.users` / `res.company` fixture, the `/terms` route shape,
+  `_has_share_target`, and `test_build_zip_from_data` (two documents → the
+  zip reads back with the same entry names and contents, both entries
+  `CompressionMethod::Deflated`).
 
 ## Not ported (todo!() in code)
-- `_build_zip_from_data` (download_docs.py:20) — needs the `zip` crate
-  (ZIP_DEFLATED, in-memory): it is in `[workspace.dependencies]` but not in
-  the unit crate's nor in `crates/addons/account/Cargo.toml`'s dependency
-  list, and the task forbids editing that manifest. Every call site after it
-  is kept (the `invoices.zip` / zip-name responses).
 - `render_template` (the `request.render` of `portal.py` / `terms.py`) — the
   `Handler` futures cannot call `Request::render` because its future is not
   `Send` (unit http-core; the `!lazy` branch holds `&Response` across an
@@ -211,19 +215,16 @@
 - `'date': date_begin` keeps `null` for the Python `None` (not `''`).
 
 ## Dependencies added
-- None (the task forbids editing `crates/addons/account/Cargo.toml`).
-  Needed for the integrator: `zip = { workspace = true }` for
-  `_build_zip_from_data` (see For the integrator).
+- None by this unit. The lead added `zip = "2.6"` to
+  `crates/addons/account/Cargo.toml` (not a `[workspace.dependencies]`
+  entry; the 2.6.1 the lock file already carries for odoo-tools' `zip_dir`),
+  and the unit crate was regenerated with it — `_build_zip_from_data` uses
+  it.
 
 ## For the integrator
-- Add `zip = { workspace = true }` to `crates/addons/account/Cargo.toml`
-  (the web addon already carries it) and implement `_build_zip_from_data`
-  (download_docs.rs, marked INTEGRATION): an in-memory
-  `zipfile.ZipFile(buffer, 'w', ZIP_DEFLATED)` over the `{'filename',
-  'content'}` dicts — `zip::ZipWriter` + `SimpleFileOptions::
-  compression_method(Deflated)` + `start_file`/`write_all` per doc, then
-  `finish()`; the `zip` crate is already in `[workspace.dependencies]` and
-  odoo-tools uses it.
+- `_build_zip_from_data` is implemented with the `zip` crate
+  (`zip::ZipWriter` + `SimpleFileOptions::compression_method(Deflated)` over
+  `Cursor<Vec<u8>>`); nothing left to do there.
 - The `portal` addon controllers (odoo/addons/portal/controllers/portal.py,
   `CustomerPortal` + `pager`) are scaffolded but not ported. Once their unit
   lands, replace the 9 portal `todo!`s of portal.rs (line numbers in the

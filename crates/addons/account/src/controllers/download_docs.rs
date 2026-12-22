@@ -9,9 +9,8 @@
 //! (docs/HTTP_DESIGN.md §3).
 
 // The bodies deferred to the integrator (`todo!()` at the portal-addon helper
-// calls and at the zip building) leave the statements that follow them
-// unreachable; those statements are kept, so the integrator only replaces the
-// `todo!`s.
+// calls) leave the statements that follow them unreachable; those statements
+// are kept, so the integrator only replaces the `todo!`s.
 #![allow(unreachable_code)]
 
 /// Wrap one async handler into the boxed [`Handler`] shape of the routing map.
@@ -33,6 +32,7 @@ pub mod terms;
 pub mod webmanifest;
 
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::Arc;
 
 use odoo::prelude::*;
@@ -45,6 +45,8 @@ use odoo_orm::method::Ret;
 use odoo_orm::records::Records;
 use odoo_tools::mimetypes::get_extension;
 use odoo_tools::misc::collections::OrderedSet;
+use zip::CompressionMethod;
+use zip::write::SimpleFileOptions;
 
 /// The `_items_per_page` of `portal.CustomerPortal` (portal.py:153), the
 /// default page size of the portal lists.
@@ -251,17 +253,45 @@ pub fn _get_headers(
 /// `_build_zip_from_data(docs_data)`: pack the documents (`{'filename': ..,
 /// 'content': ..}` dicts) into an in-memory zip
 /// (`zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED)`).
-///
-/// INTEGRATION: this needs the `zip` crate — it is in
-/// `[workspace.dependencies]` but not in the unit crate's dependency list, so
-/// the body is a `todo!` until `crates/addons/account/Cargo.toml` lists
-/// `zip = { workspace = true }` (the web addon already does).
 pub fn _build_zip_from_data(docs_data: &Value) -> OdooResult<Vec<u8>> {
-    let _ = docs_data;
-    todo!(
-        "TODO(port): download_docs.py:20 needs the zip crate (ZIP_DEFLATED; \
-         in [workspace.dependencies], missing from the unit crate's dependencies)"
-    )
+    // buffer = io.BytesIO()
+    let buffer = std::io::Cursor::new(Vec::new());
+    // zipfile.ZipFile(buffer, 'w', compression=zipfile.ZIP_DEFLATED)
+    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+    let mut zipfile_obj = zip::ZipWriter::new(buffer);
+    for doc_data in docs_data.as_slice().unwrap_or_default() {
+        // zipfile_obj.writestr(doc_data['filename'], bytes(doc_data['content']))
+        let doc = doc_data.as_object().ok_or_else(|| {
+            OdooError::internal(format!(
+                "_build_zip_from_data: the doc data must be a dict, got {}",
+                doc_data.type_name()
+            ))
+        })?;
+        let filename = doc.get("filename").ok_or_else(|| {
+            OdooError::internal("_build_zip_from_data: the doc data has no 'filename'")
+        })?;
+        let content = doc.get("content").ok_or_else(|| {
+            OdooError::internal("_build_zip_from_data: the doc data has no 'content'")
+        })?;
+        // bytes(content): the Python bytes() only accepts the binary documents
+        let content = content.as_binary().ok_or_else(|| {
+            OdooError::internal(format!(
+                "_build_zip_from_data: the doc content must be bytes, got {}",
+                content.type_name()
+            ))
+        })?;
+        zipfile_obj
+            .start_file(filename.to_string(), options)
+            .map_err(|e| OdooError::internal(format!("cannot write the zip entry {filename}: {e}")))?;
+        zipfile_obj
+            .write_all(content)
+            .map_err(|e| OdooError::internal(format!("cannot write the zip entry {filename}: {e}")))?;
+    }
+    // return buffer.getvalue()
+    let buffer = zipfile_obj
+        .finish()
+        .map_err(|e| OdooError::internal(format!("cannot finalize the zip: {e}")))?;
+    Ok(buffer.into_inner())
 }
 
 /// `rename_duplicates(docs)`, the nested function of
@@ -588,6 +618,35 @@ mod tests {
         assert_eq!(headers[1].1, "10");
         assert_eq!(headers[2].1, "attachment; filename*=UTF-8''INV_2026_0001.pdf");
         assert_eq!(headers[3].1, "nosniff");
+    }
+
+    /// `_build_zip_from_data`: the documents become ZIP_DEFLATED entries of
+    /// the zip, read back with the same names and contents.
+    #[test]
+    fn test_build_zip_from_data() {
+        let docs = Value::from_vec([
+            vals! {"filename": "INV_2026_0001.pdf", "content": Value::binary(b"%PDF-1.4 first")},
+            vals! {"filename": "INV_2026_0002.xml", "content": Value::binary(b"<?xml?><invoice/>")},
+        ]);
+        let zip_content = _build_zip_from_data(&docs).unwrap();
+        assert!(!zip_content.is_empty());
+
+        let mut archive =
+            zip::ZipArchive::new(std::io::Cursor::new(zip_content)).expect("a readable zip");
+        assert_eq!(archive.len(), 2);
+        let expected = [
+            ("INV_2026_0001.pdf", b"%PDF-1.4 first".to_vec()),
+            ("INV_2026_0002.xml", b"<?xml?><invoice/>".to_vec()),
+        ];
+        for (index, (name, content)) in expected.iter().enumerate() {
+            let mut entry = archive.by_index(index).expect("the zip entry");
+            assert_eq!(entry.name(), *name);
+            // compression=zipfile.ZIP_DEFLATED
+            assert_eq!(entry.compression(), CompressionMethod::Deflated);
+            let mut data = Vec::new();
+            std::io::Read::read_to_end(&mut entry, &mut data).unwrap();
+            assert_eq!(&data, content);
+        }
     }
 
     /// `rename_duplicates` (download_docs.py:75): the second and further
