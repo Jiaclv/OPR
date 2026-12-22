@@ -282,10 +282,8 @@ pub(crate) fn shorten_text(text: &str, width: usize) -> String {
 }
 
 /// `sha256(...).hexdigest()` (account_move.py:4964) — the digest of the
-/// integrity hash. The `sha2` crate is not in the crate's dependency list
-/// yet; the integrator adds `sha2 = "0.10"` and replaces this body with
-/// `Ok(format!("{:x}", sha2::Sha256::digest(input.as_bytes())))`.
-#[allow(unused_variables)]
+/// integrity hash.
 pub(crate) fn sha256_hex(input: &str) -> OdooResult<String> {
-    todo!("TODO(port): account_move.py:4964 hashlib.sha256 needs the sha2 crate (missing from the crate dependencies)")
+    use sha2::{Digest, Sha256};
+    Ok(format!("{:x}", Sha256::digest(input.as_bytes())))
 }

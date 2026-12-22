@@ -66,9 +66,6 @@
   *callable* to `account.tax._aggregate_base_lines_tax_details`
   (account_move.py:5226 and account_move.py:5252); needs a grouping-function
   convention in unit account-mdl-account_tax_*.
-- `sha256_hex` (local helper) — `hashlib.sha256` needs the `sha2` crate, which
-  is not in the crate dependencies (account_move.py:4964). Everything else of
-  `_calculate_hashes` is ported around it.
 
 ## Dropped (no Rust equivalent needed)
 - None. (The `_()` / `self.env._()` translations are kept as their English
@@ -108,8 +105,9 @@
   list in insertion order (`gap`, `unreconciled`, `no_document`).
 
 ## Dependencies added
-- None. (Needed but missing from the crate: `sha2 = "0.10"` for
-  `_calculate_hashes` — see above; `log` is reached through
+- `sha2` (workspace, `crates/addons/account/Cargo.toml` below the marker; added
+  by the integrator 2026-12-22) for the `sha256_hex` helper of
+  `_calculate_hashes` (account_move.py:4964). (`log` is reached through
   `odoo::logging::Logger`, no new dep.)
 
 ## For the integrator
@@ -117,9 +115,8 @@
   `account_move.rs`: `MAX_HASH_VERSION` → `account_move::MAX_HASH_VERSION`,
   `type_reverse_map` → `account_move::type_reverse_map`, `LOGGER_NAME` →
   `account_move::LOGGER_NAME`.
-- Add `sha2 = "0.10"` to `crates/addons/account/Cargo.toml` and replace the
-  `sha256_hex` body (account_move_5.rs) with
-  `Ok(format!("{:x}", sha2::Sha256::digest(input.as_bytes())))`.
+- (done 2026-12-22) `sha2` added and `sha256_hex` (account_move_5.rs)
+  implemented with `sha2::Sha256`.
 - `account.tax._aggregate_base_lines_tax_details` (unit account-mdl-account_tax_*)
   is called with a grouping function; once that unit defines a convention
   (e.g. a marker string or a callback registry), replace the

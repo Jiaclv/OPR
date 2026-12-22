@@ -29,3 +29,5 @@ odoo_addon_portal = { path = "../portal" }
 odoo_addon_digest = { path = "../digest" }
 
 # ---- added while porting (keep this marker line) ----
+# `from hashlib import sha256` (account/models/account_move.py:10, the hash of posted moves)
+sha2 = { workspace = true }
