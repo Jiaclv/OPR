@@ -849,9 +849,9 @@ super::method! {
 
 super::method! {
     /// `_search(domain, offset=0, limit=None, order=None, *, active_test=True,
-    /// bypass_access=False)`: filter the search by the read access; the built
-    /// `Query` cannot travel in a `Ret`, so the registered form returns the
-    /// SQL of its select, like the BaseModel `_search` (models_search.rs).
+    /// bypass_access=False)`: filter the search by read access; the built
+    /// `Query` is returned as a token, like the BaseModel `_search`
+    /// (models_search.rs) — the high-level searches dispatch to this override.
     pub async fn _search(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -873,7 +873,7 @@ super::method! {
             bypass_access,
         )
         .await?;
-        Ok(Ret::Value(Value::from(query.select(&[])?.sql_tuple().0)))
+        Ok(Ret::Value(query.to_token()))
     }
 }
 

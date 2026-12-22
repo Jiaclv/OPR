@@ -26,7 +26,7 @@ use crate::domains::value::{CondValue, OrderedSet};
 use crate::domains::{Domain, NEGATIVE_CONDITION_OPERATORS};
 use crate::fields::{field_key, FieldDef, FieldType};
 use crate::identifiers::Id;
-use crate::method::{Method, Params, Ret};
+use crate::method::{Method, MethodFn, Params, Ret};
 use crate::query::{FieldSQL, Query, TableSQL};
 use crate::records::ContextReplace;
 use crate::records::Records;
@@ -89,7 +89,7 @@ impl Records {
     /// records matching the domain. A high-level method; the implementation
     /// is `_search`.
     pub async fn search_count(&self, domain: &Value, limit: Option<i64>) -> OdooResult<i64> {
-        let query = self._search(&Domain::new(domain)?, 0, limit, None, true, false).await?;
+        let query = self.search_query(domain, 0, limit, None).await?;
         Ok(query.len().await? as i64)
     }
 
@@ -116,7 +116,7 @@ impl Records {
             Some(order) if !order.is_empty() => order.to_string(),
             _ => self.class().order().to_string(), // Python: `order or self._order`
         };
-        let query = self._search(&Domain::new(domain)?, offset, limit, Some(&order), true, false).await?;
+        let query = self.search_query(domain, offset, limit, Some(&order)).await?;
 
         if query.is_empty() {
             // optimization: don't execute the query at all
@@ -143,6 +143,40 @@ impl Records {
             }
         }
         Ok(fetched)
+    }
+
+    /// `self._search(domain, offset=offset, limit=limit, order=order)` of the
+    /// high-level searches (models.py:1445, 1467): through the method chain
+    /// when the class overrides `_search` — the override returns its `Query`
+    /// as a token ([`Query::to_token`]) — and the inherent implementation
+    /// otherwise.
+    pub(crate) async fn search_query(
+        &self,
+        domain: &Value,
+        offset: i64,
+        limit: Option<i64>,
+        order: Option<&str>,
+    ) -> OdooResult<Query> {
+        let overridden = self.class().method_chain("_search").is_some_and(|chain| {
+            chain.0.iter().any(|method| !std::ptr::fn_addr_eq(method.func, _search as MethodFn))
+        });
+        if !overridden {
+            return self._search(&Domain::new(domain)?, offset, limit, order, true, false).await;
+        }
+        let mut kwargs = Object::new();
+        kwargs.insert("domain".to_string(), domain.clone());
+        kwargs.insert("offset".to_string(), Value::Int(offset));
+        kwargs.insert("limit".to_string(), limit.map_or(Value::Null, Value::Int));
+        kwargs.insert("order".to_string(), order.map_or(Value::Null, |order| Value::from(order)));
+        match self.call("_search", &[], &kwargs).await? {
+            Ret::Value(value) => Query::from_token(&value).ok_or_else(|| {
+                OdooError::internal(format!(
+                    "{}._search did not return its query as a token (Query::to_token)",
+                    self.model_name()
+                ))
+            }),
+            _ => Err(OdooError::internal(format!("{}._search did not return a query", self.model_name()))),
+        }
     }
 
     /// `_search_display_name(operator, value)` (models.py:1521): a domain
@@ -1350,6 +1384,74 @@ mod tests {
         let query = recs._search(&Domain::true_(), 5, Some(10), None, true, false).await.unwrap();
         assert_eq!(query.limit(), Some(10));
         assert_eq!(query.offset(), Some(5));
+    }
+
+    /// A class that overrides `_search` (like account.account's
+    /// include_inactive_account_parents): the high-level searches take the
+    /// query of the override — handed back as a token — instead of the base
+    /// implementation's; a class with the base `_search` only (or none) goes
+    /// through the inherent implementation.
+    #[tokio::test]
+    async fn test_search_goes_through_the_override() {
+        let mut class = ModelClass::new("res.city", ModelMeta::new("res.city"));
+        class.fields.insert("id".into(), defined("res.city", FieldDef::id()));
+        class.fields.insert("name".into(), defined("res.city", FieldDef::char("name").store(true)));
+        // the base `_search` of the chains, then the override in front of it
+        let class = Arc::new(install_base_methods(class));
+        let mut override_class = (*class).clone();
+        override_class.methods.insert(
+            "_search".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_search", search_override), Method::new("_search", _search)])),
+        );
+        let mut registry = Registry::init("search_test_db_override", Vec::new());
+        registry.set_model("res.city", Arc::clone(&class));
+        registry.set_model("res.city.overridden", Arc::new(override_class));
+        let env = Environment::detached(Arc::new(registry));
+        for model in ["res.city", "res.city.overridden"] {
+            let recs = env.model(model);
+            let (sql, params) = recs.search_query(&v!([]), 3, Some(7), Some("name")).await.unwrap().where_clause().unwrap().sql_tuple();
+            assert!(params.is_empty(), "{params:?}");
+            if model == "res.city" {
+                // a TRUE domain: no WHERE
+                assert!(!sql.contains("override"), "{sql}");
+            } else {
+                assert!(sql.contains("/* override */"), "{sql}");
+            }
+        }
+        // an override that does not return a token is an error, not a wrong search
+        let mut legacy_class = ModelClass::new("res.city.legacy", ModelMeta::new("res.city.legacy"));
+        legacy_class.fields.insert("id".into(), defined("res.city.legacy", FieldDef::id()));
+        legacy_class.methods.insert(
+            "_search".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_search", search_legacy_text)])),
+        );
+        let mut registry = Registry::init("search_test_db_legacy", Vec::new());
+        registry.set_model("res.city.legacy", Arc::new(legacy_class));
+        let recs = Environment::detached(Arc::new(registry)).model("res.city.legacy");
+        let error = recs.search_query(&v!([]), 0, None, None).await.unwrap_err();
+        assert!(error.to_string().contains("did not return its query as a token"), "{error}");
+    }
+
+    crate::method! {
+        async fn search_override(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx) -> OdooResult<Ret> {
+            let mut p = Params::new(args, kwargs);
+            let domain: Value = p.get("domain", v!([]))?;
+            let offset: i64 = p.get("offset", 0)?;
+            let limit: Option<Value> = p.opt("limit")?;
+            let order: Option<String> = p.opt("order")?;
+            p.done()?;
+            assert_eq!((offset, order.as_deref()), (3, Some("name")));
+            let query = recs._search(&Domain::new(&domain)?, offset, rpc_limit(limit.as_ref()), order.as_deref(), true, true).await?;
+            query.add_where(SQL::new("TRUE /* override */")?)?;
+            Ok(Ret::Value(query.to_token()))
+        }
+    }
+
+    // An override written before the token convention: the SQL text of the select.
+    crate::method! {
+        async fn search_legacy_text(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx) -> OdooResult<Ret> {
+            Ok(Ret::Value(Value::from("SELECT id FROM res_city")))
+        }
     }
 
     /// A non-superuser `_search` needs the access domain, whose permissions

@@ -398,10 +398,8 @@ odoo_orm::method! {
     /// if active accounts are being queried.
     ///
     /// Like the base implementation, the registered form returns the built
-    /// `Query` as a token (`Query::to_token`).
-    /// Note: the ORM's `search`/`search_fetch` call the inherent `_search`,
-    /// which does not dispatch through the method chain — the integrator has
-    /// to wire this override in (see the status file).
+    /// `Query` as a token (`Query::to_token`); the ORM's high-level searches
+    /// go through this override (`Records::search_query`).
     pub async fn _search(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {

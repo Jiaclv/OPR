@@ -598,7 +598,8 @@ odoo_orm::method! {
                 None => groups.slice(offset as usize, None),
             };
             let query = groups._as_query(true)?;
-            return Ok(Ret::Value(Value::from(query.select(&[])?.sql_tuple().0)));
+            // Python returns the `Query`; it travels as a token (Query::to_token)
+            return Ok(Ret::Value(query.to_token()));
         }
         cx.call_super(recs, args, kwargs).await
     }

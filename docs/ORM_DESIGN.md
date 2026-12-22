@@ -510,7 +510,8 @@ it.
 | `safe_eval(report.print_report_name, {'object': self})` | `odoo_orm::record_snapshot::eval_with_records(expr, &[("object", recs.clone())], extra).await?` (the attributes the expression reads are resolved beforehand) |
 | `_rec_names_search = [...]`, `_explanation = '..'`, `_fold_name = '..'`, `models.Index(...)` | `ModelMeta::new(name).rec_names_search(&["x"]).explanation("..").fold_name("..").index(TableObject::index("name", "(col)"))` |
 | `self._has_cycle('parent_id')` | `recs._has_cycle(Some("parent_id")).await?` |
-| `return [('id', 'in', query)]` (a search method) / `return query` (`_search`) | the `Query` is not a `Value`: return it as a token — `Ok(Ret::Value(v!(["id", "in", query.to_token()])))` / `Ok(Ret::Value(query.to_token()))`; the caller takes it back with `Query::from_token(&value)` (`Domain::new_internal` reads the token of a legacy leaf by itself, `iter_legacy` writes it back; the registered base `_search` returns the token too) |
+| `return [('id', 'in', query)]` (a search method) / `return query` (`_search`) | the `Query` is not a `Value`: return it as a token — `Ok(Ret::Value(v!([["id", "in", query.to_token()]])))` / `Ok(Ret::Value(query.to_token()))`; the caller takes it back with `Query::from_token(&value)` (`Domain::new_internal` reads the token of a legacy leaf by itself, `iter_legacy` writes it back; the registered base `_search` returns the token too, and the high-level `search`/`search_fetch`/`search_count` go through a model's `_search` override when the class has one) |
+| `'alias' in query._joins` | `query.has_join("alias")` (`join_kind` errors on an unknown alias) |
 | `self.env['ir.model.data']._update(...)` | `recs.model("ir.model.data").call("_update", &args, &kwargs).await?` |
 
 When a Python method has no natural `Ret` (a compute method returning `None`),

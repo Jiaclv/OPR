@@ -2,6 +2,7 @@
 //! (unit base-ir-attachment): the sha1/uuid stand-ins, `condition_values` and
 //! `allow_sudo_search` (ir_attachment.py:53-80).
 
+use sha1::Digest;
 use std::sync::Arc;
 
 use odoo::prelude::*;
