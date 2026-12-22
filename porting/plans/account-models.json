@@ -216,6 +216,21 @@
    "unit": "account-rep-account_hash_integrity_templates",
    "file": "report/account_hash_integrity_templates",
    "python": "account/report: account_hash_integrity_templates.py (22), account_invoice_report.py (190), account_stock_valuation_report.py (193)"
+  },
+  {
+   "unit": "account-tools-after_commit",
+   "file": "tools/after_commit",
+   "python": "account/tools/after_commit.py"
+  },
+  {
+   "unit": "account-tools-dict_to_xml",
+   "file": "tools/dict_to_xml",
+   "python": "account/tools/dict_to_xml.py"
+  },
+  {
+   "unit": "account-tools-structured_reference",
+   "file": "tools/structured_reference",
+   "python": "account/tools/structured_reference.py"
   }
  ]
 }

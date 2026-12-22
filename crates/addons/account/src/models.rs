@@ -54,6 +54,12 @@ pub mod account_payment_register;
 pub mod account_resequence;
 #[path = "report/account_hash_integrity_templates.rs"]
 pub mod account_hash_integrity_templates;
+#[path = "tools/after_commit.rs"]
+pub mod after_commit;
+#[path = "tools/dict_to_xml.rs"]
+pub mod dict_to_xml;
+#[path = "tools/structured_reference.rs"]
+pub mod structured_reference;
 
 /// Every model class of the addon (`ModelDef` implementations, one per
 /// Python class; `_inherit` extensions included).
@@ -102,5 +108,8 @@ pub fn all() -> Vec<Arc<dyn ModelDef>> {
     all.extend(account_payment_register::defs());
     all.extend(account_resequence::defs());
     all.extend(account_hash_integrity_templates::defs());
+    all.extend(after_commit::defs());
+    all.extend(dict_to_xml::defs());
+    all.extend(structured_reference::defs());
     all
 }
