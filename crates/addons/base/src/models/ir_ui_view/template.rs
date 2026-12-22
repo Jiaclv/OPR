@@ -234,7 +234,7 @@ odoo_orm::method! {
                 _ => String::new(),
             };
             ir_ui_view
-                .search_fetch(&domain, &field_names, 0, None, Some(&order))
+                .search_fetch(&domain, Some(field_names.as_slice()), 0, None, Some(&order))
                 .await?
         } else {
             ir_ui_view.browse(ids.iter().copied().map(Id::Db).collect::<Vec<_>>())

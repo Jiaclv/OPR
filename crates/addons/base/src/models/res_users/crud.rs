@@ -242,7 +242,7 @@ method! {
             let by_login = odoo_orm::domains::Domain::condition("login", "=", Value::from(name.clone()))
                 .and_(domain);
             let users = recs
-                .search_fetch(&Value::from_vec(by_login.iter_legacy()), &["display_name"], 0, Some(limit), None)
+                .search_fetch(&Value::from_vec(by_login.iter_legacy()), Some(&["display_name"]), 0, Some(limit), None)
                 .await?;
             if !users.is_empty() {
                 let user_id = users.id()?.to_value();

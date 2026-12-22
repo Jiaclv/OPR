@@ -674,7 +674,7 @@ method! {
         let partner_ids = Value::from_vec(partners.ids().iter().map(Id::to_value).collect::<Vec<_>>());
         let companies = recs
             .model("res.company")
-            .search_fetch(&v!([v!(["partner_id", "in", partner_ids])]), &["partner_id"], 0, None, None)
+            .search_fetch(&v!([v!(["partner_id", "in", partner_ids])]), Some(&["partner_id"]), 0, None, None)
             .await?;
         for company in companies.iter() {
             // Python: `company != company.partner_id.company_id`
