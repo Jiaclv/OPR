@@ -491,12 +491,40 @@ impl ColumnType {
 /// attributes of `orm/fields.py::Field`, recognized by `hasattr`). The
 /// per-type parameters live in [`FieldArgs::valid_keys`].
 const BASE_FIELD_PARAMETERS: &[&str] = &[
-    "name", "model_name", "string", "help", "compute", "compute_sudo", "related_sudo", "precompute",
+    "name", "model_name", "string", "help", "compute", "compute_sudo", "related_sudo", "precompute", "compute_sql",
     "inverse", "search", "related", "company_dependent", "default", "store", "index", "manual", "copy",
     "recursive", "depends", "depends_context", "aggregator", "groups", "prefetch", "exportable",
     "export_string_translation", "default_export_compatible", "required", "readonly", "group_operator",
     "sortable", "lazy", "validate", "deprecated",
 ];
+
+/// The shape of a `compute_sql` closure: `compute_sql=lambda model, table: SQL`
+/// (Python's `Callable[[BaseModel, TableSQL], SQL]`, fields.py:299).
+pub type ComputeSqlFn = Arc<dyn for<'a> Fn(&'a Records, &'a crate::query::TableSQL) -> BoxedFieldFuture<'a, odoo_tools::sql::SQL> + Send + Sync>;
+
+/// `compute_sql=...`: what produces the SQL of the field in queries (searches,
+/// orders, group-bys) for a computed field without a column — fields.py:299.
+#[derive(Clone)]
+pub enum ComputeSqlSpec {
+    /// The name of a model method, called with the table alias, that returns
+    /// the SQL text: `_compute_sql_x(alias) -> SQL`.
+    Name(&'static str),
+    /// A typed closure receiving the records and the table (Python's
+    /// callable form): it can join tables through the query.
+    Closure(ComputeSqlFn),
+}
+
+impl From<&'static str> for ComputeSqlSpec {
+    fn from(name: &'static str) -> ComputeSqlSpec {
+        ComputeSqlSpec::Name(name)
+    }
+}
+
+impl From<ComputeSqlFn> for ComputeSqlSpec {
+    fn from(closure: ComputeSqlFn) -> ComputeSqlSpec {
+        ComputeSqlSpec::Closure(closure)
+    }
+}
 
 /// A field definition: the Python `Field` base class as data (contract §8).
 #[derive(Clone)]
@@ -526,6 +554,10 @@ pub struct FieldDef {
     pub inverse: Option<MethodSpec>,
     /// `search(recs, operator, value)` searches on self (`search`).
     pub search: Option<MethodSpec>,
+
+    /// The SQL producer of the field (`compute_sql`, fields.py:299): a
+    /// computed field that also has an SQL representation in queries.
+    pub compute_sql: Option<ComputeSqlSpec>,
     /// A sequence of field names (`related`).
     pub related: Option<String>,
     /// The default value or callable (`default`).
@@ -794,6 +826,7 @@ impl FieldDef {
             related_sudo: None,
             inverse: None,
             search: None,
+            compute_sql: None,
             related: None,
             default: None,
             depends: None,
@@ -853,6 +886,20 @@ impl FieldDef {
     pub fn search(mut self, search: impl Into<MethodSpec>) -> FieldDef {
         self.search = Some(search.into());
         self
+    }
+
+    /// `compute_sql=...`: the method (or closure) producing the SQL of the
+    /// field in queries.
+    pub fn compute_sql(mut self, compute_sql: impl Into<ComputeSqlSpec>) -> FieldDef {
+        self.compute_sql = Some(compute_sql.into());
+        self
+    }
+
+    /// Python's `self.compute_sql` once the field is set up: the explicit
+    /// `compute_sql=` parameter, or the SQL the setup gives to a related field
+    /// that is not stored (`_compute_sql_related`, fields.py:689).
+    pub fn has_compute_sql(&self) -> bool {
+        self.compute_sql.is_some() || (self.related.is_some() && self.store == Some(false))
     }
 
     /// `related=...`: a dot-separated sequence of field names.
@@ -1317,6 +1364,15 @@ impl FieldDef {
             // by default, `state` fields should be reset on copy
             if self.copy.is_none() {
                 self.copy = Some(false);
+            }
+        }
+
+        if self.compute_sql.is_some() {
+            if self.compute.is_none() {
+                log::warn!("compute_sql attribute makes sense only if {} is a computed field", self.display_name());
+            }
+            if self.compute_sudo.is_none() {
+                log::warn!("compute_sql requires an explicit compute_sudo parameter on {}", self.display_name());
             }
         }
 

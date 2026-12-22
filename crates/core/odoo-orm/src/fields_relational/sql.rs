@@ -44,6 +44,12 @@ async fn base_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL> {
             )
             .await?;
     }
+    // Python: `if self.compute_sql:` — the explicit `compute_sql=` parameter
+    if let Some(compute_sql) = &field.compute_sql {
+        let table = if field.compute_sudo == Some(true) { table.sudo(true) } else { table.clone() };
+        let model = table.model().cloned().unwrap_or_else(|| model.clone());
+        return crate::models_search::field_sql::compute_sql_of(compute_sql, &model, &table).await;
+    }
     let compute_sql = field.related.is_some() && field.store != Some(true);
     if compute_sql {
         let table = if field.compute_sudo == Some(true) { table.sudo(true) } else { table.clone() };
@@ -465,7 +471,7 @@ pub async fn one2many_condition_to_sql_relational(
         .ok_or_else(|| OdooError::internal(format!("{} has no field {:?}", comodel_name, inverse_name)))?;
     // Python: `inverse_field.compute_sql` — set at setup on the related
     // fields that are not stored; the port derives it (see `base_to_sql`)
-    let inverse_compute_sql = inverse_field.related.is_some() && inverse_field.store != Some(true);
+    let inverse_compute_sql = inverse_field.has_compute_sql();
     if !(inverse_field.store == Some(true) || inverse_compute_sql) {
         // determine ids1 in model related to ids2 (fields_relational.py:1215-
         // 1229): browse the comodel records the query selects, read the

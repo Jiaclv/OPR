@@ -104,10 +104,17 @@ pub async fn field_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL>
             )
             .await?;
     }
-    // Python: `if self.compute_sql:` — set automatically on related fields
-    // that are not stored (fields.py:689); the explicit `compute_sql=`
-    // parameter is not part of `FieldDef` yet (contract gap, see the status
-    // file of orm-domain).
+    // Python: `if self.compute_sql:` (fields.py:1365) — the explicit
+    // `compute_sql=` parameter; the SQL of a related field that is not
+    // stored is set automatically (fields.py:689) and produced below
+    if let Some(compute_sql) = &field.compute_sql {
+        let table = if field.compute_sudo == Some(true) { table.sudo(true) } else { table.clone() };
+        let model = table
+            .model()
+            .cloned()
+            .ok_or_else(|| OdooError::internal(format!("cannot compute the SQL of {} without a model", field.display_name())))?;
+        return compute_sql_of(compute_sql, &model, &table).await;
+    }
     let compute_sql = field.related.is_some() && field.store != Some(true);
     if compute_sql {
         let table = if field.compute_sudo == Some(true) { table.sudo(true) } else { table.clone() };
@@ -135,6 +142,57 @@ pub async fn field_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL>
         todo!("TODO(port): fields.py:1378 company-dependent to_sql uses ir.default._search and get_company_dependent_fallback (unit base-res-config/orm-crud)")
     }
     Ok(sql_field)
+}
+
+/// `determine(self.compute_sql, model, table)` (fields.py:1369): run the SQL
+/// producer of the field.
+///
+/// A method receives the alias of the table through the calling convention
+/// and returns the SQL text — a plain string, or the pair `[sql, params]`
+/// of a parameterised statement. A closure receives the records and the
+/// table itself, so that it can join tables through the query.
+pub async fn compute_sql_of(
+    compute_sql: &crate::fields::ComputeSqlSpec,
+    model: &Records,
+    table: &TableSQL,
+) -> OdooResult<SQL> {
+    use crate::fields::ComputeSqlSpec;
+    use odoo_tools::sql::SqlArg;
+    match compute_sql {
+        ComputeSqlSpec::Name(name) => {
+            let ret = model.call(name, &[Value::from(table.alias())], &Object::new()).await?;
+            let Ret::Value(value) = ret else {
+                return Err(OdooError::internal(format!(
+                    "{} did not return SQL for {}",
+                    name,
+                    model.model_name()
+                )));
+            };
+            match &value {
+                Value::Str(sql) => SQL::new(sql.as_str()),
+                Value::Array(parts) if parts.len() == 2 => {
+                    let Value::Str(sql) = &parts[0] else {
+                        return Err(OdooError::internal(format!(
+                            "{name} returned an invalid [sql, params] pair for {}",
+                            model.model_name()
+                        )));
+                    };
+                    let Value::Array(params) = &parts[1] else {
+                        return Err(OdooError::internal(format!(
+                            "{name} returned an invalid [sql, params] pair for {}",
+                            model.model_name()
+                        )));
+                    };
+                    SQL::format(sql.as_str(), params.iter().map(|param| SqlArg::Value(param.clone())))
+                }
+                _ => Err(OdooError::internal(format!(
+                    "{name} returned an invalid SQL value for {}",
+                    model.model_name()
+                ))),
+            }
+        }
+        ComputeSqlSpec::Closure(closure) => closure(model, table).await,
+    }
 }
 
 /// `Field._compute_sql_related(model, table)` (fields.py:776): traverse the
@@ -827,4 +885,82 @@ pub async fn field_join_only_ids(field: &FieldDef, table: &TableSQL, kind: &str)
         )));
     }
     crate::fields_relational::sql::many2many_join(field, table, kind, true).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domains::Domain;
+    use crate::domains::value::CondValue;
+    use crate::fields::ComputeSqlFn;
+    use crate::method::Method;
+    use crate::model_class::{MethodChain, ModelClass, ModelMeta};
+    use crate::registry::Registry;
+    use std::sync::Arc;
+
+    crate::method! {
+        /// `_compute_sql_lower(alias)`: the lower-cased `name` column — the
+        /// method form of `compute_sql`, which receives the table alias.
+        async fn compute_sql_lower(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let alias = String::from_value(&args[0])?;
+            Ok(Ret::Value(v!(format!("LOWER(\"{alias}\".\"name\")"))))
+        }
+    }
+
+    /// The closure form of `compute_sql`: it receives the table itself.
+    fn label_sql<'a>(_model: &'a Records, table: &'a TableSQL) -> crate::fields::BoxedFieldFuture<'a, SQL> {
+        Box::pin(async move { SQL::identifier_sub(table.alias(), "name") })
+    }
+
+    /// `res.partner` with a stored `name` and the computed, not stored
+    /// `label` whose SQL is produced by a method.
+    fn recs() -> Records {
+        let mut registry = Registry::init("compute_sql_db", Vec::new());
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        let mut name = FieldDef::char("name");
+        name.setup_attrs("res.partner", "name");
+        class.fields.insert("name".into(), name);
+        let mut label = FieldDef::char("label")
+            .compute("_compute_label")
+            .compute_sudo(false)
+            .compute_sql("_compute_sql_lower");
+        label.setup_attrs("res.partner", "label");
+        class.fields.insert("label".into(), label);
+        class.methods.insert(
+            "_compute_sql_lower".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_compute_sql_lower", compute_sql_lower)])),
+        );
+        registry.set_model("res.partner", Arc::new(class));
+        crate::environments::Environment::detached(Arc::new(registry)).model("res.partner")
+    }
+
+    #[tokio::test]
+    async fn compute_sql_method_produces_the_field_sql() {
+        let recs = recs();
+        let label = recs.class().get_field("label").unwrap();
+        assert_eq!(label.store, Some(false));
+        assert!(label.has_compute_sql());
+        let query = crate::query::Query::new(Some(&recs), None, None).unwrap();
+        let sql = field_to_sql(label, &query.table()).await.unwrap().sql_tuple().0;
+        assert_eq!(sql, format!("LOWER(\"{}\".\"name\")", query.table().alias()));
+
+        // the field is searchable through its SQL: a condition on it produces SQL
+        let domain = Domain::condition("label", "=", CondValue::from_value(v!("x"))).optimize_full(&recs, None).await.unwrap();
+        let sql = domain.to_sql(&query.table()).await.unwrap().sql_tuple().0;
+        assert!(sql.starts_with("LOWER("), "{sql}");
+    }
+
+    #[tokio::test]
+    async fn compute_sql_closure_receives_the_table() {
+        let recs = recs();
+        let producer: ComputeSqlFn = Arc::new(label_sql);
+        let mut label = recs.class().get_field("label").unwrap().clone();
+        label.compute_sql = Some(producer.into());
+        let query = crate::query::Query::new(Some(&recs), None, None).unwrap();
+        let sql = field_to_sql(&label, &query.table()).await.unwrap().sql_tuple().0;
+        assert_eq!(sql, format!("\"{}\".\"name\"", query.table().alias()));
+    }
 }

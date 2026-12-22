@@ -8,9 +8,8 @@
   when it is done.
 ## Not ported (todo!() in code)
 ### odoo-orm (environments, unit orm-core)
-- `Environment(cr, None, {})` — a `None` uid (Python's "no user" environment, used by `service/common.py` `exp_authenticate`); the port's uid is `i64` (service-rpc)
-- `env.transaction.default_env = env` — the setter Python sets in `exp_authenticate` and `execute_cr` (service-rpc)
-- `FieldDef::compute_sql` is a parameter the domain optimiser needs (contract gap, see orm-domain.md)
+- `Environment(cr, None, {})` — done 2026-12-22: `Environment::without_user(cr, context, registry)` (uid `NO_USER_ID = 0`); `env.transaction.default_env = env` — done: `Transaction::set_default_env(&env)`
+- `FieldDef::compute_sql` — done 2026-12-22: `FieldDef::compute_sql(ComputeSqlSpec)` with `ComputeSqlSpec::Name("_compute_sql_x")` (a model method receiving the table alias through the calling convention and returning the SQL text, or `[sql, params]`) and `ComputeSqlSpec::Closure(fn(&Records, &TableSQL) -> BoxedFieldFuture<SQL>)`; used by `field_to_sql`, the many2one/binary `to_sql`, `field_has_sql` and the searchable/sortable/groupable descriptions. The addon units that parked their SQL producers in free functions (account_account `compute_sql_*`, account_move_2's alias→text methods) connect them at their crate integration
 - `FieldDef::convert_to_onchange` has no Python counterpart any more — delete (orm-fields-1)
 ### odoo-tools (safe_eval, unit tools-c)
 - A hook to inject host callables into an eval context (`ref`, `obj`, `Command` in `tools/convert.py` `_get_eval_context`); convert.rs currently passes marked values that fail as "not callable" (modules-convert)

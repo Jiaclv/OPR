@@ -533,7 +533,7 @@ pub fn expression_getter(
 /// `Binary.to_sql(table)` (fields_binary.py:237): attached binaries are
 /// fetched from `ir_attachment` through a LEFT JOIN.
 pub fn to_sql(field: &FieldDef, table: &crate::query::TableSQL) -> OdooResult<SQL> {
-    let compute_sql = false; // Python: self.compute_sql — unit orm-fields-1
+    let compute_sql = field.has_compute_sql();
     if !(is_attachment(field) && field.store == Some(true) && field.compute.is_none() && !compute_sql) {
         return base_to_sql(field, table);
     }

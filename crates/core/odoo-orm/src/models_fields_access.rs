@@ -262,9 +262,8 @@ fn is_probe_error(err: &OdooError) -> bool {
 /// `_read_group_groupby` probe on `Query(model).table`.
 async fn description_groupable(field: &FieldDef, model: &Records) -> OdooResult<Value> {
     let env = model.env();
-    // the shortcut: `self.column_type and (self.store or self.compute_sql)` —
-    // the port has no compute_sql (dropped with the SQL-computed fields)
-    if field.column_type().is_some() && field.store.unwrap_or(true) {
+    // the shortcut: `self.column_type and (self.store or self.compute_sql)`
+    if field.column_type().is_some() && (field.store.unwrap_or(true) || field.has_compute_sql()) {
         return Ok(Value::Bool(true));
     }
     if field.inherited {
@@ -308,7 +307,9 @@ async fn description_groupable(field: &FieldDef, model: &Records) -> OdooResult<
 async fn description_aggregator(field: &FieldDef, model: &Records) -> OdooResult<Option<Value>> {
     let env = model.env();
     // the shortcut: `not self.aggregator or (self.column_type and (self.store or self.compute_sql))`
-    if field.aggregator.is_none() || (field.column_type().is_some() && field.store.unwrap_or(true)) {
+    if field.aggregator.is_none()
+        || (field.column_type().is_some() && (field.store.unwrap_or(true) || field.has_compute_sql()))
+    {
         return Ok(field.aggregator.clone().map(Value::from));
     }
     if field.inherited {
@@ -368,8 +369,8 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
     }
     // the shortcut of `_description_sortable` / `_description_groupable` /
     // `_description_aggregator`: `self.column_type and (self.store or
-    // self.compute_sql)` — the port has no compute_sql
-    let shortcut = field.column_type().is_some() && field.store.unwrap_or(true);
+    // self.compute_sql)`
+    let shortcut = field.column_type().is_some() && (field.store.unwrap_or(true) || field.has_compute_sql());
 
     // -- aggregator ---------------------------------------------------------
     let aggregator = if field.ty == crate::fields::FieldType::Monetary {
@@ -582,9 +583,11 @@ async fn get_description(field: &FieldDef, model: &Records, attributes: Option<&
     }
 
     // -- searchable ---------------------------------------------------------------------------------------
-    // Python: `bool(self.store or self.search or self.compute_sql)`; the port
-    // has no compute_sql (dropped with the SQL-computed fields)
-    desc_put!("searchable", Some(Value::from(field.store.unwrap_or(true) || field.search.is_some())));
+    // Python: `bool(self.store or self.search or self.compute_sql)`
+    desc_put!(
+        "searchable",
+        Some(Value::from(field.store.unwrap_or(true) || field.search.is_some() || field.has_compute_sql()))
+    );
 
     // -- selection (selection fields) -------------------------------------------------------------------------
     if field.ty == crate::fields::FieldType::Selection && wanted("selection") {

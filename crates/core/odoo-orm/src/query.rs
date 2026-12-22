@@ -794,7 +794,7 @@ impl TableSQL {
     pub fn get(&self, field_name: &str) -> OdooResult<SQL> {
         match self.model.as_ref().and_then(|model| model.class().field(field_name)) {
             Some(field) => {
-                let compute_sql = field.related.is_some() && field.store != Some(true);
+                let compute_sql = field.has_compute_sql();
                 if compute_sql
                     || field.store != Some(true)
                     || field.column_type().is_none()

@@ -543,11 +543,11 @@ pub(in crate::domains) fn field_is_relational(field: &FieldDef) -> bool {
     field.ty.is_relational()
 }
 
-/// `field.compute_sql`: set automatically on related fields
-/// (`fields.py::_compute_sql_related`); the explicit `compute_sql=` parameter
-/// is not part of `FieldDef` yet (contract gap, see the status file).
+/// `field.compute_sql` (fields.py:299, 689): set by the explicit
+/// `compute_sql=` parameter, and automatically on related fields that are
+/// not stored (`fields.py::_compute_sql_related`).
 pub(in crate::domains) fn field_has_sql(field: &FieldDef) -> bool {
-    field.related.is_some()
+    field.compute_sql.is_some() || field.related.is_some()
 }
 
 /// `field.context` of a relational field (`{}` by default).
