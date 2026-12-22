@@ -1170,7 +1170,10 @@ fn _optimize_properties_date_datetime<'a>(
 /// a in {1, 2} and a not in {2, 5}  =>  a in {1}
 /// ```
 pub(crate) fn _merge_set_conditions(cls: NaryKind, conditions: &[DomainCondition]) -> Vec<Domain> {
-    debug_assert!(conditions.iter().all(|c| matches!(c.value, CondValue::Set(_))));
+    debug_assert!(
+        conditions.iter().all(|c| matches!(c.value, CondValue::Set(_))),
+        "set merge over non-set values: {conditions:?}"
+    );
 
     // build the sets for 'in' and 'not in' conditions
     let in_sets: Vec<OrderedSet> = conditions
@@ -1723,6 +1726,56 @@ mod tests {
             _optimize_in_required(&condition, &model).await.unwrap(),
             Domain::Condition(condition.clone())
         );
+    }
+
+    /// `[('sel', '=', x), ('partner_id', '=', False), ('id', '!=', False)]`
+    /// (account's `_number_unlinked_journal`): the `id` leaf must not break
+    /// the set-condition merge.
+    #[tokio::test]
+    async fn id_not_false_in_a_search_domain() {
+        // the account wizard's fixture: account.journal with type,
+        // bank_account_id, name, code, company_id; superuser, allowed companies
+        let mut registry = Registry::init("repro_db", Vec::new());
+        let mut class = ModelClass::new("account.journal", ModelMeta::new("account.journal"));
+        for (name, mut field) in [
+            ("id", FieldDef::id()),
+            ("type", FieldDef::char("type")),
+            ("bank_account_id", FieldDef::many2one("bank_account_id", "res.partner.bank")),
+            ("name", FieldDef::char("name")),
+            ("code", FieldDef::char("code")),
+            ("company_id", FieldDef::many2one("company_id", "res.company")),
+        ] {
+            field.setup_attrs("account.journal", name);
+            class.fields.insert(name.into(), field);
+        }
+        registry.models.insert("account.journal".into(), StdArc::new(class));
+        for model_name in ["res.partner.bank", "res.company", "res.users"] {
+            let mut other = ModelClass::new(model_name, ModelMeta::new(model_name));
+            other.fields.insert("id".into(), FieldDef::id());
+            registry.models.insert(model_name.into(), StdArc::new(other));
+        }
+        let mut context = Object::new();
+        context.insert("allowed_company_ids".to_string(), Value::from_vec([Value::Int(1)]));
+        let env = Environment::new(
+            odoo::sql_db::Cursor::null("repro_db"),
+            crate::utils::SUPERUSER_ID,
+            context,
+            true,
+            StdArc::new(registry),
+        )
+        .expect("fixture environment");
+        let model = env.model("account.journal");
+        // through search_count, like `_number_unlinked_journal`
+        let leaf =
+            |f: &str, op: &str, val: Value| Value::from_vec([Value::from(f), Value::from(op), val]);
+        let domain = Value::from_vec([
+            leaf("type", "=", Value::from("bank")),
+            leaf("bank_account_id", "=", Value::Bool(false)),
+            leaf("id", "!=", Value::Bool(false)),
+        ]);
+        let count = model.search_count(&domain, None).await.unwrap();
+        // the fixture cursor returns no rows
+        assert_eq!(count, 0);
     }
 
     #[test]
