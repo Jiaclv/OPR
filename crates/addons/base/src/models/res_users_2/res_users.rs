@@ -1092,7 +1092,6 @@ method! {
     ///   read-only accesses.
     ///
     /// Returns the key.
-    #[allow(unreachable_code, unused_variables, unused_mut)]
     async fn generate(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -1106,89 +1105,98 @@ method! {
 
         recs.call("_ensure_can_manage_keys_programmatically", &[], &Object::new()).await?;
 
-        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) --
-        // the context manager's enter/exit live in models/res_users/auth.rs
-        // (`assert_can_auth` / `assert_can_auth_exit`); both still `todo!()`
-        // because `Registry` (odoo-orm) has no `_login_failures` bookkeeping.
-        todo!("TODO(port): res_users.py:1781 ResUsers._assert_can_auth needs Registry._login_failures (odoo-orm gap)");
-
-        if !matches!(expiration_date, Value::Datetime(_)) {
-            let parsed = odoo_orm::fields_temporal::datetime_from_string(&expiration_date)?;
-            expiration_date = parsed.map(Value::from).unwrap_or(Value::Bool(false));
-        }
-
-        let now = recs.env().cr().now().await?;
-        let domain = v!([
-            v!(["user_id", "=", recs.env().uid()]),
-            "|",
-            v!(["expiration_date", "=", Value::Bool(false)]),
-            v!(["expiration_date", ">=", Value::from(now)]),
-        ]);
-        let nb_keys = recs.search_count(&domain, None).await?;
-        let icp = recs.model("ir.config_parameter").sudo(true);
-        let raw = call_value(
-            &icp,
-            "get_int",
-            &[v!("base.programmatic_api_keys_limit")],
-            &vals! {"default": DEFAULT_PROGRAMMATIC_API_KEYS_LIMIT},
-        )
-        .await?;
-        let nb_keys_limit = match raw.to_i64().or_else(|| raw.as_str().and_then(|s| s.parse().ok())) {
-            Some(limit) => limit,
-            None => {
-                _logger().warning("Invalid value for 'base.programmatic_api_keys_limit', using default value.");
-                DEFAULT_PROGRAMMATIC_API_KEYS_LIMIT
-            }
-        };
-        if nb_keys >= nb_keys_limit {
-            return Err(OdooError::user(format!(
-                "Limit of {nb_keys_limit} API keys is reached for programmatic creation",
-            )));
-        }
-
-        // A key can only generate credentials for its own scope.
-        //
-        // This is enforced in _check_credentials by validating scope usage,
-        // and the validated scope is then reused when calling _generate.
-        let uid = call_value(
-            &recs.model("res.users.apikeys"),
-            "_check_credentials",
-            &[],
-            &vals! {"scope": Value::from(scope), "key": Value::from(key)},
-        )
-        .await?
-        .to_i64();
-        if uid.is_none() || uid != Some(recs.env().uid()) {
-            return Err(OdooError::AccessDenied(
-                "The provided API key is invalid or does not belong to the current user.".to_string(),
-            ));
-        }
-        let new_key = call_value(
+        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]):
+        //     ... (the body below, res_users.py:1782-1807)
+        crate::models::res_users::auth::assert_can_auth(
             recs,
-            "_generate",
-            &[v!(scope), v!(name), expiration_date, Value::from(readonly)],
-            &Object::new(),
+            Some(Value::from(key.chars().take(INDEX_SIZE).collect::<String>())),
         )
         .await?;
-        _logger().info(format!(
-            "{} {} generated from {}",
-            recs.class().description(),
-            new_key
-                .as_str()
-                .map(|k| Value::from(k.chars().take(INDEX_SIZE).collect::<String>()))
-                .unwrap_or_else(|| new_key.clone())
-                .py_repr(),
-            Value::from(key.chars().take(INDEX_SIZE).collect::<String>()).py_repr(),
-        ));
+        let attempt: OdooResult<Ret> = async {
+            if !matches!(expiration_date, Value::Datetime(_)) {
+                let parsed = odoo_orm::fields_temporal::datetime_from_string(&expiration_date)?;
+                expiration_date = parsed.map(Value::from).unwrap_or(Value::Bool(false));
+            }
 
-        Ok(Ret::Value(new_key))
+            let now = recs.env().cr().now().await?;
+            let domain = v!([
+                v!(["user_id", "=", recs.env().uid()]),
+                "|",
+                v!(["expiration_date", "=", Value::Bool(false)]),
+                v!(["expiration_date", ">=", Value::from(now)]),
+            ]);
+            let nb_keys = recs.search_count(&domain, None).await?;
+            let icp = recs.model("ir.config_parameter").sudo(true);
+            let raw = call_value(
+                &icp,
+                "get_int",
+                &[v!("base.programmatic_api_keys_limit")],
+                &vals! {"default": DEFAULT_PROGRAMMATIC_API_KEYS_LIMIT},
+            )
+            .await?;
+            let nb_keys_limit = match raw.to_i64().or_else(|| raw.as_str().and_then(|s| s.parse().ok())) {
+                Some(limit) => limit,
+                None => {
+                    _logger().warning("Invalid value for 'base.programmatic_api_keys_limit', using default value.");
+                    DEFAULT_PROGRAMMATIC_API_KEYS_LIMIT
+                }
+            };
+            if nb_keys >= nb_keys_limit {
+                return Err(OdooError::user(format!(
+                    "Limit of {nb_keys_limit} API keys is reached for programmatic creation",
+                )));
+            }
+
+            // A key can only generate credentials for its own scope.
+            //
+            // This is enforced in _check_credentials by validating scope usage,
+            // and the validated scope is then reused when calling _generate.
+            let uid = call_value(
+                &recs.model("res.users.apikeys"),
+                "_check_credentials",
+                &[],
+                &vals! {"scope": Value::from(scope.as_str()), "key": Value::from(key.as_str())},
+            )
+            .await?
+            .to_i64();
+            if uid.is_none() || uid != Some(recs.env().uid()) {
+                return Err(OdooError::AccessDenied(
+                    "The provided API key is invalid or does not belong to the current user.".to_string(),
+                ));
+            }
+            let new_key = call_value(
+                recs,
+                "_generate",
+                &[v!(scope), v!(name), expiration_date, Value::from(readonly)],
+                &Object::new(),
+            )
+            .await?;
+            _logger().info(format!(
+                "{} {} generated from {}",
+                recs.class().description(),
+                new_key
+                    .as_str()
+                    .map(|k| Value::from(k.chars().take(INDEX_SIZE).collect::<String>()))
+                    .unwrap_or_else(|| new_key.clone())
+                    .py_repr(),
+                Value::from(key.chars().take(INDEX_SIZE).collect::<String>()).py_repr(),
+            ));
+
+            Ok(Ret::Value(new_key))
+        }
+        .await;
+        // `except AccessDenied:` counts the failure, any other error passes through
+        crate::models::res_users::auth::assert_can_auth_exit(
+            recs,
+            matches!(attempt, Err(OdooError::AccessDenied(_))),
+        );
+        attempt
     }
 }
 
 method! {
     /// `revoke(key)` (res_users.py:1810): revoke an existing API key. If it
     /// exists, the `key` will be removed from the server.
-    #[allow(unreachable_code, unused_variables, unused_assignments)]
     async fn revoke(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -1201,43 +1209,55 @@ method! {
         if key.is_empty() {
             return Err(OdooError::internal("assertion failed: key required"));
         }
-        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]) --
-        // see the note on `generate`.
-        todo!("TODO(port): res_users.py:1819 ResUsers._assert_can_auth needs Registry._login_failures (odoo-orm gap)");
-
-        let table = recs.class().table();
-        let sql = SQL::format(
-            r#"
-                SELECT id, key
-                FROM %s
-                WHERE
-                    index = %s
-                    AND (
-                        expiration_date IS NULL OR
-                        expiration_date >= now() at time zone 'utc'
-                    )
-            "#,
-            [
-                SqlArg::Sql(SQL::identifier(&table)?),
-                SqlArg::Value(Value::from(key.chars().take(INDEX_SIZE).collect::<String>())),
-            ],
-        )?;
-        recs.env().cr().execute_sql(&sql).await?;
-        for row in recs.env().cr().fetchall_sql(&sql).await? {
-            let key_id = row.first().and_then(Value::to_i64).unwrap_or(0);
-            let current_key = row.get(1).and_then(Value::as_str).unwrap_or_default();
-            // Python: `if key and KEY_CRYPT_CONTEXT.verify(key, current_key)`
-            if !key.is_empty() && key_crypt_verify(&key, current_key)? {
-                recs.model("res.users.apikeys")
-                    .browse(vec![odoo_orm::identifiers::Id::Db(key_id)])
-                    .call("_remove", &[], &Object::new())
-                    .await?;
-                return Ok(Ret::Value(v!(true)));
+        // with self.env['res.users']._assert_can_auth(user=key[:INDEX_SIZE]):
+        //     ... (the body below, res_users.py:1820-1835)
+        crate::models::res_users::auth::assert_can_auth(
+            recs,
+            Some(Value::from(key.chars().take(INDEX_SIZE).collect::<String>())),
+        )
+        .await?;
+        let attempt: OdooResult<Ret> = async {
+            let table = recs.class().table();
+            let sql = SQL::format(
+                r#"
+                    SELECT id, key
+                    FROM %s
+                    WHERE
+                        index = %s
+                        AND (
+                            expiration_date IS NULL OR
+                            expiration_date >= now() at time zone 'utc'
+                        )
+                "#,
+                [
+                    SqlArg::Sql(SQL::identifier(&table)?),
+                    SqlArg::Value(Value::from(key.chars().take(INDEX_SIZE).collect::<String>())),
+                ],
+            )?;
+            recs.env().cr().execute_sql(&sql).await?;
+            for row in recs.env().cr().fetchall_sql(&sql).await? {
+                let key_id = row.first().and_then(Value::to_i64).unwrap_or(0);
+                let current_key = row.get(1).and_then(Value::as_str).unwrap_or_default();
+                // Python: `if key and KEY_CRYPT_CONTEXT.verify(key, current_key)`
+                if !key.is_empty() && key_crypt_verify(&key, current_key)? {
+                    recs.model("res.users.apikeys")
+                        .browse(vec![odoo_orm::identifiers::Id::Db(key_id)])
+                        .call("_remove", &[], &Object::new())
+                        .await?;
+                    return Ok(Ret::Value(v!(true)));
+                }
             }
+            Err(OdooError::AccessDenied(
+                "The provided API key is invalid.".to_string(),
+            ))
         }
-        Err(OdooError::AccessDenied(
-            "The provided API key is invalid.".to_string(),
-        ))
+        .await;
+        // `except AccessDenied:` counts the failure, any other error passes through
+        crate::models::res_users::auth::assert_can_auth_exit(
+            recs,
+            matches!(attempt, Err(OdooError::AccessDenied(_))),
+        );
+        attempt
     }
 }
 

@@ -521,7 +521,8 @@ method! {
             .await
         }
         .await;
-        assert_can_auth_exit(recs, attempt.is_err());
+        // Python: `except AccessDenied:` counts the failure, any other error passes through
+        assert_can_auth_exit(recs, matches!(attempt, Err(OdooError::AccessDenied(_))));
         attempt?;
         Ok(Ret::None)
     }
@@ -534,20 +535,65 @@ method! {
 /// The `__enter__` of the `_assert_can_auth` context manager
 /// (res_users.py:1350): raise when the source address is on login cooldown.
 /// Without a request, Python yields immediately.
-pub(super) async fn assert_can_auth(recs: &Records, user: Option<Value>) -> OdooResult<()> {
-    let _ = (recs, user);
+pub(crate) async fn assert_can_auth(recs: &Records, user: Option<Value>) -> OdooResult<()> {
     // needs request for remote address
     if !have_request() {
         return Ok(());
     }
-    todo!("TODO(port): res_users.py:1382 uses odoo.http.request and registry._login_failures (unit http-core)")
+    let registry = recs.env().registry();
+    let source = super::check_identity::request_remote_addr();
+    let odoo_orm::registry::LoginFailures { failures, previous } = registry.login_failures(&source);
+    let cooldown = recs.call("_on_login_cooldown", &[Value::Int(failures), Value::Datetime(previous)], &Object::new()).await?;
+    let cooldown = match cooldown {
+        Ret::Value(value) => value.is_truthy(),
+        _ => false,
+    };
+    if cooldown {
+        let user = user.map(|user| user.to_string()).unwrap_or_else(|| "?".to_string());
+        log::warn!(
+            "Login attempt ignored for {source} (user {user:?}) on {}: {failures} failures since last success, last failure at {previous}. \
+             You can configure the number of login failures before a user is put on cooldown as well as the duration \
+             in the System Parameters. Disable this feature by setting \"base.login_cooldown_after\" to 0.",
+            recs.env().cr().dbname()
+        );
+        // Python: if ipaddress.ip_address(source).is_private
+        if is_private_address(&source) {
+            log::warn!(
+                "The rate-limited IP address {source} is classified as private and *might* be a proxy. \
+                 If your Odoo is behind a proxy, it may be mis-configured. Check that you are running Odoo \
+                 in Proxy Mode and that the proxy is properly configured, see \
+                 https://www.odoo.com/documentation/latest/administration/install/deploy.html#https for details."
+            );
+        }
+        // Python: raise AccessDenied(_("Too many login failures, please wait a bit before trying again."))
+        return Err(OdooError::AccessDenied("Too many login failures, please wait a bit before trying again.".to_string()));
+    }
+    Ok(())
+}
+
+/// `ipaddress.ip_address(source).is_private` (res_users.py:1398): the
+/// private / loopback / link-local ranges of both address families.
+fn is_private_address(source: &str) -> bool {
+    match source.parse::<std::net::IpAddr>() {
+        Ok(std::net::IpAddr::V4(address)) => address.is_private() || address.is_loopback() || address.is_link_local(),
+        Ok(std::net::IpAddr::V6(address)) => address.is_unique_local() || address.is_unicast_link_local() || address.is_loopback(),
+        Err(_) => false,
+    }
 }
 
 /// The `__exit__` of the context manager (res_users.py:1409-1416): record a
 /// failure on `AccessDenied`, clear the cooldown on success.
-pub(super) fn assert_can_auth_exit(recs: &Records, failed: bool) {
-    let _ = (recs, failed);
-    todo!("TODO(port): res_users.py:1412 uses odoo.http.request and registry._login_failures (unit http-core)")
+pub(crate) fn assert_can_auth_exit(recs: &Records, denied: bool) {
+    if !have_request() {
+        return;
+    }
+    let registry = recs.env().registry();
+    let source = super::check_identity::request_remote_addr();
+    if denied {
+        registry.record_login_failure(&source);
+    } else {
+        registry.clear_login_failures(&source);
+    }
 }
 
 method! {

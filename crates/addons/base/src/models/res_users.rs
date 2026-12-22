@@ -7,8 +7,11 @@
 // The submodule files live in the `res_users/` directory next to this file;
 // the explicit paths make them resolve the same way when this file is
 // included through a `#[path]` attribute (the porting unit crates do that).
+// pub: the `_assert_can_auth` enter/exit (`assert_can_auth` /
+// `assert_can_auth_exit`) are called by unit base-res-users-2 (the API key
+// generate / revoke of res_users.py:1781, 1819)
 #[path = "res_users/auth.rs"]
-mod auth;
+pub mod auth;
 // pub: the `@check_identity` decorator is called by unit base-res-users-2
 // (the decorated methods of res_users.py:1460-2000)
 #[path = "res_users/check_identity.rs"]
