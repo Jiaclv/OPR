@@ -190,6 +190,9 @@ pub struct Registry {
     pub loaded_xmlids: BTreeSet<String>,
     /// Models to check after loading (`_models_to_check`).
     pub models_to_check: BTreeSet<String>,
+    /// `_login_failures` (res_users.py:1383-1385, set on the registry by
+    /// `_assert_can_auth`): the login failures per source address.
+    pub login_failures: Mutex<HashMap<String, LoginFailures>>,
 
     // -----------------------------------------------------------------------
     // Appended by unit orm-registry. The fields below are interior-mutable:
@@ -284,24 +287,68 @@ pub fn module_model_defs(module: &str) -> Vec<Arc<dyn ModelDef>> {
         .unwrap_or_default()
 }
 
-/// Drive a registry-loading future to completion from the synchronous
-/// [`Registry::new`] / [`Registry::setup_models`] — the same bridge as the
-/// module loader's `block_on_loading` of `odoo-modules`: on a running
+/// Drive a future to completion from synchronous ORM code — the same bridge
+/// as the module loader's `block_on_loading` of `odoo-modules`: on a running
 /// runtime the current handle blocks (`block_in_place` keeps the other
-/// workers alive; it needs the multi-thread flavour); without a runtime
-/// (early server startup) a temporary one drives the future.
-fn block_on_registry<T>(future: impl std::future::Future<Output = OdooResult<T>>) -> OdooResult<T> {
+/// workers alive; it needs the multi-thread flavour); without a runtime (early
+/// server startup, tests on a plain thread) a temporary one drives the future.
+/// The addon units use it where Python walks a non-`Send` document tree
+/// (lxml) between model calls (`ir.ui.view._check_xml`, ...).
+pub fn block_on<T>(future: impl std::future::Future<Output = OdooResult<T>>) -> OdooResult<T> {
     match tokio::runtime::Handle::try_current() {
         Ok(handle) => tokio::task::block_in_place(|| handle.block_on(future)),
         Err(_) => tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
-            .map_err(|error| OdooError::internal(format!("cannot start a runtime for the registry loading: {error}")))?
+            .map_err(|error| OdooError::internal(format!("cannot start a runtime: {error}")))?
             .block_on(future),
     }
 }
 
+/// Drive a registry-loading future to completion from the synchronous
+/// [`Registry::new`] / [`Registry::setup_models`] ([`block_on`]).
+fn block_on_registry<T>(future: impl std::future::Future<Output = OdooResult<T>>) -> OdooResult<T> {
+    block_on(future)
+}
+
+/// One entry of the registry's `_login_failures` map (res_users.py:1385): the
+/// number of failures and the time of the last one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LoginFailures {
+    /// The failures since the last successful login.
+    pub failures: i64,
+    /// The time of the last failure (`datetime.datetime.min` when none).
+    pub previous: chrono::NaiveDateTime,
+}
+
+impl Default for LoginFailures {
+    /// `collections.defaultdict(lambda: (0, datetime.datetime.min))`
+    fn default() -> Self {
+        LoginFailures { failures: 0, previous: chrono::NaiveDateTime::MIN }
+    }
+}
+
 impl Registry {
+    /// `reg._login_failures[source]` (res_users.py:1388): the failures of the
+    /// source address, `(0, datetime.min)` when it has none.
+    pub fn login_failures(&self, source: &str) -> LoginFailures {
+        self.login_failures.lock().unwrap_or_else(|e| e.into_inner()).get(source).copied().unwrap_or_default()
+    }
+
+    /// `reg._login_failures[source] = (failures + 1, datetime.now())`
+    /// (res_users.py:1413).
+    pub fn record_login_failure(&self, source: &str) {
+        let mut failures = self.login_failures.lock().unwrap_or_else(|e| e.into_inner());
+        let entry = failures.entry(source.to_string()).or_default();
+        entry.failures += 1;
+        entry.previous = chrono::Local::now().naive_local();
+    }
+
+    /// `reg._login_failures.pop(source, None)` (res_users.py:1416).
+    pub fn clear_login_failures(&self, source: &str) {
+        self.login_failures.lock().unwrap_or_else(|e| e.into_inner()).remove(source);
+    }
+
     /// `Registry(db_name)` (`__new__`): return the registry for the given
     /// database name, creating it when there is none.
     pub fn get_or_new(db_name: &str) -> OdooResult<Arc<Registry>> {
@@ -371,6 +418,7 @@ impl Registry {
             updated_modules: Vec::new(),
             uninstalling_modules: BTreeSet::new(),
             loaded_xmlids: BTreeSet::new(),
+            login_failures: Mutex::new(HashMap::new()),
             models_to_check: models_to_check.into_iter().collect(),
             // unit orm-registry: composition and loading bookkeeping (the
             // appended fields above keep their Python names).
@@ -1067,5 +1115,26 @@ mod tests {
         assert!(!Registry::all().iter().any(|(name, _)| name == "db_old"));
         *IDLE_TIMEOUT.lock().unwrap() = Duration::from_secs(0);
         Registry::delete_all();
+    }
+
+    /// The `_login_failures` map of `res.users._assert_can_auth`
+    /// (res_users.py:1383-1416): `(0, datetime.min)` for an unknown source,
+    /// counted on failure, popped on success.
+    #[test]
+    fn login_failures_are_counted_per_source() {
+        let registry = Registry::init("login_failures_test_db", Vec::new());
+        assert_eq!(registry.login_failures("10.0.0.1"), LoginFailures::default());
+        assert_eq!(registry.login_failures("10.0.0.1").previous, chrono::NaiveDateTime::MIN);
+        registry.record_login_failure("10.0.0.1");
+        registry.record_login_failure("10.0.0.1");
+        registry.record_login_failure("10.0.0.2");
+        let failures = registry.login_failures("10.0.0.1");
+        assert_eq!(failures.failures, 2);
+        assert!(failures.previous > chrono::NaiveDateTime::MIN);
+        assert_eq!(registry.login_failures("10.0.0.2").failures, 1);
+        registry.clear_login_failures("10.0.0.1");
+        assert_eq!(registry.login_failures("10.0.0.1"), LoginFailures::default());
+        assert_eq!(registry.login_failures("10.0.0.2").failures, 1);
+        registry.clear_login_failures("10.0.0.2");
     }
 }
