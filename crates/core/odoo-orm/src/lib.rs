@@ -45,6 +45,7 @@ pub mod models_translations;
 pub mod models_write;
 pub mod query;
 pub mod records;
+pub mod record_snapshot;
 pub mod registry;
 pub mod registry_init;
 pub mod registry_setup;
