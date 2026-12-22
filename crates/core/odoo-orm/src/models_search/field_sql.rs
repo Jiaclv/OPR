@@ -135,11 +135,35 @@ pub async fn field_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL>
     // port's SQL carries no to_flush metadata.
     let sql_field = SQL::identifier_sub(table.alias(), &field.name)?;
     if field.company_dependent {
-        // Python: the COALESCE over the ir.default values of the context
-        // company — needs `ir.default._search` producing an SQL subselect and
-        // `get_company_dependent_fallback`, neither of which travels through
-        // the `call` convention yet.
-        todo!("TODO(port): fields.py:1378 company-dependent to_sql uses ir.default._search and get_company_dependent_fallback (unit base-res-config/orm-crud)")
+        // Python: company_id = model.env.context.get('sql_company_id') — an
+        // SQL object in the context, compared against the company of each
+        // default in an `ir.default._search` with a `Domain.custom`: no Value
+        // carries that yet.
+        if model.env().context().contains_key("sql_company_id") {
+            todo!("TODO(port): fields.py:1380 the 'sql_company_id' context holds an SQL object (ir.default._search with a Domain.custom), which has no Value form");
+        }
+        // Python: company_id = str(model.env.company.id)
+        //        fallback = self.get_company_dependent_fallback(model)
+        //        fallback = self.convert_to_column(self.convert_to_write(fallback, model), model)
+        let company_id = model.env().company().await?.id()?.as_i64().unwrap_or_default().to_string();
+        let fallback = field.get_company_dependent_fallback(model).await?;
+        let fallback = field.convert_to_write(&fallback, model).await?;
+        let fallback = field.convert_to_column(&fallback, model, false).await?;
+        let column_type = field.sql_column_type()?;
+        let sql_field = SQL::format(
+            r#"COALESCE(%s->(%s::"varchar"),to_jsonb(%s::%s))"#,
+            [
+                SqlArg::Sql(sql_field),
+                SqlArg::Value(Value::from(company_id)),
+                SqlArg::Value(fallback),
+                SqlArg::Sql(column_type.clone()),
+            ],
+        )?;
+        if matches!(field.ty, FieldType::Boolean | FieldType::Integer | FieldType::Float | FieldType::Monetary) {
+            return SQL::format("(%s)::%s", [SqlArg::Sql(sql_field), SqlArg::Sql(column_type)]);
+        }
+        // here the specified value for a company might be NULL e.g. '{"1": null}'::jsonb
+        return SQL::format("(%s->>0)::%s", [SqlArg::Sql(sql_field), SqlArg::Sql(column_type)]);
     }
     Ok(sql_field)
 }
@@ -992,6 +1016,78 @@ mod tests {
         let domain = Domain::condition("label", "=", CondValue::from_value(v!("x"))).optimize_full(&recs, None).await.unwrap();
         let sql = domain.to_sql(&query.table()).await.unwrap().sql_tuple().0;
         assert!(sql.starts_with("LOWER("), "{sql}");
+    }
+
+    /// `res.partner` with a company-dependent `property_x`, and the registry
+    /// entries the company-dependent SQL reads: `res.company`, `res.users`
+    /// (the superuser) and `ir.default` (the model defaults).
+    fn company_dependent_recs() -> Records {
+        let mut registry = Registry::init("company_dependent_db", Vec::new());
+        let mut company = ModelClass::new("res.company", ModelMeta::new("res.company"));
+        company.fields.insert("id".into(), FieldDef::id());
+        registry.set_model("res.company", Arc::new(company));
+        let mut users = ModelClass::new("res.users", ModelMeta::new("res.users"));
+        users.fields.insert("id".into(), FieldDef::id());
+        users.methods.insert(
+            "_get_company_ids".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_get_company_ids", user_company_ids)])),
+        );
+        registry.set_model("res.users", Arc::new(users));
+        let mut default = ModelClass::new("ir.default", ModelMeta::new("ir.default"));
+        default.fields.insert("id".into(), FieldDef::id());
+        default.methods.insert(
+            "_get_model_defaults".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_get_model_defaults", model_defaults)])),
+        );
+        registry.set_model("ir.default", Arc::new(default));
+        let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
+        class.fields.insert("id".into(), FieldDef::id());
+        let mut property_x = FieldDef::char("property_x").company_dependent();
+        property_x.setup_attrs("res.partner", "property_x");
+        class.fields.insert("property_x".into(), property_x);
+        registry.set_model("res.partner", Arc::new(class));
+        let env = crate::environments::Environment::detached_as(Arc::new(registry), 1, true);
+        env.derived(None, Some(vals! {"allowed_company_ids": v!([1])}), None)
+            .expect("derived environment")
+            .model("res.partner")
+    }
+
+    // `res.users._get_company_ids()` of the fixture user
+    crate::method! {
+        async fn user_company_ids(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx) -> OdooResult<Ret> {
+            Ok(Ret::Value(v!([1])))
+        }
+    }
+
+    // `ir.default._get_model_defaults('res.partner')`
+    crate::method! {
+        async fn model_defaults(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx) -> OdooResult<Ret> {
+            let mut p = Params::new(args, _kwargs);
+            let model_name: String = p.get("model_name", String::new())?;
+            p.done()?;
+            assert_eq!(model_name, "res.partner");
+            Ok(Ret::Value(v!({"property_x": "fallback"})))
+        }
+    }
+
+    /// The SQL of a company-dependent field (fields.py:1378): the JSONB value
+    /// of the current company, falling back on the model default of
+    /// `ir.default` (`get_company_dependent_fallback`), cast to the column
+    /// type.
+    #[tokio::test]
+    async fn company_dependent_field_sql_falls_back_on_the_default() {
+        let recs = company_dependent_recs();
+        let field = recs.class().get_field("property_x").unwrap();
+        let fallback = field.get_company_dependent_fallback(&recs).await.unwrap();
+        assert_eq!(fallback, v!("fallback"));
+        let query = crate::query::Query::new(Some(&recs), None, None).unwrap();
+        let (sql, params) = field_to_sql(field, &query.table()).await.unwrap().sql_tuple();
+        // a Char column is jsonb (the translated texts)
+        assert_eq!(
+            sql,
+            "(COALESCE(\"res_partner\".\"property_x\"->(%s::\"varchar\"),to_jsonb(%s::\"jsonb\"))->>0)::\"jsonb\""
+        );
+        assert_eq!(params, vec![v!("1"), v!("fallback")]);
     }
 
     #[tokio::test]

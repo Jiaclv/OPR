@@ -2011,6 +2011,44 @@ impl FieldDef {
         }
     }
 
+    /// `sql_column_type` (fields.py:899): the column type used for casting
+    /// into the field's type — `SQL.identifier(ident)` of its column type.
+    pub fn sql_column_type(&self) -> OdooResult<odoo_tools::sql::SQL> {
+        let ident = self
+            .column_type()
+            .map(|column_type| column_type.ident)
+            .ok_or_else(|| OdooError::internal(format!("{} has no column type", self.display_name())))?;
+        odoo_tools::sql::SQL::identifier(&ident)
+    }
+
+    /// `get_company_dependent_fallback(records)` (fields.py:914): the value a
+    /// company-dependent field takes when the record has no value for the
+    /// company — the model default of `ir.default` for the current company,
+    /// in the record format.
+    pub async fn get_company_dependent_fallback(&self, records: &Records) -> OdooResult<Value> {
+        assert!(
+            self.company_dependent,
+            "get_company_dependent_fallback() on a field that is not company-dependent"
+        );
+        // Python: records.env['ir.default'].with_user(SUPERUSER_ID)
+        //        .with_company(records.env.company)._get_model_defaults(records._name).get(self.name)
+        let company = records.env().company().await?;
+        let defaults = records
+            .env()
+            .try_model("ir.default")?
+            .sudo(true)
+            .with_company(&company)
+            .await?
+            .call("_get_model_defaults", &[Value::from(self.model_name.as_str())], &Object::new())
+            .await?;
+        let fallback = match defaults {
+            Ret::Value(defaults) => defaults.get(self.name.as_str()).cloned().unwrap_or(Value::Null),
+            _ => Value::Null,
+        };
+        let fallback = self.convert_to_cache(&fallback, records, false).await?;
+        self.convert_to_record(&fallback, records).await
+    }
+
     /// `convert_to_write(value, record)`: convert from any format to the
     /// format of `write()`.
     pub async fn convert_to_write(&self, value: &Value, recs: &Records) -> OdooResult<Value> {
