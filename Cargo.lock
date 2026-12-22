@@ -4226,6 +4226,7 @@ dependencies = [
  "odoo_addon_product",
  "regex",
  "serde_json",
+ "sha2",
  "unicode-normalization",
 ]
 
