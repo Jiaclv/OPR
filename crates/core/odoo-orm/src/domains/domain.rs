@@ -769,16 +769,13 @@ impl NaryDomain {
             // child that is "the same object" after `_optimize` carries its
             // raised optimization level, because the Python objects are
             // mutated in place. The port's domains are immutable values, so
-            // "the same" means structurally equal *and* at the same level:
-            // a child that only changed level must be kept, otherwise the
-            // node would be leveled up over children left behind
+            // "the same" means structurally equal *and* at the same level
+            // (`is_same_object`): a child that only changed level must be
+            // kept, otherwise the node would be leveled up over children
+            // left behind
             let unchanged = |children: &[Domain]| {
                 self.children.len() == children.len()
-                    && self
-                        .children
-                        .iter()
-                        .zip(children)
-                        .all(|(before, after)| before == after && before.opt_level() == after.opt_level())
+                    && self.children.iter().zip(children).all(|(before, after)| is_same_object(before, after))
             };
             if size > 1 {
                 // nary-optimizations are independent of the level, so if BASIC
@@ -885,6 +882,30 @@ impl PartialEq for Domain {
 }
 
 impl Eq for Domain {}
+
+/// Whether two domains are "the same object" in the sense of the identity
+/// checks of the Python optimizer (`operator.is_`, `domain is value`):
+/// structurally equal *and* at the same optimization level, sub-domains
+/// included. Python mutates the domain objects in place when it optimizes
+/// them, so a structurally equal value at another level is, in the port, a
+/// more optimized object that must be kept (the plain equality ignores the
+/// level, like Python's `__eq__`).
+pub(crate) fn is_same_object(a: &Domain, b: &Domain) -> bool {
+    if a != b || a.opt_level() != b.opt_level() {
+        return false;
+    }
+    match (a, b) {
+        (Domain::Not(x), Domain::Not(y)) => is_same_object(&x.child, &y.child),
+        (Domain::Nary(x), Domain::Nary(y)) => {
+            x.children.len() == y.children.len() && x.children.iter().zip(&y.children).all(|(p, q)| is_same_object(p, q))
+        }
+        (Domain::Condition(x), Domain::Condition(y)) => match (&x.value, &y.value) {
+            (CondValue::Domain(p), CondValue::Domain(q)) => is_same_object(p, q),
+            _ => true,
+        },
+        _ => true,
+    }
+}
 
 impl PartialEq for NotDomain {
     /// `__eq__`: `self is other or (isinstance(other, DomainNot) and

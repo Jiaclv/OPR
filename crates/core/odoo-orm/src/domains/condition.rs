@@ -12,7 +12,7 @@ use std::sync::Arc;
 use odoo::prelude::*;
 use odoo_tools::sql::SQL;
 
-use super::domain::{condition_from, Domain, DomainCondition, DomainPredicate};
+use super::domain::{condition_from, is_same_object, Domain, DomainCondition, DomainPredicate};
 use super::operators::{OptimizationLevel, STANDARD_CONDITION_OPERATORS};
 use super::optimize::{registered_optimizations, _optimize_boolean_in_all};
 use super::value::CondValue;
@@ -119,7 +119,8 @@ impl DomainCondition {
                     // comparable. Only simple optimization to avoid endless
                     // recursion.
                     let domain = domain.optimize(model).await?;
-                    if domain != Domain::Condition(self.clone()) {
+                    // Python: `if domain != self` (see the loop below)
+                    if !is_same_object(&domain, &Domain::Condition(self.clone())) {
                         return Ok(domain);
                     }
                 }
@@ -130,15 +131,19 @@ impl DomainCondition {
             }
 
             // apply optimizations of the level for operator and type
+            // (Python: `if domain != self: return domain` — with the identity
+            // semantics of in-place mutation: a structurally equal domain
+            // whose sub-domains were leveled up is a new, more optimized
+            // object here, see `is_same_object`)
             for opt in registered_optimizations(level, self.operator.as_str()) {
                 let domain = opt(self, model).await?;
-                if domain != Domain::Condition(self.clone()) {
+                if !is_same_object(&domain, &Domain::Condition(self.clone())) {
                     return Ok(domain);
                 }
             }
             for opt in registered_optimizations(level, field.ty.python_name()) {
                 let domain = opt(self, model).await?;
-                if domain != Domain::Condition(self.clone()) {
+                if !is_same_object(&domain, &Domain::Condition(self.clone())) {
                     return Ok(domain);
                 }
             }

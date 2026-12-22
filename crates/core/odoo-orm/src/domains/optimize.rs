@@ -19,7 +19,7 @@ use odoo::prelude::*;
 use super::condition::{
     field_bypass_search_access, field_context, field_falsy_is_none, field_has_sql, field_is_relational,
 };
-use super::domain::{condition_from, Domain, DomainCondition, DomainCustom, NaryDomain, NaryKind};
+use super::domain::{condition_from, is_same_object, Domain, DomainCondition, DomainCustom, NaryDomain, NaryKind};
 use super::operators::{NEGATIVE_CONDITION_OPERATORS, _INVERSE_OPERATOR, OptimizationLevel};
 use super::value::{intersection, union, CondValue, OrderedSet};
 use super::temporal::{
@@ -566,7 +566,11 @@ fn _optimize_any_domain_at_level<'a>(
                 Domain::true_()
             });
         }
-        if Some(&domain) == condition.domain_value() {
+        // Python: `if domain is value: return self` — the sub-domain is
+        // mutated in place there; here a structurally equal sub-domain that
+        // was leveled up is a new object, and the condition is rebuilt
+        // around it
+        if condition.domain_value().is_some_and(|value| is_same_object(value, &domain)) {
             // avoid recreating the same condition
             return Ok(Domain::Condition(condition.clone()));
         }
