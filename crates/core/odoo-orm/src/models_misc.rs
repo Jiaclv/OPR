@@ -18,11 +18,71 @@
 
 use indexmap::IndexMap;
 use odoo::prelude::*;
+use odoo_tools::sql::SQL;
 
+use crate::fields::FieldType;
 use crate::identifiers::Id;
 use crate::method::{Method, Params, Ret};
 use crate::model_class::{MethodName, ModelClass};
 use crate::records::Records;
+
+/// `_has_cycle(field_name=None)` (models.py:5127-5188): return whether the
+/// records in ``recs`` are in a loop by following the relationship of
+/// ``field_name`` — the parent field by default. The method does not use
+/// EXCLUSIVE LOCK for the sake of performance, so loops may still be created
+/// by concurrent transactions. The active flag and the record rules are
+/// ignored: the check is a direct recursive SQL query with cycle detection.
+pub async fn has_cycle(recs: &Records, field_name: Option<&str>) -> OdooResult<bool> {
+    let class = recs.class();
+    let field_name = field_name
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| class.parent_name())
+        .to_string();
+    let Some(field) = class.field(&field_name) else {
+        return Err(OdooError::internal(format!("Invalid field_name: {field_name:?}")));
+    };
+    if !(matches!(field.ty, FieldType::Many2many | FieldType::Many2one)
+        && field.comodel() == Some(recs.model_name())
+        && field.store == Some(true))
+    {
+        return Err(OdooError::internal(format!(
+            "Field must be a many2one or many2many relation on itself: {field_name:?}"
+        )));
+    }
+    // Python: `if not self.ids or not self[field_name]: return False`
+    if recs.is_empty() || recs.recs(&field_name).await?.is_empty() {
+        return Ok(false);
+    }
+    recs.flush_model(Some(&[field_name.as_str()])).await?;
+    let (relation, column1, column2) = if field.ty == FieldType::Many2many {
+        let crate::fields::FieldArgs::Many2many { relation, column1, column2, .. } = &field.args else {
+            return Err(OdooError::internal(format!("Field {field_name:?} has no many2many arguments")));
+        };
+        (
+            relation.clone().unwrap_or_default(),
+            column1.clone().unwrap_or_default(),
+            column2.clone().unwrap_or_default(),
+        )
+    } else {
+        (class.table(), "id".to_string(), field_name.clone())
+    };
+    let identifier = |name: &str| SQL::identifier(name).map(|sql| sql.sql_tuple().0);
+    let sql = format!(
+        "WITH RECURSIVE __reachability AS (\
+         SELECT {col1} AS source, {col2} AS destination FROM {rel} WHERE {col1} IN %s AND {col2} IS NOT NULL\
+         UNION \
+         SELECT r.source, t.{col2} FROM __reachability r \
+         JOIN {rel} t ON r.destination = t.{col1} AND t.{col2} IS NOT NULL\
+         ) \
+         SELECT 1 FROM __reachability WHERE source = destination LIMIT 1",
+        rel = identifier(&relation)?,
+        col1 = identifier(&column1)?,
+        col2 = identifier(&column2)?,
+    );
+    let cr = recs.env().cr();
+    cr.execute(&sql, &[Value::Tuple(recs.ids().iter().map(Id::to_value).collect())]).await?;
+    Ok(cr.fetchone().await?.is_some())
+}
 
 /// The Python `@classmethod is_transient` (models.py:5232): whether the model
 /// is transient. The port keeps it on the composed class —
@@ -377,6 +437,18 @@ crate::method! {
         Ok(Ret::None)
     }
 
+    /// `_has_cycle(field_name=None)` (models.py:5127): whether the records are
+    /// in a loop by following the relationship of the field — the parent field
+    /// by default.
+    pub async fn _has_cycle(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let mut p = Params::new(args, kwargs);
+        let field_name: Option<String> = p.opt("field_name")?;
+        p.done()?;
+        Ok(Ret::Value(Value::from(has_cycle(recs, field_name.as_deref()).await?)))
+    }
+
     /// `_get_external_ids()` (models.py:5190): the dict
     /// `{id: [xmlid, ...]}`, keyed by the string form of the record ids.
     pub async fn _get_external_ids(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -486,6 +558,7 @@ pub fn base_methods() -> Vec<Method> {
     vec![
         Method::new("__ensure_xml_id", __ensure_xml_id),
         Method::new("_validate_fields", _validate_fields),
+        Method::new("_has_cycle", _has_cycle),
         Method::new("_get_external_ids", _get_external_ids),
         Method::new("get_external_id", get_external_id),
         Method::new("action_archive", action_archive),
@@ -578,6 +651,59 @@ mod tests {
             onchange_methods(&class).get("name").map(Vec::as_slice),
             Some(&["_onchange_name"][..])
         );
+    }
+
+    /// `_has_cycle` (models.py:5127): the field checks, the early returns and
+    /// the recursive query (no loop on the null cursor).
+    #[tokio::test]
+    async fn test_has_cycle() {
+        let (env, _class) = test_env();
+        let recs = env.model("res.partner").browse(vec![Id::Db(1)]);
+        let err = has_cycle(&recs, Some("nope")).await.unwrap_err();
+        assert!(err.to_string().contains("Invalid field_name"), "{err}");
+        // the default field is the parent field, `parent_id` — missing here
+        let err = has_cycle(&recs, None).await.unwrap_err();
+        assert!(err.to_string().contains("Invalid field_name"), "{err}");
+        // a field that is not a relation on itself (checked on an empty
+        // recordset too, like Python)
+        let err = has_cycle(&recs, Some("name")).await.unwrap_err();
+        assert!(err.to_string().contains("many2one or many2many relation on itself"), "{err}");
+
+        // a self many2one: an empty recordset is never in a loop, without
+        // values neither, and with a cached parent the recursive query runs
+        let mut registry = Registry::init("cycle_db", Vec::new());
+        let mut tree = ModelClass::new("res.partner.category", ModelMeta::new("res.partner.category"));
+        tree.fields.insert("id".into(), defined("res.partner.category", FieldDef::id()));
+        tree.fields.insert(
+            "parent_id".into(),
+            defined("res.partner.category", FieldDef::many2one("parent_id", "res.partner.category").store(true)),
+        );
+        let mut chains: indexmap::IndexMap<String, Vec<Method>> = indexmap::IndexMap::new();
+        for method in crate::models::base_model_methods() {
+            chains.entry(method.name.to_string()).or_default().push(method);
+        }
+        for (name, methods) in chains {
+            tree.methods.insert(name, Arc::new(MethodChain::from_methods(methods)));
+        }
+        registry.set_model("res.partner.category", Arc::new(tree));
+        let env = Environment::null_cursor(Arc::new(registry));
+        let none = env.model("res.partner.category").browse(Vec::<Id>::new());
+        assert!(!has_cycle(&none, None).await.unwrap());
+        let cats = env.model("res.partner.category").browse(vec![Id::Db(1), Id::Db(2)]);
+        // the parents are in the cache: record 1 points to 2, record 2 to none
+        let parent_id = cats.class().get_field("parent_id").unwrap();
+        let mut records = cats.iter();
+        let first = records.next().expect("a first record");
+        let second = records.next().expect("a second record");
+        env.cache().set(&first, parent_id, v!(2), false).await.unwrap();
+        env.cache().set(&second, parent_id, v!(false), false).await.unwrap();
+        // no loop on the null cursor (the query selects nothing)
+        assert!(!has_cycle(&cats, None).await.unwrap());
+        assert!(!has_cycle(&cats, Some("parent_id")).await.unwrap());
+        // through the calling convention
+        let ret = cats.call("_has_cycle", &[], &Object::new()).await.unwrap();
+        let Ret::Value(value) = ret else { panic!("expected a value") };
+        assert_eq!(value, Value::Bool(false));
     }
 
     #[tokio::test]
