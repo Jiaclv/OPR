@@ -9,7 +9,7 @@
 //! `odoo.modules.db` (unit modules-db): those call sites are `todo!()` until
 //! the integrator adds the odoo-modules dependency.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 // Nothing of the prelude is used by this command; the glob import is the
 // file header convention of the port.
@@ -486,34 +486,22 @@ fn parse_drop_args(subargs: &[String]) -> OdooResult<DropArgs> {
 // ---------------------------------------------------------------------------
 
 /// `report_configuration()` (`odoo/cli/server.py`), called by `Db.run` after
-/// the configuration parse. Ported by unit cli-base.
+/// the configuration parse.
 fn report_configuration() {
-    todo!(
-        "TODO(port): db.py:203 uses server.report_configuration (unit cli-base; the \
-         integrator replaces this body with crate::cli_server::report_configuration())"
-    )
+    crate::cli_server::report_configuration()
 }
 
 /// `_exit_if_exists(db_name, *, drop_instead)`: `Ok(Some(code))` is the
 /// `sys.exit` of the Python source (the message on stderr, code 1);
 /// `Ok(None)` means "go on".
-#[allow(unreachable_code)] // modules.db.exist / modules.db.drop (unit modules-db)
 async fn _exit_if_exists(db_name: &str, drop_instead: bool) -> OdooResult<Option<i32>> {
-    // the two arguments are read by the modules.db branches below the todo
-    let _ = (db_name, drop_instead);
     // if not db.exist(db_name): pass
-    let exists: bool = todo!(
-        "TODO(port): db.py:27 uses modules.db.exist (unit modules-db; the integrator adds \
-         the odoo-modules dependency)"
-    );
-    if !exists {
+    if !odoo_modules::db::exist(db_name).await? {
         Ok(None)
     } else if drop_instead {
         // db.drop(db_name)
-        todo!(
-            "TODO(port): db.py:29 uses modules.db.drop (unit modules-db; the integrator \
-             adds the odoo-modules dependency)"
-        )
+        odoo_modules::db::drop(db_name).await?;
+        Ok(None)
     } else {
         // sys.exit(_db_exist_error_message.format(db_name=db_name))
         eprintln!("{}", _DB_EXIST_ERROR_MESSAGE.replace("{db_name}", db_name));
@@ -523,7 +511,6 @@ async fn _exit_if_exists(db_name: &str, drop_instead: bool) -> OdooResult<Option
 
 /// `Db.init(args)`: create an empty database and install the minimum
 /// required modules.
-#[allow(unreachable_code)] // modules.db.create (unit modules-db)
 async fn init(args: &InitArgs) -> OdooResult<i32> {
     if let Some(code) = _exit_if_exists(&args.database, args.force).await? {
         return Ok(code);
@@ -531,11 +518,17 @@ async fn init(args: &InitArgs) -> OdooResult<i32> {
     // db.create(db_name=args.database, demo=args.with_demo, lang=args.language,
     //           user_login=args.username, user_password=args.password,
     //           country_code=args.country, phone=None)
-    todo!(
-        "TODO(port): db.py:209 uses modules.db.create(db_name, demo, lang, user_login, \
-         user_password, country_code, phone) (unit modules-db; the integrator adds the \
-         odoo-modules dependency)"
+    odoo_modules::db::create(
+        &args.database,
+        args.with_demo,
+        &args.username,
+        &args.password,
+        &args.language,
+        args.country.as_deref(),
+        None,
     )
+    .await?;
+    Ok(0)
 }
 
 /// `zipfile.is_zipfile` on a byte buffer: the End Of Central Directory
@@ -628,7 +621,8 @@ async fn load(args: &LoadArgs) -> OdooResult<i32> {
             return Ok(1);
         }
         eprintln!(" done");
-        // dump_file = io.BytesIO(r.content)
+        // dump_file = io.BytesIO(r.content) — the ported `restore` takes a
+        // dump path, so the fetched bytes are written to a temporary file
         let content = response
             .bytes()
             .await
@@ -636,13 +630,11 @@ async fn load(args: &LoadArgs) -> OdooResult<i32> {
         if !bytes_are_zipfile(&content) {
             return Ok(not_a_zipped_dump());
         }
-        // db.restore(db_name, dump_file, copy=args.copy, neutralize_database=args.neutralize)
-        todo!(
-            "TODO(port): db.py:240 uses modules.db.restore(db_name, dump_file, copy, \
-             neutralize_database) (unit modules-db; the integrator adds the odoo-modules \
-             dependency). The fetched dump is a byte buffer while \
-             odoo-modules::db::restore takes a dump path: write it to a temporary file first."
-        )
+        let dump_path = temp_dump_file(&content)?;
+        let result = odoo_modules::db::restore(&db_name, &dump_path, args.copy, args.neutralize).await;
+        let _ = std::fs::remove_file(&dump_path);
+        result?;
+        Ok(0)
     } else {
         eprintln!("Restoring {}...", args.dump_file);
         if !file_is_zipfile(Path::new(&args.dump_file))
@@ -651,75 +643,72 @@ async fn load(args: &LoadArgs) -> OdooResult<i32> {
             return Ok(not_a_zipped_dump());
         }
         // db.restore(db_name, dump_file, copy=args.copy, neutralize_database=args.neutralize)
-        todo!(
-            "TODO(port): db.py:240 uses modules.db.restore(db_name, dump_file, copy, \
-             neutralize_database) (unit modules-db; the integrator adds the odoo-modules \
-             dependency)"
-        )
+        odoo_modules::db::restore(&db_name, Path::new(&args.dump_file), args.copy, args.neutralize).await?;
+        Ok(0)
     }
 }
 
+/// The temporary file the fetched dump is written to (`io.BytesIO` has no
+/// path and `odoo-modules::db::restore` restores from one).
+fn temp_dump_file(content: &[u8]) -> OdooResult<PathBuf> {
+    let path = std::env::temp_dir().join(format!(
+        "odoo_db_load_{}_{}.dump",
+        std::process::id(),
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0),
+    ));
+    std::fs::write(&path, content).map_err(|err| OdooError::internal(err.to_string()))?;
+    Ok(path)
+}
+
 /// `Db.dump(args)`: create a dump with filestore.
-#[allow(unreachable_code)] // modules.db.dump (unit modules-db)
 async fn dump(args: &DumpArgs) -> OdooResult<i32> {
     if args.dump_path == "-" {
-        // db.dump(args.database, sys.stdout.buffer)
-        let _stdout = std::io::stdout();
-        todo!(
-            "TODO(port): db.py:249 uses modules.db.dump(database, sys.stdout.buffer, \
-             backup_format='zip', with_filestore=True) (unit modules-db; the integrator \
-             adds the odoo-modules dependency)"
-        )
+        // db.dump(args.database, sys.stdout.buffer, backup_format='zip', with_filestore=True)
+        let mut stdout = std::io::stdout();
+        // db.dump holds the `&mut dyn Write` across its awaits: driven to
+        // completion in place (`cli_command::block_on_modules`)
+        crate::cli_command::block_on_modules(odoo_modules::db::dump(&args.database, &mut stdout, "zip", true))?;
     } else {
         // with open(args.dump_path, 'wb') as dump_file:
         //     db.dump(args.database, dump_file, backup_format=args.dump_format,
         //             with_filestore=args.filestore)
-        let _dump_file = std::fs::File::create(&args.dump_path)
+        let mut dump_file = std::fs::File::create(&args.dump_path)
             .map_err(|err| OdooError::internal(err.to_string()))?;
-        todo!(
-            "TODO(port): db.py:252 uses modules.db.dump(database, dump_file, \
-             backup_format=args.dump_format, with_filestore=args.filestore) (unit \
-             modules-db; the integrator adds the odoo-modules dependency)"
-        )
+        crate::cli_command::block_on_modules(odoo_modules::db::dump(
+            &args.database,
+            &mut dump_file,
+            &args.dump_format,
+            args.filestore,
+        ))?;
     }
+    Ok(0)
 }
 
 /// `Db.duplicate(args)`: duplicate a database including filestore.
-#[allow(unreachable_code)] // modules.db.duplicate (unit modules-db)
 async fn duplicate(args: &CopyArgs) -> OdooResult<i32> {
     if let Some(code) = _exit_if_exists(&args.target, args.force).await? {
         return Ok(code);
     }
     // db.duplicate(args.source, args.target, neutralize_database=args.neutralize)
-    todo!(
-        "TODO(port): db.py:261 uses modules.db.duplicate(source, target, \
-         neutralize_database) (unit modules-db; the integrator adds the odoo-modules \
-         dependency)"
-    )
+    odoo_modules::db::duplicate(&args.source, &args.target, args.neutralize).await?;
+    Ok(0)
 }
 
 /// `Db.rename(args)`: rename a database including filestore.
-#[allow(unreachable_code)] // modules.db.rename (unit modules-db)
 async fn rename(args: &CopyArgs) -> OdooResult<i32> {
     if let Some(code) = _exit_if_exists(&args.target, args.force).await? {
         return Ok(code);
     }
     // db.rename(args.source, args.target)
-    todo!(
-        "TODO(port): db.py:269 uses modules.db.rename(source, target) (unit modules-db; \
-         the integrator adds the odoo-modules dependency)"
-    )
+    odoo_modules::db::rename(&args.source, &args.target).await?;
+    Ok(0)
 }
 
 /// `Db.drop(args)`: delete a database including filestore.
-#[allow(unreachable_code)] // modules.db.drop (unit modules-db)
 async fn drop(args: &DropArgs) -> OdooResult<i32> {
     // db.drop(args.database)
-    let _ = args;
-    todo!(
-        "TODO(port): db.py:275 uses modules.db.drop(database) (unit modules-db; the \
-         integrator adds the odoo-modules dependency)"
-    )
+    odoo_modules::db::drop(&args.database).await?;
+    Ok(0)
 }
 
 // ---------------------------------------------------------------------------

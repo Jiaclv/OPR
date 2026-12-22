@@ -16,6 +16,8 @@
 //! (docs/HTTP_DESIGN.md §9, units service-threaded / http-server), so
 //! [`Server`] is always [`PreforkServer`].
 
+#[path = "server/heartbeat.rs"]
+pub mod heartbeat;
 #[path = "server/prefork.rs"]
 pub mod prefork;
 #[path = "server/watchdog.rs"]
@@ -24,6 +26,7 @@ pub mod watchdog;
 pub use prefork::{PreforkServer, WorkerClass, WorkerHandle};
 pub use watchdog::{FSWatcherBase, FSWatcherInotify, FSWatcherWatchdog, WatchdogEvent, WatchdogEventKind};
 
+use std::future::Future;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -118,16 +121,29 @@ pub fn set_limit_memory_hard() {
     //     limit_memory_hard = config['limit_memory_hard_gevent']
     // `odoo.evented` is always False in the port (gevent is dropped), so the
     // gevent override never applies.
-    let Some(_limit_memory_hard) =
+    let Some(limit_memory_hard) =
         limit_memory_hard_value(false, config.limit_memory_hard, config.limit_memory_hard_gevent)
     else {
         return;
     };
+    #[cfg(not(target_os = "linux"))]
+    let _ = limit_memory_hard;
     #[cfg(target_os = "linux")]
     {
-        todo!("TODO(port): service/server.py:82 resource.setrlimit(resource.RLIMIT_AS, \
-               (limit_memory_hard, hard)): needs an rlimit API (libc/rlimit), no such \
-               dependency in this unit");
+        // rlimit = resource.RLIMIT_AS
+        // _soft, hard = resource.getrlimit(rlimit)
+        // resource.setrlimit(rlimit, (limit_memory_hard, hard))
+        let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+        if unsafe { libc::getrlimit(libc::RLIMIT_AS, &mut limit) } != 0 {
+            let error = std::io::Error::last_os_error();
+            log::warn!("getrlimit(RLIMIT_AS) failed: {error}");
+            return;
+        }
+        limit.rlim_cur = limit_memory_hard as libc::rlim_t;
+        if unsafe { libc::setrlimit(libc::RLIMIT_AS, &limit) } != 0 {
+            let error = std::io::Error::last_os_error();
+            log::warn!("setrlimit(RLIMIT_AS, {}) failed: {error}", limit_memory_hard);
+        }
     }
 }
 
@@ -151,6 +167,50 @@ pub fn limit_memory_hard_value(
 /// buffers 64KiB before a write would block (Python catches
 /// `BlockingIOError` and drops the ping).
 const PIPE_CAPACITY: usize = 65536;
+
+/// `os.getppid()` (server.py:1197, server.py:664): libc on unix; std has no
+/// parent-pid API and `windows-sys` is not a dependency of the crate, so the
+/// Windows build keeps the gap (the prefork server of the Python source is
+/// posix-only anyway).
+pub(crate) fn os_getppid() -> u32 {
+    #[cfg(unix)]
+    {
+        unsafe { libc::getppid() }
+    }
+    #[cfg(not(unix))]
+    {
+        todo!("TODO(port): service/server.py:1197 os.getppid(): no parent-pid API in std \
+               (windows-sys not a dependency)")
+    }
+}
+
+/// `memory_info(psutil.Process(...))` (server.py:311, 667, 1205): Python's
+/// `osutil.memory_info` returns `memory_info().vms` (the rss on macOS,
+/// osutil.py:79-87). The port reads the same `/proc/self/statm` field psutil
+/// does (Linux); the other platforms keep the gap. A failed read gives `0`
+/// (no limit triggered) where psutil would raise.
+pub(crate) fn current_process_memory() -> u64 {
+    #[cfg(target_os = "linux")]
+    {
+        // /proc/self/statm: "size resident shared text lib data dt" in pages;
+        // `size` is the vms psutil reports
+        let page_size = unsafe { libc::sysconf(libc::_SC_PAGESIZE) }.max(0) as u64;
+        match std::fs::read_to_string("/proc/self/statm") {
+            Ok(statm) => statm
+                .split_whitespace()
+                .next()
+                .and_then(|pages| pages.parse::<u64>().ok())
+                .map(|pages| pages.saturating_mul(page_size))
+                .unwrap_or(0),
+            Err(_) => 0,
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        todo!("TODO(port): service/server.py:1205 memory_info(psutil.Process(os.getpid())): needs \
+               a process-metrics crate (sysinfo / windows-sys) on this platform")
+    }
+}
 
 /// `pipe_new()`: a non-blocking wakeup pipe.
 ///
@@ -223,27 +283,34 @@ pub fn empty_pipe(pipe: &SignalPipe) {
 }
 
 /// `cron_database_list()`: the databases to poll for cron jobs
-/// (`config['db_name'] or list_dbs(force=True)`).
-pub fn cron_database_list() -> OdooResult<Vec<String>> {
-    cron_database_list_with(config::config().db_name.clone(), &list_dbs_force)
+/// (`config['db_name'] or list_dbs(force=True)`). `list_dbs` touches the
+/// database, so the port makes the whole helper async (PORTING_GUIDE §11;
+/// Python's is sync over the blocking psycopg2 cursor).
+pub async fn cron_database_list() -> OdooResult<Vec<String>> {
+    cron_database_list_with(
+        config::config().db_name.clone(),
+        || Box::pin(odoo_modules::db::list_dbs(true)),
+    )
+    .await
 }
 
 /// [`cron_database_list`] on an explicit `db_name` and `list_dbs` (the pure
-/// part, testable; `list_dbs` belongs to unit modules-db).
-pub fn cron_database_list_with(
+/// part, testable; `list_dbs` belongs to unit modules-db). The injected
+/// closure returns its future boxed (`BoxFuture`), so both the real
+/// `list_dbs` and the tests can pass one.
+pub async fn cron_database_list_with<F, Fut>(
     db_name: Option<Vec<String>>,
-    list_dbs: &dyn Fn() -> OdooResult<Vec<String>>,
-) -> OdooResult<Vec<String>> {
+    list_dbs: F,
+) -> OdooResult<Vec<String>>
+where
+    F: Fn() -> Fut,
+    Fut: Future<Output = OdooResult<Vec<String>>> + Send,
+{
     // config['db_name'] or list_dbs(force=True)
     match db_name {
         Some(names) if !names.is_empty() => Ok(names),
-        _ => list_dbs(),
+        _ => list_dbs().await,
     }
-}
-
-/// `modules.db.list_dbs(force=True)` (unit modules-db).
-fn list_dbs_force() -> OdooResult<Vec<String>> {
-    todo!("TODO(port): service/server.py:113 uses modules.db.list_dbs (unit modules-db)")
 }
 
 // ----------------------------------------------------------
@@ -251,12 +318,7 @@ fn list_dbs_force() -> OdooResult<Vec<String>> {
 // ----------------------------------------------------------
 
 /// The WSGI application served by the server (`odoo.http.router.root`).
-///
-/// `odoo-http` sits above this unit's compile frontier, so the handle stays
-/// opaque until the units are integrated; [`start`] obtains it from
-/// `router_root` (a `todo!` seam). The integrator replaces this type with the
-/// application type of unit http-server.
-pub struct App(pub Arc<dyn std::any::Any + Send + Sync>);
+pub type App = Arc<odoo_http::router::Application>;
 
 /// `CommonServer`: the fields and helpers shared by every server class.
 pub struct CommonServer {
@@ -358,10 +420,10 @@ pub fn set_server_phoenix(value: bool) {
     SERVER_PHOENIX.store(value, Ordering::SeqCst);
 }
 
-/// `load_openerp_module(m)` (`modules/module.py`, unit modules-graph): the
-/// import of an addon module.
-fn load_openerp_module(_module: &str) -> OdooResult<()> {
-    todo!("TODO(port): service/server.py:1427 uses modules.module.load_openerp_module (unit modules-graph)")
+/// `load_openerp_module(m)` (`modules/module.py`): the import of an addon
+/// module.
+fn load_openerp_module(module: &str) -> OdooResult<()> {
+    odoo_modules::module::load_openerp_module(module)
 }
 
 /// `load_server_wide_modules()`: load the modules of
@@ -418,12 +480,21 @@ pub fn _reexec(updated_modules: &[String]) -> OdooResult<()> {
     // posix: execve resets caught signal handlers to their default
     // disposition, so a SIGHUP that lands before the re-exec'd process
     // reinstalls its handler would kill it — the Python source sets SIGHUP to
-    // SIG_IGN across the exec.
+    // SIG_IGN across the exec. The port's child is spawned (not exec'd) but
+    // inherits the ignored disposition across the spawn the same way.
     #[cfg(unix)]
     {
-        let _ = &args;
-        todo!("TODO(port): service/server.py:1482 signal.signal(SIGHUP, SIG_IGN) across the exec \
-               (needs a signal API: libc/signal-hook) before os.execve");
+        // signal.signal(SIGHUP, SIG_IGN): the spawned child inherits the
+        // ignored disposition, like execve keeps it; the new server re-arms
+        // its own handler when it installs the tokio hangup stream. This
+        // process exits right below, its own handler does not matter anymore.
+        unsafe {
+            libc::signal(libc::SIGHUP, libc::SIG_IGN);
+        }
+        match std::process::Command::new(&exe).args(&args).spawn() {
+            Ok(_child) => std::process::exit(0),
+            Err(exc) => Err(OdooError::internal(format!("reexec {exe:?} {args:?}: {exc}"))),
+        }
     }
     // os.execve(sys.executable, args, os.environ): spawn + exit (see the
     // deviation note above)
@@ -609,15 +680,16 @@ pub async fn preload_registries(dbnames: &[String]) -> OdooResult<i32> {
 
 /// `odoo.http.router.root`: the WSGI application served by the server.
 fn router_root() -> App {
-    todo!("TODO(port): service/server.py:1565 uses http.router.root (unit http-server)")
+    odoo_http::router::root()
 }
 
 /// `start(preload=None, stop=False)`: Start the odoo http server and cron
 /// processor.
 ///
 /// Python picks `Server = GeventServer or PreforkServer or ThreadedServer`
-/// here; the port always runs the prefork server in workers mode (see the
-/// module documentation for the two other modes).
+/// here; the port has no gevent (tokio) — the threaded mode is the
+/// [`crate::server_threaded::ThreadedServer`], whose per-connection serving is
+/// the `HTTPSocket` of odoo-http.
 pub async fn start(preload: Option<Vec<String>>, stop: bool) -> OdooResult<i32> {
     load_server_wide_modules();
     // from odoo.http.router import root
@@ -626,20 +698,29 @@ pub async fn start(preload: Option<Vec<String>>, stop: bool) -> OdooResult<i32> 
     let config = config::config();
     // if odoo.evented: server = GeventServer(root) — gevent is dropped (tokio),
     // the port is never evented.
-    let new_server = if config.workers != 0 {
+    if config.workers != 0 {
         if config.test_enable {
             log::warn!("Unit testing in workers mode could fail; use --workers 0.");
         }
-        PreforkServer::new(root)
+        // server = PreforkServer(root) (the running server)
+        *server().await = Some(PreforkServer::new(root));
     } else {
         // The MALLOC_ARENA_MAX tuning (mallopt on glibc) is dropped: it exists
         // to keep glibc arenas small, which matters to a Python interpreter.
-        todo!("TODO(port): service/server.py:1597 threaded mode is served by the axum server \
-               of odoo-http (unit http-server; ThreadedServer: unit service-threaded)")
-    };
-
-    // server = ... (the running server)
-    *server().await = Some(new_server);
+        // The threaded mode has no PreforkServer to install (`server` stays
+        // unset, like Python before `server.run`); its serving path is the
+        // `http_server_thread` of [`crate::server_threaded`], whose accepted
+        // connections are served by the `HTTPSocket` of odoo-http.
+        let threaded = std::sync::Arc::new(crate::server_threaded::ThreadedServer::new(()));
+        let rc = threaded.run(preload, stop).await?;
+        // if watcher: watcher.stop() — no watcher is ever started (see above)
+        // like the legend of the phoenix, all ends with beginnings
+        if server_phoenix() {
+            _reexec(&[])?;
+        }
+        // return rc if rc else 0
+        return Ok(rc);
+    }
 
     // watcher: 'reload' in config['dev_mode'] and not odoo.evented
     let config = config::config();
@@ -680,10 +761,25 @@ pub fn restart() {
     {
         // os.kill(server.pid, signal.SIGHUP): the SIGHUP handler of
         // PreforkServer sets server_phoenix and stops the main loop.
-        todo!("TODO(port): service/server.py:1632 os.kill(server.pid, SIGHUP): needs a \
-               process-signal API (libc/signal-hook); the Windows branch re-execs on a \
-               thread instead");
+        let pid = server_blocking_pid();
+        let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGHUP) };
+        if result != 0 {
+            let error = std::io::Error::last_os_error();
+            log::error!("os.kill({pid}, SIGHUP) failed: {error}");
+        }
     }
+}
+
+/// The pid of the running server for [`restart`] (Python reads the `server`
+/// global; the global lives behind an async mutex here, and `restart` is the
+/// sync `os.kill` call site — read the installed pid without the runtime).
+#[cfg(unix)]
+fn server_blocking_pid() -> u32 {
+    SERVER
+        .blocking_lock()
+        .as_ref()
+        .map(|server| server.base.pid)
+        .unwrap_or_else(std::process::id)
 }
 
 /// Python: `Server = ThreadedServer or GeventServer or PreforkServer`, chosen
@@ -744,23 +840,29 @@ mod tests {
         set_limit_memory_hard();
     }
 
-    #[test]
-    fn cron_database_list_uses_db_name_first() {
+    #[tokio::test]
+    async fn cron_database_list_uses_db_name_first() {
         let db_names = vec!["db1".to_string(), "db2".to_string()];
-        // config['db_name'] set: list_dbs is not called
-        let listed = cron_database_list_with(Some(db_names.clone()), &|| {
-            panic!("list_dbs must not be called when db_name is set")
+        // config['db_name'] set: list_dbs is not called (the closure only
+        // builds its future, awaiting it would panic)
+        let listed = cron_database_list_with(Some(db_names.clone()), || {
+            Box::pin(async { panic!("list_dbs must not be called when db_name is set") })
         })
+        .await
         .unwrap();
         assert_eq!(listed, db_names);
         // an empty db_name is falsy: list_dbs(force=True)
-        let listed = cron_database_list_with(Some(Vec::new()), &|| {
-            Ok(vec!["from_list_dbs".to_string()])
+        let listed = cron_database_list_with(Some(Vec::new()), || {
+            Box::pin(async { Ok(vec!["from_list_dbs".to_string()]) })
         })
+        .await
         .unwrap();
         assert_eq!(listed, vec!["from_list_dbs".to_string()]);
-        let listed =
-            cron_database_list_with(None, &|| Ok(vec!["from_list_dbs".to_string()])).unwrap();
+        let listed = cron_database_list_with(None, || {
+            Box::pin(async { Ok(vec!["from_list_dbs".to_string()]) })
+        })
+        .await
+        .unwrap();
         assert_eq!(listed, vec!["from_list_dbs".to_string()]);
     }
 
@@ -818,14 +920,14 @@ mod tests {
         let mut config = Config::default();
         config.http_interface = String::new();
         config.http_port = 8070;
-        let server = CommonServer::new_with_config(App(Arc::new(())), &config);
+        let server = CommonServer::new_with_config(odoo_http::router::root(), &config);
         // config['http_interface'] or '0.0.0.0'
         assert_eq!(server.interface, "0.0.0.0");
         assert_eq!(server.port, 8070);
         assert_eq!(server.pid, std::process::id());
 
         config.http_interface = "127.0.0.1".to_string();
-        let server = CommonServer::new_with_config(App(Arc::new(())), &config);
+        let server = CommonServer::new_with_config(odoo_http::router::root(), &config);
         assert_eq!(server.interface, "127.0.0.1");
     }
 
@@ -842,7 +944,7 @@ mod tests {
             panics2.fetch_add(1, Ordering::SeqCst);
             panic!("on_stop callback failed");
         }));
-        let server = CommonServer::new(App(Arc::new(())));
+        let server = CommonServer::new(odoo_http::router::root());
         server.stop();
         // both callbacks ran, the failing one was caught
         assert_eq!(calls.load(Ordering::SeqCst), 1);

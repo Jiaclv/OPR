@@ -182,20 +182,15 @@ impl LocalVars {
 // Shell.init
 // ---------------------------------------------------------------------------
 
-/// `report_configuration()` (`odoo/cli/server.py`) — ported by unit cli-base.
+/// `report_configuration()` (`odoo/cli/server.py`).
 fn report_configuration() {
-    todo!(
-        "TODO(port): shell.py:75 uses server.report_configuration (unit cli-base; the \
-         integrator replaces this body with crate::cli_server::report_configuration())"
-    )
+    crate::cli_server::report_configuration()
 }
 
-/// `server.start(preload=[], stop=True)` — ported by unit service-server.
-fn start_server() {
-    todo!(
-        "TODO(port): shell.py:76 uses service.server.start(preload=[], stop=True) (unit \
-         service-server; the integrator replaces this body with crate::server::start)"
-    )
+/// `server.start(preload=[], stop=True)` — the return value is ignored by the
+/// Python source.
+async fn start_server() {
+    let _ = crate::server::start(None, true).await;
 }
 
 /// The option group `Shell.init` adds to the config parser
@@ -247,7 +242,7 @@ fn extract_shell_options(args: &[String]) -> OdooResult<(Vec<String>, Option<Str
 /// stack (`stop=True`: load the registries and return) and install the
 /// SIGINT handler. Returns the values of the shell option group for
 /// [`console`] (Python reads them back from `config.options`).
-fn init(args: &[String]) -> OdooResult<(Option<String>, Option<String>)> {
+async fn init(args: &[String]) -> OdooResult<(Option<String>, Option<String>)> {
     // config.parser.prog = self.prog — there is no parser object to rename
     // (dropped, like the other `config.parser` bits).
     let (args, shell_file, shell_interface) = extract_shell_options(args)?;
@@ -256,7 +251,7 @@ fn init(args: &[String]) -> OdooResult<(Option<String>, Option<String>)> {
     // cli_server.report_configuration()
     report_configuration();
     // server.start(preload=[], stop=True)
-    start_server();
+    start_server().await;
     // signal.signal(signal.SIGINT, raise_keyboard_interrupt)
     install_keyboard_interrupt_handler();
     Ok((shell_file, shell_interface))
@@ -463,7 +458,7 @@ async fn shell(
 /// `Shell.run(args)`.
 pub async fn run(args: Vec<String>) -> i32 {
     // self.init(args) — an optparse error exits 2
-    let (shell_file, preferred_interface) = match init(&args) {
+    let (shell_file, preferred_interface) = match init(&args).await {
         Ok(options) => options,
         Err(err) => {
             eprintln!("{err}");

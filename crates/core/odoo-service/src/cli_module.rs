@@ -257,26 +257,19 @@ fn _get_zip_path(path: &str) -> Option<PathBuf> {
     }
 }
 
-/// `get_module_path(module)` (`odoo/modules/module.py`) — ported by unit
-/// modules-graph.
-fn get_module_path(_module: &str) -> bool {
-    todo!(
-        "TODO(port): module.py:139 uses modules.module.get_module_path (unit modules-graph; \
-         the integrator adds the odoo-modules dependency)"
-    )
+/// `get_module_path(module)` (`odoo/modules/module.py`): truthiness of the
+/// path (the Python function returns the path or a falsy value).
+fn get_module_path(module: &str) -> bool {
+    odoo_modules::module::get_module_path(module, true)
+        .map(|path| path.is_some())
+        .unwrap_or(false)
 }
 
 /// `_get_module_names(module_names)`: get valid module names from disk before
 /// starting the Db environment.
-#[allow(unreachable_code)] // initialize_sys_path / get_module_path (unit modules-graph)
 fn _get_module_names(module_names: &[String]) -> OdooResult<HashSet<String>> {
-    // the argument is read by the comprehension below the todo
-    let _ = module_names;
     // initialize_sys_path()
-    todo!(
-        "TODO(port): module.py:135 uses modules.module.initialize_sys_path (unit \
-         modules-graph; the integrator adds the odoo-modules dependency)"
-    );
+    odoo_modules::module::initialize_sys_path();
     // return {module for module in set(module_names)
     //         if get_module_path(module) or self._get_zip_path(module)}
     let mut names = HashSet::new();
@@ -353,9 +346,12 @@ async fn _install(parsed_args: &crate::cli_command::Namespace, db_name: &str) ->
         // non_installable_modules = OrderedSet(
         //     module for module in parsed_args.modules
         //     if module not in set(installable_modules.mapped("name")))
-        let installed_names: HashSet<String> = todo!(
-            "TODO(port): module.py:173 uses Records.mapped(\"name\") (unit orm-records)"
-        );
+        // — `mapped("name")` is the per-record `name` read of the recordset
+        // (the recordset helpers of the port read the field record by record)
+        let mut installed_names = HashSet::new();
+        for record in installable_modules.iter() {
+            installed_names.insert(record.get("name").await?.to_string());
+        }
         let mut non_installable_modules = indexmap::IndexSet::new();
         for name in parsed_args.list("modules") {
             if !installed_names.contains(name) {
@@ -433,12 +429,19 @@ async fn _upgrade(parsed_args: &crate::cli_command::Namespace, db_name: &str) ->
         // if parsed_args.outdated:
         //     upgradable_modules = upgradable_modules.filtered(
         //         lambda x: parse_version(x.installed_version) > parse_version(x.latest_version))
+        // — the `filtered` predicate is the per-record field read + the
+        // version comparison (`odoo::parse_version`, the port of
+        // tools.parse_version)
         let upgradable_modules = if parsed_args.flag("outdated") {
-            todo!(
-                "TODO(port): module.py:199 uses Records.filtered (unit orm-records): keep \
-                 the modules with parse_version(installed_version) > \
-                 parse_version(latest_version) (odoo::parse_version)"
-            )
+            let mut outdated = Vec::new();
+            for record in upgradable_modules.iter() {
+                let installed = record.get("installed_version").await?.to_string();
+                let latest = record.get("latest_version").await?.to_string();
+                if odoo::parse_version::parse_version(&installed) > odoo::parse_version::parse_version(&latest) {
+                    outdated.push(record.id()?);
+                }
+            }
+            upgradable_modules.browse(outdated)
         } else {
             upgradable_modules
         };
@@ -505,16 +508,11 @@ async fn _uninstall(parsed_args: &crate::cli_command::Namespace, db_name: &str) 
 }
 
 /// `Module._force_demo(parsed_args)`.
-#[allow(unreachable_code)] // modules.loading.force_demo (unit modules-loading)
 async fn _force_demo(db_name: &str) -> OdooResult<()> {
     let (_registry, cr, env) = create_env_context(db_name).await?;
-    // the cursor and the environment are used by the force_demo call below
-    let _ = (&cr, &env);
-    // force_demo(env)
-    let result: OdooResult<()> = todo!(
-        "TODO(port): module.py:225 uses modules.loading.force_demo (unit modules-loading; \
-         the integrator adds the odoo-modules dependency)"
-    );
+    // force_demo(env) — driven to completion in place: the loading's convert
+    // machinery is not Send (see `cli_command::block_on_modules`)
+    let result = crate::cli_command::block_on_modules(odoo_modules::loading::force_demo(&env));
     exit_env_context(&cr, result).await
 }
 

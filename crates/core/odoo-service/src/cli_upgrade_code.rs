@@ -668,10 +668,13 @@ async fn run_upgrade_code(args: Vec<String>) -> OdooResult<i32> {
 /// `initialize_sys_path()` + `options.addons_path = odoo.addons.__path__`
 /// (upgrade_code.py:299-300): the addons discovery of `odoo.modules`, which
 /// extends the configured addons path with the default directories and hands
-/// the resolved list back. Unit modules-graph; until it is ported the
-/// upgrade_code command cannot run past this point.
+/// the resolved list back.
 fn initialize_sys_path() -> OdooResult<Vec<String>> {
-    todo!("TODO(port): odoo/cli/upgrade_code.py:299 uses odoo.modules.initialize_sys_path (unit modules-graph)")
+    odoo_modules::module::initialize_sys_path();
+    // odoo.tools.config['addons_path'] = list(odoo.addons.__path__)
+    let addons_path = odoo_modules::module::odoo_addons_path().clone();
+    odoo::config::update_config(|config| config.addons_path = addons_path);
+    Ok(odoo::config::config().addons_path.clone())
 }
 
 #[cfg(test)]

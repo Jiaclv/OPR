@@ -26,3 +26,4 @@ log = { workspace = true }
 chrono = { workspace = true }
 reqwest = { workspace = true }
 zip = { workspace = true }
+libc = "0.2"

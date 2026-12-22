@@ -231,6 +231,22 @@ pub fn parse_config(args: &[String]) -> OdooResult<()> {
     Ok(())
 }
 
+/// Drive an odoo-modules future to completion in place: the loading/convert
+/// machinery holds non-`Send` XML nodes across its awaits (and `db::dump`
+/// its `&mut dyn Write`), so those futures cannot cross the `Send`-bounded
+/// command futures of [`BoxedRun`]. This is the `block_on_loading` pattern of
+/// odoo-modules itself: on a multi-thread runtime the worker blocks
+/// (`block_in_place` keeps the other workers alive), without a runtime a
+/// temporary current-thread one drives the future. (`block_in_place` is a
+/// no-go on a *current-thread* runtime — the caller is expected to run the
+/// commands on the multi-thread runtime of `crates/core/odoo-server`.)
+pub(crate) fn block_on_modules<T>(future: impl std::future::Future<Output = OdooResult<T>>) -> OdooResult<T> {
+    match tokio::runtime::Handle::try_current() {
+        Ok(handle) => tokio::task::block_in_place(|| handle.block_on(future)),
+        Err(_) => futures::executor::block_on(future),
+    }
+}
+
 /// `command.main()`: the entry point of the `odoo` binary.
 ///
 /// `args` is `sys.argv` (including `argv[0]`); the returned code is the
@@ -260,6 +276,27 @@ pub async fn main(args: Vec<String>) -> i32 {
             }
         }
     }
+
+    // The hidden `--worker=<http|cron>` entry point: the child process of the
+    // prefork server (`PreforkServer::worker_spawn` re-executes this binary
+    // with that argument). Python's fork keeps running `worker.run()` in the
+    // parent's image; the port intercepts the option before the command
+    // dispatch (`-c odoo.conf --worker=http` is not a command line).
+    if let Some(worker_class) = args.iter().find_map(|arg| arg.strip_prefix("--worker=")) {
+        let worker_class = worker_class.to_string();
+        args.retain(|arg| !arg.starts_with("--worker="));
+        return crate::server_workers::run_worker_entry(&worker_class, &args).await;
+    }
+
+    // The imports Python gets with `import odoo`: the module loading hook of
+    // `odoo.modules.loading` (the `Registry` loader) and the RPC services of
+    // `odoo.service` (the `dispatch_rpc` hook of docs/HTTP_DESIGN.md §6) —
+    // both are installed once, before any command can open a registry (the
+    // hooks themselves ignore or refuse a second install).
+    if odoo_orm::addon::module_loader().is_err() {
+        odoo_orm::addon::set_module_loader(std::sync::Arc::new(odoo_modules::loading::ModuleLoaderImpl));
+    }
+    odoo_http::router::set_rpc_services(std::sync::Arc::new(crate::model::ModelRpcServices));
 
     let (command_name, command_args) = split_command_args(&args);
     if let Some(command) = find_command(&command_name) {

@@ -1,7 +1,10 @@
 //! Port of `odoo/cli/duplicate.py` (unit: cli-base).
 
+use std::sync::Arc;
+
 use indexmap::IndexMap;
 use odoo::prelude::*;
+use odoo_orm::environments::Environment;
 
 use crate::cli_command::{ArgSpec, parse_config, parse_known_args};
 
@@ -71,20 +74,98 @@ fn model_factors(models_to_populate: &str, factors: &str) -> OdooResult<IndexMap
     Ok(model_factors)
 }
 
+/// `Duplicate.duplicate(env, modelname_factors, separator_code)` (the
+/// classmethod of the Python source): drop the unknown, transient and
+/// abstract models, then run `odoo_tools::duplicate::duplicate_models` and
+/// flush.
+// unreachable_code: the duplicate_models todo below is terminal until the
+// ORM provides the DuplicateEnv adapter; the flush mirrors the Python tail.
+#[allow(unreachable_code)]
+async fn duplicate(env: &Environment, modelname_factors: &IndexMap<String, i64>, separator_code: i64) -> OdooResult<()> {
+    // model_factors = {model: factor for model_name, factor in ...items()
+    //                  if (model := env.get(model_name)) is not None
+    //                  and not (model._transient or model._abstract)}
+    let mut model_factors = IndexMap::new();
+    for (model_name, factor) in modelname_factors {
+        let Ok(model) = env.try_model(model_name) else {
+            continue; // env.get(model_name) is None
+        };
+        let class = model.class();
+        if class.is_transient() || class.is_abstract() {
+            continue;
+        }
+        model_factors.insert(model_name.clone(), *factor);
+    }
+    log::info!("Populating models {:?}", model_factors.keys().collect::<Vec<_>>());
+    // t0 = time.time() — the elapsed log line below the todo is unreachable
+    // until the duplicate_models call is wired
+    let _t0 = std::time::Instant::now();
+    // duplicate_models(model_factors, separator_code) — the Python source
+    // reads the env back from the thread attributes; the port passes cr/env
+    // explicitly, but odoo-tools' `duplicate_models` wants a
+    // `DuplicateEnv`/`DuplicateModel` adapter the ORM does not provide yet
+    // (the trait mirrors `_fields`/`_table`/... on the registry classes)
+    let _ = separator_code;
+    todo!(
+        "TODO(port): duplicate.py:72 uses tools.duplicate.duplicate_models: needs a \
+         DuplicateEnv/DuplicateField adapter over odoo_orm::Environment / ModelClass \
+         (unit odoo-orm, see the status file)"
+    );
+    env.flush_all().await?;
+    let model_time = _t0.elapsed().as_secs_f64();
+    log::info!("Populated models {:?} (total: {model_time}s)", model_factors.keys().collect::<Vec<_>>());
+    Ok(())
+}
+
 /// `Registry(dbnames[0])` + `registry.cursor()` + `api.Environment(cr,
 /// SUPERUSER_ID, {'active_test': False})` + `self.duplicate(env,
-/// model_factors, separator_code)`.
-///
-/// The registry (unit modules-loading), the environment and the models
-/// (units orm-*) are not available yet; `duplicate_models` itself is already
-/// ported in `odoo_tools::duplicate`.
+/// model_factors, separator_code)` — the `with registry.cursor() as cr:`
+/// block commits on success and closes either way.
 async fn duplicate_environment(
     dbnames: &[String],
     model_factors: IndexMap<String, i64>,
     separator_code: i64,
 ) -> i32 {
-    let _ = (dbnames, model_factors, separator_code);
-    todo!("TODO(port): odoo/cli/duplicate.py:58 uses odoo.modules.registry.Registry and odoo.api.Environment (units modules-loading / orm-*)")
+    // dbnames was checked non-empty before
+    let Some(dbname) = dbnames.first() else {
+        return 0;
+    };
+    let result: OdooResult<()> = async {
+        let registry = odoo_orm::registry::Registry::get_or_new(dbname)?;
+        let cr = registry.cursor(false).await?;
+        let result: OdooResult<()> = async {
+            // api.Environment(cr, api.SUPERUSER_ID, {'active_test': False})
+            let mut context = Object::new();
+            context.insert("active_test".to_string(), Value::from(false));
+            let env = odoo_orm::environments::Environment::new(
+                cr.clone(),
+                odoo::init::SUPERUSER_ID,
+                context,
+                false,
+                Arc::clone(&registry),
+            )?;
+            duplicate(&env, &model_factors, separator_code).await
+        }
+        .await;
+        // Cursor.__exit__: commit on success, close either way
+        if result.is_ok() {
+            cr.commit().await?;
+        } else {
+            let _ = cr.rollback().await;
+        }
+        let _ = cr.close().await;
+        result
+    }
+    .await;
+    match result {
+        Ok(()) => 0,
+        // the Python source has no except: an uncaught exception ends in a
+        // traceback, exit code 1
+        Err(err) => {
+            eprintln!("{err}");
+            1
+        }
+    }
 }
 
 /// `Duplicate.run(cmdargs)`: populate database via duplication of existing

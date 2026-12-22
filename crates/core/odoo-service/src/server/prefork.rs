@@ -3,13 +3,16 @@
 //!
 //! The Python source forks its workers (`os.fork()`) and the `Worker`,
 //! `WorkerHTTP` and `WorkerCron` classes of lines 1148–1411 (unit
-//! service-threaded) run the child side. The port re-executes the server
-//! binary instead (no `fork` in Rust), so the parent keeps a
-//! [`WorkerHandle`] per worker — the stand-in for the `Worker` objects, with
-//! exactly the fields `PreforkServer` itself reads and writes. The child
-//! entry point (`--worker=<http|cron>`) has to be added to the cli
-//! (units cli-base/cli-server) and the workers to unit service-threaded
-//! before [`PreforkServer::worker_spawn`] can really spawn.
+//! service-workers) run the child side. The port re-executes the server
+//! binary instead (no `fork` in Rust): [`PreforkServer::worker_spawn`]
+//! spawns the child with a `--worker=<http|cron>` argument — the hidden
+//! entry point of `crate::cli_command::main`, which rebuilds the server
+//! object, adopts the listening socket and runs the worker of
+//! `crate::server_workers` — and the parent keeps a [`WorkerHandle`] per
+//! worker, the stand-in for the `Worker` objects with exactly the fields
+//! `PreforkServer` itself reads and writes. The watchdog heartbeat of the
+//! child reaches the parent through the loopback connection of
+//! [`crate::server::heartbeat`] (a forked child would share the pipe).
 
 use std::collections::{HashMap, VecDeque};
 use std::future::Future;
@@ -28,16 +31,38 @@ use super::{
     empty_pipe, pipe_new, pipe_ping, preload_registries, server_phoenix, set_server_phoenix, App,
     CommonServer, Signal, SignalPipe, StopSignal,
 };
+#[cfg(unix)]
+use super::{heartbeat, reexec_args};
 
 /// `_logger.getChild(self.__class__.__name__)`.
 const LOGGER: &str = "odoo.service.server.PreforkServer";
 
-/// `log_ormcache_stats(sig)` (`odoo/orm/cache.py`): the odoo-orm snapshot of
-/// this unit predates `odoo_orm::cache::log_ormcache_stats`, so the call goes
-/// through this seam; the integrator replaces the body with the real call.
-fn log_ormcache_stats() {
-    todo!("TODO(port): service/server.py:967 uses orm.cache.log_ormcache_stats — missing from \
-           the odoo-orm shim snapshot of this unit (unit orm-core)");
+/// The libc signal number of a [`Signal`] (`signal.SIGINT`, ...).
+#[cfg(unix)]
+fn libc_signal(sig: Signal) -> libc::c_int {
+    match sig {
+        Signal::SigInt => libc::SIGINT,
+        Signal::SigTerm => libc::SIGTERM,
+        Signal::SigHup => libc::SIGHUP,
+        Signal::SigChld => libc::SIGCHLD,
+        Signal::SigQuit => libc::SIGQUIT,
+        Signal::SigUsr1 => libc::SIGUSR1,
+        Signal::SigUsr2 => libc::SIGUSR2,
+        Signal::SigTtin => libc::SIGTTIN,
+        Signal::SigTtou => libc::SIGTTOU,
+        Signal::SigKill => libc::SIGKILL,
+    }
+}
+
+/// `os.kill(pid, sig)`: send the signal to the process (unix).
+#[cfg(unix)]
+fn os_kill(pid: u32, sig: Signal) -> std::io::Result<()> {
+    let result = unsafe { libc::kill(pid as libc::pid_t, libc_signal(sig)) };
+    if result != 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
 }
 
 /// The `except` arms of the main loop: `Stop` is the Python
@@ -73,9 +98,9 @@ pub enum WorkerClass {
 /// The parent-side state of one worker process.
 ///
 /// This is the port's stand-in for the `Worker` objects of the Python source
-/// (server.py:1148+, unit service-threaded): only what `PreforkServer`
-/// itself reads and writes. The integrator replaces it with the real worker
-/// type.
+/// (server.py:1148+, unit service-workers): only what `PreforkServer` itself
+/// reads and writes. The real worker types live in `crate::server_workers`
+/// and run in the child process the parent spawned.
 pub struct WorkerHandle {
     /// `worker.pid`.
     pub pid: u32,
@@ -87,8 +112,11 @@ pub struct WorkerHandle {
     pub watchdog_time: f64,
     /// `watchdog_timeout`: `None` when no watchdog is desired.
     pub watchdog_timeout: Option<f64>,
-    /// `watchdog_pipe`: the worker's heartbeat pipe.
-    pub watchdog_pipe: SignalPipe,
+    /// `watchdog_pipe`: the worker's heartbeat pipe, filled by the reader
+    /// task of the worker's heartbeat connection (Python: the write end of
+    /// the pipe is shared with the forked child). Behind an `Arc` because
+    /// the reader task outlives the maps of the server.
+    pub watchdog_pipe: Arc<SignalPipe>,
     /// `worker.__class__.__name__` (`WorkerHTTP` / `WorkerCron`), for the
     /// logs.
     pub class_name: &'static str,
@@ -102,7 +130,7 @@ impl WorkerHandle {
             child: None,
             watchdog_time: real_time(),
             watchdog_timeout,
-            watchdog_pipe: pipe_new(),
+            watchdog_pipe: Arc::new(pipe_new()),
             class_name,
         }
     }
@@ -110,6 +138,22 @@ impl WorkerHandle {
     /// `Worker.close()`: release the worker's pipes (no fds in the port).
     pub fn close(&self) {
         empty_pipe(&self.watchdog_pipe);
+    }
+
+    /// The class-map entry of this worker: Python aliases the same object
+    /// into `workers_http` / `workers_cron` and `workers`; the port keeps a
+    /// copy without the child handle (only `self.workers` owns it — that is
+    /// the map `worker_kill` and `process_zombie` go through).
+    #[cfg(unix)]
+    fn clone_handle(&self) -> WorkerHandle {
+        WorkerHandle {
+            pid: self.pid,
+            child: None,
+            watchdog_time: self.watchdog_time,
+            watchdog_timeout: self.watchdog_timeout,
+            watchdog_pipe: Arc::clone(&self.watchdog_pipe),
+            class_name: self.class_name,
+        }
     }
 }
 
@@ -214,22 +258,86 @@ impl PreforkServer {
     /// `self.workers_http` / `self.workers_cron`, so the port picks it from
     /// `klass` (a `&mut self` and a `&mut self.workers_http` cannot coexist
     /// in Rust).
+    ///
+    /// Python: `worker = klass(self); pid = os.fork()` — the child runs
+    /// `worker.run()` in the parent's image, sharing the pipes and the
+    /// listening socket. The port re-executes the server binary with a
+    /// `--worker=<http|cron>` argument (the hidden entry point of
+    /// `crate::cli_command::main`), passing the listening socket through
+    /// `ODOO_HTTP_SOCKET_FD` (FD_CLOEXEC cleared, unix) and the heartbeat
+    /// address through [`heartbeat::HEARTBEAT_ENV`]; the watchdog pings of
+    /// the child come back on that connection ([`heartbeat::serve`]).
     pub fn worker_spawn(&mut self, klass: WorkerClass) -> OdooResult<()> {
-        // the registry the worker is registered in (`workers_registry`)
-        let _workers_registry = match klass {
-            WorkerClass::Http => &mut self.workers_http,
-            WorkerClass::Cron => &mut self.workers_cron,
-        };
-        self.generation += 1;
-        // Python: worker = klass(self); pid = os.fork(); the child runs
-        // worker.run() in this image, the parent registers it. The port
-        // re-executes the server binary with `--worker=<http|cron>` (a hidden
-        // entry point of the odoo cli that builds the Worker of unit
-        // service-threaded and runs it): without that entry point a spawned
-        // child would run the whole server again, so the spawn stays pending.
-        todo!("TODO(port): service/server.py:808 os.fork() + worker.run() for {klass:?}: needs \
-               the worker entry point of the cli (units cli-base/cli-server) and the Worker \
-               classes (unit service-threaded)");
+        // os.fork() is posix-only in the Python source (AttributeError on
+        // Windows): the prefork server does not run there either.
+        #[cfg(not(unix))]
+        {
+            let _ = klass;
+            todo!("TODO(port): service/server.py:808 os.fork(): the prefork server of the \
+                   Python source is posix-only (no os.fork on Windows)")
+        }
+        #[cfg(unix)]
+        {
+            use std::os::fd::AsRawFd;
+
+            self.generation += 1;
+            let (class_name, worker_class_arg, watchdog_timeout) = match klass {
+                // `klass(self)`: WorkerHTTP watchdog_timeout = multi.timeout
+                WorkerClass::Http => ("WorkerHTTP", "http", Some(self.timeout)),
+                // WorkerCron: `self.watchdog_timeout = multi.cron_timeout`
+                WorkerClass::Cron => ("WorkerCron", "cron", self.cron_timeout),
+            };
+
+            // worker = klass(self) — the child object; the parent keeps the
+            // `WorkerHandle` and its heartbeat listener
+            let (heartbeat_listener, heartbeat_addr) = heartbeat::listen()?;
+            let mut handle = WorkerHandle::new(0, watchdog_timeout, class_name);
+
+            // cmd = [sys.executable, sys.argv[0], '--worker=<class>'] +
+            // stripped_sys_argv(): the re-executed server binary with the
+            // arguments of this server
+            let exe = std::env::current_exe()?;
+            let argv: Vec<String> = std::env::args().collect();
+            let mut args = reexec_args(None, &argv, &exe)?;
+            args.push(format!("--worker={worker_class_arg}"));
+
+            let mut command = std::process::Command::new(&exe);
+            // skip argv[0]: it is the Command::new program path
+            command.args(&args[1..]);
+            command.env(heartbeat::HEARTBEAT_ENV, heartbeat_addr.to_string());
+            command.env(heartbeat::PARENT_PID_ENV, std::process::id().to_string());
+            if klass == WorkerClass::Http {
+                if let Some(socket) = self.socket.as_ref() {
+                    // the forked child inherits the listening socket; the
+                    // re-executed one keeps it only without FD_CLOEXEC —
+                    // clear it and pass the fd number
+                    let fileno = socket.as_raw_fd();
+                    let flags = unsafe { libc::fcntl(fileno, libc::F_GETFD) };
+                    if flags < 0 {
+                        return Err(OdooError::from(std::io::Error::last_os_error()));
+                    }
+                    if unsafe { libc::fcntl(fileno, libc::F_SETFD, flags & !libc::FD_CLOEXEC) } < 0 {
+                        return Err(OdooError::from(std::io::Error::last_os_error()));
+                    }
+                    command.env("ODOO_HTTP_SOCKET_FD", fileno.to_string());
+                }
+            }
+
+            // pid = os.fork(); if pid != 0: parent — register the worker
+            let mut child = command.spawn().map_err(|err| OdooError::internal(format!("worker spawn {args:?}: {err}")))?;
+            let pid = child.id();
+            handle.pid = pid;
+            handle.child = Some(child);
+            // the reader task forwards the child's heartbeat bytes to the
+            // worker's watchdog pipe (the shared write end of the Python fork)
+            heartbeat::serve(heartbeat_listener, Arc::clone(&handle.watchdog_pipe));
+            match klass {
+                WorkerClass::Http => self.workers_http.insert(pid, handle.clone_handle()),
+                WorkerClass::Cron => self.workers_cron.insert(pid, handle.clone_handle()),
+            };
+            self.workers.insert(pid, handle);
+            Ok(())
+        }
     }
 
     /// `gevent_spawn()`: start a gevent server subprocess
@@ -258,30 +366,48 @@ impl PreforkServer {
     }
 
     /// `worker_kill(pid, sig)`: send a signal to a worker process.
-    ///
-    /// `os.kill(pid, sig)`: the child handle of the port hard-kills
-    /// (`Child::kill` — SIGKILL on unix, TerminateProcess on Windows); the
-    /// graceful signals have no std/tokio API, and a pid we do not own is the
-    /// `ESRCH` of the Python source (the worker is popped).
     pub fn worker_kill(&mut self, pid: u32, sig: Signal) -> OdooResult<()> {
-        let child = match self.servers_gevent.get_mut(&pid) {
-            Some(child) => Some(child),
-            None => self.workers.get_mut(&pid).and_then(|worker| worker.child.as_mut()),
-        };
-        match (sig, child) {
-            (Signal::SigKill, Some(child)) => {
-                let _ = child.kill();
+        #[cfg(unix)]
+        {
+            // os.kill(pid, sig): the graceful signals (SIGINT/SIGTERM/
+            // SIGQUIT) and the SIGKILL all go through the pid, exactly like
+            // the Python source.
+            if let Err(error) = os_kill(pid, sig) {
+                // except OSError as e: if e.errno == errno.ESRCH: self.worker_pop(pid)
+                if error.raw_os_error() == Some(libc::ESRCH) {
+                    self.worker_pop(pid);
+                } else {
+                    return Err(OdooError::internal(format!("os.kill({pid}, {sig}) failed: {error}")));
+                }
+            } else if sig == Signal::SigKill {
                 // if sig == signal.SIGKILL: self.worker_pop(pid)
                 self.worker_pop(pid);
             }
-            (_, Some(_)) => {
-                todo!("TODO(port): service/server.py:849 os.kill(pid, {sig}): graceful signals \
-                       need a process-signal API (libc/signal-hook)");
-            }
-            // except OSError as e: if e.errno == errno.ESRCH: self.worker_pop(pid)
-            (_, None) => self.worker_pop(pid),
+            Ok(())
         }
-        Ok(())
+        #[cfg(not(unix))]
+        {
+            // os.kill on Windows terminates the process (TerminateProcess)
+            // for anything but the CTRL_* signals: the child handle of the
+            // port does the same. A pid we do not own is the ESRCH of the
+            // Python source.
+            let child = match self.servers_gevent.get_mut(&pid) {
+                Some(child) => Some(child),
+                None => self.workers.get_mut(&pid).and_then(|worker| worker.child.as_mut()),
+            };
+            match child {
+                Some(child) => {
+                    let _ = child.kill();
+                    if sig == Signal::SigKill {
+                        // if sig == signal.SIGKILL: self.worker_pop(pid)
+                        self.worker_pop(pid);
+                    }
+                }
+                // except OSError as e: if e.errno == errno.ESRCH: self.worker_pop(pid)
+                None => self.worker_pop(pid),
+            }
+            Ok(())
+        }
     }
 
     /// `process_signals()`: handle the queued signals.
@@ -302,7 +428,7 @@ impl PreforkServer {
                 }
                 Signal::SigUsr1 | Signal::SigUsr2 => {
                     // log ormcache stats on kill -SIGUSR1 or kill -SIGUSR2
-                    log_ormcache_stats();
+                    odoo_orm::cache::log_ormcache_stats();
                 }
                 Signal::SigTtin => {
                     // increase number of workers
@@ -419,7 +545,7 @@ impl PreforkServer {
         if !anything_ready {
             // map of pipe -> worker (fd_in = worker pipes + self.pipe[0]),
             // plus the signal channel that stands in for the OS handler
-            let mut waiters: Vec<Pin<Box<dyn Future<Output = ()> + '_>>> = Vec::new();
+            let mut waiters: Vec<Pin<Box<dyn Future<Output = ()> + Send + '_>>> = Vec::new();
             for worker in self.workers.values() {
                 let pipe = &worker.watchdog_pipe;
                 waiters.push(Box::pin(async move { pipe.wait().await }));
@@ -455,9 +581,11 @@ impl PreforkServer {
     }
 
     /// `socket.socket(fileno=int(os.environ['ODOO_HTTP_SOCKET_FD']))`: adopt
-    /// the listening socket of the previous server process (a reload).
+    /// the listening socket of the previous server process (a reload, or the
+    /// socket the parent handed to a spawned worker — the child entry point
+    /// `crate::server_workers::run_worker_entry` calls this).
     #[cfg(unix)]
-    fn listener_from_env(fd: &str) -> OdooResult<tokio::net::TcpListener> {
+    pub(crate) fn listener_from_env(fd: &str) -> OdooResult<tokio::net::TcpListener> {
         let fileno: i32 = fd.trim().parse().map_err(|_| {
             OdooError::internal(format!("ODOO_HTTP_SOCKET_FD={:?} is not a file descriptor", fd))
         })?;
@@ -531,7 +659,7 @@ impl PreforkServer {
         tokio::spawn(async {
             if let Ok(mut stream) = signal(SignalKind::user_defined1()) {
                 while stream.recv().await.is_some() {
-                    log_ormcache_stats();
+                    odoo_orm::cache::log_ormcache_stats();
                 }
             }
         });
@@ -539,7 +667,7 @@ impl PreforkServer {
         tokio::spawn(async {
             if let Ok(mut stream) = signal(SignalKind::user_defined2()) {
                 while stream.recv().await.is_some() {
-                    log_ormcache_stats();
+                    odoo_orm::cache::log_ormcache_stats();
                 }
             }
         });
@@ -629,19 +757,104 @@ impl PreforkServer {
         Ok(())
     }
 
-    /// `fork_and_reload()`: reload the server — fork a child that handles the
-    /// old server shutdown and re-exec the parent with the listening socket
-    /// fd in `ODOO_HTTP_SOCKET_FD`. Returns the time the reload took (the
-    /// respawn time of the gevent servers), `0.0` on a timed-out child.
+    /// `fork_and_reload()`: reload the server — keep the listening socket
+    /// open across a re-exec of the server binary, and let the reload side
+    /// wait for the ready SIGHUP of the new server. Returns the time the
+    /// reload took (the respawn time of the gevent servers), `0.0` on a
+    /// timed-out new server.
+    ///
+    /// Python forks: the parent keeps the socket open, exports
+    /// `ODOO_HTTP_SOCKET_FD` / `ODOO_READY_SIGHUP_PID` and `_reexec()`s (the
+    /// image is replaced); the child waits for the ready SIGHUP and then
+    /// drains the old workers through `psutil`. A Rust process cannot fork,
+    /// so the port spawns the new server as a child process (the socket fd
+    /// crosses the spawn) and THIS process plays the waiting child: it waits
+    /// for the ready SIGHUP (`ODOO_READY_SIGHUP_PID` points at itself), then
+    /// returns and lets `stop()` drain the workers it spawned itself.
+    #[cfg(unix)]
+    pub async fn fork_and_reload(&mut self) -> OdooResult<f64> {
+        use std::os::fd::AsRawFd;
+
+        log::info!(target: LOGGER, "Reloading server");
+        // keep the http listening socket open during the reexec to ensure
+        // uptime: http_socket_fileno = self.socket.fileno()
+        let Some(socket) = self.socket.as_ref() else {
+            return Err(OdooError::internal(
+                "'NoneType' object has no attribute 'fileno' (reload without a listening socket)",
+            ));
+        };
+        // flags = fcntl.fcntl(http_socket_fileno, fcntl.F_GETFD)
+        // fcntl.fcntl(http_socket_fileno, fcntl.F_SETFD, flags & ~fcntl.FD_CLOEXEC)
+        let http_socket_fileno = socket.as_raw_fd();
+        let flags = unsafe { libc::fcntl(http_socket_fileno, libc::F_GETFD) };
+        if flags < 0 {
+            return Err(OdooError::from(std::io::Error::last_os_error()));
+        }
+        if unsafe { libc::fcntl(http_socket_fileno, libc::F_SETFD, flags & !libc::FD_CLOEXEC) } < 0 {
+            return Err(OdooError::from(std::io::Error::last_os_error()));
+        }
+        // os.environ['ODOO_HTTP_SOCKET_FD'] = str(http_socket_fileno)
+        std::env::set_var("ODOO_HTTP_SOCKET_FD", http_socket_fileno.to_string());
+        // os.environ['ODOO_READY_SIGHUP_PID'] = str(pid) — the waiting side is
+        // this process (the Python child is replaced by the reload side)
+        std::env::set_var("ODOO_READY_SIGHUP_PID", std::process::id().to_string());
+
+        // if not hasattr(socket, 'SO_REUSEPORT'): the new GeventServer won't
+        // be able to spawn if the address is in use — the port has no
+        // SO_REUSEPORT at all, so the gevent servers are always killed here
+        for pid in self.servers_gevent.keys().copied().collect::<Vec<_>>() {
+            self.worker_kill(pid, Signal::SigKill)?;
+        }
+
+        // _reexec() — the new server is spawned with SIGHUP ignored (the
+        // disposition the child inherits across the spawn; this process
+        // re-arms a handler below to receive the ready SIGHUP)
+        let exe = std::env::current_exe()?;
+        let argv: Vec<String> = std::env::args().collect();
+        let args = reexec_args(None, &argv, &exe)?;
+        unsafe {
+            libc::signal(libc::SIGHUP, libc::SIG_IGN);
+        }
+        let spawned = std::process::Command::new(&exe).args(&args).spawn();
+        let mut phoenix_hatched = false;
+        let mut hangup = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::hangup())
+            .map_err(|err| OdooError::internal(format!("signal: {err}")))?;
+        match spawned {
+            Ok(_child) => {}
+            Err(err) => {
+                log::error!(target: LOGGER, "reexec {exe:?} {args:?}: {err}");
+                return Ok(0.0);
+            }
+        }
+
+        // child process (here: this process) handles old server shutdown
+        log::info!(target: LOGGER, "Waiting for new server to start ...");
+        // def sighup_handler(sig, frame): nonlocal phoenix_hatched; ...
+        let start_time = std::time::Instant::now();
+        while !phoenix_hatched && start_time.elapsed() < Duration::from_secs(60) {
+            tokio::select! {
+                _ = hangup.recv() => { phoenix_hatched = true; }
+                _ = tokio::time::sleep(Duration::from_millis(100)) => {}
+            }
+        }
+
+        if !phoenix_hatched {
+            log::error!(target: LOGGER, "Server reload timed out (check the updated code)");
+            return Ok(0.0);
+        }
+        log::info!(target: LOGGER, "New server has started");
+
+        // return max(time.monotonic() - start_time, 0.1)
+        Ok(start_time.elapsed().as_secs_f64().max(0.1))
+    }
+
+    /// `fork_and_reload()` on Windows: the fd passing and the reload handshake
+    /// of the Python source are posix (`os.fork`, fcntl, SIGHUP).
+    #[cfg(not(unix))]
     pub async fn fork_and_reload(&mut self) -> OdooResult<f64> {
         log::info!(target: LOGGER, "Reloading server");
-        // os.fork(); the parent clears FD_CLOEXEC on the listening socket fd,
-        // exports ODOO_HTTP_SOCKET_FD / ODOO_READY_SIGHUP_PID and re-execs;
-        // the child waits for the SIGHUP of the new server. The fd passing
-        // needs the unix fd API (clearing CLOEXEC) and a shutdown-wait child
-        // entry point.
-        todo!("TODO(port): service/server.py:1000 fork_and_reload: needs fd passing (clear \
-               FD_CLOEXEC on the listening socket, unix) and a shutdown-wait child entry point");
+        todo!("TODO(port): service/server.py:1000 fork_and_reload: os.fork/fcntl/SIGHUP are \
+               posix-only in the Python source");
     }
 
     /// `stop_workers_gracefully(respawn_time=0)`: signal the workers to
@@ -748,11 +961,28 @@ impl PreforkServer {
 
         // ODOO_READY_SIGHUP_PID: wake the child of a reload (fork_and_reload)
         // now that the new server started
-        if let Ok(pid) = std::env::var("ODOO_READY_SIGHUP_PID") {
+        if let Some(pid_var) =
+            std::env::var("ODOO_READY_SIGHUP_PID").ok().filter(|pid| !pid.is_empty())
+        {
             std::env::remove_var("ODOO_READY_SIGHUP_PID");
-            let _ = pid;
-            todo!("TODO(port): service/server.py:1123 os.kill(int(ODOO_READY_SIGHUP_PID), SIGHUP): \
-                   needs a process-signal API (libc/signal-hook)");
+            // os.kill(int(os.environ.pop('ODOO_READY_SIGHUP_PID')), signal.SIGHUP)
+            // — int() failing is the ValueError that would leave the main loop
+            // through the `except BaseException` arm (stop(False), rc = -1)
+            let pid: i64 = pid_var.trim().parse().map_err(|_| {
+                OdooError::internal(format!("invalid literal for int() with base 10: {pid_var:?}"))
+            })?;
+            #[cfg(unix)]
+            {
+                // os.kill raises: the failure propagates to the caller of run()
+                // (the Python source sits outside the main loop's try block)
+                os_kill(pid as u32, Signal::SigHup)
+                    .map_err(|error| OdooError::internal(format!("os.kill({pid}, SIGHUP) failed: {error}")))?;
+            }
+            #[cfg(not(unix))]
+            {
+                let _ = pid;
+                log::error!(target: LOGGER, "ODOO_READY_SIGHUP_PID handshake needs a unix signal API");
+            }
         }
 
         log::debug!(target: LOGGER, "starting");
@@ -829,7 +1059,7 @@ mod tests {
     use super::*;
 
     fn test_app() -> App {
-        App(Arc::new(()))
+        odoo_http::router::root()
     }
 
     fn test_config() -> Config {

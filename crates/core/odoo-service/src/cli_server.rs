@@ -155,18 +155,41 @@ pub fn setup_pid_file() {
 ///         pass
 /// ```
 ///
-/// `odoo.modules.db` is not available yet (unit modules-db); when it is,
-/// replace this todo with the call, match the two error kinds, and set
-/// `init` on success.
-fn create_empty_database_and_enable_base(db_name: &str) {
-    let _ = db_name;
-    todo!("TODO(port): odoo/cli/server.py:99-111 uses odoo.modules.db._create_empty_database / DatabaseExists / InsufficientPrivilege (unit modules-db)")
+/// `db.DatabaseExists` is the `UserError` of
+/// [`odoo_modules::db::database_exists_error`]; `psycopg2.errors.
+/// InsufficientPrivilege` is the SQLSTATE 42501 (the port's SQL errors carry
+/// their code).
+async fn create_empty_database_and_enable_base(db_name: &str) {
+    match odoo_modules::db::_create_empty_database(db_name).await {
+        Ok(()) => {
+            // config['init']['base'] = True
+            odoo::config::update_config(|config| config.init.push("base".to_string()));
+        }
+        // except db.DatabaseExists: pass
+        Err(OdooError::UserError(_)) => {}
+        // except InsufficientPrivilege as err: info log
+        Err(OdooError::Sql(sql)) if sql.code == "42501" => {
+            log::info!(
+                "Could not determine if database {} exists, skipping auto-creation: {}",
+                Value::from(db_name).py_repr(),
+                sql,
+            );
+        }
+        // any other exception propagates (the Python source has no other arm)
+        Err(err) => panic!("{err}"),
+    }
 }
 
-/// `rc = server.start(preload=config['db_name'], stop=stop)`.
+/// `rc = server.start(preload=config['db_name'], stop=stop)`; an exception of
+/// `start()` ends the Python source in a traceback — exit code 1 here.
 async fn start_server(preload: Option<Vec<String>>, stop: bool) -> i32 {
-    let _ = (preload, stop);
-    todo!("TODO(port): odoo/cli/server.py:116 uses odoo.service.server.start (unit service-server)")
+    match crate::server::start(preload, stop).await {
+        Ok(rc) => rc,
+        Err(err) => {
+            eprintln!("{err}");
+            1
+        }
+    }
 }
 
 /// `server.main(args)`: the default command.
@@ -187,8 +210,9 @@ pub async fn main(args: Vec<String>) -> i32 {
 
     let config = odoo::config::config();
     // for db_name in config['db_name']:
-    for db_name in config.db_name.iter().flatten() {
-        create_empty_database_and_enable_base(db_name);
+    let db_names: Vec<String> = config.db_name.iter().flatten().cloned().collect();
+    for db_name in db_names {
+        create_empty_database_and_enable_base(&db_name).await;
     }
 
     let stop = config.stop_after_init;

@@ -161,11 +161,22 @@ fn without_path_options(cmdargs: &[String]) -> Vec<String> {
 }
 
 /// `db._create_empty_database(db_name)` + `config['init']['base'] = True` /
-/// `except DatabaseExists: pass` of `Start.run` (`odoo.modules.db`, unit
-/// modules-db).
-fn create_empty_database_and_enable_base(db_name: &str) -> OdooResult<()> {
-    let _ = db_name;
-    todo!("TODO(port): odoo/cli/start.py:55 uses odoo.modules.db._create_empty_database (unit modules-db)")
+/// `except DatabaseExists: pass` of `Start.run` (`odoo.modules.db`).
+async fn create_empty_database_and_enable_base(db_name: &str) -> OdooResult<()> {
+    match odoo_modules::db::_create_empty_database(db_name).await {
+        Ok(()) => {
+            // config['init']['base'] = True
+            odoo::config::update_config(|config| config.init.push("base".to_string()));
+            Ok(())
+        }
+        // except DatabaseExists as e: pass
+        Err(OdooError::UserError(_)) => Ok(()),
+        // except Exception as e: raise SystemExit("Could not create database `%s`. (%s)")
+        Err(err) => Err(OdooError::user(format!(
+            "Could not create database `{}`. ({err})",
+            Value::from(db_name).py_repr(),
+        ))),
+    }
 }
 
 /// `Start.run(cmdargs)`: quickly start the odoo server with default options.
@@ -231,9 +242,7 @@ pub async fn run(cmdargs: Vec<String>) -> i32 {
     // try: _create_empty_database(args.db_name); config['init']['base'] = True
     // except DatabaseExists as e: pass
     // except Exception as e: sys.exit("Could not create database `%s`. (%s)" % ...)
-    if let Err(err) = create_empty_database_and_enable_base(&db_name) {
-        // (db.DatabaseExists is a pass — its type is the modules-db unit's,
-        // the integrator matches it here when the todo above is replaced.)
+    if let Err(err) = create_empty_database_and_enable_base(&db_name).await {
         eprintln!("Could not create database `{db_name}`. ({err})");
         return 1;
     }

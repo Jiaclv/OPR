@@ -30,23 +30,38 @@ fn check_dbnames(dbnames: &[String]) -> Option<i32> {
     None
 }
 
-/// The `with odoo.sql_db.db_connect(dbname).cursor() as cursor:` body.
+/// The `with odoo.sql_db.db_connect(dbname).cursor() as cursor:` body — the
+/// `with` block commits on success and closes either way.
 async fn neutralize(dbname: &str, to_stdout: bool) -> OdooResult<()> {
     let connection = odoo::sql_db::db_connect(dbname, false, false)?;
     let cursor = connection.cursor(None).await?;
-    if to_stdout {
-        // installed_modules = odoo.modules.neutralize.get_installed_modules(cursor)
-        // queries = odoo.modules.neutralize.get_neutralization_queries(installed_modules)
-        // print('BEGIN;')
-        // for query in queries: print(query.rstrip(";") + ";")
-        // print("COMMIT;")
-        let _ = cursor;
-        todo!("TODO(port): odoo/cli/neutralize.py:40 uses odoo.modules.neutralize.get_installed_modules / get_neutralization_queries (unit modules-graph)")
-    } else {
-        // odoo.modules.neutralize.neutralize_database(cursor)
-        let _ = cursor;
-        todo!("TODO(port): odoo/cli/neutralize.py:50 uses odoo.modules.neutralize.neutralize_database (unit modules-graph)")
+    let result: OdooResult<()> = async {
+        if to_stdout {
+            // installed_modules = odoo.modules.neutralize.get_installed_modules(cursor)
+            let installed_modules = odoo_modules::neutralize::get_installed_modules(&cursor).await?;
+            // queries = odoo.modules.neutralize.get_neutralization_queries(installed_modules)
+            // print('BEGIN;')
+            // for query in queries: print(query.rstrip(";") + ";")
+            // print("COMMIT;")
+            println!("BEGIN;");
+            for query in odoo_modules::neutralize::get_neutralization_queries(&installed_modules) {
+                println!("{};", query?.trim_end_matches(';'));
+            }
+            println!("COMMIT;");
+        } else {
+            // odoo.modules.neutralize.neutralize_database(cursor)
+            odoo_modules::neutralize::neutralize_database(&cursor).await?;
+        }
+        Ok(())
     }
+    .await;
+    if result.is_ok() {
+        cursor.commit().await?;
+    } else {
+        let _ = cursor.rollback().await;
+    }
+    let _ = cursor.close().await;
+    result
 }
 
 /// `Neutralize.run(args)`: neutralize a production database for testing: no

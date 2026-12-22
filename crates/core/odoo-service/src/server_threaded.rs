@@ -29,6 +29,8 @@ use odoo_tools::misc::{dumpstacks, mute_logger, OrderedSet};
 use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 
+use crate::server::{cron_database_list, current_process_memory, os_getppid};
+
 /// `SLEEP_INTERVAL = 60` — 1 min.
 pub const SLEEP_INTERVAL: f64 = 60.0;
 
@@ -743,17 +745,11 @@ impl ThreadedServer {
     }
 
     /// `process_limit()`: check the memory and real-time limits of the
-    /// running threads. The real `memory_info(psutil.Process(os.getpid()))`
-    /// has no port yet (no process-metrics crate; see
-    /// `odoo_tools::osutil::memory_info`), so the check itself is
-    /// [`ThreadedServer::process_limit_with`] — driven by the unit tests
-    /// with injected values.
+    /// running threads.
     pub fn process_limit(&self) {
-        todo!(
-            "TODO(port): service/server.py:311 memory_info(psutil.Process(os.getpid())) needs a \
-             process-metrics crate (sysinfo / windows-sys) — the check logic is \
-             process_limit_with (tested); wire it here at integration"
-        );
+        // memory = memory_info(psutil.Process(os.getpid()))
+        let memory = current_process_memory();
+        self.process_limit_with(&config::config(), memory, &enumerate_threads(), time_now(), &thread_is_alive);
     }
 
     /// [`ThreadedServer::process_limit`] with the process memory, the thread
@@ -889,9 +885,9 @@ impl ThreadedServer {
     /// The `_run_cron(cr)` nested function of `cron_thread`: LISTEN on
     /// `cron_trigger`, wake on NOTIFY (or every `SLEEP_INTERVAL + number`
     /// seconds) and process the jobs of the notified databases.
-    // unreachable_code / unused_mut / unused_variables: the TODO(port) gaps
-    // below are terminal; the statements after them mirror the Python source
-    // and run again at integration.
+    // unreachable_code / unused_mut / unused_variables: the TODO(port) gap
+    // below is terminal (the LISTEN/NOTIFY wait of the Python source); the
+    // statements around it mirror the Python source.
     #[allow(unreachable_code, unused_mut, unused_variables)]
     async fn run_cron(&self, cr: &sql_db::Cursor, cron_logger: &Logger, number: i64) -> OdooResult<()> {
         // pg_conn = cr._cnx — the raw psycopg2 connection is not exposed by
@@ -933,10 +929,7 @@ impl ThreadedServer {
                 // check all databases
                 // last time we checked them was `now - SLEEP_INTERVAL`
                 check_all_time = now;
-                let db_list: Vec<String> = todo!(
-                    "TODO(port): service/server.py:395 uses cron_database_list → \
-                     odoo.modules.db.list_dbs (unit service-server / modules-db)"
-                );
+                let db_list = cron_database_list().await?;
                 all_db_names = OrderedSet::new(db_list);
                 cron_databases_this_beat(&notified, &all_db_names, true).unwrap_or_default()
             } else {
@@ -952,14 +945,22 @@ impl ThreadedServer {
                 let me = current_thread_ident();
                 // thread.start_time = time.time()
                 set_thread_start_time(me, Some(time_now()));
-                // IrCron._process_jobs(db_name)
-                let jobs: () = todo!(
-                    "TODO(port): service/server.py:410 uses \
-                     odoo.addons.base.models.ir_cron.IrCron._process_jobs (addon base)"
-                );
+                // IrCron._process_jobs(db_name) — called by name through the
+                // dynamic dispatch (docs/ORM_DESIGN.md §5): the base addon
+                // registers `_process_jobs` on `ir.cron`
+                let registry = odoo_orm::registry::Registry::get_or_new(&db_name)?;
+                let env = odoo_orm::environments::Environment::new(
+                    cr.clone(),
+                    odoo::init::SUPERUSER_ID,
+                    Object::new(),
+                    false,
+                    Arc::clone(&registry),
+                )?;
+                env.model("ir.cron")
+                    .call("_process_jobs", &[Value::from(db_name.as_str())], &Object::new())
+                    .await?;
                 // thread.start_time = None
                 set_thread_start_time(me, None);
-                let _ = jobs;
             }
         }
         Ok(())
@@ -982,10 +983,9 @@ impl ThreadedServer {
     }
 
     /// `http_client_thread(client, address, prelude=b'')`: process one
-    /// accepted connection on a pool worker.
-    // unreachable_code: the TODO(port) below is terminal; the cleanup
-    // comments mirror the Python `finally`.
-    #[allow(unreachable_code)]
+    /// accepted connection on a pool worker. The serve step is the
+    /// `HTTPSocket` of odoo-http, run on its own task (the pool permit is
+    /// released when this function returns — see the status file).
     async fn http_client_thread(&self, client: tokio::net::TcpStream, address: SocketAddr) {
         // current_thread = threading.current_thread()
         let current = register_thread("odoo.service.http.request", false, ThreadType::Http);
@@ -994,18 +994,15 @@ impl ThreadedServer {
         // timeout to avoid chrome headless preconnect during tests —
         // client.settimeout(5): tokio's TcpStream has no user timeout
         // (socket2 is not a dependency of this crate).
-        let _ = (&client, address);
         // http_socket = HTTPSocket(client, address, prelude=prelude)
         // http_socket.process_request()
-        let _served: () = todo!(
-            "TODO(port): service/server.py:447 uses odoo.http.server.HTTPSocket (unit \
-             http-server): serve the connection"
-        );
-        // finally: client.close() — the stream drops here;
-        // current_thread.processing_http = False — the task ends here.
+        let served = tokio::spawn(odoo_http::server::HTTPSocket::new(client, address).process_request());
+        let _ = served;
+        // finally: client.close() — the stream moved into the serve task;
+        // current_thread.processing_http = False — the entry is freed when
+        // the serve task finishes
         set_thread_processing_http(current, false);
         drop_thread(current);
-        let _ = _served;
     }
 
     /// `http_server_thread(stop_event)`: bind the interface, then accept
@@ -1028,12 +1025,27 @@ impl ThreadedServer {
         let thread_pool = Arc::new(Semaphore::new(max_http_threads.max(0) as usize));
 
         let listener = if config::config().http_socket_activation() {
-            // SD_LISTEN_FDS_START = 3 — inheriting the listening fd needs the
-            // libc/socket2 APIs; the port binds http_port itself instead.
-            todo!(
-                "TODO(port): service/server.py:463 socket activation (fd 3 from systemd) \
-                 needs libc/socket2 to adopt the inherited listening socket"
-            );
+            // SD_LISTEN_FDS_START = 3 — socket.fromfd(3, AF_INET, SOCK_STREAM)
+            #[cfg(unix)]
+            {
+                const SD_LISTEN_FDS_START: i32 = 3;
+                use std::os::fd::FromRawFd;
+                // SAFETY: the fd comes from the socket-activation protocol;
+                // from here on this server owns it.
+                let listener = unsafe { std::net::TcpListener::from_raw_fd(SD_LISTEN_FDS_START) };
+                listener.set_nonblocking(true)?;
+                let listener = tokio::net::TcpListener::from_std(listener)
+                    .map_err(|e| OdooError::internal(format!("socket activation fromfd: {e}")))?;
+                log::info!("HTTP service running through socket activation");
+                listener
+            }
+            #[cfg(not(unix))]
+            {
+                let _: TcpListener = todo!(
+                    "TODO(port): service/server.py:463 socket activation (fd 3 from systemd) \
+                     is the unix fd API (socket.fromfd)"
+                );
+            }
         } else {
             let port = self.common.port() as u16;
             let addr = match bind_address(&self.common.interface, port) {
@@ -1108,11 +1120,8 @@ impl ThreadedServer {
     /// `start(stop=False)`.
     pub fn start(self: &Arc<Self>, stop: bool) -> OdooResult<()> {
         self.common.logger.debug("setting signal handlers");
-        // TODO(port): service/server.py:515 set_limit_memory_hard() (unit
-        // service-server) — deliberately NOT a todo!(): it sits on every
-        // startup path and would abort start()/run() wholesale; restore the
-        // call at integration (see porting/status/service-threaded.md).
-        //
+        // Set process memory limit as an extra safeguard
+        crate::server::set_limit_memory_hard();
         // os.name == 'posix': SIGINT/SIGTERM/SIGCHLD/SIGHUP/SIGXCPU →
         // signal_handler (SIGXCPU has no listener: see SignalStreams),
         // SIGQUIT → dumpstacks, SIGUSR1/SIGUSR2 → log_ormcache_stats.
@@ -1198,23 +1207,16 @@ impl ThreadedServer {
     ///
     /// The first SIGINT or SIGTERM signal will initiate a graceful shutdown
     /// while a second one if any will force an immediate exit.
-    /// The `with Registry._lock:` of `run()` — start the server, preload the
-    /// registries. The `Registry._lock` global lives in unit orm-registry;
-    /// `preload_registries` in unit service-server: the wait loop below only
-    /// runs once the integrator has wired the preload.
-    // unreachable_code: the TODO(port) preload gap above is terminal; the
-    // lines after it mirror the Python source.
-    #[allow(unreachable_code)]
     pub async fn run(self: Arc<Self>, preload: Option<Vec<String>>, stop: bool) -> OdooResult<i32> {
-        let _ = preload;
         // with Registry._lock:
         //     self.start(stop=stop)
         //     rc = preload_registries(preload)
+        // — `preload_registries` is async (the port's cursor API is); the
+        // registries lock of Python (`Registry._lock`, unit orm-registry) has
+        // no equivalent global to hold across the await.
         self.start(stop)?;
-        let rc = todo!(
-            "TODO(port): service/server.py:587 uses preload_registries under Registry._lock \
-             (unit service-server)"
-        );
+        let rc =
+            crate::server::preload_registries(preload.as_deref().unwrap_or(&[])).await?;
 
         if stop {
             if config::config().test_enable {
@@ -1321,10 +1323,7 @@ impl ThreadedServer {
     /// `signal.signal(signal.SIGUSR1/SIGUSR2, log_ormcache_stats)` — the
     /// handler lives in odoo/orm/cache.py.
     fn log_ormcache_stats(&self) {
-        todo!(
-            "TODO(port): service/server.py:523 uses odoo.orm.cache.log_ormcache_stats (unit \
-             orm-cache)"
-        );
+        odoo_orm::cache::log_ormcache_stats();
     }
 
     /// `reload()`: send ourselves SIGHUP — the handler then sets the phoenix
@@ -1333,11 +1332,11 @@ impl ThreadedServer {
         let pid = self.common.pid;
         #[cfg(unix)]
         {
-            let _ = pid;
-            todo!(
-                "TODO(port): service/server.py:649 os.kill(pid, SIGHUP) needs the libc crate \
-                 (not a dependency of this crate)"
-            );
+            let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGHUP) };
+            if result != 0 {
+                let error = std::io::Error::last_os_error();
+                log::error!("os.kill({pid}, SIGHUP) failed: {error}");
+            }
         }
         #[cfg(not(unix))]
         {
@@ -1424,17 +1423,34 @@ impl GeventServer {
     }
 
     /// `process_limits()`: restart when the parent changed or the memory
-    /// limit is reached. The real `os.getppid()` and
-    /// `memory_info(psutil.Process(...))` have no port yet (libc / process
-    /// metrics) — the check itself is [`GeventServer::process_limits_with`],
-    /// driven by the unit tests.
+    /// limit is reached.
     pub fn process_limits(&self) {
-        todo!(
-            "TODO(port): service/server.py:664 os.getppid needs the libc crate; \
-             service/server.py:667 memory_info(psutil.Process) needs a process-metrics crate — \
-             the check logic is process_limits_with (tested); wire both + the os.kill \
-             suicide here at integration"
+        // restart = self.process_limits_with(...); if restart: os.kill(self.pid, SIGTERM)
+        let restart = self.process_limits_with(
+            &config::config(),
+            Some(self.ppid.load(Ordering::SeqCst)),
+            os_getppid(),
+            current_process_memory(),
         );
+        if restart {
+            // suicide !!
+            #[cfg(unix)]
+            {
+                let pid = self.common.pid;
+                let result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+                if result != 0 {
+                    let error = std::io::Error::last_os_error();
+                    log::error!("os.kill({pid}, SIGTERM) failed: {error}");
+                }
+            }
+            #[cfg(not(unix))]
+            {
+                todo!(
+                    "TODO(port): service/server.py:674 os.kill(self.pid, SIGTERM): no \
+                     process-signal API in std on Windows"
+                );
+            }
+        }
     }
 
     /// [`GeventServer::process_limits`] with the configuration, the recorded
@@ -1471,8 +1487,8 @@ impl GeventServer {
     /// `watchdog(beat=4)`: check `process_limits` every `beat` seconds
     /// (`gevent.sleep` is a tokio sleep). Spawned by `start()` on posix.
     pub async fn watchdog(&self, beat: f64) {
-        // self.ppid = os.getppid() — needs libc (see process_limits); the
-        // ppid field stays 0 until that gap is closed.
+        // self.ppid = os.getppid()
+        self.ppid.store(os_getppid(), Ordering::SeqCst);
         loop {
             self.process_limits();
             tokio::time::sleep(Duration::from_secs_f64(beat)).await;
@@ -1480,39 +1496,30 @@ impl GeventServer {
     }
 
     /// `http_client_greenlet(client, address, prelude=b'')`: process one
-    /// accepted connection in a greenlet — a tokio task here. Its caller is
-    /// gevent's `StreamServer` (`serve_forever`): until the http-server unit
-    /// serves connections, nothing calls it.
-    // unreachable_code / dead_code: the TODO(port) below is terminal and the
-    // caller is the (todo!()ed) serve loop; the trailing comments mirror the
-    // Python except/finally clauses.
-    #[allow(unreachable_code, dead_code)]
+    /// accepted connection in a greenlet — a tokio task here. The serve step
+    /// is the `HTTPSocket` of odoo-http, on its own task like
+    /// [`ThreadedServer::http_client_thread`].
+    // dead_code: the gevent server is never selected (odoo.evented is always
+    // False in the port) and its serving loop is the axum `serve` of odoo-http,
+    // which handles the accepted connections itself.
+    #[allow(dead_code)]
     async fn http_client_greenlet(&self, client: tokio::net::TcpStream, address: SocketAddr) {
         // from gevent import GreenletExit — a killed task simply stops
-        // running in tokio; the two error paths below are comments until the
-        // http server can cancel tasks (unit http-server).
-        let _ = (&client, address);
+        // running in tokio; the two error paths of the Python source (the
+        // killed-connection warning and the critical log) belong to the http
+        // server's cancellation.
         // http_socket = HTTPSocket(client, address, prelude=prelude)
         // http_socket.process_request()
-        let _served: () = todo!(
-            "TODO(port): service/server.py:687 uses odoo.http.server.HTTPSocket (unit \
-             http-server): serve the longpolling/websocket connection"
-        );
-        // except GreenletExit:
-        //     warning("Connection from %s:%s killed", address[0], address[1])
-        // except BaseException:
-        //     critical("Uncaught error in longpolling greenlet, processing
-        //               request from %s:%s", address[0], address[1])
-        // finally: client.close() — the stream drops here.
-        let _ = _served;
+        // finally: client.close() — the stream moved into the serve task.
+        let served =
+            tokio::spawn(odoo_http::server::HTTPSocket::new(client, address).process_request());
+        let _ = served;
     }
 
     /// `start()`.
     pub async fn start(self: &Arc<Self>) -> OdooResult<()> {
         // Set process memory limit as an extra safeguard
-        // TODO(port): service/server.py:706 set_limit_memory_hard() (unit
-        // service-server) — same deliberate non-todo!() as in
-        // ThreadedServer::start.
+        crate::server::set_limit_memory_hard();
         #[cfg(unix)]
         {
             // signal.signal(SIGINT, self.sigint_handler)
@@ -1574,12 +1581,14 @@ impl GeventServer {
         self.common
             .logger
             .info(format!("Evented/WebSocket service running on {host}:{port}"));
-        // self.httpd.serve_forever(stop_timeout=GEVENT_STOP_TIMEOUT)
+        // self.httpd.serve_forever(stop_timeout=GEVENT_STOP_TIMEOUT) — the
+        // axum serving loop of odoo-http over the bound listener (it serves
+        // until the process stops; the stop_timeout, the GreenletExit
+        // handling and the httpd_close_override shutdown hook belong to the
+        // odoo-http serve loop — see the status file)
         let _ = GEVENT_STOP_TIMEOUT;
-        todo!(
-            "TODO(port): service/server.py:750 serve the application (unit http-server) — \
-             gevent.server.StreamServer.serve_forever(stop_timeout={GEVENT_STOP_TIMEOUT})"
-        );
+        odoo_http::server::serve(listener).await?;
+        Ok(())
     }
 
     /// `stop()`.
@@ -1594,19 +1603,14 @@ impl GeventServer {
     }
 
     /// `run(preload, stop)`.
-    // unreachable_code: the TODO(port) preload gap below is terminal; the
-    // lines after it mirror the Python source.
-    #[allow(unreachable_code)]
     pub async fn run(
         self: Arc<Self>,
         preload: Option<Vec<String>>,
         stop: bool,
     ) -> OdooResult<i32> {
         let _ = stop; // unused, as in the Python source
-        let rc = todo!(
-            "TODO(port): service/server.py:765 uses preload_registries({preload:?}) (unit \
-             service-server)"
-        );
+        // if rc := preload_registries(preload): return rc
+        let rc = crate::server::preload_registries(preload.as_deref().unwrap_or(&[])).await?;
         if rc != 0 {
             return Ok(rc);
         }

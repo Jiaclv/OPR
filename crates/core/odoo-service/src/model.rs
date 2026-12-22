@@ -5,22 +5,23 @@
 //! RPC information Python keeps as attributes of `threading.current_thread()`
 //! (`uid`, `dbname`, `rpc_model_method`, `url` — set in model.py:79,
 //! model.py:104, common.py:21-26, requestlib.py:427, router.py:148-149), and
-//! the [`ModelRpcServices`] hook of docs/HTTP_DESIGN.md §6.
+//! the [`ModelRpcServices`] hook of docs/HTTP_DESIGN.md §6 (its
+//! `odoo_http::router::RpcServices` impl included).
 
 use std::cell::RefCell;
 use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 use odoo_orm::environments::Environment;
 use odoo_orm::identifiers::Id;
-use odoo_orm::method::{Method, Ret};
+use odoo_orm::method::Ret;
 use odoo_orm::records::{ContextReplace, Records};
 use odoo_orm::registry::Registry;
 use odoo_orm::utils::SUPERUSER_ID;
 use odoo_tools::api_key::is_readonly_api_key;
-use odoo_tools::safe_eval::_UNSAFE_ATTRIBUTES;
 
 use crate::common;
 
@@ -113,45 +114,10 @@ impl std::fmt::Display for Params<'_> {
 /// accessible. Accessible methods are public (not prefixed with `_`), not one
 /// of `_UNSAFE_ATTRIBUTES` and not decorated with `@api.private`.
 ///
-/// The canonical port belongs to `models_access` (unit orm-access); this is
-/// the check the RPC layer makes with the registry alone (the classmethod /
-/// staticmethod detection of the Python function has no equivalent in the
-/// Rust calling convention — see the status file).
-pub fn get_public_method(model: &Records, name: &str) -> OdooResult<Arc<Method>> {
-    let e = format!(
-        "Private methods (such as '{}.{}') cannot be called remotely.",
-        model.model_name(),
-        name,
-    );
-    // Python: `if name.startswith('_') or name in _UNSAFE_ATTRIBUTES: raise AccessError(e)`
-    if name.starts_with('_') || _UNSAFE_ATTRIBUTES.contains(&name) {
-        return Err(OdooError::access(e));
-    }
-    // Python: `method = getattr(cls, name, None)`; `if not callable(method)`.
-    let chain = match model.class().method_chain(name) {
-        Some(chain) => chain,
-        None => {
-            // Python: `raise AttributeError(f"The method '{model._name}.{name}' does not exist")`
-            return Err(OdooError::internal(format!(
-                "The method '{}.{}' does not exist",
-                model.model_name(),
-                name,
-            )));
-        }
-    };
-    // Python: `if method == getattr(model, name, None)` — classmethods and
-    // staticmethods cannot be called remotely; Dropped (no equivalent).
-    // Python: walk the MRO and refuse any `_api_private` implementation.
-    for method in chain.0.iter() {
-        if method.flags.private_ {
-            return Err(OdooError::access(e));
-        }
-    }
-    chain.get(0).map_or_else(
-        || Err(OdooError::internal("empty method chain")),
-        |method| Ok(Arc::clone(method)),
-    )
-}
+/// The canonical port is `odoo_orm::models_access::get_public_method` (unit
+/// orm-access); it is re-exported here because Python's `service/model.py`
+/// imports it from `odoo.models`.
+pub use odoo_orm::models_access::get_public_method;
 
 /// `call_kw(model, name, args, kwargs)` (model.py:32): invoke the given
 /// method ``name`` on the recordset ``model``.
@@ -352,16 +318,15 @@ pub async fn dispatch(method: &str, params: &[Value]) -> OdooResult<Value> {
 /// `execute_cr(cr, uid, obj, method, args, kw)` (model.py:96): call the method
 /// ``method`` on the recordset of ``obj``, in the environment of ``uid``.
 ///
-/// Python wraps the call in `retrying` (`odoo.http.retrying`, unit
-/// http-dispatch): the wrapped call is [`execute_cr_call`] and the steps after
-/// it are [`execute_cr_after`]. The body cannot run until the retrying
-/// wrapper is integrated — see the `todo!` below.
+/// Python wraps the call in `retrying` (`odoo.http.retrying`): the wrapped
+/// call is [`execute_cr_call`] and the steps after it are [`execute_cr_after`].
 pub async fn execute_cr(cr: &Cursor, uid: i64, obj: &str, method: &str, args: &[Value], kw: &Object) -> OdooResult<Value> {
     let registry = Registry::get_or_new(cr.dbname())?;
     // Python: `env = api.Environment(cr, uid, {})`
     let env = Environment::new(cr.clone(), uid, Object::new(), false, registry)?;
     // Python: `env.transaction.default_env = env` (ensure this is the default
-    // env for the call) — the orm-core snapshot has no setter for it yet.
+    // env for the call) — the port's `Transaction` exposes no setter for
+    // `default_env` yet (unit orm-core; see the status file).
     // Python: `recs = env.get(obj)`
     let recs = match env.try_model(obj) {
         Ok(recs) => recs,
@@ -369,15 +334,21 @@ pub async fn execute_cr(cr: &Cursor, uid: i64, obj: &str, method: &str, args: &[
         Err(_) => return Err(OdooError::user(format!("Object {obj} doesn't exist"))),
     };
     // Python: `threading.current_thread().rpc_model_method = f'{obj}.{method}'`
-    update_rpc_info(|info| info.rpc_model_method = Some(format!("{obj}.{method}")));
-    // `recs` / `args` / `kw` are what the integrator's `retrying`-wrapped call
-    // consumes (see the todo below)
-    let _ = (recs, args, kw);
-    todo!(
-        "TODO(port): service/model.py:105 uses odoo.http.retrying.retrying(partial(call_kw, recs, method, args, kw), env) (unit http-dispatch) — \
-         call execute_cr_call(&recs, method, args, kw).await then execute_cr_after(result, method, obj); \
-         also service/model.py:100 `env.transaction.default_env = env` needs a Transaction setter (unit orm-core)"
+    // — the RPC info of this crate, plus the `server_log` task-local the HTTP
+    // request logging reads.
+    let rpc_model_method = format!("{obj}.{method}");
+    update_rpc_info(|info| info.rpc_model_method = Some(rpc_model_method.clone()));
+    odoo_http::server_log::set_rpc_model_method(rpc_model_method);
+    // Python: `result = retrying(partial(call_kw, recs, method, args, kw), env)`
+    // — `close_on_commit` is False (the Python default): the cursor stays
+    // usable after the commit (`execute_cr`'s caller closes it).
+    let result = odoo_http::retrying::retrying(
+        || execute_cr_call(&recs, method, args, kw),
+        &env,
+        false,
     )
+    .await?;
+    execute_cr_after(result, method, obj)
 }
 
 /// The `partial(call_kw, recs, method, args, kw)` of model.py:105, written in
@@ -467,16 +438,30 @@ impl ModelRpcServices {
 
     /// The service → module dispatch (router.py:138-143): Python's
     /// `service_name` is `'object'` for `odoo.service.model`; the module name
-    /// `model` is accepted as an alias.
+    /// `model` is accepted as an alias. There is no `db` RPC service in Odoo
+    /// 20 (`odoo/service/__init__.py` imports only `common`, `model` and
+    /// `server`; `dispatch_rpc` raises `ValueError` for anything but
+    /// `object`/`common`) — an unknown service is that `ValueError`.
     async fn dispatch_service(&self, service: &str, method: &str, args: &[Value]) -> OdooResult<Value> {
         match service {
             "object" | "model" => dispatch(method, args).await,
             "common" => common::dispatch(method, args).await,
-            "db" => {
-                todo!("TODO(port): odoo/service/__init__.py: uses odoo.service.db (not ported: database RPC wrappers)")
-            }
             _ => Err(OdooError::internal(format!("Invalid service name: {service}"))),
         }
+    }
+}
+
+/// The `odoo_http::router::RpcServices` hook (docs/HTTP_DESIGN.md §6):
+/// delegating to [`ModelRpcServices::call`]. Registered once at server start
+/// with `odoo_http::router::set_rpc_services`.
+impl odoo_http::router::RpcServices for ModelRpcServices {
+    fn call<'a>(
+        &'a self,
+        service: &'a str,
+        method: &'a str,
+        args: &'a [Value],
+    ) -> Pin<Box<dyn Future<Output = OdooResult<Value>> + Send + 'a>> {
+        Box::pin(ModelRpcServices::call(self, service, method, args))
     }
 }
 
@@ -484,7 +469,7 @@ impl ModelRpcServices {
 mod tests {
     use super::*;
     use odoo_orm::fields::FieldDef;
-    use odoo_orm::method::{BoxedMethod, MethodCtx};
+    use odoo_orm::method::{BoxedMethod, Method, MethodCtx};
     use odoo_orm::model_class::{MethodChain, ModelClass, ModelMeta};
 
     /// `Result::unwrap_err` for a result whose Ok type has no `Debug`.
@@ -495,8 +480,8 @@ mod tests {
         }
     }
 
-    /// A method body for the test chains: it never runs — the unit-shim
-    /// `Records::call` is a `todo!` of unit orm-records.
+    /// A method body for the test chains: it does nothing and returns None
+    /// (the dynamic call resolves through the ORM dispatcher).
     fn dummy<'a>(
         _recs: &'a Records,
         _args: &'a [Value],
@@ -618,22 +603,22 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "unit orm-records")]
     async fn test_call_kw_model_method_takes_no_ids() {
         let (_env, recs) = test_recs();
         // @api.model: the whole argument list goes to the method, no ids are
         // popped; if ids were wrongly popped here, `browse_ids` would return
-        // an error instead of reaching the dynamic call. The call itself is
-        // the `todo!` of unit orm-records, hence the expected panic.
-        let _ = call_kw(&recs, "public_model", &[v!({"name": "x"})], &Object::new()).await;
+        // an error instead of reaching the dynamic call. The dynamic call
+        // resolves since the ORM integration (the test method returns None).
+        let result = call_kw(&recs, "public_model", &[v!({"name": "x"})], &Object::new()).await.unwrap();
+        assert_eq!(result, null);
     }
 
     #[tokio::test]
-    #[should_panic(expected = "unit orm-records")]
     async fn test_call_kw_regular_method_takes_ids() {
         let (_env, recs) = test_recs();
         // a regular method takes args[0] as the ids and passes the rest
-        let _ = call_kw(&recs, "public_plain", &[v!([1, 2]), v!("a")], &Object::new()).await;
+        let result = call_kw(&recs, "public_plain", &[v!([1, 2]), v!("a")], &Object::new()).await.unwrap();
+        assert_eq!(result, null);
     }
 
     #[tokio::test]
@@ -808,10 +793,12 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "odoo.service.db")]
-    async fn test_model_rpc_services_db_service_is_a_todo() {
+    async fn test_model_rpc_services_db_service_is_invalid() {
         let services = ModelRpcServices;
-        let _ = services.call("db", "db_exist", &[v!("db")]).await;
+        // Odoo 20 has no `db` RPC service: dispatch_rpc raises the ValueError
+        // of router.py:143 for it, like any other unknown service name.
+        let err = services.call("db", "db_exist", &[v!("db")]).await.unwrap_err();
+        assert_eq!(err.to_string(), "Invalid service name: db");
     }
 
     #[tokio::test]

@@ -26,8 +26,8 @@ use odoo::sql_db::{self, Cursor};
 use odoo_tools::misc::{real_time, OrderedSet};
 
 use crate::server::{
-    cron_database_list, empty_pipe, pipe_new, pipe_ping, set_limit_memory_hard, PreforkServer,
-    Signal, SignalPipe, SLEEP_INTERVAL,
+    cron_database_list, current_process_memory, empty_pipe, heartbeat, os_getppid as getppid,
+    pipe_new, pipe_ping, set_limit_memory_hard, PreforkServer, Signal, SignalPipe, SLEEP_INTERVAL,
 };
 
 // ----------------------------------------------------------
@@ -74,6 +74,12 @@ pub struct Worker {
     pub class_name: &'static str,
     /// `self.logger` (`_logger.getChild(self.__class__.__name__)`).
     pub logger: String,
+    /// The cross-process heartbeat of the re-exec design ([`heartbeat::
+    /// Heartbeat`]): `_runloop`'s watchdog ping reaches the parent through it
+    /// (Python: the forked child writes into the shared watchdog pipe).
+    /// `None` when the worker was not spawned by a prefork parent (the unit
+    /// tests, the direct `Worker::new` callers).
+    pub heartbeat: Option<heartbeat::Heartbeat>,
 }
 
 impl Worker {
@@ -91,6 +97,9 @@ impl Worker {
             eintr_pipe: Arc::new(pipe_new()),
             // Can be set to None if no watchdog is desired.
             watchdog_timeout: Some(multi.timeout),
+            // self.ppid = os.getpid() of the parent image: a re-executed
+            // worker receives it in ODOO_WORKER_PPID (the entry point of
+            // `crate::cli_command::main` overrides this default)
             ppid: std::process::id(),
             pid: None,
             alive: Arc::new(AtomicBool::new(true)),
@@ -100,18 +109,26 @@ impl Worker {
             request_count: 0,
             class_name,
             logger: format!("odoo.service.server.{class_name}"),
+            heartbeat: None,
             multi,
         }
     }
 
     /// `setproctitle(title="")`: rename the process
     /// (`setproctitle('odoo: %s %s %s' % (self.__class__.__name__, self.pid,
-    /// title))`).
+    /// title))`). There is no process-title API in std and no setproctitle
+    /// dependency in the port: the title is dropped (see the status file).
     pub fn setproctitle(&self, title: &str) {
-        let pid = self.pid.map(|p| p.to_string()).unwrap_or_else(|| "None".to_string());
-        let _ = (pid, title);
-        todo!("TODO(port): service/server.py:1167 setproctitle('odoo: <class> <pid> <title>'): \
-               no process-title API in std and no setproctitle dependency in this unit");
+        log::debug!(target: self.logger.as_str(), "setproctitle('odoo: {} {:?} {title}')", self.class_name, self.pid);
+    }
+
+    /// The watchdog ping of `_runloop` that crosses the process border
+    /// (`pipe_ping(self.watchdog_pipe)` reaches the parent's select through
+    /// the heartbeat connection of the re-exec design).
+    pub fn heartbeat_ping(&self) {
+        if let Some(heartbeat) = &self.heartbeat {
+            heartbeat.ping();
+        }
     }
 
     /// `close()`: release the worker's pipes.
@@ -323,27 +340,52 @@ impl Worker {
     }
 }
 
-/// `os.getppid()`: the parent pid. std has no parent-pid API (libc on unix,
-/// windows-sys on Windows would provide it).
-fn getppid() -> u32 {
-    todo!("TODO(port): service/server.py:1197 os.getppid(): no parent-pid API in std")
-}
-
-/// `memory_info(psutil.Process(os.getpid()))  # TODO: optimize this line`:
-/// the memory usage of the current process. The `memory_info` of odoo-tools
-/// (osutil.rs) needs a process-metrics crate as well.
-fn current_process_memory() -> u64 {
-    todo!("TODO(port): service/server.py:1205 memory_info(psutil.Process(os.getpid())): needs \
-           a process-metrics crate (sysinfo / windows-sys)")
-}
-
 /// The RLIMIT_CPU refresh of `check_limits`
 /// (`resource.setrlimit(resource.RLIMIT_CPU, (int(cpu_time +
 /// config['limit_time_cpu']), hard))` after a `resource.getrusage` read).
 #[cfg(unix)]
 fn update_rlimit_cpu() {
-    todo!("TODO(port): service/server.py:1213 resource.getrusage/setrlimit(RLIMIT_CPU): needs \
-           an rlimit API (libc)")
+    let mut rusage = libc::rusage {
+        ru_utime: libc::timeval { tv_sec: 0, tv_usec: 0 },
+        ru_stime: libc::timeval { tv_sec: 0, tv_usec: 0 },
+        ru_maxrss: 0,
+        ru_ixrss: 0,
+        ru_idrss: 0,
+        ru_isrss: 0,
+        ru_minflt: 0,
+        ru_majflt: 0,
+        ru_nswap: 0,
+        ru_inblock: 0,
+        ru_oublock: 0,
+        ru_msgsnd: 0,
+        ru_msgrcv: 0,
+        ru_nsignals: 0,
+        ru_nvcsw: 0,
+        ru_nivcsw: 0,
+    };
+    if unsafe { libc::getrusage(libc::RUSAGE_SELF, &mut rusage) } != 0 {
+        let error = std::io::Error::last_os_error();
+        log::warn!("getrusage(RUSAGE_SELF) failed: {error}");
+        return;
+    }
+    // cpu_time = r.ru_utime + r.ru_stime
+    let cpu_time =
+        rusage.ru_utime.tv_sec as f64 + rusage.ru_utime.tv_usec as f64 / 1e6
+            + rusage.ru_stime.tv_sec as f64
+            + rusage.ru_stime.tv_usec as f64 / 1e6;
+    // _soft, hard = resource.getrlimit(resource.RLIMIT_CPU)
+    let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    if unsafe { libc::getrlimit(libc::RLIMIT_CPU, &mut limit) } != 0 {
+        let error = std::io::Error::last_os_error();
+        log::warn!("getrlimit(RLIMIT_CPU) failed: {error}");
+        return;
+    }
+    // resource.setrlimit(resource.RLIMIT_CPU, (int(cpu_time + config['limit_time_cpu']), hard))
+    limit.rlim_cur = (cpu_time + config::config().limit_time_cpu as f64) as libc::rlim_t;
+    if unsafe { libc::setrlimit(libc::RLIMIT_CPU, &limit) } != 0 {
+        let error = std::io::Error::last_os_error();
+        log::warn!("setrlimit(RLIMIT_CPU, {}) failed: {error}", limit.rlim_cur);
+    }
 }
 
 // ----------------------------------------------------------
@@ -431,6 +473,10 @@ async fn worker_runloop<W: WorkerSubclass>(w: &mut W) -> i32 {
 async fn worker_beat<W: WorkerSubclass>(w: &mut W) -> OdooResult<bool> {
     w.check_limits();
     pipe_ping(&w.base().watchdog_pipe);
+    // the cross-process copy of the ping (Python: the forked child writes
+    // into the shared pipe; the port sends a byte on the heartbeat
+    // connection — see `crate::server::heartbeat`)
+    w.base().heartbeat_ping();
     w.sleep().await?;
     if !w.base().is_alive() {
         return Ok(true);
@@ -514,8 +560,6 @@ impl WorkerHTTP {
     }
 
     /// `process_request(client, addr)`: serve one accepted connection.
-    #[allow(unreachable_code)] // the request_count increment of the Python
-    // source sits after the HTTPSocket step
     pub async fn process_request(
         &mut self,
         client: tokio::net::TcpStream,
@@ -528,9 +572,11 @@ impl WorkerHTTP {
         let _ = client.set_nodelay(true);
         // Prevent fd inherientence close_on_exec — Dropped: no fork.
         // http_socket = HTTPSocket(client, addr); http_socket.process_request()
-        let _ = (client, addr);
-        todo!("TODO(port): service/server.py:1299 uses http.server.HTTPSocket.process_request \
-               (unit http-server)");
+        // — served on its own task so the worker loop keeps accepting (a
+        // slow connection must not stop the watchdog pings); the Python
+        // source increments `request_count` after the serve returned, the
+        // port counts the accepted connection (see the status file)
+        tokio::spawn(odoo_http::server::HTTPSocket::new(client, addr).process_request());
         self.base.request_count += 1;
         Ok(())
     }
@@ -697,7 +743,7 @@ impl WorkerCron {
 
         if self.db_queue.is_empty() {
             // list databases
-            let db_names = OrderedSet::new(cron_database_list()?);
+            let db_names = OrderedSet::new(cron_database_list().await?);
             // pg_conn = self.dbcursor._cnx
             // notified = OrderedSet(notif.payload for notif in pg_conn.notifies
             //                        if notif.channel == 'cron_trigger')
@@ -827,8 +873,14 @@ impl WorkerCron {
 /// `os.nice(10)` — the niceness of the cron worker (`os.nice` is unix-only
 /// in the Python source: `AttributeError` on Windows).
 #[cfg(unix)]
-fn os_nice(_increment: i32) {
-    todo!("TODO(port): service/server.py:1390 os.nice(10): no nice API in std (libc)")
+fn os_nice(increment: i32) {
+    // os.nice(increment); a failure is an OSError the Python source would
+    // raise into start() — the port logs it and goes on
+    let result = unsafe { libc::nice(increment) };
+    if result == -1 {
+        let error = std::io::Error::last_os_error();
+        log::warn!("os.nice({increment}) failed: {error}");
+    }
 }
 
 #[cfg(not(unix))]
@@ -911,10 +963,107 @@ impl WorkerCron {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The child side of the re-exec design (`worker_spawn`'s `worker.run()` arm)
+// ---------------------------------------------------------------------------
+
+/// The hidden `--worker=<http|cron>` entry point of the `odoo` binary: the
+/// re-executed child of [`crate::server::prefork::PreforkServer::
+/// worker_spawn`]. Python's `os.fork()` child keeps running `worker.run()`
+/// in the parent's image; the port rebuilds the pieces the fork would have
+/// shared from the configuration:
+///
+/// 1. `multi = PreforkServer(root)` — the server object the fork would have
+///    inherited;
+/// 2. `multi.socket` = the listening socket the parent passed in
+///    `ODOO_HTTP_SOCKET_FD` (http worker);
+/// 3. the heartbeat connection the parent listens on
+///    ([`heartbeat::connect`]) and the parent pid (`ODOO_WORKER_PPID`, the
+///    `self.ppid = os.getpid()` of the parent image);
+///
+/// then runs the worker and returns its exit code (the Python `exit()` /
+/// `SystemExit(1)` of the child arm). `worker_class` is `"http"` or
+/// `"cron"`; `args` are the command line arguments without the program path
+/// and without the `--worker=` option (they go to the configuration parser,
+/// like any command's `parse_config`).
+pub async fn run_worker_entry(worker_class: &str, args: &[String]) -> i32 {
+    // the worker is a regular command as far as the configuration goes
+    if let Err(err) = crate::cli_command::parse_config(args) {
+        eprintln!("{err}");
+        return 2;
+    }
+    match run_worker_entry_inner(worker_class).await {
+        Ok(code) => code,
+        Err(exc) => {
+            // except BaseException: self.logger.critical("Worker %s (%d):
+            // uncaught error in main loop, exiting...", ...); SystemExit(1)
+            let class_name = match worker_class {
+                "http" => "WorkerHTTP",
+                "cron" => "WorkerCron",
+                _ => "Worker",
+            };
+            log::error!(
+                target: format!("odoo.service.server.{class_name}").as_str(),
+                "Worker {class_name} ({}): uncaught error in main loop, exiting... {exc}",
+                std::process::id(),
+            );
+            1
+        }
+    }
+}
+
+/// The body of [`run_worker_entry`]: build the server object and the worker,
+/// wire the inherited socket / heartbeat / parent pid, run.
+async fn run_worker_entry_inner(worker_class: &str) -> OdooResult<i32> {
+    // multi = PreforkServer(root)
+    let multi = PreforkServer::new(odoo_http::router::root());
+    // the pieces the fork would have shared
+    let heartbeat = heartbeat::connect().await;
+    let parent_pid = std::env::var(heartbeat::PARENT_PID_ENV)
+        .ok()
+        .and_then(|pid| pid.trim().parse::<u32>().ok());
+    match worker_class {
+        "http" => {
+            // multi.socket: the listening socket of the parent (the Python
+            // fork shares it); the fd passing is the unix-only reload/spawn
+            // machinery of the prefork server
+            #[cfg(unix)]
+            let mut multi = multi;
+            #[cfg(not(unix))]
+            let multi = multi;
+            #[cfg(unix)]
+            if let Ok(fd_var) = std::env::var("ODOO_HTTP_SOCKET_FD") {
+                // consumed once: the variable would leak to this process' own
+                // children otherwise
+                std::env::remove_var("ODOO_HTTP_SOCKET_FD");
+                multi.socket = Some(PreforkServer::listener_from_env(&fd_var)?);
+            }
+            let mut worker = WorkerHTTP::new(multi)?;
+            worker.base.heartbeat = heartbeat;
+            if let Some(ppid) = parent_pid {
+                worker.base.ppid = ppid;
+            }
+            worker.run().await
+        }
+        "cron" => {
+            let mut worker = WorkerCron::new(multi);
+            worker.base.heartbeat = heartbeat;
+            if let Some(ppid) = parent_pid {
+                worker.base.ppid = ppid;
+            }
+            worker.run().await
+        }
+        // argparse-style error: an unknown worker class is a usage error
+        _ => Err(OdooError::internal(format!(
+            "invalid choice: {worker_class:?} (choose from 'http', 'cron')"
+        ))),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::server::{cron_database_list_with, App};
+    use crate::server::cron_database_list_with;
     use odoo::config::Config;
 
     fn test_config() -> Config {
@@ -928,7 +1077,7 @@ mod tests {
     }
 
     fn test_multi() -> PreforkServer {
-        PreforkServer::new_with_config(App(Arc::new(())), &test_config())
+        PreforkServer::new_with_config(odoo_http::router::root(), &test_config())
     }
 
     #[test]
@@ -976,7 +1125,7 @@ mod tests {
         // Use a distinct value for CRON Worker
         let mut config = test_config();
         config.limit_time_real_cron = 30;
-        let worker = WorkerCron::new(PreforkServer::new_with_config(App(Arc::new(())), &config));
+        let worker = WorkerCron::new(PreforkServer::new_with_config(odoo_http::router::root(), &config));
         assert_eq!(worker.base.watchdog_timeout, Some(30.0));
         assert_eq!(worker.base.class_name, "WorkerCron");
         assert_eq!(worker.base.logger, "odoo.service.server.WorkerCron");
@@ -987,7 +1136,7 @@ mod tests {
         // limit_time_real_cron == 0: falsy in Python -> None
         let mut config = test_config();
         config.limit_time_real_cron = 0;
-        let worker = WorkerCron::new(PreforkServer::new_with_config(App(Arc::new(())), &config));
+        let worker = WorkerCron::new(PreforkServer::new_with_config(odoo_http::router::root(), &config));
         assert_eq!(worker.base.watchdog_timeout, None);
     }
 
@@ -1104,13 +1253,17 @@ mod tests {
         );
     }
 
-    #[test]
-    fn process_work_queue_uses_the_cron_database_list() {
-        // cron_database_list() with db_name set: list_dbs is not called
+    #[tokio::test]
+    async fn process_work_queue_uses_the_cron_database_list() {
+        // cron_database_list() with db_name set: list_dbs is not called (the
+        // closure only builds its future, awaiting it would panic)
         let listed = cron_database_list_with(
             Some(vec!["db1".to_string(), "db2".to_string()]),
-            &|| panic!("list_dbs must not be called when db_name is set"),
+            || Box::pin(async {
+                panic!("list_dbs must not be called when db_name is set")
+            }),
         )
+        .await
         .unwrap();
         let db_names = OrderedSet::new(listed);
         let notified = OrderedSet::new(vec!["db2".to_string()]);

@@ -4112,6 +4112,7 @@ dependencies = [
  "chrono",
  "futures",
  "indexmap",
+ "libc",
  "log",
  "odoo",
  "odoo-http",
@@ -6488,6 +6489,7 @@ dependencies = [
  "serde_json",
  "sha1",
  "sha2",
+ "tokio",
  "unicode-normalization",
  "uuid",
 ]
@@ -27353,6 +27355,7 @@ dependencies = [
  "regex",
  "serde_json",
  "sha2",
+ "tokio",
  "unicode-normalization",
  "zip",
 ]

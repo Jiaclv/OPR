@@ -541,16 +541,33 @@ async fn import(db_name: &str, files: &[PathBuf], overwrite: bool, language: &st
 }
 
 /// The `TranslationImporter` work of `_import` (i18n.py:167-174): load every
-/// file into a `tools.translate.TranslationImporter` and save. The import /
-/// export machinery lives in `tools/translate.py` (unit modules-translate-io).
+/// file into a `tools.translate.TranslationImporter` and save.
 async fn translation_importer_load_save(
     cr: &odoo::sql_db::Cursor,
     paths: &OrderedSet<PathBuf>,
     overwrite: bool,
     language: &Records,
 ) -> OdooResult<()> {
-    let _ = (cr, paths, overwrite, language);
-    todo!("TODO(port): odoo/cli/i18n.py:167 uses tools.translate.TranslationImporter (unit modules-translate-io)")
+    // translation_importer = TranslationImporter(cr)
+    let mut importer = odoo_modules::translate_io::importer::TranslationImporter::new(cr.clone(), true)?;
+    // the language recordset of `_get_languages(env, [parsed_args.language])`
+    // holds exactly one record; its `code` is the import language
+    let codes = mapped_str(language, "code").await?;
+    let code = codes.first().ok_or_else(|| OdooError::internal("no language was given"))?;
+    for path in paths.iter() {
+        // with path.open("rb") as infile:
+        //     translation_importer.load(infile, path.suffix.removeprefix('.'), language.code)
+        let content = std::fs::read(path)?;
+        let fileformat = path
+            .extension()
+            .map(|ext| ext.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let source = odoo_modules::translate_io::TranslationSource::named(path.display().to_string(), content);
+        importer.load(source, &fileformat, code, None, None).await?;
+    }
+    // translation_importer.save(overwrite=parsed_args.overwrite)
+    importer.save(overwrite, false).await?;
+    Ok(())
 }
 
 /// `I18n._export(parsed_args)`: export the translations of the given modules,
@@ -656,10 +673,17 @@ async fn export(db_name: &str, languages: &[String], modules: &[String], output:
     Ok(0)
 }
 
-/// `odoo.modules.get_module_path(module_name)` â€” unit modules-graph.
+/// `odoo.modules.get_module_path(module_name)` (module.py; `Path(get_module_path(module_name), 'i18n')`
+/// is built from it): the i18n caller assumes the module exists — a missing
+/// path is the `TypeError` Python would raise on `Path(False, 'i18n')`.
 fn get_module_path(module_name: &str) -> OdooResult<PathBuf> {
-    let _ = module_name;
-    todo!("TODO(port): odoo/cli/i18n.py:222 uses odoo.modules.get_module_path (unit modules-graph)")
+    match odoo_modules::module::get_module_path(module_name, true)? {
+        Some(path) => Ok(PathBuf::from(path)),
+        None => Err(OdooError::internal(format!(
+            "expected str, bytes or os.PathLike object, not bool (get_module_path({}))",
+            Value::from(module_name).py_repr(),
+        ))),
+    }
 }
 
 /// `I18n._export_file(env, module_names, lang_code, path)`: export the
@@ -683,10 +707,14 @@ async fn export_file(
     log::info!("Exporting {source} ({lang_display}) to {destination}");
 
     if destination == "stdout" {
-        let mut buffer = std::io::stdout().lock();
-        if !trans_export(lang_code.map(|codes| codes.to_vec()), module_names, &mut buffer, "po", env)? {
+        // reader half first (async), the stdout lock only around the write
+        let rows = trans_export(lang_code.map(|codes| codes.to_vec()), module_names, env).await?;
+        let Some(rows) = rows else {
             log::warn!("No translatable terms were found in {}.", terms_of(module_names));
-        }
+            return Ok(());
+        };
+        let mut buffer = std::io::stdout().lock();
+        trans_export_write(&rows, &mut buffer, "po", lang_code.map(|codes| codes.to_vec()))?;
         return Ok(());
     }
 
@@ -699,10 +727,13 @@ async fn export_file(
     if export_format == "pot" {
         export_format = "po".to_string();
     }
-    let mut outfile = std::fs::File::create(path)?;
-    if !trans_export(lang_code.map(|codes| codes.to_vec()), module_names, &mut outfile, &export_format, env)? {
+    let rows = trans_export(lang_code.map(|codes| codes.to_vec()), module_names, env).await?;
+    let Some(rows) = rows else {
         log::warn!("No translatable terms were found in {}.", terms_of(module_names));
-    }
+        return Ok(());
+    };
+    let mut outfile = std::fs::File::create(path)?;
+    trans_export_write(&rows, &mut outfile, &export_format, lang_code.map(|codes| codes.to_vec()))?;
     Ok(())
 }
 
@@ -712,24 +743,54 @@ fn terms_of(module_names: &[String]) -> String {
 }
 
 /// `tools.translate.trans_export(lang, modules, buffer, format, env)`
-/// (translate.py:1618) â€” ported by unit modules-translate-io. Returns whether
-/// any translatable term was written, like the Python source.
-fn trans_export(
+/// (translate.py:1618): the `_export_file` callers pass the language codes of
+/// ONE language (`['fr_BE']`) or `None` for the `.pot` template, so the
+/// reader/writer take that first code (the `Option` of the port's reader).
+///
+/// The two halves are split here: the reader is async (database reads) while
+/// the writer takes the `&mut dyn Write` buffer, and a `&mut dyn Write` held
+/// across an await makes the future non-Send (the command futures are
+/// `Send`-bounded). `Ok(None)` is the Python `return False` (nothing
+/// translatable); `Ok(Some(rows))` are the rows `TranslationFileWriter`
+/// writes.
+async fn trans_export(
     lang: Option<Vec<String>>,
     modules: &[String],
-    buffer: &mut dyn std::io::Write,
-    format: &str,
     env: &Environment,
-) -> OdooResult<bool> {
-    let _ = (lang, modules, buffer, format, env);
-    todo!("TODO(port): odoo/cli/i18n.py:236 uses tools.translate.trans_export (unit modules-translate-io)")
+) -> OdooResult<Option<Vec<odoo_modules::translate_io::ExportRow>>> {
+    // reader = TranslationModuleReader(env.cr, modules=modules, lang=lang)
+    let lang = lang.as_ref().and_then(|codes| codes.first()).map(String::as_str);
+    let reader = odoo_modules::translate_io::export::TranslationModuleReader::new(
+        env.cr().clone(),
+        Some(modules),
+        lang,
+    )
+    .await?;
+    // if not reader: return False
+    if !reader.is_truthy() {
+        return Ok(None);
+    }
+    let rows = reader.rows();
+    Ok(Some(rows))
 }
 
-/// `tools.translate.load_language(cr, lang)` (translate.py:2415) â€” ported by
-/// unit modules-translate-io.
+/// The `writer = TranslationFileWriter(buffer, fileformat=format, lang=lang);
+/// writer.write_rows(reader)` half of `trans_export`.
+fn trans_export_write(
+    rows: &[odoo_modules::translate_io::ExportRow],
+    buffer: &mut dyn std::io::Write,
+    format: &str,
+    lang: Option<Vec<String>>,
+) -> OdooResult<()> {
+    let lang = lang.as_ref().and_then(|codes| codes.first()).map(String::as_str);
+    let mut writer = odoo_modules::translate_io::TranslationFileWriter::new(buffer, format, lang)?;
+    writer.write_rows(rows)?;
+    Ok(())
+}
+
+/// `tools.translate.load_language(cr, lang)` (translate.py:2415).
 async fn load_language(cr: &odoo::sql_db::Cursor, lang: &str) -> OdooResult<()> {
-    let _ = (cr, lang);
-    todo!("TODO(port): odoo/cli/i18n.py:252 uses tools.translate.load_language (unit modules-translate-io)")
+    odoo_modules::translate_io::load_language(cr, lang).await
 }
 
 /// `I18n._loadlang(parsed_args)`: load the given languages into the database.
