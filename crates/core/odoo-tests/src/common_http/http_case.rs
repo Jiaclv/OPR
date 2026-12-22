@@ -19,7 +19,9 @@ use odoo_orm::utils::SUPERUSER_ID;
 
 use crate::case::ClassKey;
 use crate::common::base_case::{class_cr, class_registry};
-use crate::common::helpers::{flushing_cursor, get_db_name, DISABLE_TIMEOUTS, HOST, TEST_CURSOR_COOKIE_NAME};
+use crate::common::helpers::{
+    flushing_cursor, get_db_name, CHECK_BROWSER_SLEEP, DISABLE_TIMEOUTS, HOST, TEST_CURSOR_COOKIE_NAME,
+};
 use crate::common::transaction_case::TransactionCase;
 use crate::suite::BoxFuture;
 
@@ -249,6 +251,17 @@ impl HttpCase {
                 let new_key = format!("{}__{}", self.canonical_tag(), sequence);
                 // `defer.enter_context(patch.object(self, 'http_request_key', new_key))`
                 let old_key = std::mem::replace(&mut self.txn.base.http_request_key, new_key.clone());
+                // the request threads read the key and the allow-all flag
+                // through the current-test snapshot (the Python reads the
+                // attributes of the live instance) — keep it in sync, and
+                // restore the previous values at the exit.
+                let current = crate::common::helpers::current_test().filter(|current| current.id == self.txn.base.case.id);
+                let snapshot_state = current.as_ref().map(|current| {
+                    let key = std::mem::take(&mut *current.http_request_key.lock().unwrap_or_else(|p| p.into_inner()));
+                    let allow_all = current.http_request_allow_all.swap(all_requests, std::sync::atomic::Ordering::SeqCst);
+                    *current.http_request_key.lock().unwrap_or_else(|p| p.into_inner()) = new_key.clone();
+                    (key, allow_all)
+                });
                 // the opener cookie is saved and restored at the exit
                 // (`defer.callback(self.opener.cookies.set, ...)` /
                 // `defer.callback(self.opener.cookies.pop, ...)`)
@@ -262,6 +275,10 @@ impl HttpCase {
                 let result = body(self).await;
                 // the exit: restore the key and the cookie
                 self.txn.base.http_request_key = old_key;
+                if let (Some(current), Some((key, allow_all))) = (&current, snapshot_state) {
+                    *current.http_request_key.lock().unwrap_or_else(|p| p.into_inner()) = key;
+                    current.http_request_allow_all.store(allow_all, std::sync::atomic::Ordering::SeqCst);
+                }
                 match old_cookie {
                     Some(cookie) => {
                         self.opener.cookies.insert(TEST_CURSOR_COOKIE_NAME.to_string(), cookie);
@@ -414,14 +431,55 @@ impl HttpCase {
     }
 
     /// `HttpCase._wait_remaining_requests` (common.py:2762): wait (and log)
-    /// the server threads still processing http requests.
+    /// the server threads still processing http requests. The
+    /// `threading.enumerate()` of the Python is the thread registry of
+    /// `odoo_service::server_threaded`; the `thread.url` attribute the log
+    /// reads has no equivalent on the port's `ThreadMeta` (`<UNKNOWN>`).
     pub async fn _wait_remaining_requests(&self, timeout: f64) {
-        let _ = timeout;
-        todo!(
-            "TODO(port): tests/common.py:2762 enumerates the odoo.service.http.request \
-             threads (threading.enumerate + the processing_http/url attributes — a \
-             server-side thread registry, unit service-http)"
+        // `get_http_request_threads()`: the `odoo.service.http.request`
+        // threads with `processing_http` set.
+        let get_http_request_threads = || {
+            odoo_service::server_threaded::enumerate_threads()
+                .into_iter()
+                .filter(|thread| {
+                    thread.name.starts_with("odoo.service.http.request") && thread.processing_http
+                })
+                .collect::<Vec<_>>()
+        };
+
+        let end_time = odoo_tools::profiler::real_time() + timeout;
+        let request_threads = get_http_request_threads();
+        if request_threads.is_empty() {
+            return;
+        }
+        log::info!(
+            target: self.logger_target.as_deref().unwrap_or(TARGET),
+            "waiting for threads: {}",
+            request_threads.iter().map(|thread| thread.name.as_str()).collect::<Vec<_>>().join(", "),
         );
+
+        while odoo_tools::profiler::real_time() < end_time {
+            tokio::time::sleep(std::time::Duration::from_secs_f64(CHECK_BROWSER_SLEEP)).await;
+            if get_http_request_threads().is_empty() {
+                break;
+            }
+        }
+
+        let request_threads = get_http_request_threads();
+        for thread in &request_threads {
+            log::info!(
+                target: self.logger_target.as_deref().unwrap_or(TARGET),
+                "Stop waiting for thread {} handling request for url {}",
+                thread.name, "<UNKNOWN>",
+            );
+        }
+
+        if !request_threads.is_empty() {
+            log::info!(target: self.logger_target.as_deref().unwrap_or(TARGET), "remaining requests");
+            odoo_tools::misc::dumpstacks();
+        } else {
+            log::info!(target: self.logger_target.as_deref().unwrap_or(TARGET), "All HTTP requests finished");
+        }
     }
 
     /// `HttpCase.logout` (common.py:2794).
@@ -1049,7 +1107,11 @@ fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
 /// ```
 #[macro_export]
 macro_rules! register_http_case_hooks {
-    ($class:expr) => {
+    ($class:expr) => {{
+        // an HttpCase IS a TransactionCase: the registration marks the class
+        // for the `isinstance(current_test, TransactionCase)` check of
+        // `flushing_cursor`
+        $crate::common::transaction_case::mark_transaction_case_class($class);
         $crate::case::register_class_hooks(
             $class,
             $crate::case::ClassHooks {
@@ -1061,7 +1123,7 @@ macro_rules! register_http_case_hooks {
                 tearDownClass: || Box::pin(async move { Ok(()) }),
             },
         );
-    };
+    }};
 }
 
 #[cfg(test)]
@@ -1221,21 +1283,28 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_url_open_hits_the_flushing_cursor_seam() {
-        // the opener path starts with flushing_cursor (still the orm-core
-        // seam): the request panics with the seam marker
+    async fn test_url_open_reaches_the_flushing_cursor_gate() {
+        // the opener path starts with flushing_cursor, whose
+        // `isinstance(current_test, TransactionCase)` gate reports the
+        // missing current test (the simulate-commit branch behind it needs
+        // the odoo-orm transaction internals)
         let mut case = http_case("test_url_open");
-        let _: OdooResult<Response> =
-            case.url_open("/web/login", None, None, Some(12.0), None, None, None, true, None, None).await;
+        let error: OdooError = case
+            .url_open("/web/login", None, None, Some(12.0), None, None, None, true, None, None)
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("only available for TransactionCase"),
+            "{error}"
+        );
     }
 
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_make_jsonrpc_request_hits_the_flushing_cursor_seam() {
+    async fn test_make_jsonrpc_request_reaches_the_flushing_cursor_gate() {
         // the mock client intercepts the request before the wire, so the
-        // JSON-RPC error unwrapping can be exercised once the flushing_cursor
-        // seam lands; today the seam panic marks the path
+        // JSON-RPC error unwrapping can be exercised once the simulate-commit
+        // region of flushing_cursor lands; today its isinstance gate reports
+        // the missing current test
         let mock = Arc::new(
             MockHTTPClient::new(
                 Some(&HttpCase::base_url()),
@@ -1259,9 +1328,14 @@ mod tests {
         );
         let _guard = mock.enter();
         let mut case = http_case("test_jsonrpc");
-        let _: OdooResult<Value> = case
+        let error: OdooError = case
             .make_jsonrpc_request("/jsonrpc", Some(v!({"service": "db"})), None, None, 12.0)
-            .await;
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("only available for TransactionCase"),
+            "{error}"
+        );
     }
 
     #[tokio::test]

@@ -57,6 +57,10 @@ pub trait TestContext: Send {
     /// `self._test_modules`, filled by `TagsSelector::check` (`CrossModule`
     /// tests): the modules the test runs against.
     fn test_modules(&self) -> &[String];
+    /// The downcast hook (`TestCase::as_test_fn`): the runner stores the
+    /// concrete `TestCase` the body runs on, and a body written over
+    /// `&mut TestCase` recovers it through `as_any().downcast_mut()`.
+    fn as_any(&mut self) -> &mut dyn std::any::Any;
 }
 
 /// `test.test_tags`: the `@tagged(...)` tags of a test (`standard`,
@@ -276,15 +280,50 @@ impl OdooSuite {
 
     /// `TestSuite.run(result, debug=False)`: run every test of the suite,
     /// with the per-class setUp/tearDown and the failure-retry logic
-    /// (`ODOO_TEST_FAILURE_RETRIES` retries per test). The parts that touch
-    /// `odoo.modules.module.current_test` (unit modules-loading) and the
-    /// TestCase machinery (unit tests-case: `_classSetupFailed`, running the
-    /// test method, re-creating a test between retries — Python lines
-    /// 52-83) are `todo!()`; the `todo!()` seams make the rest of the ported
-    /// flow unreachable, hence the allow.
-    #[allow(unreachable_code)]
+    /// (`ODOO_TEST_FAILURE_RETRIES` retries per test). The runner stores a
+    /// [`crate::case::TestCase`] per entry (the contract of the tests-case
+    /// status file) and runs the entry's `func` on it; the
+    /// `odoo.modules.module.current_test` global of the Python is the
+    /// crate-local [`crate::common::helpers::current_test`] (the odoo-modules
+    /// crate cannot reference the tests types — see the status file).
     pub async fn run(&self, result: &mut OdooTestResult) -> OdooResult<()> {
-        let default_tests_run_count =
+        use std::sync::Arc;
+
+        use crate::case::{self, TestCase};
+        use crate::common::base_case::{class_cr, class_env, class_registry};
+        use crate::common::helpers::{set_current_test, CurrentTest};
+        use odoo_orm::environments::Environment;
+        use odoo_orm::utils::SUPERUSER_ID;
+
+        const TARGET: &str = "odoo.tests.suite";
+        // The instance a test runs on: the class resources the setUpClass
+        // hooks stored; the fallback is the no-database environment of a
+        // plain TestCase (Python's TestCase needs no database at all).
+        let make_case = |entry: &TestEntry, identity: u64| -> TestCase {
+            let registry = class_registry((entry.module_path, entry.class_name));
+            let cr = class_cr((entry.module_path, entry.class_name));
+            match (registry, cr) {
+                (Some(registry), Some(cr)) => {
+                    let env = class_env((entry.module_path, entry.class_name)).unwrap_or_else(|| {
+                        Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), false, Arc::clone(&registry))
+                            .expect("the class environment")
+                    });
+                    let mut built = TestCase::from_entry(entry, Arc::clone(&registry), cr, env);
+                    built.id = identity;
+                    built
+                }
+                _ => {
+                    let registry = Arc::new(odoo_orm::registry::Registry::init("", Vec::new()));
+                    let cr = odoo::sql_db::Cursor::detached(&registry.db_name);
+                    let env = Environment::detached(Arc::clone(&registry));
+                    let mut built = TestCase::from_entry(entry, registry, cr, env);
+                    built.id = identity;
+                    built
+                }
+            }
+        };
+
+        let mut default_tests_run_count =
             std::env::var("ODOO_TEST_FAILURE_RETRIES").ok().and_then(|v| v.parse::<i64>().ok()).unwrap_or(0) + 1;
         for item in self.iter() {
             if result.should_stop {
@@ -299,17 +338,74 @@ impl OdooSuite {
                 }
             };
             self._tearDownPreviousClass(Some(test), result).await?;
-            todo!(
-                "TODO(port): suite.py:48 sets odoo.modules.module.current_test = test (unit \
-                 modules-loading); suite.py:52-83 checks the class setup state and runs/retries \
-                 the test (unit tests-case); ODOO_TEST_FAILURE_RETRIES={}",
-                default_tests_run_count
-            );
             self._handleClassSetUp(test, result).await?;
             result.previous_test_class = Some((test.module_path, test.class_name));
+
+            if !case::class_setup_failed((test.module_path, test.class_name)) {
+                // `test_method = getattr(test, test._testMethodName)` — the
+                // entry's `func`.
+                let func = test.func;
+                // `(not hasattr(test_method, '_retry') or test_method._retry)
+                //  and (not hasattr(test, '_retry') or test._retry)` — the
+                // port keys `_retry` by class (see the decorators).
+                let retry_enabled =
+                    crate::common::decorators::retry_enabled((test.module_path, test.class_name));
+                let tests_run_count = if retry_enabled {
+                    default_tests_run_count
+                } else {
+                    log::info!(target: TARGET, "Auto retry disabled for {}", test.id());
+                    1
+                };
+
+                for retry in 0..tests_run_count {
+                    // `result.had_failure = False` — reset in case of retry
+                    // without soft_fail
+                    result.had_failure = false;
+                    if retry > 0 {
+                        // `_logger.runbot(...)` — no runbot level in the log
+                        // facade; the port logs at INFO (tests-core decision).
+                        log::info!(target: TARGET, "Retrying a failed test: {}", test.id());
+                    }
+                    // `odoo.modules.module.current_test = test` — the running
+                    // instance and the snapshot the test-cursor machinery
+                    // reads share the identity.
+                    let identity = case::next_test_id();
+                    set_current_test(Some(Arc::new(CurrentTest::from_entry(test, identity))));
+                    let mut case = make_case(test, identity);
+                    if retry < tests_run_count - 1 {
+                        // `with warnings.catch_warnings(), result.soft_fail(),
+                        //  lower_logging(25, logging.INFO) as quiet_log:
+                        //      test(result)`
+                        // — the warnings machinery has no port equivalent.
+                        result.soft_fail_enter();
+                        let quiet_log =
+                            odoo_tools::misc::lower_logging(odoo::loglevels::RUNBOT, Some(odoo::loglevels::INFO));
+                        case.run(func, result).await?;
+                        let lowered_an_error = quiet_log.had_error_log();
+                        result.soft_fail_exit();
+                        if !(result.had_failure || lowered_an_error) {
+                            break;
+                        }
+                        // `test = test.__class__(test._testMethodName)` —
+                        // re-create the test to reset its state; the
+                        // selection state (`_test_params`/`_test_modules`)
+                        // stays on the entry, so the fresh instance inherits
+                        // it through `make_case` (the `_test_params = ...
+                        // getattr(old_test, ...)` copies of the Python).
+                    } else {
+                        // last try
+                        case.run(func, result).await?;
+                        if !result.wasSuccessful() && default_tests_run_count != 1 {
+                            log::info!(target: TARGET, "Disabling auto-retry after a failed test");
+                            default_tests_run_count = 1;
+                        }
+                    }
+                }
+            }
         }
         self._tearDownPreviousClass(None, result).await?;
-        todo!("TODO(port): suite.py:86 sets odoo.modules.module.current_test = None (unit modules-loading)");
+        // `odoo.modules.module.current_test = None`
+        set_current_test(None);
         Ok(())
     }
 
@@ -334,15 +430,10 @@ impl OdooSuite {
     }
 
     /// `TestSuite._handleClassSetUp` (suite.py:89): run `setUpClass` once per
-    /// class. The class-level state it works on (`_classSetupFailed`,
-    /// `doClassCleanups`, `tearDown_exceptions`) belongs to the TestCase
-    /// machinery of `case.rs` — unit tests-case.
+    /// class — the full body lives in [`crate::case::handleClassSetUp`] (the
+    /// class-level state it works on belongs to the TestCase machinery).
     async fn _handleClassSetUp_base(&self, test: &TestEntry, result: &mut OdooTestResult) -> OdooResult<()> {
-        let _ = (test, result);
-        todo!(
-            "TODO(port): suite.py:89 uses the TestCase class machinery setUpClass/doClassCleanups \
-             (unit tests-case)"
-        )
+        crate::case::handleClassSetUp(test, result).await
     }
 
     /// `OdooSuite._tearDownPreviousClass` (suite.py:214): run the class
@@ -372,24 +463,17 @@ impl OdooSuite {
     }
 
     /// `TestSuite._tearDownPreviousClass` (suite.py:130): run `tearDownClass`
-    /// of the previous class. The class-level state it works on belongs to
-    /// the TestCase machinery of `case.rs` — unit tests-case.
+    /// of the previous class — the full body lives in
+    /// [`crate::case::tearDownPreviousClass`].
     async fn _tearDownPreviousClass_base(&self, test: Option<&TestEntry>, result: &mut OdooTestResult) -> OdooResult<()> {
-        let _ = (test, result);
-        todo!(
-            "TODO(port): suite.py:130 uses the TestCase class machinery tearDownClass/doClassCleanups \
-             (unit tests-case)"
-        )
+        crate::case::tearDownPreviousClass(test, result).await
     }
 
     /// `_createClassOrModuleLevelException` (suite.py:118): report an
     /// exception raised by setUpClass/tearDownClass as an error of an
-    /// [`ErrorHolder`] named `'{method_name} ({parent})'`.
-    ///
-    /// The Python distinguishes `case.SkipTest` (unit tests-case) and passes
-    /// `sys.exc_info()` around as `info`; the port has no skip error variant
-    /// and no traceback tuples yet, so every setup exception is reported as
-    /// an error (see the status file, Deviations).
+    /// [`ErrorHolder`] named `'{method_name} ({parent})'` — delegating to
+    /// [`crate::case::create_class_or_module_level_exception`], which carries
+    /// the `case.SkipTest` branch (a skip is `result.addSkip`).
     pub fn _createClassOrModuleLevelException(
         &self,
         result: &mut OdooTestResult,
@@ -398,9 +482,7 @@ impl OdooSuite {
         parent: &str,
         info: Option<&OdooError>,
     ) {
-        let error_name = format!("{method_name} ({parent})");
-        let error = ErrorHolder::new(error_name);
-        result.addError(&error, info.unwrap_or(exception));
+        crate::case::create_class_or_module_level_exception(result, exception, method_name, parent, info);
     }
 
     /// `OdooSuite.has_http_case`: whether any test of the (non-empty) suite
@@ -503,5 +585,243 @@ mod tests {
         // getDescription(): Class.method
         assert_eq!(test.description(), "TestSetTags.test_set_tags_empty");
         assert_eq!(test.logger_name(), "odoo.addons.test_tests.tests.test_tests_tags");
+    }
+
+    // ------------------------------------------------------------------
+    // The runner (`OdooSuite.run`) — the suite.py:41-87 loop
+    // ------------------------------------------------------------------
+
+    use crate::result::OdooTestResult;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// The runner and the bodies below share the process-global
+    /// `current_test` and the class-state tables: the run tests hold this
+    /// lock so they only see their own state.
+    static RUN_GUARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn ok_body(_ctx: &mut dyn TestContext) -> BoxFuture<'_, OdooResult<()>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn failing_body(_ctx: &mut dyn TestContext) -> BoxFuture<'_, OdooResult<()>> {
+        Box::pin(async { Err(OdooError::validation("boom")) })
+    }
+
+    /// A body over the `TestCase` surface, registered through the
+    /// [`crate::as_test_fn!`] wrapper (the shape the ported test classes
+    /// write).
+    fn assert_body(case: &mut crate::case::TestCase) -> BoxFuture<'_, OdooResult<()>> {
+        Box::pin(async move {
+            case.assertTrue(1 + 1 == 2, "arithmetic holds")?;
+            Ok(())
+        })
+    }
+
+    fn assert_failing_body(case: &mut crate::case::TestCase) -> BoxFuture<'_, OdooResult<()>> {
+        Box::pin(async move {
+            case.assertTrue(false, "expected failure")?;
+            Ok(())
+        })
+    }
+
+    fn runner_entry(class: &'static str, name: &'static str, func: TestFn) -> TestEntry {
+        TestEntry::new(
+            class,
+            name,
+            "test_tests",
+            "odoo.addons.test_tests.tests.test_suite",
+            vec!["standard".to_string(), "post_install".to_string()],
+            func,
+        )
+    }
+
+    #[tokio::test]
+    async fn test_run_runs_each_test_and_reports_the_results() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("TestRun", "test_ok", ok_body)));
+        suite.addTest(SuiteItem::Test(runner_entry(
+            "TestRun",
+            "test_assert",
+            crate::as_test_fn!(assert_body),
+        )));
+        suite.addTest(SuiteItem::Test(runner_entry(
+            "TestRun",
+            "test_assert_fails",
+            crate::as_test_fn!(assert_failing_body),
+        )));
+        suite.addTest(SuiteItem::Test(runner_entry("TestRun", "test_fail", failing_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        assert_eq!(result.tests_run, 4);
+        assert_eq!(result.failures.len(), 2, "assert failures and errors are failures");
+        assert!(result.failures.iter().any(|(id, message)| {
+            id.contains("TestRun.test_fail") && message.contains("boom")
+        }));
+        assert!(result
+            .failures
+            .iter()
+            .any(|(id, message)| id.contains("TestRun.test_assert_fails") && message.contains("expected failure")));
+        assert!(!result.wasSuccessful());
+    }
+
+    #[tokio::test]
+    async fn test_run_binds_and_clears_the_current_test() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        fn current_body(_ctx: &mut dyn TestContext) -> BoxFuture<'_, OdooResult<()>> {
+            Box::pin(async move {
+                // `odoo.modules.module.current_test = test` (suite.py:48) —
+                // the snapshot the test-cursor machinery reads
+                let current = crate::common::helpers::current_test()
+                    .expect("the runner sets current_test for the running test");
+                assert_eq!(
+                    current.canonical_tag,
+                    crate::case::TestCase::canonical_tag_of(
+                        "odoo.addons.test_tests.tests.test_suite",
+                        "TestCurrent",
+                        "test_sees_itself",
+                    )
+                );
+                assert_ne!(current.id, 0);
+                Ok(())
+            })
+        }
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("TestCurrent", "test_sees_itself", current_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        assert!(result.wasSuccessful(), "{result:?}");
+        // `odoo.modules.module.current_test = None` (suite.py:86)
+        assert!(crate::common::helpers::current_test().is_none());
+    }
+
+    #[tokio::test]
+    async fn test_run_runs_the_class_hooks_once_per_class() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        static SETUPS: AtomicUsize = AtomicUsize::new(0);
+        static TEARDOWNS: AtomicUsize = AtomicUsize::new(0);
+        const CLASS_A: crate::case::ClassKey =
+            ("odoo.addons.test_tests.tests.test_suite", "HookedA");
+        const CLASS_B: crate::case::ClassKey =
+            ("odoo.addons.test_tests.tests.test_suite", "HookedB");
+        crate::case::register_class_hooks(
+            CLASS_A,
+            crate::case::ClassHooks {
+                setUpClass: || {
+                    Box::pin(async {
+                        SETUPS.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    })
+                },
+                tearDownClass: || {
+                    Box::pin(async {
+                        TEARDOWNS.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    })
+                },
+            },
+        );
+        crate::case::register_class_hooks(
+            CLASS_B,
+            crate::case::ClassHooks {
+                setUpClass: || {
+                    Box::pin(async {
+                        SETUPS.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    })
+                },
+                tearDownClass: || {
+                    Box::pin(async {
+                        TEARDOWNS.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    })
+                },
+            },
+        );
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("HookedA", "test_1", ok_body)));
+        suite.addTest(SuiteItem::Test(runner_entry("HookedA", "test_2", ok_body)));
+        suite.addTest(SuiteItem::Test(runner_entry("HookedB", "test_3", ok_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        assert!(result.wasSuccessful(), "{result:?}");
+        // setUpClass runs once per class, tearDownClass once at every class
+        // change and at the end of the suite (the `None` call)
+        assert_eq!(SETUPS.load(Ordering::SeqCst), 2);
+        assert_eq!(TEARDOWNS.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn test_run_reports_a_class_setup_failure_and_skips_the_tests() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        const CLASS_FAIL: crate::case::ClassKey =
+            ("odoo.addons.test_tests.tests.test_suite", "SetupFails");
+        crate::case::register_class_hooks(
+            CLASS_FAIL,
+            crate::case::ClassHooks {
+                setUpClass: || Box::pin(async { Err(OdooError::internal("no database here")) }),
+                tearDownClass: || Box::pin(async { Ok(()) }),
+            },
+        );
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("SetupFails", "test_1", ok_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        // the setUpClass exception is an error of an _ErrorHolder named
+        // 'setUpClass (parent)' and the test itself never runs
+        assert_eq!(result.tests_run, 0);
+        assert_eq!(result.errors.len(), 1);
+        assert!(result
+            .errors
+            .iter()
+            .any(|(id, message)| id.contains("setUpClass (") && message.contains("no database here")));
+    }
+
+    #[tokio::test]
+    async fn test_run_skips_the_tests_of_a_failed_class_setup_on_the_next_entry() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        const CLASS_FAIL2: crate::case::ClassKey =
+            ("odoo.addons.test_tests.tests.test_suite", "SetupFails2");
+        crate::case::register_class_hooks(
+            CLASS_FAIL2,
+            crate::case::ClassHooks {
+                setUpClass: || Box::pin(async { Err(OdooError::internal("no database here")) }),
+                tearDownClass: || Box::pin(async { Ok(()) }),
+            },
+        );
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("SetupFails2", "test_1", ok_body)));
+        suite.addTest(SuiteItem::Test(runner_entry("SetupFails2", "test_2", ok_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        // `if not test.__class__._classSetupFailed:` — the second entry of
+        // the failed class is skipped without running (and without a second
+        // setUpClass attempt)
+        assert_eq!(result.tests_run, 0);
+        assert_eq!(result.errors.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn test_run_no_retry_flag_runs_the_test_once() {
+        let _guard = RUN_GUARD.lock().unwrap_or_else(|p| p.into_inner());
+        static RUNS: AtomicUsize = AtomicUsize::new(0);
+        fn counted_body(_ctx: &mut dyn TestContext) -> BoxFuture<'_, OdooResult<()>> {
+            Box::pin(async move {
+                RUNS.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            })
+        }
+        const CLASS_NORETRY: crate::case::ClassKey =
+            ("odoo.addons.test_tests.tests.test_suite", "NoRetry");
+        crate::common::decorators::no_retry(CLASS_NORETRY);
+        let mut suite = OdooSuite::new();
+        suite.addTest(SuiteItem::Test(runner_entry("NoRetry", "test_1", counted_body)));
+        let mut result = OdooTestResult::new(None);
+        suite.run(&mut result).await.unwrap();
+        assert!(result.wasSuccessful(), "{result:?}");
+        // `tests_run_count = 1` for a `@no_retry` class (the Python reads
+        // `test_method._retry`; the port keys the flag by class)
+        assert_eq!(RUNS.load(Ordering::SeqCst), 1);
+        assert_eq!(result.tests_run, 1);
     }
 }

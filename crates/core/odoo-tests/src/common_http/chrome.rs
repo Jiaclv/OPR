@@ -803,9 +803,17 @@ impl ChromeBrowser {
         Ok(())
     }
 
-    /// `ChromeBrowser.stop` (common.py:1718).
+    /// `ChromeBrowser.stop` (common.py:1718). (The `ExitStack` is taken out
+    /// of its mutex for the await — a guard across an await point is not
+    /// Send, the same shape as `terminate_chrome`.)
     pub async fn stop(&self) -> OdooResult<()> {
-        self.cleanup.lock().unwrap_or_else(|p| p.into_inner()).close().await
+        let mut stack = std::mem::replace(
+            &mut *self.cleanup.lock().unwrap_or_else(|p| p.into_inner()),
+            ExitStack::new(),
+        );
+        let result = stack.close().await;
+        *self.cleanup.lock().unwrap_or_else(|p| p.into_inner()) = stack;
+        result
     }
 
     /// `ChromeBrowser.executable` (common.py:1722).

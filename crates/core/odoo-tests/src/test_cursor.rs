@@ -278,36 +278,73 @@ pub struct TestCursor {
 }
 
 impl TestCursor {
-    /// `TestCursor(cursor, lock, readonly)`: wrap the real `cursor`.
+    /// `TestCursor(cursor, lock, readonly)`: wrap the real `cursor`
+    /// (test_cursor.py:42-76).
     ///
-    /// The constructor reads `odoo.modules.module.current_test` (unit
-    /// modules-loading) for `assertCanOpenTestCursor` and
-    /// `test_cursor_lock_timeout`, and installs the flushing exit of
-    /// `common.flushing_cursor` (both unit tests-common) — those regions are
-    /// the `todo!()` seam here. The portable machinery (lock acquisition, the
-    /// stack checks, the bookkeeping) is [`TestCursor::new_unchecked`], which
-    /// the unit tests use with detached cursors; the integrator inlines the
-    /// two missing regions around it (see the status file).
-    pub fn new(cursor: &Cursor, lock: Arc<TestCursorLock>, readonly: bool) -> OdooResult<TestCursor> {
-        let _ = (cursor, &lock, readonly);
-        todo!(
-            "TODO(port): test_cursor.py:49-58 reads odoo.modules.module.current_test (unit \
-             modules-loading) for assertCanOpenTestCursor / test_cursor_lock_timeout (unit \
-             tests-common); test_cursor.py:68-71 uses common.flushing_cursor (unit tests-common) \
-             to store the flushing exit in `cnx.when_closed`. Inline both around \
-             TestCursor::new_unchecked."
-        )
+    /// The `current_test` reads of the Python
+    /// (`odoo.modules.module.current_test`) are the crate-local
+    /// [`crate::common::helpers::current_test`] snapshot: the constructor
+    /// asserts a test is running (`'Test Cursor without active test ?'`),
+    /// runs its `assertCanOpenTestCursor` (the cookie check — the receiver
+    /// IS the current test, so the identity branch never triggers), and
+    /// takes `current_test.test_cursor_lock_timeout` as the lock timeout.
+    /// The flushing-cursor setup of the tail (test_cursor.py:68-71:
+    /// `flushing_cursor(cursor)` entered here, its exit stored in
+    /// `cnx.when_closed`) runs its disabled and no-transaction branches; the
+    /// simulate-commit branch is the remaining seam (see the status file).
+    pub async fn new(cursor: &Cursor, lock: Arc<TestCursorLock>, readonly: bool) -> OdooResult<Arc<TestCursor>> {
+        // `current_test = odoo.modules.module.current_test;
+        //  assert current_test, 'Test Cursor without active test ?'`
+        let current = crate::common::helpers::current_test()
+            .ok_or_else(|| OdooError::internal("Test Cursor without active test ?"))?;
+        // `current_test.assertCanOpenTestCursor()`
+        crate::common::helpers::assert_can_open_test_cursor(&current).await?;
+        // `lock_timeout = current_test.test_cursor_lock_timeout`
+        let lock_timeout = crate::common::base_case::test_cursor_lock_timeout();
+        let test_cursor =
+            Self::new_unchecked(cursor, lock.clone(), readonly, lock_timeout, Some(&current)).await?;
+
+        // `flushing = flushing_cursor(cursor); flushing.__enter__();
+        //  self._cnx._when_closed = lambda: flushing.__exit__(None, None, None)`
+        // (test_cursor.py:68-71) — the branches of `flushing_cursor`:
+        let transaction = odoo_orm::environments::Transaction::current(cursor);
+        let when_closed: Option<WhenClosed> = if crate::common::helpers::disable_flushing_cursor() {
+            // `_disable_flushing_cursor`: the generator yields and returns —
+            // its exit is a no-op
+            None
+        } else if transaction.is_none() {
+            // `if cr.transaction is None: cr.flush(); yield; return` — the
+            // exit is a no-op too
+            cursor.flush().await?;
+            None
+        } else {
+            // the simulate-commit branch of `flushing_cursor`
+            // (common.py:190-235) — the state-stack replacement, the
+            // `cr._closing` flag and the ormcache parent layers are private
+            // to odoo_orm::environments (see the status file).
+            todo!(
+                "TODO(port): test_cursor.py:69 enters common.flushing_cursor(cursor) — its \
+                 simulate-commit region needs the odoo-orm transaction internals \
+                 (odoo_orm::test_support, see the status file)"
+            );
+        };
+        *test_cursor.cnx.when_closed.lock().await = when_closed;
+        Ok(test_cursor)
     }
 
-    /// The portable machinery of `__init__` (test_cursor.py:43-76 without the
-    /// `current_test` gating and the flushing setup). `lock_timeout` stands
-    /// for `current_test.test_cursor_lock_timeout` (a `BaseCase` attribute —
-    /// unit tests-common) until the seam in [`TestCursor::new`] is filled.
+    /// The portable machinery of `__init__` (test_cursor.py:43-67: the
+    /// construction, the lock acquisition, the second
+    /// `assertCanOpenTestCursor`, the stack check, and the open/stack-push
+    /// tail). `lock_timeout` is `current_test.test_cursor_lock_timeout`;
+    /// `current` is the `current_test` snapshot for the second
+    /// `assertCanOpenTestCursor` the Python runs after acquiring the lock
+    /// (`None` for the unit tests, which run without a current test).
     pub async fn new_unchecked(
         cursor: &Cursor,
         lock: Arc<TestCursorLock>,
         readonly: bool,
         lock_timeout: Duration,
+        current: Option<&crate::common::helpers::CurrentTest>,
     ) -> OdooResult<Arc<TestCursor>> {
         // `assert isinstance(cursor, Cursor) and not isinstance(cursor, TestCursor)`:
         // enforced by the types — the parameter is a bare `Cursor` handle.
@@ -332,8 +369,14 @@ impl TestCursor {
         }
         // Check after acquiring in case current_test has changed.
         // This can happen if the request was hanging between two tests.
-        // (the second `current_test.assertCanOpenTestCursor()` of the Python —
-        // unit tests-common)
+        // (`current_test.assertCanOpenTestCursor()`, test_cursor.py:58; on
+        // error the lock is released, like the Python's except clause.)
+        if let Some(current) = current {
+            if let Err(error) = crate::common::helpers::assert_can_open_test_cursor(current).await {
+                lock.release();
+                return Err(error);
+            }
+        }
         let last = CURSORS_STACK
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -345,8 +388,6 @@ impl TestCursor {
                 return Err(OdooError::internal("Opening a read/write test cursor from a readonly one"));
             }
         }
-        // Flush the main cursor: `flushing_cursor(cursor)` (unit tests-common)
-        // enters here and stores its exit in `cnx.when_closed`.
         test_cursor.closed.store(false, Ordering::SeqCst);
         CURSORS_STACK
             .lock()
@@ -621,7 +662,9 @@ mod tests {
     }
 
     async fn open(cursor: &Cursor, readonly: bool) -> Arc<TestCursor> {
-        TestCursor::new_unchecked(cursor, lock(), readonly, Duration::from_secs(1))
+        // no current test in the unit tests: the `None` skips the second
+        // `assertCanOpenTestCursor` of the Python
+        TestCursor::new_unchecked(cursor, lock(), readonly, Duration::from_secs(1), None)
             .await
             .unwrap()
     }

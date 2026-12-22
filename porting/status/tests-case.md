@@ -314,3 +314,23 @@
     The names `assertRaisesUserError`, `assertRaisesAccessError`,
     `assertRaisesValidationError`, `assertQueryCountEqual` do not exist
     in the Odoo 20 tree (checked); nothing to port there.
+
+## Integration pass (tests-integration)
+- The suite seams are wired: `OdooSuite::run` calls the full
+  `handleClassSetUp` / `tearDownPreviousClass` /
+  `create_class_or_module_level_exception` of this unit, and the runner
+  stores a `TestCase` per entry (`from_entry` now inherits the entry's
+  selection state). The runner's case construction, the retry loop and
+  the `current_test` global are in `porting/status/tests-integration.md`.
+- `TestContext` gained `as_any` and `case.rs` ships the `as_test_fn!`
+  macro (a `TestFn` is a plain fn pointer, so the wrapping body path is
+  inlined into a non-capturing closure) plus `TestCase::id` (the
+  `id(self)` stand-in the `current_test is not self` check compares).
+- `TestCursor::new` runs the `current_test` gating (the assert, the cookie
+  check and `test_cursor_lock_timeout` through the crate-local snapshot)
+  around `new_unchecked(..., current)`; the flushing enter of its tail is
+  complete for the disabled/no-transaction branches, and its
+  simulate-commit branch stays the `odoo_orm::test_support` seam.
+- `shell.rs` runs the `odoo.cli.COMMAND != 'shell'` check through
+  `odoo_service::cli_command::COMMAND`; only the `http_spawn` seam
+  remains (no global handle on the running threaded server).

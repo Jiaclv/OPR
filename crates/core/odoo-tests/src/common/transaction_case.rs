@@ -108,6 +108,31 @@ fn class_savepoint(class: ClassKey) -> Option<ClassSavepoint> {
         .flatten()
 }
 
+/// The classes registered as `TransactionCase` subclasses (`isinstance(
+/// odoo.modules.module.current_test, TransactionCase)` of `flushing_cursor`
+/// reads it through the current test's class key — the Python isinstance
+/// runs on the instance, the port marks the registered classes).
+static TRANSACTION_CASE_CLASSES: LazyLock<Mutex<std::collections::HashSet<ClassKey>>> =
+    LazyLock::new(|| Mutex::new(std::collections::HashSet::new()));
+
+/// Mark a class as a `TransactionCase` subclass (what the registration
+/// macros do — `register_transaction_case_hooks!` and
+/// `register_http_case_hooks!`, `HttpCase` inheriting `TransactionCase`).
+pub fn mark_transaction_case_class(class: ClassKey) {
+    TRANSACTION_CASE_CLASSES
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .insert(class);
+}
+
+/// `isinstance(test, TransactionCase)` for a registered class.
+pub fn is_transaction_case_class(class: ClassKey) -> bool {
+    TRANSACTION_CASE_CLASSES
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .contains(&class)
+}
+
 /// `self.__class__.savepoint = sp` (the `setUp` storing the savepoint on the
 /// class).
 fn set_class_savepoint(class: ClassKey, savepoint: Option<ClassSavepoint>) {
@@ -220,10 +245,11 @@ impl TransactionCase {
         // [`crate::common::decorators::class_freeze_time`].
 
         // `cls.env = api.Environment(cls.cr, api.SUPERUSER_ID, {})` — the
-        // runner builds the environment for the instances; the class-level
-        // environment lives in the class resources like the cursor above.
+        // class-level environment lives in the class resources like the
+        // cursor above; the suite runner passes it to the instances.
         let env =
             Environment::new(cr.clone(), SUPERUSER_ID, Object::new(), false, Arc::clone(&registry))?;
+        crate::common::base_case::set_class_env(class, env.clone());
         // `cls.env.transaction._wrote__ = True` — isolate tests: avoid
         // propagating cache on rollback; `wrote` is private in
         // odoo_orm::environments (unit orm-core).
@@ -459,7 +485,11 @@ impl std::ops::DerefMut for TransactionCase {
 /// ```
 #[macro_export]
 macro_rules! register_transaction_case_hooks {
-    ($class:expr) => {
+    ($class:expr) => {{
+        // the class registration also marks the class for the
+        // `isinstance(current_test, TransactionCase)` check of
+        // `flushing_cursor`
+        $crate::common::transaction_case::mark_transaction_case_class($class);
         $crate::case::register_class_hooks(
             $class,
             $crate::case::ClassHooks {
@@ -472,7 +502,7 @@ macro_rules! register_transaction_case_hooks {
                 tearDownClass: || Box::pin(async move { Ok(()) }),
             },
         );
-    };
+    }};
 }
 
 /// Register the `setUpClass`/`tearDownClass` of a `BaseCase` class (the base
@@ -605,17 +635,21 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_registry_test_mode_reaches_the_flushing_cursor_seam() {
+    async fn test_registry_test_mode_reaches_the_flushing_cursor_gate() {
         // with the class cursor set, the override enters flushing_cursor,
-        // whose body is the seam
+        // whose `isinstance(current_test, TransactionCase)` gate reports the
+        // missing current test (the simulate-commit branch behind it needs
+        // the odoo-orm transaction internals)
         let case = transaction_case_of(CLASS_MODE_SEAM, "test_mode");
         let class = case.base.case.class_.unwrap();
         crate::common::base_case::set_class_cr(class, Cursor::detached("test_db"));
         fn body(_case: &mut BaseCase) -> BoxFuture<'_, OdooResult<()>> {
             Box::pin(async { Ok(()) })
         }
-        let _ = TransactionCase::registry_test_mode(class, None, None, body).await;
+        let err = TransactionCase::registry_test_mode(class, None, None, body)
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("only available for TransactionCase"), "{err}");
     }
 
     #[tokio::test]

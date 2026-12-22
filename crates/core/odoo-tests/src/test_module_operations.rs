@@ -332,9 +332,12 @@ pub async fn test_standalone(
     standalone: &str,
     standalone_tests: &StandaloneTests,
 ) -> OdooResult<()> {
+    // `_check_faketime_mode(args.database)` — the function is ported in
+    // `odoo-modules` (`db::_check_faketime_mode`) but not exported (it is
+    // `pub(crate)` there; see the status file, "For the integrator").
     todo!(
-        "TODO(port): test_module_operations.py:184 uses odoo.modules.db._check_faketime_mode \
-         (unit modules-db)"
+        "TODO(port): test_module_operations.py:184 uses odoo.modules.db._check_faketime_mode — \
+         the function exists in odoo-modules::db but is private; make it pub (unit modules-db)"
     );
     #[allow(unreachable_code)]
     {

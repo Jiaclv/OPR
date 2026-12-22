@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, Mutex};
 
 use odoo::prelude::*;
+use odoo_orm::identifiers::Id;
 
 use crate::case::ClassKey;
 use crate::common::base_case::{BaseCase, CaseBody};
@@ -55,12 +56,6 @@ pub fn retry_enabled(class: ClassKey) -> bool {
 /// `users(*logins)` (common.py:3082): decorate a method to execute it once
 /// for each given user. The wrapped function additionally receives the
 /// running result (see [`UsersFn`]).
-///
-/// The user lookup (`Users.search_fetch(...)`) is a second-wave ORM method —
-/// the seam of the wrapper (unit orm-search).
-// the body is behind the search_fetch seam — the tail is unreachable until
-// unit orm-search lands (the same shape as shell.rs).
-#[allow(unreachable_code, unused_variables)]
 pub fn users(
     logins: &'static [&'static str],
     func: CaseBody<()>,
@@ -76,10 +71,29 @@ pub fn users(
                 // `user_id = {user.login: user.id for user in
                 //             Users.search_fetch([('login', 'in', ...)], ['login'],
                 //                               order='login')}`
-                let user_id: std::collections::HashMap<String, i64> = todo!(
-                    "TODO(port): tests/common.py:3095 uses Records.search_fetch \
-                     (unit orm-search)"
-                );
+                let logins_list: Vec<Value> = logins.iter().map(|login| Value::from(*login)).collect();
+                let users = case
+                    .env
+                    .model("res.users")
+                    .with_context(vals! {"active_test": false})
+                    .search_fetch(
+                        // a nested list must itself be wrapped in v!(...)
+                        &v!([v!(["login", "in", logins_list])]),
+                        Some(&["login"]),
+                        0,
+                        None,
+                        Some("login"),
+                    )
+                    .await?;
+                let mut user_id: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+                for user in users.iter() {
+                    let login_value = user.get("login").await?;
+                    let uid = match user.id()? {
+                        Id::Db(id) => id,
+                        Id::New(_) => return Err(OdooError::internal("int(NewId) is not possible")),
+                    };
+                    user_id.insert(login_value.to_string(), uid);
+                }
                 {
                     for login in logins {
                         // switch user and execute func — the outcome is
@@ -515,15 +529,17 @@ mod tests {
     }
 
     #[tokio::test]
-    #[should_panic(expected = "TODO(port)")]
-    async fn test_users_reaches_the_search_fetch_seam() {
+    #[should_panic(expected = "res.users")]
+    async fn test_users_needs_the_res_users_model() {
         let mut case = base_case("test_users");
         let mut result = OdooTestResult::new(None);
         fn body(_case: &mut BaseCase) -> BoxFuture<'_, OdooResult<()>> {
             Box::pin(async { Ok(()) })
         }
         let wrapped = users(&["admin"], body);
-        // the user lookup is the search_fetch seam (unit orm-search)
+        // the user lookup runs the real `search_fetch` now; the scratch
+        // registry has no `res.users` model, and `env[...]` panics like the
+        // Python KeyError
         let _ = wrapped(&mut case, &mut result).await;
     }
 }

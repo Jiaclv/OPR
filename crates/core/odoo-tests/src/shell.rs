@@ -43,8 +43,8 @@ const TARGET: &str = "odoo.tests.shell";
 /// :param modules: the modules to test; defaults to the registry's
 ///     `_init_modules`, sorted
 /// :param reload_tests: dropped — see `_clear_loaded_test_modules`
-// the `todo!()` seam of the command check makes the body unreachable for now
-// (the same shape as `OdooSuite::run` in tests-core)
+// the `todo!()` seam of the http-daemon spawn makes the body unreachable for
+// now (the same shape as `OdooSuite::run` in tests-core)
 #[allow(unreachable_code, unused_variables)]
 pub async fn run_tests(
     env: &Environment,
@@ -54,23 +54,30 @@ pub async fn run_tests(
     reload_tests: bool,
 ) -> OdooResult<Option<OdooTestResult>> {
     // `if odoo.cli.COMMAND != 'shell': _logger.error(...); return` — the
-    // running command is process state owned by the CLI (unit cli).
+    // running command is the `COMMAND` OnceLock of
+    // `odoo_service::cli_command` (set by the command runner).
+    if odoo_service::cli_command::COMMAND.get().map(String::as_str) != Some("shell") {
+        log::error!(target: TARGET, "run_tests should be used only in odoo shell");
+        return Ok(None);
+    }
+
+    if config::config().workers != 0 {
+        log::error!(target: TARGET, "run_tests should be used only in threaded mode");
+        return Ok(None);
+    }
+
+    // `from odoo.service.server import server; if not server.httpd:
+    //  server.http_spawn()` — some tests need the http daemon to be
+    // available. The threaded server of `odoo-service` has no global handle
+    // (`start()` builds it locally, see the status file) — the seam.
     todo!(
-        "TODO(port): shell.py:22 reads odoo.cli.COMMAND (unit cli) and shell.py:30-33 calls \
-         service.server.server.http_spawn (unit service-server); inline them around the body \
-         below, which is complete"
+        "TODO(port): shell.py:31-33 calls server.http_spawn() when server.httpd is unset — \
+         needs odoo-service to expose the running ThreadedServer (a global handle)"
     );
     #[allow(unreachable_code)]
     {
-        // the body runs once the CLI/server seams above are filled
+        // the body runs once the server seam above is filled
         let _ = (env, test_tags, addons, &modules, reload_tests);
-        if config::config().workers != 0 {
-            log::error!(target: TARGET, "run_tests should be used only in threaded mode");
-            return Ok(None);
-        }
-
-        // some tests need the http daemon to be available...
-        // (`server.httpd` / `server.http_spawn()` — unit service-server)
 
         // `if env.cr._cnx.status != STATUS_READY: rollback the cr in case it
         // holds a database lock` — psycopg2's connection status has no

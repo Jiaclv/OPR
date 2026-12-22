@@ -124,3 +124,11 @@
   `form/dotter.rs` via explicit `#[path]` attributes (required: the
   unit scratch crate loads `form.rs` through `#[path]` and resolves
   child modules relative to its own `src/` without them).
+
+## Integration pass (tests-integration)
+- Nothing to rewire in this unit: the crate compiles and tests green with
+  the form seams unchanged. `Records::call` / `get` / `set` / `flush_all`
+  are real in odoo-orm now, so the by-signature call sites run once an
+  addon exercises them; the only remaining gap is `get_view_refs`
+  (form.py:297), whose `ir.ui.view._get_view_refs(node)` lxml-node
+  argument still needs an ORM-side convention (see "Not ported").

@@ -27,6 +27,7 @@
 #![allow(non_snake_case)]
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use regex::Regex;
@@ -484,6 +485,11 @@ pub struct TestCase {
     /// built without a class (the port needs the class for the class-level
     /// flags and the canonical tag).
     pub class_: Option<ClassKey>,
+    /// The instance identity (`id(self)`), standing for the object identity
+    /// the `current_test is not self` check of `assertCanOpenTestCursor`
+    /// compares (common.py:1147) and the retry re-creation of the suite
+    /// (suite.py:75 — a new instance, a new id). Assigned by the constructor.
+    pub id: u64,
     /// `self._outcome`
     outcome: Option<_Outcome>,
     /// `self._cleanups`
@@ -504,6 +510,14 @@ pub struct TestCase {
     pub test_modules: Vec<String>,
 }
 
+/// The `id(self)` counter of the test cases.
+static TEST_IDS: LazyLock<AtomicU64> = LazyLock::new(|| AtomicU64::new(1));
+
+/// The next test-case identity (`id(self)` of a newly built instance).
+pub fn next_test_id() -> u64 {
+    TEST_IDS.fetch_add(1, Ordering::SeqCst)
+}
+
 impl TestCase {
     /// `TestCase.__init__(methodName='runTest')`: create an instance of the
     /// class that will use the named test method when executed. (The Python
@@ -519,6 +533,7 @@ impl TestCase {
         TestCase {
             test_method_name: method_name,
             class_,
+            id: next_test_id(),
             outcome: None,
             cleanups: Vec::new(),
             subtest: None,
@@ -532,20 +547,28 @@ impl TestCase {
     }
 
     /// The instance a suite runner builds for a [`TestEntry`] (Python:
-    /// `test.__class__(test._testMethodName)`).
+    /// `test.__class__(test._testMethodName)`). The selection state
+    /// (`_test_params`/`_test_modules`) Python writes on the instance lives
+    /// on the entry in the port (`TagsSelector::check` writes it back there),
+    /// so the fresh instance inherits it — including between retries, where
+    /// the Python copies `old_test._test_params` onto the re-created test
+    /// (suite.py:76-77).
     pub fn from_entry(
         entry: &TestEntry,
         registry: Arc<Registry>,
         cr: Cursor,
         env: Environment,
     ) -> TestCase {
-        TestCase::new(
+        let mut case = TestCase::new(
             entry.name,
             Some((entry.module_path, entry.class_name)),
             registry,
             cr,
             env,
-        )
+        );
+        case.test_params = entry.test_params.clone();
+        case.test_modules = entry.test_modules.clone();
+        case
     }
 
     /// `self.__class__.__name__`.
@@ -796,6 +819,21 @@ impl TestCase {
             Some(&test_method),
             params.as_deref(),
         )
+    }
+
+    /// The canonical tag of a test identified by its module/class/method —
+    /// the `_get_canonical_tags_params` + `_make_canonical_tag` pair without
+    /// an instance (the `CurrentTest` snapshot of `common/helpers.rs` builds
+    /// its tag with it, before the running instance exists).
+    pub fn canonical_tag_of(module_path: &str, class_name: &str, method: &str) -> String {
+        let mut module = module_path.to_string();
+        for prefix in ["odoo.addons.", "odoo.upgrade."] {
+            if let Some(stripped) = module.strip_prefix(prefix) {
+                module = stripped.to_string();
+            }
+        }
+        let module = format!("{}.py", module.replace('.', "/"));
+        Self::_make_canonical_tag("", Some(&module), Some(class_name), Some(method), None)
     }
 
     /// `get_log_metadata(_log)`
@@ -1151,6 +1189,13 @@ impl TestContext for TestCase {
         self.registry.db_name.as_str()
     }
 
+    /// The downcast hook the test bodies use (`TestCase::as_test_fn`): a
+    /// `TestFn` receives `&mut dyn TestContext` and cannot call the assert
+    /// surface without recovering the concrete `TestCase`.
+    fn as_any(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+
     fn registry(&self) -> &Registry {
         &self.registry
     }
@@ -1171,6 +1216,30 @@ impl TestContext for TestCase {
     fn test_modules(&self) -> &[String] {
         &self.test_modules
     }
+}
+
+/// Wrap a `SubTestFn` (a body over `&mut TestCase`) as a `TestFn` (the
+/// `TestEntry.func` shape, over `&mut dyn TestContext`): the runner stores a
+/// `TestCase` per entry, so the downcast recovers it (see the status file,
+/// "For the integrator" of tests-case, which prescribed this helper).
+///
+/// A `TestFn` is a plain `fn` pointer and a capturing closure cannot coerce
+/// to one, so this is a macro: the body expression is inlined into a
+/// non-capturing closure (pass a function path, like
+/// `as_test_fn!(my_module::test_body)` — not a local variable).
+#[macro_export]
+macro_rules! as_test_fn {
+    ($func:path) => {
+        |ctx| {
+            Box::pin(async move {
+                let case = ctx
+                    .as_any()
+                    .downcast_mut::<$crate::case::TestCase>()
+                    .expect("the runner stores a TestCase");
+                ($func)(case).await
+            })
+        }
+    };
 }
 
 /// `suite._createClassOrModuleLevelException` (suite.py:118): report an

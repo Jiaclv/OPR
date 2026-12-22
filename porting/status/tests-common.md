@@ -325,3 +325,36 @@
 - Tests: 122 passed, 2 ignored (`test_set_up_registers_the_savepoint...` needs
   PostgreSQL; `test_warmup_runs_the_body_twice` needs `env.flush_all`),
   4 seam-paths asserted with `#[should_panic(expected = "TODO(port)")]`.
+
+## Integration pass (tests-integration)
+- Filled from the lower crates that landed: `new_test_user` creates through
+  the real `Records.create` (orm-crud), `RecordCapturer` snapshots through
+  the real `Records.search(domain, order='id')` (orm-search), `users` runs
+  the real `search_fetch(...)` (orm-search), `set_uid` sets
+  `transaction.default_env` through the new `Transaction::set_default_env`
+  (orm-core), `_field_digits` resolves `decimal.precision` names through
+  `odoo_orm::fields_numeric::float_get_digits` (orm-fields).
+- The `current_test` machinery: the `odoo.modules.module.current_test`
+  global is the crate-local `CurrentTest` snapshot (`common/helpers.rs`);
+  `flushing_cursor`'s isinstance gate, `_disable_flushing_cursor` branch
+  and no-transaction branch run, the simulate-commit region
+  (common.py:191-235) stays the `odoo_orm::test_support` seam;
+  `release_test_lock` reports the current tag and exits on re-acquire
+  failure; `assertCanOpenTestCursor` is complete (identity check + cookie
+  check through `odoo_http::root::request_opt`); `with_user` searches
+  through the ORM; `debug_mode` binds a real `Request` via
+  `odoo_http::root::with_request` (the Mock of the Python — see the
+  integration status file, Deviations); `_request_handler` is the real
+  handler below the mock stack (raises `BlockedRequest`).
+- `setUpClass` runs its tail (the psutil / mock-patcher sweeps are dropped,
+  see Deviations) and `TransactionCase.set_up_class` stores the class env
+  (`set_class_env` — read by the suite runner). The registration macros
+  mark their classes as TransactionCase subclasses for the flushing_cursor
+  isinstance gate.
+- Remaining seams (unchanged, all outside this crate): `assertQueries`
+  (query-recording hook on Cursor), `registry_test_mode` (odoo-orm
+  test-cursor mode), the flushing_cursor simulate-commit region, freezegun
+  (`FreezeTime`, `mock_datetime_and_now`), `allow_pdf_render`
+  (`_run_wkhtmltopdf__` monkeypatch), `can_import` (compile-time),
+  `get_method_additional_tags` (`inspect.getsource`), the `wrote` setter,
+  the Cursor callback snapshot.

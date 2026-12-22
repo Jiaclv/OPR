@@ -147,3 +147,17 @@
   (`odoo.modules.module.current_test`) land.
 - `_createClassOrModuleLevelException` needs the SkipTest representation of
   tests-case to distinguish skips from errors.
+
+## Integration pass (tests-integration)
+- The run loop of `OdooSuite::run` is complete: `_handleClassSetUp_base` /
+  `_tearDownPreviousClass_base` delegate to `crate::case::handleClassSetUp`
+  / `crate::case::tearDownPreviousClass`, `_createClassOrModuleLevelException`
+  to `crate::case::create_class_or_module_level_exception`, and the
+  suite.py:41-87 loop (retries, soft-fail + `lower_logging`, the class
+  hooks, the skipped tests of a failed setUpClass) runs with unit tests
+  pinning it — see `porting/status/tests-integration.md`.
+- `odoo.modules.module.current_test` is the crate-local `CurrentTest`
+  snapshot of `common/helpers.rs` (odoo-modules cannot reference the tests
+  types — see the integration status file, Deviations).
+- The `TestContext` trait gained `as_any` (the downcast hook); `case.rs`
+  provides the `as_test_fn!` macro.

@@ -27,6 +27,22 @@ impl std::fmt::Display for BlockedRequest {
 
 impl std::error::Error for BlockedRequest {}
 
+impl From<BlockedRequest> for OdooError {
+    /// The port's error enum has no ConnectionError variant (BlockedRequest
+    /// subclasses `requests.exceptions.ConnectionError`): the blocked
+    /// requests surface as `Internal` errors carrying the BlockedRequest
+    /// message — [`is_blocked_request`] is the `except BlockedRequest` test.
+    fn from(blocked: BlockedRequest) -> OdooError {
+        OdooError::internal(format!("BlockedRequest: {}", blocked.0))
+    }
+}
+
+/// The `except BlockedRequest:` test over the port's one error type (the
+/// message marker the `From<BlockedRequest>` conversion installs).
+pub fn is_blocked_request(err: &OdooError) -> bool {
+    err.to_string().starts_with("BlockedRequest:")
+}
+
 /// `requests.PreparedRequest`: the outgoing request the mocks match against.
 #[derive(Clone, Debug)]
 pub struct PreparedRequest {

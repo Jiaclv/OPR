@@ -244,14 +244,22 @@ impl Opener {
         let timeout = request.timeout;
         let allow_redirects = request.allow_redirects;
         let real_send = move |prepared: PreparedRequest| -> ResponseFuture {
-            Box::pin(async move { Self::wire_send(prepared, timeout, allow_redirects).await })
+            Box::pin(async move {
+                // `cls._request_handler(s, r, **kw)` — the patched
+                // `Session.send` of the Python: the localhost/file allowance
+                // and the `BlockedRequest` of BaseCase sit below the mock
+                // stack (the `_super_send` delegation).
+                crate::common::base_case::BaseCase::_request_handler(prepared, timeout, allow_redirects)
+                    .await
+            })
         };
         super::mock_client::send(&real_send, prepared).await
     }
 
     /// The real client (`requests.sessions.Session.send`): a reqwest request
-    /// built from the prepared one.
-    async fn wire_send(prepared: PreparedRequest, timeout: Option<f64>, allow_redirects: bool) -> OdooResult<MockResponse> {
+    /// built from the prepared one. (Called below the mock stack — see
+    /// [`Opener::real_send`]; `BaseCase::_request_handler` delegates to it.)
+    pub(crate) async fn wire_send(prepared: PreparedRequest, timeout: Option<f64>, allow_redirects: bool) -> OdooResult<MockResponse> {
         let client = if allow_redirects { &CLIENT_FOLLOW } else { &CLIENT_NO_REDIRECT };
         let method = reqwest::Method::from_bytes(prepared.method.as_bytes())
             .map_err(|e| OdooError::internal(format!("invalid method {}: {e}", prepared.method)))?;

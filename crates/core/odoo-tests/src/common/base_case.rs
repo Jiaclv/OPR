@@ -25,7 +25,7 @@ use indexmap::IndexMap;
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 use odoo_orm::environments::Environment;
-use odoo_orm::fields::{FieldArgs, FieldDef, FieldType, FloatDigits};
+use odoo_orm::fields::{FieldArgs, FieldDef, FieldType};
 use odoo_orm::identifiers::Id;
 use odoo_orm::records::Records;
 use odoo_orm::registry::Registry;
@@ -65,38 +65,54 @@ pub fn test_cursor_lock_timeout() -> Duration {
 }
 
 /// The per-class resources Python keeps on the class object
-/// (`cls.registry` / `cls.cr`, set by `TransactionCase.setUpClass` and read
-/// by `registry_test_mode` when its arguments are `None`).
-static CLASS_RESOURCES: LazyLock<
-    Mutex<std::collections::HashMap<ClassKey, (Option<Arc<Registry>>, Option<Cursor>)>>,
-> = LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
+/// (`cls.registry` / `cls.cr` / `cls.env`, set by `TransactionCase.setUpClass`
+/// and read by `registry_test_mode` when its arguments are `None`, and by the
+/// suite runner when it builds the per-test instances).
+#[derive(Default)]
+struct ClassResources {
+    registry: Option<Arc<Registry>>,
+    cr: Option<Cursor>,
+    env: Option<Environment>,
+}
 
-fn with_class_resources<T>(
-    class: ClassKey,
-    f: impl FnOnce(&mut (Option<Arc<Registry>>, Option<Cursor>)) -> T,
-) -> T {
+static CLASS_RESOURCES: LazyLock<Mutex<std::collections::HashMap<ClassKey, ClassResources>>> =
+    LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
+
+fn with_class_resources<T>(class: ClassKey, f: impl FnOnce(&mut ClassResources) -> T) -> T {
     let mut resources = CLASS_RESOURCES.lock().unwrap_or_else(|p| p.into_inner());
     f(resources.entry(class).or_default())
 }
 
 /// `cls.registry = registry` (what `TransactionCase.setUpClass` stores).
 pub fn set_class_registry(class: ClassKey, registry: Arc<Registry>) {
-    with_class_resources(class, |resources| resources.0 = Some(registry));
+    with_class_resources(class, |resources| resources.registry = Some(registry));
 }
 
 /// `cls.registry` (the `registry=None` default of `registry_test_mode`).
 pub fn class_registry(class: ClassKey) -> Option<Arc<Registry>> {
-    with_class_resources(class, |resources| resources.0.clone())
+    with_class_resources(class, |resources| resources.registry.clone())
 }
 
 /// `cls.cr = cr` (what `TransactionCase.setUpClass` stores).
 pub fn set_class_cr(class: ClassKey, cr: Cursor) {
-    with_class_resources(class, |resources| resources.1 = Some(cr));
+    with_class_resources(class, |resources| resources.cr = Some(cr));
 }
 
 /// `cls.cr` (the `cr=None` default of `registry_test_mode`).
 pub fn class_cr(class: ClassKey) -> Option<Cursor> {
-    with_class_resources(class, |resources| resources.1.clone())
+    with_class_resources(class, |resources| resources.cr.clone())
+}
+
+/// `cls.env = api.Environment(cls.cr, api.SUPERUSER_ID, {})` (what
+/// `TransactionCase.setUpClass` stores; the suite runner passes it to the
+/// per-test instances).
+pub fn set_class_env(class: ClassKey, env: Environment) {
+    with_class_resources(class, |resources| resources.env = Some(env));
+}
+
+/// `cls.env`.
+pub fn class_env(class: ClassKey) -> Option<Environment> {
+    with_class_resources(class, |resources| resources.env.clone())
 }
 
 /// `BaseCase.__init_subclass__` (common.py:597): assigns the default test
@@ -215,40 +231,38 @@ impl BaseCase {
         BaseCase::from_case(crate::case::TestCase::new(method_name, class_, registry, cr, env))
     }
 
-    /// `BaseCase.setUpClass` (common.py:633): the class-level setup. The
-    /// parts that monkeypatch Python objects (`requests.Session.send`,
-    /// `Registry.new`) or sweep child processes (`psutil`) are the seams of
-    /// the method — see the status file.
-    // the body is behind the psutil seam — the tail is unreachable until a
-    // psutil story lands (the same shape as shell.rs).
-    #[allow(unreachable_code, unused_variables)]
+    /// `BaseCase.setUpClass` (common.py:633): the class-level setup.
+    ///
+    /// Two parts of the Python have no port equivalent (see the status
+    /// file): the psutil sweep of the leftover child processes
+    /// (common.py:635-641 — psutil is not a dependency of this crate) and
+    /// the unittest.mock patcher sweep (common.py:644-648). The
+    /// `Session.send` patch (common.py:650-660) is unconditional here: the
+    /// port has no session object to patch, and every outgoing request of
+    /// the test framework goes through [`BaseCase::_request_handler`]
+    /// already. The `Registry.new` patch (common.py:666) needs a test flag
+    /// on odoo_orm's `Registry::new` ([`forbidden_registry_new`] is the
+    /// guard it would call).
     pub async fn set_up_class(_class: ClassKey) -> OdooResult<()> {
-        todo!(
-            "TODO(port): tests/common.py:635-641 sweeps the leftover child processes with \
-             psutil (not a dependency of this crate)"
-        );
-        // The rest of setUpClass, for the integrator (unreachable until the
-        // seam lands):
-        #[allow(unreachable_code)]
-        {
-            // `cls.addClassCleanup(check_remaining_patchers)` — the
-            // unittest.mock `_patch._active_patches` sweep: no mock
-            // machinery in the port (see the status file, Dropped).
-            //
-            // `super().setUpClass()` — the base TestCase's setUpClass is the
-            // no-op of case.rs (no hook registered for this class).
-            //
-            // `if 'standard' in cls.test_tags or 'click_all' in cls.test_tags:`
-            // patch requests.sessions.Session.send with `cls._request_handler`
-            // — the blocked-request machinery is unit tests-http's (see
-            // [`BaseCase::_request_handler`]).
-            //
-            // `cls.startClassPatcher(patch.object(Registry, 'new', forbidden))`
-            // — associated functions cannot be patched in Rust; the guard is
-            // [`forbidden_registry_new`] until odoo_orm grows a test flag
-            // (see the status file).
-            Ok(())
-        }
+        // `cls.addClassCleanup(check_remaining_processes)` — the psutil
+        // sweep is not ported (see the status file, Deviations).
+        //
+        // `cls.addClassCleanup(check_remaining_patchers)` — the
+        // unittest.mock `_patch._active_patches` sweep: no mock machinery in
+        // the port (see the status file, Dropped).
+        //
+        // `super().setUpClass()` — the base TestCase's setUpClass is the
+        // no-op of case.rs (no hook registered for this class).
+        //
+        // `if 'standard' in cls.test_tags or 'click_all' in cls.test_tags:`
+        // patch requests.sessions.Session.send with `cls._request_handler` —
+        // unconditional in the port (see the docstring above).
+        //
+        // `cls.startClassPatcher(patch.object(Registry, 'new', forbidden))`
+        // — associated functions cannot be patched in Rust; the guard is
+        // [`forbidden_registry_new`] until odoo_orm grows a test flag (see
+        // the status file).
+        Ok(())
     }
 
     /// The `forbidden` function `setUpClass` patches `Registry.new` with:
@@ -259,26 +273,78 @@ impl BaseCase {
         Err(OdooError::internal("cannot call Registry.new during testing"))
     }
 
-    /// `BaseCase._request_handler` (common.py:616): the `requests.Session.send`
-    /// replacement that allows the localhost and `file:` requests and blocks
-    /// the others with `BlockedRequest`.
+    /// `BaseCase._request_handler(s, r, /, **kw)` (common.py:616): the
+    /// `requests.Session.send` replacement that allows the localhost and
+    /// `file:` requests and blocks the others with `BlockedRequest`.
     ///
-    /// Python signature: `(s: Session, r: PreparedRequest, **kw)`. The port's
-    /// HTTP client is reqwest and has no global session object to patch, and
-    /// `BlockedRequest` belongs to unit tests-http — the method is the seam
-    /// marker (see the status file).
-    pub fn _request_handler() -> OdooResult<()> {
-        todo!(
-            "TODO(port): tests/common.py:616 patches requests.Session.send (no requests-session \
-             monkeypatch in the port; BlockedRequest is unit tests-http)"
-        )
+    /// Python patches `requests.sessions.Session.send` with this classmethod
+    /// in `setUpClass` (for the `standard`/`click_all` classes); the port has
+    /// no global session object to patch — every outgoing request of the test
+    /// framework goes through the mock stack, whose fallback IS this handler
+    /// (`Opener::real_send` calls it below the mocks, the same delegation
+    /// `_super_send` had). The `timeout` travels with the request in the port
+    /// (the `**kw` of the Python).
+    // (a classmethod on the Python side; the port needs no receiver)
+    #[allow(non_snake_case)]
+    pub async fn _request_handler(
+        request: crate::common_http::mock_client::PreparedRequest,
+        timeout: Option<f64>,
+        allow_redirects: bool,
+    ) -> OdooResult<crate::common_http::mock_client::MockResponse> {
+        use crate::common::helpers::HOST;
+        use crate::common_http::opener::Opener;
+        use crate::common_http::url_utils::urlsplit;
+
+        // `url = urlsplit(r.url)`; `timeout = kw.get('timeout')`
+        let url = urlsplit(&request.url);
+        let hostname = url.hostname();
+        let mut timeout = timeout;
+        if let Some(value) = timeout {
+            if value < 10.0 {
+                // `_logger.getChild('requests')` — the target below the
+                // module's.
+                log::info!(
+                    target: "odoo.tests.common.requests",
+                    "request {} with timeout {} increased to 10s during tests",
+                    hostname, value,
+                );
+                timeout = Some(10.0);
+            }
+        }
+        // `if url.hostname in (HOST, 'localhost'): return _super_send(s, r, **kw)`
+        if hostname == HOST || hostname == "localhost" {
+            return Opener::wire_send(request, timeout, allow_redirects).await;
+        }
+        // `if url.scheme == 'file': return _super_send(s, r, **kw)`
+        if url.scheme == "file" {
+            return Opener::wire_send(request, timeout, allow_redirects).await;
+        }
+        log::info!(
+            target: "odoo.tests.common.requests",
+            "Blocking un-mocked external HTTP request {} {}",
+            request.method, request.url,
+        );
+        // `raise BlockedRequest(f"External requests verboten (was {r.method} {r.url})")`
+        Err(crate::common_http::mock_client::BlockedRequest(format!(
+            "External requests verboten (was {} {})",
+            request.method, request.url,
+        )).into())
     }
 
-    /// `BaseCase.setUp` (common.py:668): reset the http-request state.
+    /// `BaseCase.setUp` (common.py:668): reset the http-request state. The
+    /// reset is mirrored into the current-test snapshot — the request
+    /// threads read `current_test.http_request_key` from it (the Python
+    /// reads the attribute of the live instance).
     pub async fn set_up(&mut self) -> OdooResult<()> {
         self.case.set_up().await?;
         self.http_request_key = String::new();
         self.http_request_allow_all = false;
+        if let Some(current) = crate::common::helpers::current_test() {
+            if current.id == self.case.id {
+                *current.http_request_key.lock().unwrap_or_else(|p| p.into_inner()) = String::new();
+                current.http_request_allow_all.store(false, Ordering::SeqCst);
+            }
+        }
         Ok(())
     }
 
@@ -293,17 +359,14 @@ impl BaseCase {
     }
 
     /// `BaseCase.uid` (setter): set the uid by changing the test's
-    /// environment.
+    /// environment, and make it the transaction's default one.
     pub fn set_uid(&mut self, user: i64) -> OdooResult<()> {
         // `self.env = self.env(user=user)`
         self.case.env = self.case.env.derived(Some(user), None, None)?;
-        // `self.env.transaction.default_env = self.env` — set the updated
-        // environment as the default one; `default_env` is private in
-        // odoo_orm::environments.
-        todo!(
-            "TODO(port): tests/common.py:686 sets transaction.default_env (private in \
-             odoo_orm::environments, unit orm-core)"
-        );
+        // `self.env.transaction.default_env = self.env`
+        let env = self.case.env.clone();
+        self.case.env.transaction().set_default_env(&env);
+        Ok(())
     }
 
     /// `BaseCase.ref` (common.py:688): returns the database ID for the
@@ -375,9 +438,6 @@ impl BaseCase {
     /// `BaseCase.with_user(login)` (common.py:748): change user for a given
     /// test, like `with self.with_user() ...` — the with-body is the `body`
     /// argument, the user is restored after it (whatever its outcome).
-    // the body is behind the Records.search seam — the tail is unreachable
-    // until unit orm-search lands (the same shape as shell.rs).
-    #[allow(unreachable_code, unused_variables)]
     pub async fn with_user<T>(
         &mut self,
         login: &str,
@@ -386,23 +446,25 @@ impl BaseCase {
         let old_uid = self.uid();
         let old_env = self.case.env.clone();
         let result = {
-            // user = self.env['res.users'].sudo().search([('login', '=', login)], order='login')
-            let user: Records =
-                todo!("TODO(port): tests/common.py:754 uses Records.search (unit orm-search)");
-            {
-                // `assert user, "Login %s not found" % login`
-                if user.is_empty() {
-                    return Err(self.fail(format!("Login {login} not found")));
-                }
-                // switch user (`self.uid = user.id`)
-                let uid = match user.id()? {
-                    Id::Db(id) => id,
-                    Id::New(_) => return Err(OdooError::internal("int(NewId) is not possible")),
-                };
-                self.set_uid(uid)?;
-                self.case.env = self.case.env.derived(Some(uid), None, None)?;
-                body(self).await
+            // `user = self.env['res.users'].sudo().search([('login', '=', login)], order='login')`
+            let user = self
+                .case
+                .env
+                .model("res.users")
+                .sudo(true)
+                .search(&v!([v!(["login", "=", login])]), 0, None, Some("login"))
+                .await?;
+            // `assert user, "Login %s not found" % login`
+            if user.is_empty() {
+                return Err(self.fail(format!("Login {login} not found")));
             }
+            // switch user (`self.uid = user.id` — the uid setter)
+            let uid = match user.id()? {
+                Id::Db(id) => id,
+                Id::New(_) => return Err(OdooError::internal("int(NewId) is not possible")),
+            };
+            self.set_uid(uid)?;
+            body(self).await
         };
         // finally: back
         self.case.env = old_env;
@@ -412,34 +474,49 @@ impl BaseCase {
 
     /// `BaseCase.debug_mode` (common.py:765): enable the effects of debug
     /// mode (in particular for group ``base.group_no_one``) — the with-body
-    /// is the `body` argument. The mock request and the `odoo.http.request_var`
-    /// contextvar are unit http-core's (seams, see the status file).
-    // the body is behind the request_var seam — the tail is unreachable until
-    // unit http-core lands (the same shape as shell.rs).
-    #[allow(unreachable_code, unused_variables)]
+    /// is the `body` argument.
+    ///
+    /// The Python builds a `Mock` request and binds it to
+    /// `odoo.http.request_var`; the port builds a real
+    /// `odoo_http::requestlib::Request` carrying the same fields
+    /// (`db`, `env`, `session` with `debug='1'` — the readers cannot tell a
+    /// Mock from a real request, see the status file) and scopes it with
+    /// `odoo_http::root::with_request` (the task-local of `request_var`):
+    /// the scope restores the previous state, which is the
+    /// `request_var.reset(reset_req)` of the `finally` (the
+    /// 'Wrong request stack cleanup.' check has no way to fail under the
+    /// scope form).
     pub async fn debug_mode<T>(
         &mut self,
         body: impl for<'a> FnOnce(&'a mut BaseCase) -> BoxFuture<'a, OdooResult<T>> + Send,
     ) -> OdooResult<T> {
-        todo!(
-            "TODO(port): tests/common.py:768-778 builds the Mock request and sets \
-             odoo.http.request_var (unit http-core)"
-        );
-        // The body, for the integrator (unreachable until the seam lands):
-        #[allow(unreachable_code)]
-        {
-            // `self.env.flush_all(); self.env.invalidate_all()`
+        use odoo_http::session::Session;
+
+        // `request = Mock(httprequest=Mock(host='localhost'), db=...,
+        //  env=..., session=DotDict(get_default_session(), debug='1', sid=''))`
+        let http = http::Request::builder()
+            .method(http::Method::GET)
+            .uri("/")
+            .body(bytes::Bytes::new())
+            .map_err(|e| OdooError::internal(e.to_string()))?;
+        let request = odoo_http::requestlib::Request::from_http(http, None);
+        request.set_db(self.case.cr.dbname().to_string());
+        request.set_env(self.case.env.clone());
+        let mut session_data = odoo_http::session::get_default_session();
+        session_data.insert("debug".to_string(), Value::from("1"));
+        session_data.insert("sid".to_string(), Value::from(""));
+        request.set_session(Session::new(session_data, "", true));
+
+        // `self.env.flush_all(); self.env.invalidate_all()`
+        self.case.env.flush_all().await?;
+        self.case.env.invalidate_all(true).await?;
+        // `reset_req = request_var.set(request); yield; ...` — the scope form
+        let result = odoo_http::root::with_request(request, body(self)).await;
+        if result.is_ok() {
             self.case.env.flush_all().await?;
             self.case.env.invalidate_all(true).await?;
-            let result = body(self).await;
-            if result.is_ok() {
-                self.case.env.flush_all().await?;
-                self.case.env.invalidate_all(true).await?;
-            }
-            // finally: `request_var.reset(reset_req)` and the request-stack
-            // check — unit http-core.
-            result
         }
+        result
     }
 
     /// `BaseCase._raisesContext` (common.py:789): context manager that clears
@@ -652,19 +729,13 @@ impl BaseCase {
     }
 
     /// `records._fields[f].get_digits(record.env)` for the `Float` fields:
-    /// the decimal digits of the static `digits` parameter. A
-    /// `decimal.precision` name needs the ORM lookup (unit orm-fields-1).
-    fn _field_digits(&self, field: &FieldDef) -> OdooResult<Option<i64>> {
-        match &field.args {
-            FieldArgs::Float { digits: Some(FloatDigits::Pair(_, decimal)), .. } => Ok(Some(*decimal)),
-            FieldArgs::Float { digits: Some(FloatDigits::PrecisionName(_)), .. } => {
-                todo!(
-                    "TODO(port): tests/common.py:991 uses Float.get_digits with a \
-                     decimal.precision name (unit orm-fields-1)"
-                )
-            }
-            _ => Ok(None),
-        }
+    /// the decimal digits of the field — a `decimal.precision` name resolves
+    /// through the ORM (`odoo_orm::fields_numeric::float_get_digits`, the
+    /// port of `Float.get_digits`).
+    async fn _field_digits(&self, records: &Records, field: &FieldDef) -> OdooResult<Option<i64>> {
+        Ok(odoo_orm::fields_numeric::float_get_digits(field, records.env())
+            .await?
+            .map(|(_, decimal)| decimal))
     }
 
     /// `records._fields[f].get_currency_field(record)`: the currency field
@@ -801,7 +872,7 @@ impl BaseCase {
                     }
                     FieldType::Float => {
                         // `case odoo.fields.Float() as field if digits := field.get_digits(...)`
-                        let digits = self._field_digits(field)?;
+                        let digits = self._field_digits(records, field).await?;
                         match digits {
                             Some(digits) => Cell::Approx(Approx::new(
                                 record_value.to_f64().unwrap_or(f64::NAN),
@@ -1066,12 +1137,13 @@ impl BaseCase {
     pub async fn new_test_cursor(
         cr: &Cursor,
         readonly: bool,
-    ) -> OdooResult<crate::test_cursor::TestCursor> {
+    ) -> OdooResult<Arc<crate::test_cursor::TestCursor>> {
         crate::test_cursor::TestCursor::new(
             cr,
             registry_test_lock(),
             readonly && REGISTRY_READONLY_ENABLED.load(Ordering::SeqCst),
         )
+        .await
     }
 
     /// `BaseCase.registry_test_mode(cr=None, registry=None)` (common.py:1077):
@@ -1118,55 +1190,64 @@ impl BaseCase {
 
     /// `BaseCase.assertCanOpenTestCursor` (common.py:1145): asserts that we
     /// can currently open a test cursor. The `odoo.modules.module.current_test`
-    /// check and the request-cookie reads are the seams (unit modules-loading
-    /// / http-core).
-    // the body is behind the current_test seam — the tail is unreachable
-    // until unit modules-loading lands (the same shape as shell.rs).
-    #[allow(unreachable_code, unused_variables)]
+    /// global is [`crate::common::helpers::current_test`]; the request reads
+    /// go through `odoo_http::root::request_opt` (the raw request cookies of
+    /// the Python are the parsed Cookie header of the port — see the status
+    /// file).
+    // (`isinstance(request, Mock)` has no Mock machinery in the port: the
+    // branch is dropped, like the `debug_mode` Mock it guarded.)
     pub async fn assertCanOpenTestCursor(&self) -> OdooResult<()> {
-        todo!(
-            "TODO(port): tests/common.py:1147 reads odoo.modules.module.current_test (unit \
-             modules-loading) for the 'already in a test' check"
-        );
-        // The rest of the check, for the integrator (unreachable until the
-        // seam lands):
-        #[allow(unreachable_code)]
-        {
-            // `if isinstance(request, Mock): return` and
-            // `if not request or self.http_request_allow_all: return` — the
-            // request contextvar is unit http-core.
-            let http_request_key: Option<String> = todo!(
-                "TODO(port): tests/common.py:1161 reads the test_cursor cookie from \
-                 request.httprequest.cookies (unit http-core)"
+        // `if odoo.modules.module.current_test is not self:`
+        let current = crate::common::helpers::current_test();
+        let is_self = current.as_ref().map(|test| test.id == self.case.id).unwrap_or(false);
+        if !is_self {
+            let message = format!(
+                "Trying to open a test cursor for {} while already in a test {}",
+                self.case.canonical_tag(),
+                current.as_ref().map(|test| test.canonical_tag.clone()).unwrap_or_default(),
             );
-            #[allow(unreachable_code)]
-            {
-                let http_request_required_key = &self.http_request_key;
-                if http_request_key.as_deref() != Some(http_request_required_key.as_str()) {
-                    let expected = if http_request_required_key.is_empty() {
-                        "None (request are not enabled)".to_string()
-                    } else {
-                        http_request_required_key.clone()
-                    };
-                    // `_logger.runbot(...)` — the port logs at INFO (no runbot
-                    // level in the log facade; same decision as tests-core).
-                    log::info!(
-                        target: TARGET,
-                        "Request with path <request path (unit http-core)> has been ignored \
-                         during test as it does not contain the test_cursor cookie or it is \
-                         expired. (required {expected:?}, got {:?})",
-                        http_request_key,
-                    );
-                    // `raise BadRequest('Request ignored during test as it does not
-                    // contain the required cookie.')` — werkzeug's BadRequest has
-                    // no error variant in the port (see the status file).
-                    return Err(OdooError::internal(
-                        "Request ignored during test as it does not contain the required cookie.",
-                    ));
-                }
-                Ok(())
-            }
+            // `_logger.runbot(message)` — the port logs at INFO.
+            log::info!(target: TARGET, "{message}");
+            // `raise BadRequest(message)` — werkzeug's BadRequest has no
+            // error variant in the port (see the status file).
+            return Err(OdooError::internal(message));
         }
+        // `if not request or self.http_request_allow_all: return`
+        let Some(request) = odoo_http::root::request_opt() else {
+            return Ok(());
+        };
+        if self.http_request_allow_all {
+            return Ok(());
+        }
+        // `http_request_key = request.httprequest.cookies.get(TEST_CURSOR_COOKIE_NAME)`
+        let http_request_key = request
+            .cookies()
+            .get(crate::common::helpers::TEST_CURSOR_COOKIE_NAME)
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        if http_request_key.as_deref() != Some(self.http_request_key.as_str()) {
+            let expected = if self.http_request_key.is_empty() {
+                "None (request are not enabled)".to_string()
+            } else {
+                self.http_request_key.clone()
+            };
+            // `_logger.runbot(...)` — the port logs at INFO (no runbot level
+            // in the log facade; same decision as tests-core).
+            log::info!(
+                target: TARGET,
+                "Request with path {} has been ignored during test as it does not contain the \
+                 test_cursor cookie or it is expired. (required {expected:?}, got {:?})",
+                request.path(),
+                http_request_key,
+            );
+            // `raise BadRequest('Request ignored during test as it does not
+            // contain the required cookie.')` — werkzeug's BadRequest has
+            // no error variant in the port.
+            return Err(OdooError::internal(
+                "Request ignored during test as it does not contain the required cookie.",
+            ));
+        }
+        Ok(())
     }
 
     /// `BaseCase.get_method_additional_tags(test_method)` (common.py:1176):

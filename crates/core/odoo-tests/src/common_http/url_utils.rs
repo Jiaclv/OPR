@@ -32,6 +32,29 @@ impl std::fmt::Display for SplitResult {
     }
 }
 
+impl SplitResult {
+    /// `s.hostname`: the netloc lower-cased, without the userinfo and the
+    /// port (`urllib.parse.SplitResult.hostname` — empty for no netloc).
+    pub fn hostname(&self) -> String {
+        let mut host = self.netloc.as_str();
+        // the userinfo runs until the last '@' (an IPv6 host keeps brackets)
+        if let Some(at) = host.rfind('@') {
+            host = &host[at + 1..];
+        }
+        // the port runs after the last ':' that is outside brackets
+        if !host.starts_with('[') {
+            if let Some((before, port)) = host.rsplit_once(':') {
+                if port.chars().all(|c| c.is_ascii_digit()) && !port.is_empty() {
+                    host = before;
+                }
+            }
+        } else if let Some(end) = host.find(']') {
+            host = &host[..=end];
+        }
+        host.to_ascii_lowercase()
+    }
+}
+
 /// `urllib.parse.urlsplit(url)` (common.py uses it on http(s) URLs only).
 pub fn urlsplit(url: &str) -> SplitResult {
     let mut split = SplitResult::default();

@@ -208,13 +208,130 @@ pub fn set_disable_flushing_cursor(disabled: bool) {
     DISABLE_FLUSHING_CURSOR.store(disabled, Ordering::SeqCst);
 }
 
+/// `_disable_flushing_cursor` (read by `flushing_cursor` and
+/// `TestCursor::new`).
+pub fn disable_flushing_cursor() -> bool {
+    DISABLE_FLUSHING_CURSOR.load(Ordering::SeqCst)
+}
+
+// ---------------------------------------------------------------------------
+// `odoo.modules.module.current_test` (module.py:113: `current_test: TestCase
+// | None = None`)
+// ---------------------------------------------------------------------------
+//
+// The global the suite runner writes (suite.py:48, 78, 86) and the test-cursor
+// machinery reads (`test_cursor.py:49-58`, `common.py:165`, `common.py:177`,
+// `common.py:1147-1148`). The Python global holds the TestCase instance
+// itself; the port stores the snapshot of it the readers use. It lives in this
+// crate and not in `odoo-modules` because the layering forbids the lower
+// crate from referencing the tests types (the Python module-level assignment
+// is a runtime write, the Rust global needs the type at compile time — see
+// the status file).
+
+/// The snapshot of the running test (`odoo.modules.module.current_test`).
+pub struct CurrentTest {
+    /// The identity the `current_test is not self` check of
+    /// `assertCanOpenTestCursor` compares (common.py:1147): the running
+    /// `TestCase`'s [`crate::case::TestCase::id`].
+    pub id: u64,
+    /// `current_test.__class__`, as the class key — the
+    /// `isinstance(current_test, TransactionCase)` check of
+    /// `flushing_cursor` reads the class registration.
+    pub class: crate::case::ClassKey,
+    /// `current_test.canonical_tag` (a property over
+    /// `get_canonical_tag()`).
+    pub canonical_tag: String,
+    /// `current_test.http_request_key`, kept live by `BaseCase::set_up` and
+    /// `HttpCase::allow_requests` (the request threads read it through the
+    /// snapshot — the Python reads the attribute of the live instance).
+    pub http_request_key: Mutex<String>,
+    /// `current_test.http_request_allow_all` — same as the key above.
+    pub http_request_allow_all: AtomicBool,
+}
+
+impl CurrentTest {
+    /// The snapshot of an entry about to run (`from_entry` + the identity of
+    /// the instance the runner builds for it).
+    pub fn from_entry(entry: &crate::suite::TestEntry, identity: u64) -> CurrentTest {
+        CurrentTest {
+            id: identity,
+            class: (entry.module_path, entry.class_name),
+            canonical_tag: crate::case::TestCase::canonical_tag_of(entry.module_path, entry.class_name, entry.name),
+            http_request_key: Mutex::new(String::new()),
+            http_request_allow_all: AtomicBool::new(false),
+        }
+    }
+}
+
+/// `odoo.modules.module.current_test` — the current value.
+pub fn current_test() -> Option<Arc<CurrentTest>> {
+    CURRENT_TEST
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone()
+}
+
+/// `odoo.modules.module.current_test = test` (or `= None`).
+pub fn set_current_test(test: Option<Arc<CurrentTest>>) {
+    *CURRENT_TEST.lock().unwrap_or_else(|p| p.into_inner()) = test;
+}
+
+static CURRENT_TEST: LazyLock<Mutex<Option<Arc<CurrentTest>>>> = LazyLock::new(|| Mutex::new(None));
+
+/// The body of `assertCanOpenTestCursor` after the identity check — the
+/// request-cookie part (common.py:1151-1174), as the snapshot of
+/// `TestCursor::new` reads it (the receiver there IS the current test, so
+/// `current_test is not self` never triggers; the `isinstance(request, Mock)`
+/// branch has no Mock machinery in the port and is dropped).
+pub async fn assert_can_open_test_cursor(current: &CurrentTest) -> OdooResult<()> {
+    // `if not request or self.http_request_allow_all: return`
+    let Some(request) = odoo_http::root::request_opt() else {
+        return Ok(());
+    };
+    if current.http_request_allow_all.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    // `http_request_required_key = self.http_request_key`
+    let http_request_required_key = current
+        .http_request_key
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    // `http_request_key = request.httprequest.cookies.get(TEST_CURSOR_COOKIE_NAME)`
+    // — the raw transmitted cookies: the port parses the Cookie header of
+    // the request (see the status file, Deviations).
+    let http_request_key = request
+        .cookies()
+        .get(TEST_CURSOR_COOKIE_NAME)
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    if http_request_key.as_deref() != Some(http_request_required_key.as_str()) {
+        let expected = if http_request_required_key.is_empty() {
+            "None (request are not enabled)".to_string()
+        } else {
+            http_request_required_key.clone()
+        };
+        // `_logger.runbot(...)` — the port logs at INFO (no runbot level).
+        log::info!(
+            target: TARGET,
+            "Request with path {} has been ignored during test as it does not contain the \
+             test_cursor cookie or it is expired. (required {:?}, got {:?})",
+            request.path(),
+            expected,
+            http_request_key,
+        );
+        // `raise BadRequest(...)` — werkzeug's BadRequest has no error
+        // variant in the port (see the status file).
+        return Err(OdooError::internal(
+            "Request ignored during test as it does not contain the required cookie.",
+        ));
+    }
+    Ok(())
+}
+
 /// `release_test_lock(check_acquired=False)` (common.py:153): releases the
 /// test lock in a context manager, the lock is acquired once the context is
 /// over. (The `with` form is the body argument — see the status file.)
-///
-/// On failure to re-acquire, the Python reports
-/// `odoo.modules.module.current_test.canonical_tag` and exits (unit
-/// modules-loading) — that reporting is the remaining seam.
 pub async fn release_test_lock<F, Fut, T>(check_acquired: bool, body: F) -> OdooResult<T>
 where
     F: FnOnce() -> Fut,
@@ -228,11 +345,15 @@ where
     let result = body().await;
     // finally: re-acquire the lock
     if !registry_test_lock().acquire_timeout(Duration::from_secs(60)) {
-        todo!(
-            "TODO(port): tests/common.py:165 reads \
-             odoo.modules.module.current_test.canonical_tag (unit modules-loading) to report \
-             'Could not re-acquire the registry lock during <tag>, exiting...' and exit"
-        );
+        // `tag = odoo.modules.module.current_test.canonical_tag;
+        //  exit(f'Could not re-acquire the registry lock during {tag}, exiting...')`
+        // — the Python `exit()` raises SystemExit; the port reports and
+        // exits (the same shape as `get_db_name`).
+        let tag = current_test()
+            .map(|current| current.canonical_tag.clone())
+            .unwrap_or_default();
+        eprintln!("Could not re-acquire the registry lock during {tag}, exiting...");
+        std::process::exit(1);
     }
     Ok(result?)
 }
@@ -244,58 +365,56 @@ where
 /// see changes made on the main cursor. You can still continue using the
 /// main cursor inside the block, it will be flushed on exit and then reset.
 ///
-/// The Python touches the internals of the ORM transaction
-/// (`_state_stack__`, `ormcaches`, `registry_caches`, `committing()`) and
-/// reads `odoo.modules.module.current_test`; both are other units'
-/// structures, so the body is behind the seam (see the status file).
-// the body is behind the transaction-internals seam — the tail is
-// unreachable until unit orm-core lands (the same shape as shell.rs).
+/// The `assert isinstance(current_test, TransactionCase)` gate, the
+/// `_disable_flushing_cursor` branch and the no-transaction branch run; the
+/// simulate-commit branch of the Python (common.py:190-235) still touches
+/// the internals of the ORM transaction, which `odoo_orm::environments`
+/// keeps private (see the status file, "For the integrator").
 #[allow(unreachable_code, unused_variables)]
 pub async fn flushing_cursor<F, Fut, T>(cr: &Cursor, body: F) -> OdooResult<T>
 where
     F: FnOnce() -> Fut,
     Fut: Future<Output = OdooResult<T>>,
 {
-    let _ = (body, cr);
-    todo!(
-        "TODO(port): tests/common.py:177 asserts \
-         isinstance(odoo.modules.module.current_test, TransactionCase) (unit modules-loading); \
-         tests/common.py:185-235 mutates the transaction internals (_state_stack__, ormcaches, \
-         registry_caches, committing()) which odoo_orm::environments does not expose yet \
-         (unit orm-core)"
-    );
-    // The full body, for the integrator (unreachable until the seams land):
-    #[allow(unreachable_code)]
-    {
-        // `assert isinstance(odoo.modules.module.current_test, TransactionCase)`:
-        // unit modules-loading.
-
-        if DISABLE_FLUSHING_CURSOR.load(Ordering::SeqCst) {
-            // execution of wkhtml happens in parallel, we don't want to flush
-            // the cursor in that case
-            return body().await;
-        }
-
-        // `if cr.transaction is None: cr.flush(); yield; return` — no
-        // environment to clear.
-        let transaction = match odoo_orm::environments::Transaction::current(cr) {
-            Some(transaction) => transaction,
-            None => {
-                cr.flush().await?;
-                return body().await;
-            }
-        };
-        let _ = transaction;
-        // `state_stack = cr.transaction._state_stack__`, `registry_invalidated
-        // = cr.transaction._registry_invalidated`, `closing = cr._closing` —
-        // private to odoo_orm::environments (unit orm-core); the simulation
-        // of cr.commit() around the body is the remaining port.
-        todo!(
-            "TODO(port): tests/common.py:191-235 simulates cr.commit() on the transaction \
-             (state stack, ormcache parent layers, transaction.committing()) — needs public \
-             access to the Transaction internals (unit orm-core)"
-        );
+    // `assert isinstance(odoo.modules.module.current_test, TransactionCase),
+    //  "only available for TransactionCase"` — the class of the current test
+    // must be registered as a TransactionCase subclass (the registration
+    // macros mark it). Python's assert fails for a None current_test too.
+    let current = current_test();
+    let is_transaction_case = current
+        .as_ref()
+        .map(|current| crate::common::transaction_case::is_transaction_case_class(current.class))
+        .unwrap_or(false);
+    if !is_transaction_case {
+        return Err(OdooError::validation("only available for TransactionCase"));
     }
+
+    if DISABLE_FLUSHING_CURSOR.load(Ordering::SeqCst) {
+        // execution of wkhtml happens in parallel, we don't want to flush
+        // the cursor in that case
+        return body().await;
+    }
+
+    // `if cr.transaction is None: cr.flush(); yield; return` — no
+    // environment to clear.
+    let Some(transaction) = odoo_orm::environments::Transaction::current(cr) else {
+        cr.flush().await?;
+        return body().await;
+    };
+    let _ = &transaction;
+    // `state_stack = cr.transaction._state_stack__`,
+    // `registry_invalidated = cr.transaction._registry_invalidated`,
+    // `closing = cr._closing`; then the parent-layer setup of the registry
+    // caches, `cr._closing = True`, `cr.transaction._state_stack__ = []`,
+    // `with cr.transaction.committing(): pass`, the restore, the body, and
+    // the second simulated commit — the state-stack replacement, the
+    // `cr._closing` flag and the ormcaches parent layers are private to
+    // odoo_orm::environments (see the status file for the exact list).
+    todo!(
+        "TODO(port): tests/common.py:191-235 simulates cr.commit() on the transaction — needs \
+         odoo-orm to expose the state-stack replacement around committing(), the `cr._closing` \
+         flag and the ormcache parent-layer setup (odoo_orm::test_support, unit orm-core)"
+    );
 }
 
 /// The function `test_xsd` wraps: a test method producing the XML documents
@@ -449,12 +568,11 @@ pub async fn new_test_user(
     }
 
     // `return env['res.users'].sudo().with_context(**context).create(create_values)`
-    let _ = context;
-    let _ = env.model("res.users").sudo(true);
-    todo!(
-        "TODO(port): tests/common.py:312 uses Records.create (unit orm-crud); the values are \
-         built above (`create_values`)"
-    );
+    env.model("res.users")
+        .sudo(true)
+        .with_context(context)
+        .create(vec![create_values])
+        .await
 }
 
 /// `loaded_demo_data(env)` (common.py:314): whether the demo data of the
@@ -495,17 +613,9 @@ impl RecordCapturer {
 
     /// `RecordCapturer.__enter__`: snapshot the matching records.
     pub async fn enter(&mut self) -> OdooResult<()> {
-        self._before = Some(
-            self._model
-                // search is a second-wave ORM method (unit orm-search)
-                .clone(),
-        );
-        todo!("TODO(port): tests/common.py:323 uses Records.search (unit orm-search)");
-        #[allow(unreachable_code)]
-        {
-            self._after = None;
-            Ok(())
-        }
+        self._before = Some(self.records_now().await?);
+        self._after = None;
+        Ok(())
     }
 
     /// `RecordCapturer.__exit__(exc_type, ...)`: only diff the records when
@@ -527,11 +637,10 @@ impl RecordCapturer {
         self.records_now().await
     }
 
-    /// `self._model.search(self._domain, order='id')` — the search is a
-    /// second-wave ORM method (unit orm-search).
+    /// `self._model.search(self._domain, order='id')`
     async fn records_now(&self) -> OdooResult<Records> {
-        let _ = &self._domain;
-        todo!("TODO(port): tests/common.py:323/329/334 uses Records.search (unit orm-search)");
+        let domain = Value::from(self._domain.iter_legacy());
+        self._model.search(&domain, 0, None, Some("id")).await
     }
 }
 

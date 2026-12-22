@@ -299,3 +299,30 @@
   the mock-socket chrome handler tests); no test starts Chrome or touches
   the network — `u.cmd tests-http test`: 186 passed / 0 failed / 1 ignored
   (the ignored one is tests-common's PostgreSQL test), zero warnings.
+
+## Integration pass (tests-integration)
+- `_request_handler` is the real handler: `Opener::real_send` routes the
+  mock-stack fallback through `BaseCase::_request_handler`
+  (`common_http::url_utils::SplitResult::hostname()` added for the
+  `url.hostname` comparison) — localhost/`file:` requests reach
+  `Opener::wire_send` (now `pub(crate)`), anything else raises
+  `BlockedRequest` (as an `OdooError::Internal` with the `BlockedRequest:`
+  marker; `mock_client::is_blocked_request` matches it).
+- `_wait_remaining_requests` is complete over
+  `odoo_service::server_threaded::enumerate_threads` + `dumpstacks` (the
+  `thread.url` log attribute has no `ThreadMeta` equivalent — `<UNKNOWN>`).
+- `register_http_case_hooks!` marks the class as a TransactionCase
+  subclass (the flushing_cursor isinstance gate), and `allow_requests`
+  keeps the current-test snapshot's `http_request_key` /
+  `http_request_allow_all` in sync (the request threads read the snapshot).
+- `ChromeBrowser::stop` takes the `ExitStack` out of its mutex for the
+  await (the Send-future requirement the integration exposed).
+- The flushing-cursor seam markers of `url_open` / `make_jsonrpc_request`
+  became gate tests: the flows now reach the
+  `isinstance(current_test, TransactionCase)` gate of `flushing_cursor`
+  and error with it; the simulate-commit region behind the gate is the
+  remaining `odoo_orm::test_support` seam.
+- Unchanged seams: the websocket client (`_open_websocket`), the xml-rpc
+  client (`Transport::request`), `csrf_token` (dead Python),
+  the bus branch, `start_tour`, `profile`, `get_method_additional_tags`
+  (`inspect.getsource`).

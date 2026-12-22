@@ -4132,13 +4132,16 @@ dependencies = [
 name = "odoo-tests"
 version = "20.0.0"
 dependencies = [
+ "bytes",
  "chrono",
  "futures",
+ "http",
  "indexmap",
  "log",
  "odoo",
  "odoo-http",
  "odoo-orm",
+ "odoo-service",
  "odoo-tools",
  "quick-xml",
  "regex",
