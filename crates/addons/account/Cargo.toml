@@ -31,3 +31,8 @@ odoo_addon_digest = { path = "../digest" }
 # ---- added while porting (keep this marker line) ----
 # `from hashlib import sha256` (account/models/account_move.py:10, the hash of posted moves)
 sha2 = { workspace = true }
+# `import csv` (account/models/chart_template.py:5, _parse_csv)
+csv = { workspace = true }
+# `import zipfile` (account/controllers/download_docs.py, _build_zip_from_data); not in the
+# workspace list: the version already locked for the other crates of the workspace
+zip = "2.6"
