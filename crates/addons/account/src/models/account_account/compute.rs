@@ -4,10 +4,11 @@
 //! account-mdl-account_account).
 //!
 //! The `_compute_sql_*` methods of the Python file are *field hooks* taking a
-//! `TableSQL` (Python: `compute_sql=...`); a `TableSQL` cannot travel through
-//! the `call` convention, so the port keeps them as the free functions
-//! `compute_sql_*` next to the ORM's own `compute_sql_related` (the wiring
-//! into `FieldDef` is the integrator's, see the status file).
+//! `TableSQL` (Python: `compute_sql=...`); their bodies live in the free
+//! functions `compute_sql_*` next to the ORM's own `compute_sql_related`, the
+//! registered methods below take their table back from a token and the
+//! fields declare them with `FieldDef::compute_sql` (the `code_path` /
+//! `name_path` lambdas call `_compute_sql_field_path` through a closure).
 
 use std::collections::HashMap;
 
@@ -55,11 +56,10 @@ odoo_orm::method! {
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `code` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_code(recs: &Records, table: &TableSQL) -> OdooResult<SQL> {
     let company_root = recs.env().company().await?.recs("root_id").await?;
     let table = table.with_model(recs.with_company(&company_root).await?.sudo(true));
-    // Python: `return table.code_store` â€” the company-dependent to_sql (the
+    // Python: `return table.code_store` — the company-dependent to_sql (the
     // COALESCE over ir.default) is the ORM's gap (fields.py:1378).
     table.get_field_sql("code_store").await
 }
@@ -141,15 +141,14 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_placeholder_code(self, table)` (account_account.py:349): the
-/// SQL of the placeholder code â€” the `code_store` of the active company root,
+/// SQL of the placeholder code — the `code_store` of the active company root,
 /// falling back on the first authorized company of the account.
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `placeholder_code` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> OdooResult<SQL> {
     let query = table.query().clone();
-    // Python: `if 'account_first_company' not in query._joins` â€” the alias is
+    // Python: `if 'account_first_company' not in query._joins` — the alias is
     // already joined when the placeholder code is used for several accounts.
     if query.join_kind("account_first_company")?.is_none() {
         // When multiple accounts are selected, ``placeholder_code`` is used
@@ -209,7 +208,7 @@ pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> O
             )
         "#,
         [
-            // code_store=SQL.identifier(table._alias, 'code_store') â€” get the
+            // code_store=SQL.identifier(table._alias, 'code_store') — get the
             // raw field (because it is company dependent)
             SqlArg::Sql(SQL::identifier_sub(table.alias(), "code_store")?),
             SqlArg::Value(Value::from(active_company_root_id.to_string())),
@@ -223,8 +222,8 @@ pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> O
 // `_search_placeholder_code(self, operator, value)` (account_account.py:395).
 //
 // The body needs `self.env['account.account']._field_to_sql('placeholder_code')`
-// â€” the field carries an explicit `compute_sql=` the port's `FieldDef` does
-// not represent (ORM contract gap) â€” and returns `[('id', 'in', query)]`,
+// — the field carries an explicit `compute_sql=` the port's `FieldDef` does
+// not represent (ORM contract gap) — and returns `[('id', 'in', query)]`,
 // whose `Query` value cannot travel through `Ret` (the registered search
 // methods return legacy domain lists, see `models_search.rs`).
 odoo_orm::method! {
@@ -309,20 +308,19 @@ odoo_orm::method! {
 
 /// `_compute_sql_field_path(self, table, fname)` (account_account.py:419): the
 /// SQL of `code_path` / `name_path`, an aggregation of the ancestors' codes
-/// and names joined through a lateral path table.
-///
-/// Not registered as a method (a `TableSQL` cannot travel through `call`);
-/// this is the `compute_sql=` hook of the `code_path` / `name_path` fields.
-/// The body cannot complete: the joined expression reads `ancestor_table.code`
-/// and the result is `path_table[f'{fname}_path']` â€” both are expressions of
-/// non-stored computed fields whose `compute_sql=` the port's `FieldDef` does
-/// not carry (ORM contract gap).
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
+/// and names joined through a lateral path table. The body of the
+/// `compute_sql` hook of the two fields (their lambdas call it).
 pub async fn compute_sql_field_path(recs: &Records, table: &TableSQL, fname: &str) -> OdooResult<SQL> {
     let path_table = table.make_alias("path_table");
     let company_root = recs.env().company().await?.recs("root_id").await?;
     let ancestor_model = recs.with_company(&company_root).await?.sudo(true);
     let ancestor_table = TableSQL::new("ancestor".to_string(), Some(ancestor_model), path_table.query().clone());
+    // Python: `ancestors_ids=ancestor_table.id, ancestors_codes=ancestor_table.code,
+    //         ancestors_names=ancestor_table.name` — the code resolves through its own
+    // `compute_sql` hook (`_compute_sql_code`)
+    let ancestors_ids = ancestor_table.id()?;
+    let ancestors_codes = ancestor_table.get_field_sql("code").await?;
+    let ancestors_names = ancestor_table.get_field_sql("name").await?;
     table.query().add_join(
         "LEFT JOIN",
         path_table.clone(),
@@ -340,23 +338,19 @@ pub async fn compute_sql_field_path(recs: &Records, table: &TableSQL, fname: &st
                       JOIN account_account ancestor ON ancestor.id = t.id::int
                   GROUP BY child.id
                 )"#,
-            [
-                SqlArg::Sql(ancestor_table.id()?),
-                SqlArg::Sql(ancestor_table.id()?),
-                SqlArg::Sql(ancestor_table.id()?),
-                SqlArg::Sql(ancestor_table.id()?),
-            ],
-        )?
-        .into(),
+                [
+                    SqlArg::Sql(ancestors_codes.clone()),
+                    SqlArg::Sql(ancestors_ids),
+                    SqlArg::Sql(ancestors_codes),
+                    SqlArg::Sql(ancestors_names),
+                ],
+            )?
+            .into(),
         ),
         SQL::format("%s = %s", [SqlArg::Sql(path_table.id()?), SqlArg::Sql(table.id()?)])?,
     )?;
-    let _ = fname;
-    todo!(
-        "TODO(port): account/models/account_account.py:419 _compute_sql_field_path returns \
-         path_table['{fname}_path'], the expression of a non-stored computed field whose \
-         compute_sql= the port's FieldDef does not carry (ORM contract gap, orm/query.py:330)"
-    )
+    // Python: `return path_table[f'{fname}_path']`
+    path_table.get(&format!("{fname}_path"))
 }
 
 odoo_orm::method! {
@@ -389,19 +383,11 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_account_root(self, table)` (account_account.py:451): the SQL
-/// of `root_id` â€” the first two characters of the placeholder code.
-///
-/// Not registered as a method (a `TableSQL` cannot travel through `call`);
-/// this is the `compute_sql=` hook of the `root_id` field. The body needs
-/// `table.placeholder_code`, a non-stored computed field whose `compute_sql=`
-/// the port's `FieldDef` does not carry (ORM contract gap).
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
-pub async fn compute_sql_account_root(_recs: &Records, _table: &TableSQL) -> OdooResult<SQL> {
-    todo!(
-        "TODO(port): account/models/account_account.py:451 _compute_sql_account_root needs \
-         table.placeholder_code, a non-stored computed field whose compute_sql= the port's \
-         FieldDef does not carry (ORM contract gap)"
-    )
+/// of `root_id` — the first two characters of the placeholder code, which
+/// resolves through its own `compute_sql` hook.
+pub async fn compute_sql_account_root(_recs: &Records, table: &TableSQL) -> OdooResult<SQL> {
+    let placeholder_code = table.get_field_sql("placeholder_code").await?;
+    SQL::format("SUBSTRING(%s, 1, 2)", [SqlArg::Sql(placeholder_code)])
 }
 
 // `_search_account_root(self, operator, value)` (account_account.py:457): a
@@ -500,7 +486,7 @@ odoo_orm::method! {
         }
         todo!(
             "TODO(port): account/models/account_account.py:485 the body needs \
-             _field_to_sql('account_account', 'code', ...) â€” the computed 'code' carries an \
+             _field_to_sql('account_account', 'code', ...) — the computed 'code' carries an \
              explicit compute_sql= the port's FieldDef does not represent (ORM contract gap)"
         )
     }
@@ -541,11 +527,10 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_used(self, table)` (account_account.py:499): the SQL of
-/// `used` â€” the existence of journal items on the account.
+/// `used` — the existence of journal items on the account.
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `used` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_used(table: &TableSQL) -> OdooResult<SQL> {
     let model = table
         .model()
@@ -553,7 +538,7 @@ pub async fn compute_sql_used(table: &TableSQL) -> OdooResult<SQL> {
         .clone();
     let aml_model = model.sudo(true).model("account.move.line");
     let query = Query::new(Some(&aml_model), None, None)?;
-    // Python: query.table.account_id â€” a stored many2one column
+    // Python: query.table.account_id — a stored many2one column
     let account_id = query.table().get("account_id")?;
     query.add_where(SQL::format("%s = %s", [SqlArg::Sql(account_id), SqlArg::Sql(table.id()?)])?)?;
     SQL::format("EXISTS %s", [SqlArg::Sql(query.subselect(&[SQL::new("")?])?)])
@@ -676,7 +661,7 @@ pub(crate) async fn search_new_account_code_impl(
     if !digits_str.is_empty() {
         let d = digits_str.len();
         let n: i64 = digits_str.parse().unwrap_or_default();
-        // Python: range(n+1, 10**d) â€” bound the power like Python's big ints
+        // Python: range(n+1, 10**d) — bound the power like Python's big ints
         // would (an i64 overflow cannot happen for a code of sane length).
         let limit = 10i64.checked_pow(d as u32).unwrap_or(i64::MAX);
         for num in n + 1..limit {
@@ -757,7 +742,7 @@ odoo_orm::method! {
         let company = recs.env().company().await?;
         let tax_model = recs.model("account.tax");
         // Python: *self.env['account.tax']._check_company_domain(self.env.company)
-        // â€” the company recordset travels as its ids (contract Â§13).
+        // — the company recordset travels as its ids (contract Â§13).
         let check_domain = tax_model
             .call(
                 "_check_company_domain",
@@ -779,12 +764,11 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_related_taxes_amount(self, table)` (account_account.py:613):
-/// the SQL of `related_taxes_amount` â€” a lateral count of the taxes whose
+/// the SQL of `related_taxes_amount` — a lateral count of the taxes whose
 /// repartition lines use the account.
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `related_taxes_amount` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_related_taxes_amount(table: &TableSQL) -> OdooResult<SQL> {
     let query = table.query().clone();
     let count_tax_alias = Query::make_alias(table.alias(), "count");
@@ -834,11 +818,10 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_company_currency_id(self, table)` (account_account.py:639):
-/// the SQL of `company_currency_id` â€” the currency of the current company.
+/// the SQL of `company_currency_id` — the currency of the current company.
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `company_currency_id` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_company_currency_id(recs: &Records, _table: &TableSQL) -> OdooResult<SQL> {
     // Python: return SQL("%s", self.env.company.currency_id.id)
     let currency = recs.env().company().await?.recs("currency_id").await?;
@@ -1038,7 +1021,7 @@ pub(crate) async fn get_closest_parent_account_impl(
         )
         .await?;
     // Python: accounts_with_codes = {account['code']: account[field_name] for
-    // account in all_accounts} â€” ordered by code (the search_read order).
+    // account in all_accounts} — ordered by code (the search_read order).
     let mut accounts_with_codes: Vec<(String, Value)> = Vec::new();
     if let Some(rows) = all_accounts.as_slice() {
         for row in rows {
@@ -1182,15 +1165,121 @@ odoo_orm::method! {
 }
 
 /// `_compute_sql_internal_group(self, table)` (account_account.py:735): the
-/// SQL of `internal_group` â€” the first underscore-separated part of
+/// SQL of `internal_group` — the first underscore-separated part of
 /// `account_type`.
 ///
 /// Not registered as a method (a `TableSQL` cannot travel through `call`);
 /// this is the `compute_sql=` hook of the `internal_group` field.
-#[allow(dead_code)] // the compute_sql= hook is not wired into FieldDef yet; the integrator calls it
 pub async fn compute_sql_internal_group(table: &TableSQL) -> OdooResult<SQL> {
     // Python: return SQL("split_part(%s, '_', 1)", table.account_type)
     SQL::format("split_part(%s, '_', 1)", [SqlArg::Sql(table.get("account_type")?)])
+}
+
+// ---------------------------------------------------------------------------
+// The registered forms of the `compute_sql` hooks (account_account.py:321,
+// 349, 419, 451, 499, 613, 639, 735): the field machinery hands the table out
+// as a token (`TableSQL::to_token`), taken back here.
+// ---------------------------------------------------------------------------
+
+/// The table argument of a `compute_sql` method (`(self, table)`), taken
+/// back from its token.
+fn table_of(args: &[Value], kwargs: &Object) -> OdooResult<TableSQL> {
+    let mut p = Params::new(args, kwargs);
+    let table_value: Value = p.get("table", Value::Null)?;
+    p.done()?;
+    TableSQL::from_token(&table_value)
+}
+
+/// The SQL of a `compute_sql` hook packed as the `[sql, params]` pair the
+/// field machinery expects.
+fn sql_ret(sql: SQL) -> Ret {
+    let (sql, params) = sql.sql_tuple();
+    Ret::Value(v!([sql, v!(params)]))
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_code(self, table)` (account_account.py:321): the
+    /// company-dependent `code_store` of the record's company root.
+    pub async fn _compute_sql_code(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_code(recs, &table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_placeholder_code(self, table)` (account_account.py:349).
+    pub async fn _compute_sql_placeholder_code(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_placeholder_code(recs, &table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_field_path(self, table, fname)` (account_account.py:419).
+    pub async fn _compute_sql_field_path(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let mut p = Params::new(args, kwargs);
+        let table_value: Value = p.get("table", Value::Null)?;
+        let fname: String = p.get("fname", String::new())?;
+        p.done()?;
+        let table = TableSQL::from_token(&table_value)?;
+        Ok(sql_ret(compute_sql_field_path(recs, &table, &fname).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_account_root(self, table)` (account_account.py:451).
+    pub async fn _compute_sql_account_root(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_account_root(recs, &table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_used(self, table)` (account_account.py:499).
+    pub async fn _compute_sql_used(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_used(&table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_related_taxes_amount(self, table)` (account_account.py:613).
+    pub async fn _compute_sql_related_taxes_amount(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_related_taxes_amount(&table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_company_currency_id(self, table)` (account_account.py:639).
+    pub async fn _compute_sql_company_currency_id(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_company_currency_id(recs, &table).await?))
+    }
+}
+
+odoo_orm::method! {
+    /// `_compute_sql_internal_group(self, table)` (account_account.py:735).
+    pub async fn _compute_sql_internal_group(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(compute_sql_internal_group(&table).await?))
+    }
 }
 
 odoo_orm::method! {

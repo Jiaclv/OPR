@@ -21,10 +21,11 @@ use odoo::prelude::*;
 use regex::Regex;
 
 use odoo_orm::addon::ModelDef;
-use odoo_orm::fields::{FieldDef, IndexSpec, MethodSpec, SelectionSpec};
+use odoo_orm::fields::{ComputeSqlFn, ComputeSqlSpec, FieldDef, IndexSpec, MethodSpec, SelectionSpec};
 use odoo_orm::method::Method;
 use odoo_orm::model_class::ModelMeta;
 use odoo_orm::prelude::*;
+use odoo_orm::query::TableSQL;
 
 // The submodules carry explicit `#[path]` attributes: the unit crate includes
 // this file through a `#[path]` on `mod account_account`, which makes implicit
@@ -144,6 +145,16 @@ fn field_path_compute(fname: &'static str) -> MethodSpec {
     ))
 }
 
+/// `compute_sql=lambda self, table: self._compute_sql_field_path(table, 'code')`
+/// (account_account.py:51, 59): the `compute_sql` closure of `code_path` /
+/// `name_path`, bound to the path field name.
+fn field_path_compute_sql(fname: &'static str) -> ComputeSqlSpec {
+    let producer: ComputeSqlFn = Arc::new(move |recs: &Records, table: &TableSQL| {
+        Box::pin(async move { compute::compute_sql_field_path(recs, table, fname).await })
+    });
+    ComputeSqlSpec::Closure(producer)
+}
+
 /// `default=lambda self: len(self.env.user.company_ids) > 1`: the default of
 /// `display_mapping_tab`.
 fn default_display_mapping_tab() -> MethodSpec {
@@ -196,29 +207,38 @@ impl ModelDef for AccountAccount {
     fn fields(&self) -> Vec<FieldDef> {
         vec![
             FieldDef::char("name").string("Account Name").required(true)
-                .index(IndexSpec::Trigram).translate(true),
+                .index(IndexSpec::Trigram).tracking(true).translate(true),
             FieldDef::text("description").translate(true),
-            FieldDef::many2one("currency_id", "res.currency").string("Account Currency")
+            FieldDef::many2one("currency_id", "res.currency").string("Account Currency").tracking(true)
                 .help("Forces all journal items in this account to have a specific currency (i.e. bank journals). If no currency is set, entries can use any currency."),
             FieldDef::many2one("company_currency_id", "res.currency")
-                .compute("_compute_company_currency_id").compute_sudo(true),
+                .compute("_compute_company_currency_id")
+                .compute_sql("_compute_sql_company_currency_id")
+                .compute_sudo(true),
             FieldDef::char("company_fiscal_country_code").compute("_compute_company_fiscal_country_code"),
-            FieldDef::char("code").string("Code").size(64)
-                .compute("_compute_code").inverse("_inverse_code").compute_sudo(true),
+            FieldDef::char("code").string("Code").size(64).tracking(true)
+                .compute("_compute_code").inverse("_inverse_code")
+                .compute_sql("_compute_sql_code")
+                .compute_sudo(true),
             FieldDef::char("code_store").company_dependent(),
             FieldDef::char("placeholder_code").string("Display code")
-                .compute("_compute_placeholder_code").search("_search_placeholder_code").compute_sudo(true),
+                .compute("_compute_placeholder_code").search("_search_placeholder_code")
+                .compute_sql("_compute_sql_placeholder_code")
+                .compute_sudo(true),
             FieldDef::char("code_path")
                 .compute(field_path_compute("code"))
+                // `compute_sql=lambda self, table: self._compute_sql_field_path(table, 'code')`
+                .compute_sql(field_path_compute_sql("code"))
                 .depends(&["code", "parent_ids"]).depends_context(&["company"]).compute_sudo(true)
                 .help("similar to parent path but with codes instead of ids, used to order accounts"),
             FieldDef::char("name_path")
                 .compute(field_path_compute("name"))
+                .compute_sql(field_path_compute_sql("name"))
                 .depends(&["name", "parent_ids"]).compute_sudo(true)
                 .help("similar to parent path but with names instead of ids, used to order and search accounts"),
-            FieldDef::boolean("active").default(v!(true)),
-            FieldDef::boolean("used").compute("_compute_used").compute_sudo(true),
-            FieldDef::selection("account_type", selection_pairs(ACCOUNT_TYPES)).string("Type")
+            FieldDef::boolean("active").default(v!(true)).tracking(true),
+            FieldDef::boolean("used").compute("_compute_used").compute_sql("_compute_sql_used").compute_sudo(true),
+            FieldDef::selection("account_type", selection_pairs(ACCOUNT_TYPES)).string("Type").tracking(true)
                 .required(true)
                 .compute("_compute_account_type").store(true).readonly(false).precompute(true).index(true)
                 .help("Account Type is used for information purpose, to generate country-specific legal reports, and set the rules to close a fiscal year and generate opening entries."),
@@ -226,15 +246,15 @@ impl ModelDef for AccountAccount {
                 .help("Used in reports to know if we should consider journal items from the beginning of time instead of from the fiscal year only. Account types that should be reset to zero at each new fiscal year (like expenses, revenue..) should not have this option set.")
                 .compute("_compute_include_initial_balance").search("_search_include_initial_balance"),
             FieldDef::selection("internal_group", selection_pairs(INTERNAL_GROUPS)).string("Internal Group")
-                .compute("_compute_internal_group").compute_sudo(true),
-            FieldDef::boolean("reconcile").string("Payment Reconciliation")
+                .compute("_compute_internal_group").compute_sql("_compute_sql_internal_group").compute_sudo(true),
+            FieldDef::boolean("reconcile").string("Payment Reconciliation").tracking(true)
                 .compute("_compute_reconcile").store(true).readonly(false).precompute(true)
                 .help("This account is used in bank reconciliation. Currency rate difference entries will be automatically created if needed."),
             FieldDef::many2many("tax_ids", "account.tax", "account_account_tax_default_rel", "account_id", "tax_id")
                 .string("Default Taxes")
                 .check_company(true)
                 .context(vals! {"append_fields": v!(["type_tax_use", "company_id"])}),
-            FieldDef::text("note").string("Internal Notes"),
+            FieldDef::text("note").string("Internal Notes").tracking(true),
             FieldDef::many2many("company_ids", "res.company", "", "", "")
                 .string("Companies").required(true).readonly(false)
                 .default(default_company_ids()),
@@ -243,9 +263,12 @@ impl ModelDef for AccountAccount {
                 .compute("_compute_account_tags").readonly(false).store(true).precompute(true)
                 .string("Tags")
                 .help("Optional tags you may want to assign for custom reporting")
-                .ondelete("restrict"),
+                .ondelete("restrict")
+                .tracking(true),
             FieldDef::many2one("root_id", "account.root")
-                .compute("_compute_account_root").search("_search_account_root").compute_sudo(true),
+                .compute("_compute_account_root").search("_search_account_root")
+                .compute_sql("_compute_sql_account_root")
+                .compute_sudo(true),
             FieldDef::many2one("parent_id", "account.account")
                 .string("Parent Account")
                 .domain("['!', ('id', 'child_of', id)]")
@@ -264,7 +287,9 @@ impl ModelDef for AccountAccount {
                 .compute("_compute_opening_debit_credit").inverse("_set_opening_balance"),
             FieldDef::monetary("current_balance", "company_currency_id").compute("_compute_current_balance"),
             FieldDef::integer("related_taxes_amount")
-                .compute("_compute_related_taxes_amount").compute_sudo(true),
+                .compute("_compute_related_taxes_amount")
+                .compute_sql("_compute_sql_related_taxes_amount")
+                .compute_sudo(true),
             FieldDef::boolean("non_trade").default(v!(false))
                 .help("If set, this account will belong to Non Trade Receivable/Payable in reports and filters.\nIf not, this account will belong to Trade Receivable/Payable in reports and filters."),
             // Form view: show code mapping tab or not
@@ -297,28 +322,35 @@ impl ModelDef for AccountAccount {
             Method::new("_check_account_code", _check_account_code).constrains(&["code"]),
             Method::new("_check_account_is_bank_journal_bank_account", _check_account_is_bank_journal_bank_account)
                 .constrains(&["account_type"]),
-            // computes and their search counterparts. The `_compute_sql_*`
-            // hooks are free functions of `compute.rs` (a `TableSQL` cannot
-            // travel through `call`); see the status file.
+            // computes and their search counterparts, with the `compute_sql`
+            // hooks registered on the table token (the field machinery
+            // dispatches them through `FieldDef::compute_sql`)
             Method::new("_compute_code", _compute_code).depends_context(&["company"]).depends(&["code_store"]),
             Method::new("_inverse_code", _inverse_code),
+            Method::new("_compute_sql_code", _compute_sql_code),
             Method::new("_compute_placeholder_code", _compute_placeholder_code)
                 .depends_context(&["company"]).depends(&["code"]),
             Method::new("_search_placeholder_code", _search_placeholder_code),
+            Method::new("_compute_sql_placeholder_code", _compute_sql_placeholder_code),
             Method::new("_compute_parent_ids", _compute_parent_ids).depends(&["parent_path"]),
             Method::new("_compute_field_path", _compute_field_path),
+            Method::new("_compute_sql_field_path", _compute_sql_field_path),
             Method::new("_compute_account_root", _compute_account_root)
                 .depends_context(&["company"]).depends(&["code"]),
+            Method::new("_compute_sql_account_root", _compute_sql_account_root),
             Method::new("_search_account_root", _search_account_root),
             Method::new("_search_panel_domain_image", _search_panel_domain_image),
             Method::new("_compute_used", _compute_used),
+            Method::new("_compute_sql_used", _compute_sql_used),
             Method::new("_search_new_account_code", _search_new_account_code).model(),
             Method::new("_compute_current_balance", _compute_current_balance)
                 .depends_context(&["allowed_company_ids"]),
             Method::new("_compute_related_taxes_amount", _compute_related_taxes_amount)
                 .depends_context(&["company"]),
+            Method::new("_compute_sql_related_taxes_amount", _compute_sql_related_taxes_amount),
             Method::new("_compute_company_currency_id", _compute_company_currency_id)
                 .depends_context(&["company"]),
+            Method::new("_compute_sql_company_currency_id", _compute_sql_company_currency_id),
             Method::new("_compute_company_fiscal_country_code", _compute_company_fiscal_country_code)
                 .depends_context(&["company"]),
             Method::new("_compute_opening_debit_credit", _compute_opening_debit_credit)
@@ -331,6 +363,7 @@ impl ModelDef for AccountAccount {
             Method::new("_search_include_initial_balance", _search_include_initial_balance),
             Method::new("_get_internal_group", _get_internal_group),
             Method::new("_compute_internal_group", _compute_internal_group).depends(&["account_type"]),
+            Method::new("_compute_sql_internal_group", _compute_sql_internal_group),
             Method::new("_search_internal_group", _search_internal_group),
             Method::new("_compute_reconcile", _compute_reconcile).depends(&["account_type"]),
             // opening debit/credit inverses
@@ -452,6 +485,57 @@ mod tests {
         assert_eq!(account_type_to_journal_type("asset_cash"), Some("bank"));
         assert_eq!(account_type_to_journal_type("liability_credit_card"), Some("credit"));
         assert_eq!(account_type_to_journal_type("income"), None);
+    }
+
+    /// The `compute_sql` hooks resolve through the ORM (account_account.py:321,
+    /// 349, 419, 451, 499, 613, 639, 735): every SQL-computed field carries its
+    /// hook, and the field machinery hands the table out as a token to the
+    /// registered methods. The tracked fields carry `tracking=True` too.
+    #[tokio::test]
+    async fn test_compute_sql_hooks_through_the_orm() {
+        let fields = AccountAccount.fields();
+        let named = |name: &str| match fields.iter().find(|field| field.name == name).unwrap().compute_sql.as_ref() {
+            Some(ComputeSqlSpec::Name(hook)) => Some(*hook),
+            Some(ComputeSqlSpec::Closure(_)) => Some("<closure>"),
+            None => None,
+        };
+        for (name, hook) in [
+            ("company_currency_id", "_compute_sql_company_currency_id"),
+            ("code", "_compute_sql_code"),
+            ("placeholder_code", "_compute_sql_placeholder_code"),
+            ("used", "_compute_sql_used"),
+            ("internal_group", "_compute_sql_internal_group"),
+            ("root_id", "_compute_sql_account_root"),
+            ("related_taxes_amount", "_compute_sql_related_taxes_amount"),
+            // `compute_sql=lambda self, table: self._compute_sql_field_path(table, fname)`
+            ("code_path", "<closure>"),
+            ("name_path", "<closure>"),
+        ] {
+            assert_eq!(named(name), Some(hook), "{name}");
+        }
+        for name in ["name", "currency_id", "code", "active", "account_type", "reconcile", "note", "tag_ids"] {
+            assert!(fields.iter().find(|field| field.name == name).unwrap().has_tracking(), "{name}");
+        }
+
+        let mut registry = Registry::init("test_db_account_account_sql", Vec::new());
+        let mut class = ModelClass::new("account.account", AccountAccount.meta());
+        for field in AccountAccount.fields() {
+            class.fields.insert(field.name.clone(), field);
+        }
+        for method in AccountAccount.methods() {
+            class.methods.insert(
+                method.name.to_string(),
+                Arc::new(odoo_orm::model_class::MethodChain::from_methods(vec![method])),
+            );
+        }
+        registry.set_model("account.account", Arc::new(class));
+        let recs = Environment::detached(Arc::new(registry)).model("account.account");
+        let query = odoo_orm::query::Query::new(Some(&recs), None, None).unwrap();
+        let table = query.table();
+        let alias = table.alias();
+        let (sql, params) = table.get_field_sql("internal_group").await.unwrap().sql_tuple();
+        assert_eq!(sql, format!("split_part(\"{alias}\".\"account_type\", '_', 1)"));
+        assert!(params.is_empty());
     }
 
     #[tokio::test]
