@@ -115,7 +115,9 @@ enum CallerFrame {
 /// `shortener = reprlib.Repr(); shortener.maxstring = 150; shorten =
 /// shortener.repr`: Python `repr` of the string, truncated to 150 characters
 /// (the truncation slices the *quoted* string, like `reprlib.repr_str`).
-fn shorten(s: &str) -> String {
+/// Public for `ir.profile.query._compute_query_preview`
+/// (base/models/ir_profile_query.py:34), which shortens the query text.
+pub fn shorten(s: &str) -> String {
     let quoted = py_repr_str(s);
     if quoted.chars().count() <= 150 {
         return quoted;

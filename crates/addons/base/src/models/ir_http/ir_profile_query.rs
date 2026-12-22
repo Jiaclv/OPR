@@ -74,12 +74,12 @@ impl ModelDef for IrProfileQuery {
 
 /// `odoo.tools.speedscope.shorten`: the Python `repr` of the string,
 /// truncated to 150 characters -- the `query_preview`.
-///
-/// The function is private in the odoo-tools speedscope port; the
-/// integrator makes it `pub` and this body delegates to it.
 fn shorten(value: &Value) -> Value {
-    let _ = value;
-    todo!("TODO(port): ir_profile_query.py:33 needs odoo_tools::speedscope::shorten made public (unit tools-g)")
+    match value {
+        Value::Str(s) => Value::Str(odoo_tools::speedscope::shorten(s)),
+        // `shorten` is a reprlib `repr`: a false `query` is written as `False`
+        other => Value::Str(other.py_repr()),
+    }
 }
 
 odoo_orm::method! {
@@ -328,6 +328,22 @@ mod tests {
         assert_eq!(formatted.as_str(), Some(expected.as_str()));
         // the formatter splits on the keywords it knows
         assert!(expected.to_uppercase().contains("FROM"), "{expected}");
+    }
+
+    /// `_compute_query_preview`: the query's `repr` shortened to 150
+    /// characters (`odoo.tools.speedscope.shorten`).
+    #[test]
+    fn compute_query_preview() {
+        let recs = query_with("SELECT a FROM t WHERE a=1 AND b=2", odoo_orm::utils::SUPERUSER_ID);
+        block_on(recs.set("query", Value::from("SELECT a FROM t WHERE a=%s"))).unwrap();
+        block_on(recs.call("_compute_query_preview", &[], &Object::new())).unwrap();
+        let preview = block_on(recs.get("query_preview")).unwrap();
+        assert_eq!(preview.as_str(), Some("'SELECT a FROM t WHERE a=%s'"));
+        // a false query is repr'd as `False`, a long one is cut to 150 chars
+        assert_eq!(shorten(&Value::Bool(false)), Value::Str("False".to_string()));
+        let shortened = shorten(&Value::Str("x".repeat(400)));
+        let n = shortened.as_str().map(|s| s.chars().count()).unwrap();
+        assert_eq!(n, 150, "{shortened:?}");
     }
 
     /// `_explain_analyse_one` refuses stacked statements (the check runs once
