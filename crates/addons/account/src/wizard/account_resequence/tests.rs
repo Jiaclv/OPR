@@ -1047,7 +1047,6 @@ async fn test_create_injects_partner_and_new_journal_name() {
 }
 
 #[tokio::test]
-#[ignore = "needs PostgreSQL: the domain optimizer asserts on ('id', '!=', False) before reaching the null cursor (ORM gap, see the status file)"]
 async fn test_number_unlinked_journal_counts_on_the_null_cursor() {
     let (env, _class) = bank_config_fixture("test_bank_count");
     let wizard = env.model("account.setup.bank.manual.config").browse(());

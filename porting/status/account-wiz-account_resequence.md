@@ -197,13 +197,13 @@
     `statement_line_ids` / `bank_ids` fields.
   - `ellipsis` is exported for the purchase/sale accrued-orders units
     (`from odoo.addons.account.wizard.accrued_orders import ellipsis`).
-- ORM gap hit while testing (not this unit's files): the domain optimizer
-  (snapshot `domains/optimize.rs:1173`) asserts on a condition whose value is
-  not a set — `('id', '!=', False)`, which `setup_wizards.py:121` builds
-  through `default_linked_journal_id`. The test
-  `test_number_unlinked_journal_counts_on_the_null_cursor` is
-  `#[ignore = "needs PostgreSQL: ..."]`d because of it; the integrator should
-  either support the leaf in the optimizer or replace the ORM-level assert.
+- ORM gap hit while testing (not this unit's files), since fixed in the lead's
+  commit 2c31d6e9: the nary condition optimizer ended an `in`/`not in` block
+  only at another *field*, so `[('journal_id', '!=', False),
+  ('journal_id.type', '=', type)]` of `default_linked_journal_id` (the
+  `not in` plus the `any` of the same field) reached the set merge and tripped
+  its assertion. `test_number_unlinked_journal_counts_on_the_null_cursor`
+  runs again on the null cursor (28 passed).
 - ORM behaviours relied on that were verified by the tests: `cx.call_super`
   accepts a recordset different from `recs` (the Python
   `super(Class, other_records)` of base_document_layout), `Records::grouped`
