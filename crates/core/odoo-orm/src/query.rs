@@ -150,12 +150,12 @@ impl Query {
         };
         let table = match table {
             Some(table) => table,
-            // Python: table = model._table_sql — SQL.identifier(self._table)
-            None => SQL::identifier(
-                table_name
-                    .as_deref()
-                    .ok_or_else(|| OdooError::internal("Query() without a model requires a table"))?,
-            )?,
+            // Python: table = model._table_sql — an explicit table
+            // expression, or SQL.identifier(self._table)
+            None => model
+                .ok_or_else(|| OdooError::internal("Query() without a model requires a table"))?
+                .class()
+                .table_sql()?,
         };
         let mut joins = indexmap::IndexMap::new();
         joins.insert(alias, Join { kind: sql_empty()?, table, condition: sql_empty()? });
@@ -232,7 +232,7 @@ impl Query {
                     match table_alias.model() {
                         Some(model) => {
                             // Python: table = alias._model._table_sql
-                            table = Some(SQL::identifier(&model.class().table())?);
+                            table = Some(model.class().table_sql()?);
                         }
                         None => table = Some(SQL::identifier(table_alias.alias())?),
                     }
@@ -1120,6 +1120,15 @@ mod tests {
 
     #[test]
     fn from_and_where_clauses() {
+        // a model with an explicit `_table_sql` (account.root: SQL('(0)'))
+        let mut registry = Registry::init("query_test_db_table_sql", Vec::new());
+        let class = ModelClass::new("account.root", ModelMeta::new("account.root").auto(false).table_sql("(0)"));
+        registry.set_model("account.root", StdArc::new(class));
+        let recs = Environment::detached(StdArc::new(registry)).model("account.root");
+        let q = Query::new(Some(&recs), None, None).unwrap();
+        assert_eq!(q.from_clause().unwrap().sql_tuple().0, "(0) AS \"account_root\"");
+        assert_eq!(recs.class().table(), "account_root");
+
         let q = query();
         assert_eq!(q.from_clause().unwrap().sql_tuple().0, "\"res_users\"");
         assert!(!q.where_clause().unwrap().is_truthy());

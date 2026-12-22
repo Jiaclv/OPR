@@ -133,6 +133,10 @@ pub struct ModelMeta {
     /// `_fold_name` (models.py:484, default `'fold'`): the field that
     /// determines folded groups in kanban views. `None` means "unset".
     pub fold_name: Option<String>,
+    /// `_table_sql` (models.py:531): an explicit SQL table expression
+    /// replacing the identifier of `_table` in the queries — e.g. the
+    /// `SQL('(0)')` of the table-less `account.root`; `None` when unset.
+    pub table_sql: Option<String>,
     /// The SQL constraints (`_sql_constraints`, the old-style declarations).
     pub sql_constraints: Vec<SqlConstraint>,
     /// The `models.Index` / `models.UniqueIndex` objects declared on the class
@@ -164,6 +168,7 @@ impl ModelMeta {
             rec_names_search: Some(Vec::new()),
             explanation: None,
             fold_name: None,
+            table_sql: None,
             sql_constraints: Vec::new(),
             indexes: Vec::new(),
         }
@@ -266,6 +271,13 @@ impl ModelMeta {
     /// Set `_fold_name`.
     pub fn fold_name(mut self, fold_name: impl Into<String>) -> ModelMeta {
         self.fold_name = Some(fold_name.into());
+        self
+    }
+
+    /// `_table_sql = SQL(...)`: the SQL table expression of the model,
+    /// instead of the identifier of its table.
+    pub fn table_sql(mut self, sql: impl Into<String>) -> ModelMeta {
+        self.table_sql = Some(sql.into());
         self
     }
 
@@ -376,6 +388,16 @@ impl ModelClass {
         match &self.meta.table {
             Some(table) => table.clone(),
             None => self.name.replace('.', "_"),
+        }
+    }
+
+    /// `_table_sql` (models.py:531): the SQL object representing the table in
+    /// the queries — the explicit `_table_sql` of the class, or
+    /// `SQL.identifier(self._table)`.
+    pub fn table_sql(&self) -> OdooResult<odoo_tools::sql::SQL> {
+        match &self.meta.table_sql {
+            Some(sql) => odoo_tools::sql::SQL::new(sql),
+            None => odoo_tools::sql::SQL::identifier(&self.table()),
         }
     }
 
