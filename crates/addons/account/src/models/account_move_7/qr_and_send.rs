@@ -6,6 +6,7 @@
 use odoo::prelude::*;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
+use odoo_orm::record_snapshot::eval_with_records;
 
 use super::helpers::{call_recs, call_value, ids_of_value, ids_value, recs_of_value};
 
@@ -430,17 +431,15 @@ method! {
             }
         }
         let print_report_name = report.get("print_report_name").await?;
-        if print_report_name.is_truthy() && print_report_name.as_str().is_some() {
-            // file_name = safe_eval(report.print_report_name, {'object': self}) —
-            // a recordset cannot travel inside the evaluation context
-            // (contract §13; needs a record reference marker in safe_eval)
-            todo!(
-                "TODO(port): account_move.py:7811 safe_eval(report.print_report_name, \
-                 {{'object': self}}) needs a record reference marker in safe_eval \
-                 (contract §13, unit tools-c)"
-            );
-        }
-        let file_name = recs.get("name").await?.to_string();
+        // Python: `if report.print_report_name and isinstance(report.print_report_name, str):
+        //             file_name = safe_eval(report.print_report_name, {'object': self})
+        //         else: file_name = self.name`
+        let file_name = if print_report_name.is_truthy() && print_report_name.as_str().is_some() {
+            let expression = print_report_name.as_str().unwrap_or_default().to_string();
+            eval_with_records(&expression, &[("object", recs.clone())], Object::new()).await?.to_string()
+        } else {
+            recs.get("name").await?.to_string()
+        };
         Ok(Ret::Value(Value::from(format!(
             "{}.{extension}",
             file_name.replace('/', "_")
@@ -461,7 +460,7 @@ method! {
     ) -> OdooResult<Ret> {
         let mut p = Params::new(args, kwargs);
         let report_value = p.get("report", Value::Null)?;
-        let _extension: String = p.get("extension", "pdf".to_string())?; // used after the safe_eval below
+        let extension: String = p.get("extension", "pdf".to_string())?;
         p.done()?;
         recs.ensure_one()?;
         let report = recs_of_value(&report_value, &recs.model("ir.actions.report"));
@@ -469,14 +468,13 @@ method! {
         if !print_report_name.is_truthy() {
             return Ok(Ret::Value(Value::Bool(false)));
         }
-        // file_name = safe_eval(report.print_report_name, {'object': self}) —
-        // a recordset cannot travel inside the evaluation context
-        // (contract §13; needs a record reference marker in safe_eval)
-        todo!(
-            "TODO(port): account_move.py:7821 safe_eval(report.print_report_name, \
-             {{'object': self}}) needs a record reference marker in safe_eval \
-             (contract §13, unit tools-c)"
-        );
+        // Python: `file_name = safe_eval(report.print_report_name, {'object': self})`
+        let expression = print_report_name.to_string();
+        let file_name = eval_with_records(&expression, &[("object", recs.clone())], Object::new()).await?.to_string();
+        Ok(Ret::Value(Value::from(format!(
+            "{}.{extension}",
+            file_name.replace('/', "_")
+        ))))
     }
 }
 
