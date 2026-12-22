@@ -423,6 +423,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use odoo_orm::domains::Domain;
     use odoo_orm::environments::Environment;
     use odoo_orm::model_class::ModelClass;
     use odoo_orm::registry::Registry;
@@ -443,6 +444,13 @@ mod tests {
     /// An empty method chain, for calling the method functions directly.
     fn new_ctx() -> MethodCtx {
         MethodCtx::new(Arc::new(MethodChain::from_methods(Vec::new())), 0)
+    }
+
+    // The companies of the fixture user (`res.users._get_company_ids`).
+    odoo_orm::method! {
+        async fn user_company_ids(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx) -> OdooResult<Ret> {
+            Ok(Ret::Value(v!([1])))
+        }
     }
 
     #[test]
@@ -536,6 +544,91 @@ mod tests {
         let (sql, params) = table.get_field_sql("internal_group").await.unwrap().sql_tuple();
         assert_eq!(sql, format!("split_part(\"{alias}\".\"account_type\", '_', 1)"));
         assert!(params.is_empty());
+    }
+
+    /// `_search_placeholder_code` (account_account.py:395): the placeholder
+    /// code resolves through its hook on the search query, and the result
+    /// `('id', 'in', query)` carries the query as a token; the other
+    /// operators give `NotImplemented` (`None`).
+    #[tokio::test]
+    async fn test_search_placeholder_code() {
+        let mut registry = Registry::init("test_db_account_account_search", Vec::new());
+        let mut users = ModelClass::new("res.users", ModelMeta::new("res.users"));
+        users.fields.insert("id".into(), FieldDef::id());
+        users.methods.insert(
+            "_get_company_ids".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_get_company_ids", user_company_ids)])),
+        );
+        registry.set_model("res.users", Arc::new(users));
+        let mut company = ModelClass::new("res.company", ModelMeta::new("res.company"));
+        company.fields.insert("id".into(), FieldDef::id());
+        let mut root_id = FieldDef::many2one("root_id", "res.company");
+        root_id.setup_attrs("res.company", "root_id");
+        company.fields.insert("root_id".into(), root_id);
+        registry.set_model("res.company", Arc::new(company));
+        let mut class = ModelClass::new("account.account", AccountAccount.meta());
+        for field in AccountAccount.fields() {
+            class.fields.insert(field.name.clone(), field);
+        }
+        for method in AccountAccount.methods() {
+            class.methods.insert(
+                method.name.to_string(),
+                Arc::new(MethodChain::from_methods(vec![method])),
+            );
+        }
+        registry.set_model("account.account", Arc::new(class));
+        let env = Environment::detached_as(Arc::new(registry), 1, true);
+        // the company has no parent company (its root is itself in a database)
+        let company = env.model("res.company").browse(vec![1]);
+        let root_field = company.class().get_field("root_id").unwrap().clone();
+        env.cache().set(&company, &root_field, Value::Bool(false), false).await.unwrap();
+        let mut context = Object::new();
+        context.insert("allowed_company_ids".to_string(), v!([1]));
+        let recs = env.model("account.account").with_context(context);
+
+        async fn call(recs: &Records, operator: &str, value: Value) -> Ret {
+            recs.call("_search_placeholder_code", &[v!(operator), value], &Object::new()).await.unwrap()
+        }
+        // the `(field, operator, value)` triple of the returned domain, in its legacy form
+        fn triple(domain: &Domain) -> Vec<Value> {
+            match domain.iter_legacy().first() {
+                Some(Value::Array(items)) => items.clone(),
+                other => panic!("a one-condition domain, got {other:?}"),
+            }
+        }
+        fn query_of(domain: &Domain) -> odoo_orm::query::Query {
+            odoo_orm::query::Query::from_token(&triple(domain)[2]).expect("the query of the search")
+        }
+
+        // Python: NotImplemented for the other operators
+        assert!(matches!(call(&recs, "=", v!("x")).await, Ret::None));
+        assert!(matches!(call(&recs, "ilike", v!("x")).await, Ret::None));
+
+        // 'in': the query filters on the placeholder code SQL of the accounts
+        let Ret::Value(domain) = call(&recs, "in", v!(["400000", "500000"])).await else {
+            panic!("the search method returns a domain")
+        };
+        let domain = Domain::new_internal(&domain).unwrap();
+        assert_eq!(triple(&domain)[..2], [v!("id"), v!("in")]);
+        let query = query_of(&domain);
+        let (sql, params) = query.where_clause().unwrap().sql_tuple();
+        assert!(sql.contains(" IN "), "{sql}");
+        // the placeholder code: the COALESCE over the first company of the account
+        assert!(sql.contains("COALESCE("), "{sql}");
+        assert!(sql.contains("account_first_company"), "{sql}");
+        assert!(query.join_kind("account_first_company").unwrap().is_some());
+        assert!(format!("{params:?}").contains("400000"), "{params:?}");
+        assert!(format!("{params:?}").contains("500000"), "{params:?}");
+
+        // '=ilike': the value is the pattern
+        let Ret::Value(domain) = call(&recs, "=ilike", v!("40%")).await else {
+            panic!("the search method returns a domain")
+        };
+        let domain = Domain::new_internal(&domain).unwrap();
+        let query = query_of(&domain);
+        let (sql, params) = query.where_clause().unwrap().sql_tuple();
+        assert!(sql.contains(" ILIKE "), "{sql}");
+        assert!(params.contains(&v!("40%")), "{params:?}");
     }
 
     #[tokio::test]

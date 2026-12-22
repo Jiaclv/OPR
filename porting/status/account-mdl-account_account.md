@@ -11,9 +11,11 @@
 - account_account/search.rs: `_get_most_frequent_accounts_for_partner` (+ impl with the grouped/count query), `_order_to_sql` (free function `order_to_sql_impl`), `_get_name_search_account_types`, `name_search` (move_type branch + super fallback), `_search_display_name`, `_search` (include_inactive_account_parents override).
 
 ## Not ported (todo!() in code)
-- `_search_placeholder_code` — the result `[('id', 'in', query)]` cannot travel through `Ret` (a `Query` value is not serializable in the calling convention; 8 such search methods in all the addons). The operator check is ported; the placeholder code SQL itself resolves now (`TableSQL::get_field_sql`). (account_account.py:395)
-- (done 2026-12-22, the lead) `compute_sql_field_path` and `compute_sql_account_root`: the ancestor `code` / `name` and the `placeholder_code` resolve through their own `compute_sql` hooks.
 - `_search_panel_domain_image` — the `root_id` branch's `code` SQL resolves now; the BaseModel fallback (`super()`) is still not ported in the ORM (unit orm-search). (account_account.py:476-491)
+
+## Done by the lead on 2026-12-22 (the ORM gaps closed)
+- `compute_sql_field_path` and `compute_sql_account_root`: the ancestor `code` / `name` and the `placeholder_code` resolve through their own `compute_sql` hooks.
+- `_search_placeholder_code` (account_account.py:395): the placeholder code SQL comes from `TableSQL::get_field_sql` (through its hook, which joins the first company of the accounts) and the result `[('id', 'in', query)]` carries the query as a token (`Query::to_token`, unit orm-query) — the domain machinery reads it back (`Domain::new_internal`).
 
 ## The `compute_sql` hooks (wired 2026-12-22 by the lead)
 - The eight `_compute_sql_*` methods are registered on the model and take their table back from a token (`TableSQL::from_token`): their bodies are the free functions `compute_sql_code`, `compute_sql_placeholder_code`, `compute_sql_field_path`, `compute_sql_account_root`, `compute_sql_used`, `compute_sql_related_taxes_amount`, `compute_sql_company_currency_id`, `compute_sql_internal_group` (compute.rs). The fields declare them with `FieldDef::compute_sql` (`code_path` / `name_path` through a closure calling `compute_sql_field_path`, like the Python lambdas).
@@ -29,14 +31,16 @@
 - `_load_precommit_update_opening_move` passes the opening-move updates to `res.company._update_opening_move` as an object `{account_id: [debit, credit]}` (Python: a dict keyed by recordsets) — the company unit must accept that shape.
 - `name_search` with `domain=None` raises the same internal error Python's `Domain(None)` would (Domain.AND over a None item is a TypeError in Python too).
 - Search methods that Python ends with `return NotImplemented` return `Ret::None`; the domain machinery turns that into the same final "Unsupported operator" `UserError` after the fallbacks (see `domains/condition.rs`).
+- `_search_placeholder_code` with `in`: the value travels as it came (a list becomes the tuple parameter of `IN %s`, Python does `tuple(value)`); with `=ilike` it is the pattern parameter.
+- `compute_sql_placeholder_code`: the authorized companies are a positional `%s` parameter of the subquery (Python: the named `%(authorized_company_ids)s`); a company without root gives the key `0` (Python: the repr of a falsy NewId), which no `code_store` JSON holds either; the `'account_first_company' not in query._joins` test is `Query::has_join` (the port's `join_kind` errors on an unknown alias).
 - `Search` values: the `any`/domain-shaped search values arrive in their legacy list form through `call` (`CondValue::to_legacy`), so `_search_account_root` parses the `('display_name', 'in', ids)` domain with `Domain::new_internal` + `Domain::is_condition` instead of reading `value.field_expr` directly (the condition fields are crate-private).
-- The registered `_search` returns the SQL code of its select, like the base registered form (the `Query` cannot travel through `Ret`).
+- The registered `_search` returns its `Query` as a token (`Query::to_token`), like the base registered form; a caller takes it back with `Query::from_token`.
 
 ## Dependencies added
 - none (only `regex`, already in the crate manifest).
 
 ## For the integrator
-- (done 2026-12-22) The `compute_sql=` parameter is carried by `FieldDef` (orm): the eight `compute_sql_*` functions are wired into the field machinery, `_field_to_sql` on `code`, `placeholder_code`, `code_path`, `name_path`, `root_id`, ... resolves (so does the default `_order` "code_path, account_type, name_path, id"), and the two `todo!()`s of `compute_sql_field_path` / `compute_sql_account_root` are gone. Still open: the `Query` result of `_search_placeholder_code` (a token convention for `Query` values, like the table token) and the `super()` fallback of `_search_panel_domain_image`.
+- (done 2026-12-22) The `compute_sql=` parameter is carried by `FieldDef` (orm) and a `Query` travels as a token: the eight `compute_sql_*` functions are wired into the field machinery, `_field_to_sql` on `code`, `placeholder_code`, `code_path`, `name_path`, `root_id`, ... resolves (so does the default `_order` "code_path, account_type, name_path, id"), `_search_placeholder_code` is complete and the two `todo!()`s of `compute_sql_field_path` / `compute_sql_account_root` are gone. Still open: the `super()` fallback of `_search_panel_domain_image`.
 - The `_search` override is registered but the ORM's `search`/`search_fetch` call the inherent `Records::_search`, which does not dispatch through the method chain — the include_inactive_account_parents logic only runs for dynamic `call("_search", ...)` calls today. Same for `_order_to_sql` (`order_to_sql_impl`): wire them when the dispatch goes through the chain.
 - `_load_precommit_update_opening_move` expects `res.company._update_opening_move` (unit account-mdl-company_2) to take the values object `{account_id: [debit, credit]}` per company (see Deviations).
 - `action_unmerge` calls `_action_unmerge` dynamically — it is ported by unit account-mdl-account_account_2; nothing to replace (dynamic by design).
@@ -44,4 +48,4 @@
 
 ## Verification
 - `u.cmd account-mdl-account_account check` — 0 errors, 0 warnings.
-- `u.cmd account-mdl-account_account test` — 8 passed / 0 failed (meta + field order + constants, `_split_code_name` regex split, `ACCOUNT_CODE_NUMBER_REGEX` groups, `ACCOUNT_CODE_REGEX` shapes, `_get_internal_group` / `_get_name_search_account_types`, `_search_display_name` domain shapes, `test_compute_sql_hooks_through_the_orm`: the nine fields declare their hook and the registered `_compute_sql_code` / `_compute_sql_root_id` produce the expected SQL through a token).
+- `u.cmd account-mdl-account_account test` — 9 passed / 0 failed (meta + field order + constants, `_split_code_name` regex split, `ACCOUNT_CODE_NUMBER_REGEX` groups, `ACCOUNT_CODE_REGEX` shapes, `_get_internal_group` / `_get_name_search_account_types`, `_search_display_name` domain shapes, `test_compute_sql_hooks_through_the_orm`: the nine fields declare their hook and the registered `_compute_sql_code` / `_compute_sql_root_id` produce the expected SQL through a token, `test_search_placeholder_code`: the `in` / `=ilike` filters on the placeholder code SQL of a token query, the other operators give `None`).

@@ -144,13 +144,14 @@ odoo_orm::method! {
 /// SQL of the placeholder code — the `code_store` of the active company root,
 /// falling back on the first authorized company of the account.
 ///
-/// Not registered as a method (a `TableSQL` cannot travel through `call`);
-/// this is the `compute_sql=` hook of the `placeholder_code` field.
+/// The body of the `compute_sql=` hook of the `placeholder_code` field; the
+/// registered method `_compute_sql_placeholder_code` below calls it with the
+/// table it takes back from its token.
 pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> OdooResult<SQL> {
     let query = table.query().clone();
     // Python: `if 'account_first_company' not in query._joins` — the alias is
     // already joined when the placeholder code is used for several accounts.
-    if query.join_kind("account_first_company")?.is_none() {
+    if !query.has_join("account_first_company") {
         // When multiple accounts are selected, ``placeholder_code`` is used
         // for all of them as it is in the default ``_order`` (e.g., for
         // ``account_asset_id`` and ``account_depreciation_id`` in
@@ -177,7 +178,7 @@ pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> O
                         FROM account_account_res_company_rel rel
                         JOIN res_company
                             ON res_company.id = rel.res_company_id
-                        WHERE rel.res_company_id IN %(authorized_company_ids)s
+                        WHERE rel.res_company_id IN %s
                     ORDER BY rel.account_account_id, company_id
                     )"#,
                     // Python passes `to_flush=self._fields['company_ids']`; the
@@ -199,7 +200,13 @@ pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> O
     // Python builds the COALESCE with named arguments; the port splices them
     // positionally, in the same order.
     let active_company_root = recs.env().company().await?.recs("root_id").await?;
-    let active_company_root_id = active_company_root.id()?.as_i64().unwrap_or_default();
+    // Python: str(self.env.company.root_id.id) — a company without root gives
+    // a key no `code_store` JSON holds; the port uses 0 for it
+    let active_company_root_id = if active_company_root.is_empty() {
+        0
+    } else {
+        active_company_root.id()?.as_i64().unwrap_or_default()
+    };
     SQL::format(
         r#"
             COALESCE(
@@ -221,11 +228,9 @@ pub async fn compute_sql_placeholder_code(recs: &Records, table: &TableSQL) -> O
 
 // `_search_placeholder_code(self, operator, value)` (account_account.py:395).
 //
-// The body needs `self.env['account.account']._field_to_sql('placeholder_code')`
-// — the field carries an explicit `compute_sql=` the port's `FieldDef` does
-// not represent (ORM contract gap) — and returns `[('id', 'in', query)]`,
-// whose `Query` value cannot travel through `Ret` (the registered search
-// methods return legacy domain lists, see `models_search.rs`).
+// The placeholder code resolves through its `compute_sql` hook
+// (`TableSQL::get_field_sql`); the `[('id', 'in', query)]` result carries the
+// query as a token (`Query::to_token`), which the domain machinery reads back.
 odoo_orm::method! {
     /// `_search_placeholder_code(self, operator, value)` (account_account.py:395).
     pub async fn _search_placeholder_code(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
@@ -233,18 +238,34 @@ odoo_orm::method! {
     {
         let mut p = Params::new(args, kwargs);
         let operator: String = p.get("operator", String::new())?;
-        let _value: Value = p.get("value", Value::Null)?;
+        let value: Value = p.get("value", Value::Null)?;
         p.done()?;
         if operator != "=ilike" && operator != "in" {
             return Ok(Ret::None); // Python: NotImplemented
         }
-        let _query = Query::new(Some(recs), None, None)?;
-        todo!(
-            "TODO(port): account/models/account_account.py:395 _search_placeholder_code needs \
-             _field_to_sql on the computed 'placeholder_code' (explicit compute_sql= is not \
-             carried by FieldDef, ORM contract gap) and returns ('id', 'in', <Query>), which \
-             cannot travel through Ret (unit orm-search)"
-        )
+        let query = Query::new(Some(recs), None, None)?;
+        // Python: self.env['account.account']._field_to_sql('account_account', 'placeholder_code', query)
+        let table = query.table();
+        let placeholder_code_sql = table.get_field_sql("placeholder_code").await?;
+        if operator == "in" {
+            // Python: tuple(value)
+            let value = match value {
+                Value::Array(items) => Value::Tuple(items),
+                other => other,
+            };
+            query.add_where(SQL::format(
+                "%s IN %s",
+                [SqlArg::Sql(placeholder_code_sql), SqlArg::Value(value)],
+            )?)?;
+        } else {
+            query.add_where(SQL::format(
+                "%s ILIKE %s",
+                [SqlArg::Sql(placeholder_code_sql), SqlArg::Value(value)],
+            )?)?;
+        }
+        // Python: [('id', 'in', query)]
+        let triple = Value::from_vec([v!("id"), v!("in"), query.to_token()]);
+        Ok(Ret::Value(Value::from_vec([triple])))
     }
 }
 

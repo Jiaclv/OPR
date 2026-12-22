@@ -397,8 +397,8 @@ odoo_orm::method! {
     /// this includes inactive accounts that have active children at any depth
     /// if active accounts are being queried.
     ///
-    /// The built `Query` cannot travel through `Ret`; like the base
-    /// implementation, the registered form returns the SQL code of its select.
+    /// Like the base implementation, the registered form returns the built
+    /// `Query` as a token (`Query::to_token`).
     /// Note: the ORM's `search`/`search_fetch` call the inherent `_search`,
     /// which does not dispatch through the method chain — the integrator has
     /// to wire this override in (see the status file).
@@ -469,9 +469,7 @@ odoo_orm::method! {
                 ],
             )?)?;
         }
-        // The registered base form returns the SQL code of the select (the
-        // Query itself cannot travel through Ret).
-        Ok(Ret::Value(Value::from(query.select(&[])?.sql_tuple().0)))
+        Ok(Ret::Value(query.to_token()))
     }
 }
 
