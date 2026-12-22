@@ -224,7 +224,10 @@ fn nary_condition_optimization(
                         }
                         None => false,
                     };
-                    if !same_field {
+                    // Python: `not (matching and domain.field_expr == domains[block].field_expr)`
+                    // — a condition with another operator ends the block even
+                    // on the same field
+                    if !(matching && same_field) {
                         // optimize domains[block:index] if necessary and
                         // "flush" them in result
                         let type_ok = if block_index < index_here.saturating_sub(1) {
@@ -1754,6 +1757,12 @@ mod tests {
             other.fields.insert("id".into(), FieldDef::id());
             registry.models.insert(model_name.into(), StdArc::new(other));
         }
+        let mut moves = ModelClass::new("account.move", ModelMeta::new("account.move"));
+        moves.fields.insert("id".into(), FieldDef::id());
+        let mut journal_id = FieldDef::many2one("journal_id", "account.journal");
+        journal_id.setup_attrs("account.move", "journal_id");
+        moves.fields.insert("journal_id".into(), journal_id);
+        registry.models.insert("account.move".into(), StdArc::new(moves));
         let mut context = Object::new();
         context.insert("allowed_company_ids".to_string(), Value::from_vec([Value::Int(1)]));
         let env = Environment::new(
@@ -1775,6 +1784,15 @@ mod tests {
         ]);
         let count = model.search_count(&domain, None).await.unwrap();
         // the fixture cursor returns no rows
+        assert_eq!(count, 0);
+        // `[('journal_id', '!=', False), ('journal_id.type', '=', 'bank')]`
+        // (`default_linked_journal_id`): the 'not in' condition and the 'any'
+        // condition of the same field must not be merged as a set
+        let domain = Value::from_vec([
+            leaf("journal_id", "!=", Value::Bool(false)),
+            leaf("journal_id.type", "=", Value::from("bank")),
+        ]);
+        let count = env.model("account.move").search_count(&domain, None).await.unwrap();
         assert_eq!(count, 0);
     }
 
