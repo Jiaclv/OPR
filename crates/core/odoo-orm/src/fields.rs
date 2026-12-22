@@ -493,7 +493,7 @@ impl ColumnType {
 /// per-type parameters live in [`FieldArgs::valid_keys`].
 const BASE_FIELD_PARAMETERS: &[&str] = &[
     "name", "model_name", "string", "help", "compute", "compute_sudo", "related_sudo", "precompute", "compute_sql",
-    "group_expand", "inverse", "search", "related", "company_dependent", "default", "store", "index", "manual", "copy",
+    "group_expand", "tracking", "inverse", "search", "related", "company_dependent", "default", "store", "index", "manual", "copy",
     "recursive", "depends", "depends_context", "aggregator", "groups", "prefetch", "exportable",
     "export_string_translation", "default_export_compatible", "required", "readonly", "group_operator",
     "sortable", "lazy", "validate", "deprecated",
@@ -601,6 +601,36 @@ impl From<GroupExpandFn> for GroupExpandSpec {
     }
 }
 
+/// The `tracking` field parameter of `mail.track.mixin`
+/// (mail/models/mail_track_mixin.py:41, 437): the mixin extends
+/// `_valid_field_parameter` with `'tracking'`; `True` tracks the field with
+/// the default sequence (100), an integer gives the tracking sequence.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrackingSpec {
+    /// `tracking=False` (the default): not tracked.
+    Off,
+    /// `tracking=True`: tracked with the default sequence.
+    Tracked,
+    /// `tracking=<int>`: the tracking sequence.
+    Sequence(i64),
+}
+
+impl From<bool> for TrackingSpec {
+    fn from(flag: bool) -> TrackingSpec {
+        if flag {
+            TrackingSpec::Tracked
+        } else {
+            TrackingSpec::Off
+        }
+    }
+}
+
+impl From<i64> for TrackingSpec {
+    fn from(sequence: i64) -> TrackingSpec {
+        TrackingSpec::Sequence(sequence)
+    }
+}
+
 /// `Field.determine_group_expand(records, values, domain)` (fields.py:2117):
 /// `determine(self.group_expand, records, values, domain)`.
 pub async fn determine_group_expand(
@@ -683,6 +713,9 @@ pub struct FieldDef {
     /// What expands the groups of the field in `formatted_read_group`
     /// (`group_expand`, fields.py:317).
     pub group_expand: Option<GroupExpandSpec>,
+    /// Whether `mail.track.mixin` tracks the field (`tracking`, a field
+    /// parameter the mail addon adds).
+    pub tracking: Option<TrackingSpec>,
     /// A sequence of field names (`related`).
     pub related: Option<String>,
     /// The default value or callable (`default`).
@@ -953,6 +986,7 @@ impl FieldDef {
             search: None,
             compute_sql: None,
             group_expand: None,
+            tracking: None,
             related: None,
             default: None,
             depends: None,
@@ -1039,6 +1073,19 @@ impl FieldDef {
     /// Python's `bool(self.group_expand)` (fields.py:1110).
     pub fn has_group_expand(&self) -> bool {
         matches!(&self.group_expand, Some(spec) if !matches!(spec, GroupExpandSpec::Off))
+    }
+
+    /// `tracking=...`: whether `mail.track.mixin` tracks the field — `true`
+    /// (the default sequence) or the tracking sequence.
+    pub fn tracking(mut self, tracking: impl Into<TrackingSpec>) -> FieldDef {
+        self.tracking = Some(tracking.into());
+        self
+    }
+
+    /// Python's truthiness of the `tracking` attribute
+    /// (mail_track_mixin.py:210, `getattr(field, 'tracking', None)`).
+    pub fn has_tracking(&self) -> bool {
+        matches!(self.tracking, Some(TrackingSpec::Tracked | TrackingSpec::Sequence(_)))
     }
 
     /// `related=...`: a dot-separated sequence of field names.

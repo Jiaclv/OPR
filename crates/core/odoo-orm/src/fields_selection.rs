@@ -317,7 +317,7 @@ mod tests {
     use super::*;
     use crate::domains::Domain;
     use crate::environments::Environment;
-    use crate::fields::{determine_group_expand, ExpandedGroups, GroupExpandFn, GroupValues};
+    use crate::fields::{determine_group_expand, ExpandedGroups, GroupExpandFn, GroupValues, TrackingSpec};
     use crate::identifiers::Id;
     use crate::method::{Method, Ret};
     use crate::model_class::{MethodChain, ModelClass, ModelMeta};
@@ -443,6 +443,31 @@ mod tests {
 
     fn group_ids(groups: &Records) -> Vec<Option<i64>> {
         groups.ids().iter().map(Id::as_i64).collect()
+    }
+
+    #[test]
+    fn test_tracking_parameter() {
+        // the default: not tracked (mail_track_mixin.py:210)
+        assert!(!FieldDef::char("name").has_tracking());
+        // `tracking=True` tracks with the default sequence, an integer gives it
+        assert!(FieldDef::char("name").tracking(true).has_tracking());
+        assert_eq!(FieldDef::char("name").tracking(true).tracking, Some(TrackingSpec::Tracked));
+        assert_eq!(FieldDef::char("name").tracking(3).tracking, Some(TrackingSpec::Sequence(3)));
+        assert!(FieldDef::char("name").tracking(3).has_tracking());
+        // an extension can switch the tracking off
+        assert!(!FieldDef::char("name").tracking(false).has_tracking());
+        // 'tracking' is a valid field parameter (mail.track.mixin extends
+        // `_valid_field_parameter`, mail_track_mixin.py:41)
+        assert!(FieldDef::char("name").valid_field_parameter("tracking"));
+        // the merge of field overrides carries it
+        let merged = crate::model_classes::merge_field_defs(&[
+            FieldDef::char("name").tracking(true),
+            FieldDef::char("name").string("Name"),
+        ]);
+        assert!(merged.has_tracking());
+        let merged =
+            crate::model_classes::merge_field_defs(&[FieldDef::char("name").tracking(true), FieldDef::char("name").tracking(false)]);
+        assert!(!merged.has_tracking());
     }
 
     #[tokio::test]

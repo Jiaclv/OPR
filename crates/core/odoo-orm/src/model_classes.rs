@@ -280,6 +280,9 @@ fn merge_field_into(merged: &mut FieldDef, def: &FieldDef) {
     if def.group_expand.is_some() {
         merged.group_expand.clone_from(&def.group_expand);
     }
+    if def.tracking.is_some() {
+        merged.tracking = def.tracking;
+    }
     if def.related.is_some() {
         merged.related.clone_from(&def.related);
     }
