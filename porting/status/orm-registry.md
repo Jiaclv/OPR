@@ -107,6 +107,7 @@
   module paths, as their own comment asked)
 
 ## Not ported (todo!() in code)
+- Lead integration pass (2026-12-22): `models_cached.rs::exists` no longer `todo!()`s — it peeks `OrmCache::of_method(recs, "_cached_data").get_value(..)`; `_fetch_field` and `get_all` now call `self._cached_data()` through the dispatcher, so the `@api.ormcache(cache='stable')` wrapper serves warm calls (the direct `_cached_data` computation was re-run on every call before).
 - `add_manual_models` — `ir.model._instanciate_attrs` (unit base-ir-model)
   (model_classes.py:586); the custom-model cleanup around it is complete
 - `_add_manual_fields` — `ir.model.fields._get_manual_field_data` +

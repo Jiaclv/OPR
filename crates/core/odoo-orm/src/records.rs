@@ -648,8 +648,8 @@ impl Records {
         // (orm/cache.py): the port builds the method's `OrmCache` at each call
         // (Python binds it once, at decoration time) and goes through
         // `lookup` — cache hit, else compute and store.
-        if let Some(spec) = &first.flags.ormcache {
-            let cache = crate::cache::OrmCache::new(spec.clone(), first.name, first.func);
+        if first.flags.ormcache.is_some() {
+            let cache = crate::cache::OrmCache::of_method(self, method)?;
             return cache.lookup(self, args, kwargs).await;
         }
         let first_func = first.func;

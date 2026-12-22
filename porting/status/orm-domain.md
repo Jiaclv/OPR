@@ -142,6 +142,7 @@
   the crate's list)
 
 ## For the integrator
+- Lead fix (2026-12-22, reported by unit account-mdl-account_account_tag): `NaryDomain::optimize_step` (domain.rs) returned `self.clone()` — the *old* children — whenever the optimized children were structurally equal to the old ones, but `PartialEq` ignores `opt_level`, so after `optimize_full` an AND/OR node was leveled up over children left at a lower level and `to_sql` failed with "Must fully optimize" for every multi-leaf domain. Python compares the children by identity (`operator.is_`) and mutates them in place, so "the same" now means structurally equal *and* at the same level; regression test `domains::domain::tests::optimize_full_levels_up_the_children_of_an_nary`. Remove the two `#[ignore = "blocked by the odoo-orm nary optimize-level bug ..."]` markers of account_account_tag once its unit crate is regenerated.
 - Every `todo!()` call above names its owning unit; when orm-search / orm-access /
   orm-crud land, replace the call sites in domains.rs, domains/* and query.rs
   (`FieldDef::to_sql` / `property_to_sql` / `join` / `condition_to_sql` /

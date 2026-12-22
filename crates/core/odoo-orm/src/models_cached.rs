@@ -20,7 +20,7 @@
 //!   and they fall back on the base implementations through `super()`
 //!   (`cx.call_super`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use odoo::prelude::*;
@@ -141,6 +141,18 @@ pub async fn _cached_data(recs: &Records, spec: &CachedSpec) -> OdooResult<Value
     Ok(Value::Object(result))
 }
 
+/// `self._cached_data()` (models_cached.py:58, 80, 108): the call goes
+/// through the ormcache wrapper of the method (`@api.ormcache(cache=
+/// 'stable')`), so a warm cache returns the stored mapping without computing
+/// it again.
+async fn call_cached_data(recs: &Records) -> OdooResult<Value> {
+    match recs.call("_cached_data", &[], &Object::new()).await? {
+        Ret::Value(value) => Ok(value),
+        Ret::None => Ok(null),
+        Ret::Records(_) => Err(OdooError::internal("_cached_data did not return a mapping")),
+    }
+}
+
 /// `Field._insert_cache(records, values)` (fields.py:1789): update the cache
 /// of the given records with the corresponding values, *keeping* the values
 /// already in cache (`setdefault` semantics). The port has no `_insert_cache`
@@ -174,7 +186,7 @@ pub async fn _fetch_field(recs: &Records, field: &FieldDef, cx: &mut MethodCtx) 
     }
     // Python: `self.check_field_access(field, 'read')`
     recs.check_field_access(field, "read").await?;
-    let data = _cached_data(recs, &spec).await?;
+    let data = call_cached_data(recs).await?;
     let data_ids: Vec<Id> = data
         .get("id")
         .and_then(Value::as_array)
@@ -201,16 +213,27 @@ pub async fn _fetch_field(recs: &Records, field: &FieldDef, cx: &mut MethodCtx) 
 }
 
 /// `exists(self)` (models_cached.py:89): the cached data tells which records
-/// exist — no query is needed when all of them are cached. The fast path
-/// reads the ormcache of `_cached_data` (the dispatcher wiring of cache.rs);
-/// until it is wired the method falls back on the base implementation, which
-/// computes the same result with a query.
+/// exist — no query is needed when all of them are cached.
 pub async fn exists(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx) -> OdooResult<Ret> {
     let _ = (args, kwargs);
-    if !recs.is_empty() && cached_spec(recs.model_name()).is_some() {
-        // Python: `cached_data = self._cached_data.__cache__.get_value(self)`
-        // — the ormcache lookup without computing
-        todo!("TODO(port): models_cached.py:94 uses the ormcache get_value of _cached_data (dispatcher wiring, unit orm-core cache.rs)")
+    if !recs.is_empty() {
+        if let Some(spec) = cached_spec(recs.model_name()) {
+            if use_cached_data(recs, &spec).await? {
+                // Python: `cached_data = self._cached_data.__cache__.get_value(self)`
+                let cached_data = crate::cache::OrmCache::of_method(recs, "_cached_data")?
+                    .get_value(recs, &[], &Object::new(), null)
+                    .await?;
+                let ids: HashSet<Id> = recs.ids().iter().filter(|id| id.is_truthy()).cloned().collect();
+                let cached_ids: HashSet<Id> = cached_data
+                    .get("id")
+                    .and_then(Value::as_array)
+                    .map(|items| items.iter().filter_map(Value::as_i64).map(Id::Db).collect())
+                    .unwrap_or_default();
+                if !matches!(cached_data, Value::Null) && ids.is_subset(&cached_ids) {
+                    return Ok(Ret::Records(recs.clone()));
+                }
+            }
+        }
     }
     cx.call_super(recs, &[], &Object::new()).await
 }
@@ -222,9 +245,9 @@ pub async fn exists(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut Me
 /// ``active_test``; only use it on models whose records are all visible to
 /// everyone, and filter explicitly otherwise.
 pub async fn get_all(recs: &Records) -> OdooResult<Records> {
-    let spec = cached_spec(recs.model_name())
+    cached_spec(recs.model_name())
         .ok_or_else(|| OdooError::internal(format!("{} does not derive from CachedModel", recs.model_name())))?;
-    let data = _cached_data(recs, &spec).await?;
+    let data = call_cached_data(recs).await?;
     let ids = data
         .get("id")
         .and_then(Value::as_array)

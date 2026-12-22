@@ -765,16 +765,26 @@ impl NaryDomain {
             }
             let mut children = NaryDomain::flatten(self.kind, optimized);
             let size = children.len();
+            // Python compares the children by identity (`operator.is_`): a
+            // child that is "the same object" after `_optimize` carries its
+            // raised optimization level, because the Python objects are
+            // mutated in place. The port's domains are immutable values, so
+            // "the same" means structurally equal *and* at the same level:
+            // a child that only changed level must be kept, otherwise the
+            // node would be leveled up over children left behind
+            let unchanged = |children: &[Domain]| {
+                self.children.len() == children.len()
+                    && self
+                        .children
+                        .iter()
+                        .zip(children)
+                        .all(|(before, after)| before == after && before.opt_level() == after.opt_level())
+            };
             if size > 1 {
                 // nary-optimizations are independent of the level, so if BASIC
                 // was performed and all children are exactly the same, there
-                // is no need to try to merge them again (Python checks object
-                // identity; the port compares structurally, which is
-                // equivalent for merges)
-                if level > OptimizationLevel::Basic
-                    && self.children.len() == size
-                    && self.children.iter().zip(&children).all(|(a, b)| a == b)
-                {
+                // is no need to try to merge them again
+                if level > OptimizationLevel::Basic && unchanged(&children) {
                     return Ok(Domain::Nary(self.clone()));
                 }
                 // sort children in order to ease their grouping by field and operator
@@ -788,9 +798,7 @@ impl NaryDomain {
                     }
                 }
                 // if no change, skip creation of a new object
-                if self.children.len() == children.len()
-                    && self.children.iter().zip(&children).all(|(a, b)| a == b)
-                {
+                if unchanged(&children) {
                     return Ok(Domain::Nary(self.clone()));
                 }
             }
@@ -1339,6 +1347,37 @@ mod tests {
         );
     }
 
+    /// Python compares the optimized children by identity (`operator.is_`):
+    /// a child that only changed level must be kept by the port, otherwise
+    /// the n-ary node is leveled up over children left behind and `to_sql`
+    /// refuses them ("Must fully optimize").
+    #[tokio::test]
+    async fn optimize_full_levels_up_the_children_of_an_nary() {
+        let recs = test_records();
+        let domain = cond("name", "=", 1).and_(cond("id", ">", 5)).or_(cond("id", "=", 9));
+        let optimized = domain.optimize_full(&recs, None).await.unwrap();
+        fn assert_fully_optimized(domain: &Domain) {
+            assert_eq!(domain.opt_level(), OptimizationLevel::Full);
+            if let Domain::Nary(nary) = domain {
+                for child in &nary.children {
+                    assert_fully_optimized(child);
+                }
+            }
+        }
+        assert_fully_optimized(&optimized);
+        // a fixed point: optimizing again changes nothing
+        assert_eq!(
+            optimized.optimize_full(&recs, None).await.unwrap(),
+            optimized
+        );
+        // and the SQL can be generated, like `_search` does (`Query::new` +
+        // `domain.to_sql(&query.table())`, models_search.rs)
+        let query = crate::query::Query::new(Some(&recs), None, None).unwrap();
+        let sql = optimized.to_sql(&query.table()).await.unwrap().sql_tuple().0;
+        assert!(sql.contains("\"res_partner\".\"name\""), "{sql}");
+        assert!(sql.contains(" OR "), "{sql}");
+    }
+
     use crate::fields::FieldDef;
 
     /// A minimal registry + detached superuser environment for the tests
@@ -1347,7 +1386,10 @@ mod tests {
         let mut registry = crate::registry::Registry::init("domain_test_db", Vec::new());
         let mut class = crate::model_class::ModelClass::new("res.partner", crate::model_class::ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), FieldDef::id());
-        class.fields.insert("name".into(), FieldDef::char("name"));
+        // the field attributes the SQL generation reads (table, column, store)
+        let mut name = FieldDef::char("name");
+        name.setup_attrs("res.partner", "name");
+        class.fields.insert("name".into(), name);
         registry.models.insert("res.partner".into(), std::sync::Arc::new(class));
         let registry = std::sync::Arc::new(registry);
         let env = crate::environments::Environment::detached(std::sync::Arc::clone(&registry));
