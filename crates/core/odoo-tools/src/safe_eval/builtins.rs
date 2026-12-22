@@ -6,7 +6,8 @@
 //! values that can appear in an evaluation context (dict/str/list/tuple/
 //! bytes/date/datetime/timedelta methods, `range`, `time.struct_time`, the
 //! minimal `dateutil.relativedelta`). Everything not listed here — `open`,
-//! `eval`, `getattr`, `__import__` of anything, dunder anything — is rejected.
+//! `eval`, `getattr`, `__import__` of anything but the pre-imported modules,
+//! dunder anything — is rejected.
 
 use super::eval::{
     dict_key, exception_message, is_marked, marker, marked, EvalResult, Interpreter, M_BUILTIN,
@@ -30,7 +31,14 @@ const FUNCTIONS: &[&str] = &[
     "divmod", "isinstance", "range", "xrange", "map", "filter", "reduce", "enumerate", "zip",
     "__import__", "json.loads", "json.dumps", "time.time", "time.strptime", "time.strftime",
     "time.sleep", "dateutil.parser.parse", "dateutil.parser.isoparse", "dateutil.tz.gettz",
+    // the `math` module is not in the environment (as in Python); these two
+    // are only handed out as values (`floor` / `ceil` of the QWeb values)
+    "math.floor", "math.ceil",
 ];
+
+/// `_ALLOWED_MODULES` of evaluation.py: pre-imported so that the mock
+/// `__import__` lets them through.
+const ALLOWED_IMPORTS: &[&str] = &["_strptime", "math", "time"];
 
 /// Builtin *classes* (callable constructors, usable in `isinstance`).
 const CLASSES: &[&str] = &[
@@ -412,15 +420,23 @@ pub fn call_builtin(
         "enumerate" => builtin_enumerate(args),
         "zip" => builtin_zip(args),
         "__import__" => {
+            // `_import` of evaluation.py: returns None; raises only when the
+            // module is not already in `sys.modules` (the _ALLOWED_MODULES
+            // are imported at module load).
             let name = arg(args, 0, "__import__")?
                 .as_str()
                 .unwrap_or("")
                 .to_string();
-            Err(py_error(
-                PyExceptionKind::ImportError,
-                format!("module {name} should be imported before calling safe_eval()"),
-            ))
+            if ALLOWED_IMPORTS.contains(&name.as_str()) {
+                Ok(Value::Null)
+            } else {
+                Err(py_error(
+                    PyExceptionKind::ImportError,
+                    format!("module {name} should be imported before calling safe_eval()"),
+                ))
+            }
         }
+        "math.floor" | "math.ceil" => math_floor_ceil(fq, args),
         // constructors
         "str" | "unicode" => builtin_str(args),
         "int" => builtin_int(args, kwargs),
@@ -520,6 +536,34 @@ fn builtin_abs(args: &[Value]) -> EvalResult<Value> {
             Value::type_name(v)
         ))),
     }
+}
+
+/// `math.floor` / `math.ceil`: Python's C functions (int in, int out; a float
+/// is rounded; NaN and infinity raise like CPython).
+fn math_floor_ceil(fq: &str, args: &[Value]) -> EvalResult<Value> {
+    let v = arg(args, 0, &fq[5..])?;
+    let x = match v {
+        Value::Int(i) => return Ok(Value::Int(*i)),
+        Value::Bool(b) => return Ok(Value::Int(*b as i64)),
+        Value::Float(x) => *x,
+        _ => {
+            return Err(type_error(format!(
+                "must be real number, not {}",
+                Value::type_name(v)
+            )))
+        }
+    };
+    if x.is_nan() {
+        return Err(value_error("cannot convert float NaN to integer"));
+    }
+    if !x.is_finite() {
+        return Err(py_error(
+            PyExceptionKind::OverflowError,
+            "cannot convert float infinity to integer",
+        ));
+    }
+    let n = if fq == "math.floor" { x.floor() } else { x.ceil() };
+    Ok(Value::Int(n as i64))
 }
 
 fn builtin_min_max(
@@ -2732,6 +2776,16 @@ pub fn time_module() -> Value {
             ("struct_time", builtin_value("time.struct_time")),
         ],
     )
+}
+
+/// `floor = math.floor` of the QWeb values (`ir_qweb._prepare_environment`).
+pub fn math_floor_value() -> Value {
+    builtin_value("math.floor")
+}
+
+/// `ceil = math.ceil` of the QWeb values (`ir_qweb._prepare_environment`).
+pub fn math_ceil_value() -> Value {
+    builtin_value("math.ceil")
 }
 
 /// Weekday arithmetic helper for tests.

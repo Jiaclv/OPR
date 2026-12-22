@@ -192,6 +192,28 @@ fn wrapped_module_repr_and_hiding() {
 }
 
 #[test]
+fn math_floor_ceil_values() {
+    // ir_qweb._prepare_environment: floor=math.floor, ceil=math.ceil
+    let qweb = || {
+        let mut ctx = Object::new();
+        ctx.insert("floor".to_string(), builtins::math_floor_value());
+        ctx.insert("ceil".to_string(), builtins::math_ceil_value());
+        ctx
+    };
+    let v = eval_with("floor(3.7) + ceil(3.2) + floor(-1.5) + ceil(True) + floor(5)", qweb()).unwrap();
+    // 3 + 4 + (-2) + 1 + 5
+    assert_eq!(v, Value::Int(11));
+    let err = eval_with("floor(float('nan'))", qweb()).unwrap_err().to_string();
+    assert!(err.contains("cannot convert float NaN to integer"), "{err}");
+    let err = eval_with("ceil(float('inf'))", qweb()).unwrap_err().to_string();
+    assert!(err.contains("cannot convert float infinity to integer"), "{err}");
+    let err = eval_with("floor('a')", qweb()).unwrap_err().to_string();
+    assert!(err.contains("must be real number, not str"), "{err}");
+    // the `math` module itself is not in the environment (as in Python)
+    assert!(eval_err("math.floor(1)").contains("math"));
+}
+
+#[test]
 fn wrap_module_api() {
     let m = wrap_module("mymod", &[("answer", Value::Int(42))]);
     assert_eq!(m.get("answer"), Some(&Value::Int(42)));

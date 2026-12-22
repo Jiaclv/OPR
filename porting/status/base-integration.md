@@ -136,7 +136,8 @@
     `StoredTranslations` / `modules.loading.*` / `Manifest.for_addon`.
   - odoo-tools: `get_dict_asts` (ir_ui_view.py:2258), `speedscope::shorten`
     (ir_profile_query.py:33 — private), the QWeb genexp-argument parser gap,
-    `math.floor/ceil` builtins, `code_translations.get_web_translations`.
+    `code_translations.get_web_translations`. (`math.floor/ceil` landed in
+    odoo-tools as the `floor` / `ceil` QWeb values.)
   - odoo-orm gaps: `Registry._login_failures` (`_assert_can_auth`), the
     `compute_sql` consumer + `SQL` token, `Registry.loaded_xmlids` mutation
     (`ir.model.data.update_loaded_xmlids`), `Field.
@@ -182,7 +183,8 @@
   consumer + an `SQL` token; `Registry.loaded_xmlids` mutation;
   `Field.get_company_dependent_fallback`; `Field._insert_cache`.
 - odoo-tools: `view_validation.get_dict_asts`; `speedscope::shorten` pub; the
-  safe_eval genexp-as-call-argument + `math.floor/ceil` gaps.
+  safe_eval genexp-as-call-argument gap (`math.floor/ceil` is done: the QWeb
+  values `floor` / `ceil` are the `math.floor` / `math.ceil` builtins).
 - odoo-http: the response hook (docs/HTTP_DESIGN.md §4) for the
   `_dispatch`/`_serve_fallback`/`_redirect` family.
 - odoo-modules: the translation stack (see the families above).

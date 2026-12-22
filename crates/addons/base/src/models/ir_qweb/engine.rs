@@ -917,11 +917,11 @@ async fn _prepare_environment_values(recs: &Records, values: &mut Object) -> Odo
         // specific 'math' functions to ease rounding in templates
         values.insert(
             "floor".to_string(),
-            todo_value("ir_qweb.py:1390 math.floor is not in the safe_eval builtin whitelist (unit tools-c)"),
+            odoo_tools::safe_eval::builtins::math_floor_value(),
         );
         values.insert(
             "ceil".to_string(),
-            todo_value("ir_qweb.py:1391 math.ceil is not in the safe_eval builtin whitelist (unit tools-c)"),
+            odoo_tools::safe_eval::builtins::math_ceil_value(),
         );
         values.insert(
             "env".to_string(),
