@@ -36,3 +36,7 @@ rand = { workspace = true }
 chrono-tz = { workspace = true }
 log = { workspace = true }
 base64 = { workspace = true }
+
+[dev-dependencies]
+# the async tests of the model units (`#[tokio::test]`)
+tokio = { workspace = true }

@@ -28,3 +28,7 @@ odoo_addon_base = { path = "../base" }
 zip = { workspace = true }
 sha2 = { workspace = true }
 mime_guess = { workspace = true }
+
+[dev-dependencies]
+# the async tests of the model and controller units (`#[tokio::test]`)
+tokio = { workspace = true }

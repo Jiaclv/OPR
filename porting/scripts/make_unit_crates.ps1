@@ -396,6 +396,10 @@ foreach ($unit in $UnitNames) {
         '',
         '[dependencies]',
         ((Dependency-Lines $crateRel 4 $unit $skip $shims 'deps/') -join "`n"),
+        '',
+        '# The async tests of the units (`#[tokio::test]`), like the real crates.',
+        '[dev-dependencies]',
+        ('tokio = ' + $WorkspaceDeps['tokio']),
         ''
     )
     Set-Content -LiteralPath (Join-Path $unitDir 'Cargo.toml') -Value ($manifest -join "`n") -Encoding ASCII
