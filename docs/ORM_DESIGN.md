@@ -504,6 +504,12 @@ it.
 | `_logger.info(...)` | `log::info!(target: "odoo.models.res_partner", ...)` |
 | `super().method()` | `cx.call_super(recs, args, kwargs).await?` |
 | `@api.depends('a.b')` | `Method::new(name, f).depends(&["a.b"])` |
+| `compute='_compute_x', compute_sudo=False, compute_sql='_compute_sql_x'` | `FieldDef::char("x").compute("_compute_x").compute_sudo(false).compute_sql("_compute_sql_x")` (or a closure `ComputeSqlSpec::Closure`). The SQL method takes its table back with `let table = TableSQL::from_token(&args[0])?;`, joins with `table.join_field("company_id").await?` / `table.get_path_sql("company_id.currency_id").await?`, and returns the SQL text or `[sql, params]` (`SQL::sql_tuple()`) |
+| `group_expand=True` / `group_expand='_expand_x'` | `FieldDef::selection(..).group_expand(true)` / `.group_expand("_expand_x")` (the method receives the group ids and the legacy domain; `determine_group_expand` runs it) |
+| `tracking=True` (mail) | `.tracking(true)` (default sequence) / `.tracking(3)` (the sequence) |
+| `safe_eval(report.print_report_name, {'object': self})` | `odoo_orm::record_snapshot::eval_with_records(expr, &[("object", recs.clone())], extra).await?` (the attributes the expression reads are resolved beforehand) |
+| `_rec_names_search = [...]`, `_explanation = '..'`, `_fold_name = '..'`, `models.Index(...)` | `ModelMeta::new(name).rec_names_search(&["x"]).explanation("..").fold_name("..").index(TableObject::index("name", "(col)"))` |
+| `self._has_cycle('parent_id')` | `recs._has_cycle(Some("parent_id")).await?` |
 | `self.env['ir.model.data']._update(...)` | `recs.model("ir.model.data").call("_update", &args, &kwargs).await?` |
 
 When a Python method has no natural `Ret` (a compute method returning `None`),

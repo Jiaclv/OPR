@@ -78,6 +78,16 @@ pub fn _sql_from_table(alias: &str, table: SQL) -> OdooResult<SQL> {
     SQL::format("%s AS %s", [SqlArg::Sql(table), SqlArg::Sql(alias_identifier)])
 }
 
+/// The key of a table token value: `{"__odoo_table__": <number>}`.
+pub const TABLE_TOKEN_KEY: &str = "__odoo_table__";
+
+/// The tables handed out as tokens (see [`TableSQL::to_token`]): the next
+/// number and the live tokens.
+fn table_tokens() -> &'static Mutex<(i64, std::collections::HashMap<i64, TableSQL>)> {
+    static TOKENS: std::sync::OnceLock<Mutex<(i64, std::collections::HashMap<i64, TableSQL>)>> = std::sync::OnceLock::new();
+    TOKENS.get_or_init(|| Mutex::new((0, std::collections::HashMap::new())))
+}
+
 /// Generate a standard table alias name (`_generate_table_alias`). An alias
 /// is generated as following:
 ///
@@ -840,6 +850,61 @@ impl TableSQL {
     /// (`TableSQL._make_alias`).
     pub fn make_alias(&self, link: &str) -> TableSQL {
         TableSQL::new(_generate_table_alias(&self.alias, link), self.model.clone(), self.query.clone())
+    }
+
+    /// `table.a.b.c`: a dotted path on the table (the `FieldSQL` attribute
+    /// chains of query.py). Every step but the last joins the comodel of its
+    /// field (`LEFT JOIN`, the `Field.join` default), the last step is the
+    /// field itself.
+    pub async fn get_path_sql(&self, path: &str) -> OdooResult<SQL> {
+        let mut steps = path.split('.');
+        let Some(mut field_name) = steps.next() else {
+            return Err(OdooError::internal(format!("Invalid field {path:?}")));
+        };
+        let mut table = self.clone();
+        for next in steps {
+            table = table.join_field(field_name).await?;
+            field_name = next;
+        }
+        table.get_field_sql(field_name).await
+    }
+
+    /// A token standing for this table in the arguments of a dynamic call —
+    /// Python passes the `TableSQL` itself (`compute_sql='_compute_sql_x'`,
+    /// whose method takes `(self, table)`); a `TableSQL` is not a `Value`.
+    /// The method takes the table back with [`TableSQL::from_token`], the
+    /// caller releases the token with [`TableSQL::release_token`].
+    pub fn to_token(&self) -> OdooResult<Value> {
+        let mut tokens = table_tokens().lock().map_err(|_| OdooError::internal("the table token registry is poisoned"))?;
+        tokens.0 += 1;
+        let number = tokens.0;
+        tokens.1.insert(number, self.clone());
+        let mut token = Object::new();
+        token.insert(TABLE_TOKEN_KEY.to_string(), Value::Int(number));
+        Ok(Value::Object(token))
+    }
+
+    /// The table a token stands for ([`TableSQL::to_token`]).
+    pub fn from_token(value: &Value) -> OdooResult<TableSQL> {
+        let number = match value {
+            Value::Object(object) => object.get(TABLE_TOKEN_KEY).and_then(Value::as_i64),
+            _ => None,
+        }
+        .ok_or_else(|| OdooError::internal(format!("expected a table token, got {}", value.type_name())))?;
+        let tokens = table_tokens().lock().map_err(|_| OdooError::internal("the table token registry is poisoned"))?;
+        tokens.1.get(&number).cloned().ok_or_else(|| OdooError::internal("unknown table token"))
+    }
+
+    /// Forget a token once its call is over ([`TableSQL::to_token`]).
+    pub fn release_token(value: &Value) {
+        if let Some(number) = match value {
+            Value::Object(object) => object.get(TABLE_TOKEN_KEY).and_then(Value::as_i64),
+            _ => None,
+        } {
+            if let Ok(mut tokens) = table_tokens().lock() {
+                tokens.1.remove(&number);
+            }
+        }
     }
 
     /// Join a table (`TableSQL._join`): given a field, use its `Field.join`

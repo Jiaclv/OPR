@@ -147,10 +147,12 @@ pub async fn field_to_sql(field: &FieldDef, table: &TableSQL) -> OdooResult<SQL>
 /// `determine(self.compute_sql, model, table)` (fields.py:1369): run the SQL
 /// producer of the field.
 ///
-/// A method receives the alias of the table through the calling convention
-/// and returns the SQL text — a plain string, or the pair `[sql, params]`
-/// of a parameterised statement. A closure receives the records and the
-/// table itself, so that it can join tables through the query.
+/// A method receives the table as a token ([`TableSQL::to_token`]) and takes
+/// it back with [`TableSQL::from_token`], so that it can join tables through
+/// the query (`TableSQL::get_path_sql`, `join_field`); it returns the SQL
+/// text — a plain string, or the pair `[sql, params]` of a parameterised
+/// statement (`SQL::sql_tuple`). A closure receives the records and the table
+/// itself.
 pub async fn compute_sql_of(
     compute_sql: &crate::fields::ComputeSqlSpec,
     model: &Records,
@@ -160,8 +162,10 @@ pub async fn compute_sql_of(
     use odoo_tools::sql::SqlArg;
     match compute_sql {
         ComputeSqlSpec::Name(name) => {
-            let ret = model.call(name, &[Value::from(table.alias())], &Object::new()).await?;
-            let Ret::Value(value) = ret else {
+            let token = table.to_token()?;
+            let result = model.call(name, &[token.clone()], &Object::new()).await;
+            TableSQL::release_token(&token);
+            let Ret::Value(value) = result? else {
                 return Err(OdooError::internal(format!(
                     "{} did not return SQL for {}",
                     name,
@@ -899,13 +903,25 @@ mod tests {
     use std::sync::Arc;
 
     crate::method! {
-        /// `_compute_sql_lower(alias)`: the lower-cased `name` column — the
-        /// method form of `compute_sql`, which receives the table alias.
+        /// `_compute_sql_lower(table)`: the lower-cased `name` column — the
+        /// method form of `compute_sql`, which receives the table as a token.
         async fn compute_sql_lower(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
             -> OdooResult<Ret>
         {
-            let alias = String::from_value(&args[0])?;
-            Ok(Ret::Value(v!(format!("LOWER(\"{alias}\".\"name\")"))))
+            let table = TableSQL::from_token(&args[0])?;
+            Ok(Ret::Value(v!(format!("LOWER(\"{}\".\"name\")", table.alias()))))
+        }
+    }
+
+    crate::method! {
+        /// `_compute_sql_company_name(table)`: the name of the company, joined
+        /// through the query (`table.company_id.name`).
+        async fn compute_sql_company_name(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let table = TableSQL::from_token(&args[0])?;
+            let (sql, params) = table.get_path_sql("company_id.name").await?.sql_tuple();
+            Ok(Ret::Value(v!([sql, v!(params)])))
         }
     }
 
@@ -914,24 +930,45 @@ mod tests {
         Box::pin(async move { SQL::identifier_sub(table.alias(), "name") })
     }
 
-    /// `res.partner` with a stored `name` and the computed, not stored
-    /// `label` whose SQL is produced by a method.
+    /// `res.partner` with a stored `name`, a `company_id` on `res.company`
+    /// and the computed, not stored `label` / `company_name` whose SQL is
+    /// produced by methods.
     fn recs() -> Records {
         let mut registry = Registry::init("compute_sql_db", Vec::new());
+        let mut company = ModelClass::new("res.company", ModelMeta::new("res.company"));
+        company.fields.insert("id".into(), FieldDef::id());
+        let mut name = FieldDef::char("name");
+        name.setup_attrs("res.company", "name");
+        company.fields.insert("name".into(), name);
+        registry.set_model("res.company", Arc::new(company));
+
         let mut class = ModelClass::new("res.partner", ModelMeta::new("res.partner"));
         class.fields.insert("id".into(), FieldDef::id());
         let mut name = FieldDef::char("name");
         name.setup_attrs("res.partner", "name");
         class.fields.insert("name".into(), name);
+        let mut company_id = FieldDef::many2one("company_id", "res.company");
+        company_id.setup_attrs("res.partner", "company_id");
+        class.fields.insert("company_id".into(), company_id);
         let mut label = FieldDef::char("label")
             .compute("_compute_label")
             .compute_sudo(false)
             .compute_sql("_compute_sql_lower");
         label.setup_attrs("res.partner", "label");
         class.fields.insert("label".into(), label);
+        let mut company_name = FieldDef::char("company_name")
+            .compute("_compute_company_name")
+            .compute_sudo(false)
+            .compute_sql("_compute_sql_company_name");
+        company_name.setup_attrs("res.partner", "company_name");
+        class.fields.insert("company_name".into(), company_name);
         class.methods.insert(
             "_compute_sql_lower".into(),
             Arc::new(MethodChain::from_methods(vec![Method::new("_compute_sql_lower", compute_sql_lower)])),
+        );
+        class.methods.insert(
+            "_compute_sql_company_name".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_compute_sql_company_name", compute_sql_company_name)])),
         );
         registry.set_model("res.partner", Arc::new(class));
         crate::environments::Environment::detached(Arc::new(registry)).model("res.partner")
@@ -951,6 +988,24 @@ mod tests {
         let domain = Domain::condition("label", "=", CondValue::from_value(v!("x"))).optimize_full(&recs, None).await.unwrap();
         let sql = domain.to_sql(&query.table()).await.unwrap().sql_tuple().0;
         assert!(sql.starts_with("LOWER("), "{sql}");
+    }
+
+    #[tokio::test]
+    async fn compute_sql_method_joins_through_the_query() {
+        let recs = recs();
+        let company_name = recs.class().get_field("company_name").unwrap();
+        let query = crate::query::Query::new(Some(&recs), None, None).unwrap();
+        let sql = field_to_sql(company_name, &query.table()).await.unwrap().sql_tuple().0;
+        // `table.company_id.name`: the company table is joined, the column is qualified by it
+        let company_alias = crate::query::_generate_table_alias(query.table().alias(), "company_id");
+        assert_eq!(sql, format!("\"{company_alias}\".\"name\""));
+        let from = query.from_clause().unwrap().sql_tuple().0;
+        assert!(from.contains("LEFT JOIN") && from.contains("res_company"), "{from}");
+        // the token of the call is released afterwards
+        let mut stale = Object::new();
+        stale.insert(crate::query::TABLE_TOKEN_KEY.to_string(), Value::Int(1));
+        assert!(TableSQL::from_token(&Value::Object(stale)).is_err());
+        assert!(TableSQL::from_token(&v!("alias")).is_err());
     }
 
     #[tokio::test]
