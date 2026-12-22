@@ -1619,11 +1619,15 @@ async fn one2many_write_batch(field: &FieldDef, records_commands_list: &[(Record
         records.get(&field.name).await?;
     }
 
+    // Python reads `self.inverse_name` and the comodel's inverse field only on
+    // the stored branches (fields_relational.py:1053, 1128): a not-stored
+    // one2many may have no inverse field on its comodel
     let inverse = one2many_inverse_name(field).unwrap_or_default().to_string();
-    let inverse_field = comodel.class().get_field(&inverse)?.clone();
+    let inverse_field_of = || comodel.class().get_field(&inverse).cloned();
     let cache = records.env().cache();
 
     if field.store == Some(true) && is_real {
+        let inverse_field = inverse_field_of()?;
         let mut to_create: Vec<Object> = Vec::new(); // line vals to create
         let mut to_delete: Vec<Id> = Vec::new(); // line ids to delete
         let mut to_link: IndexMap<Id, Vec<Value>> = IndexMap::new(); // {record_id: line_ids}
@@ -1746,6 +1750,7 @@ async fn one2many_write_batch(field: &FieldDef, records_commands_list: &[(Record
         flush!();
     } else if field.store == Some(true) {
         // stored and new records (fields_relational.py:1124)
+        let inverse_field = inverse_field_of()?;
         // make sure self's inverse is in cache
         for record in records.iter() {
             // Python: `inverse_field._update_cache(record[self.name], record.id)`

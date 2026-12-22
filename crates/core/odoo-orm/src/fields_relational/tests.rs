@@ -626,3 +626,39 @@ fn test_command_ordering_and_sets() {
     ids.discard(&Id::Db(1));
     assert_eq!(ids.iter().cloned().collect::<Vec<_>>(), vec![Id::Db(2)]);
 }
+
+/// A not-stored one2many needs no inverse field on its comodel: Python reads
+/// `self.inverse_name` only on the stored branches (fields_relational.py:1053,
+/// 1128), and the not-stored branch (fields_relational.py:1153) only updates
+/// the cache of the field.
+#[tokio::test]
+async fn test_one2many_not_stored_without_inverse() {
+    let mut registry = Registry::init("test_db", Vec::new());
+    let mut report = ModelClass::new("ir.actions.report", ModelMeta::new("ir.actions.report"));
+    report.fields.insert("id".into(), FieldDef::id());
+    registry.set_model("ir.actions.report", Arc::new(report));
+    let mut wizard = ModelClass::new("test.wizard", ModelMeta::new("test.wizard"));
+    wizard.fields.insert("id".into(), FieldDef::id());
+    let mut available = FieldDef::one2many("available_pdf_report_ids", "ir.actions.report", "wizard_id")
+        .compute("_compute_available_pdf_report_ids")
+        .compute_sudo(false);
+    available.setup_attrs("test.wizard", "available_pdf_report_ids");
+    assert_eq!(available.store, Some(false));
+    wizard.fields.insert("available_pdf_report_ids".into(), available.clone());
+    registry.set_model("test.wizard", Arc::new(wizard));
+    let env = Environment::detached(Arc::new(registry));
+    let class = env.registry().get_model("test.wizard").unwrap();
+    let recs = Records::new(env, class, vec![1_i64]);
+
+    // (6, 0, [3, 4]): the cache of the field holds the lines
+    write_batch(&available, &[(recs.clone(), v!([v!([6, 0, v!([3, 4])])]))], false).await.unwrap();
+    assert_eq!(recs.get("available_pdf_report_ids").await.unwrap(), v!([3, 4]));
+
+    // (3, 3, 0): unlink removes the line from the cache
+    write_batch(&available, &[(recs.clone(), v!([v!([3, 3, 0])]))], false).await.unwrap();
+    assert_eq!(recs.get("available_pdf_report_ids").await.unwrap(), v!([4]));
+
+    // (5): clear
+    write_batch(&available, &[(recs.clone(), v!([v!([5])]))], false).await.unwrap();
+    assert_eq!(recs.get("available_pdf_report_ids").await.unwrap(), v!([]));
+}
