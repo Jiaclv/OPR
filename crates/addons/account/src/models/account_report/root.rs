@@ -32,9 +32,7 @@ impl ModelDef for AccountRoot {
         ModelMeta::new("account.root")              // _name
             .description("Account codes first 2 digits") // _description
             .auto(false)                            // _auto — no table is created
-        // `_table_sql = SQL('(0)')` (account_root.py:14) has no `ModelMeta`
-        // slot: the port's queries take the plain table name (see the status
-        // file).
+            .table_sql("(0)") // _table_sql = SQL('(0)') (account_root.py:14)
     }
 
     fn fields(&self) -> Vec<FieldDef> {

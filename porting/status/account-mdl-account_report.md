@@ -87,9 +87,7 @@
   (account_root.py:37).
 
 ## Dropped (no Rust equivalent needed)
-- `_table_sql = SQL('(0)')` (account_root.py:14) — `ModelMeta` has a `_table`
-  slot (an identifier) but no `_table_sql` slot; the meta notes it in a
-  comment. Listed for the integrator instead.
+- (reconnected 2026-12-22 by the lead) `_table_sql = SQL('(0)')` (account_root.py:14) is carried by `ModelMeta::table_sql("(0)")`; the ORM builds the model's queries on it.
 - tests/test_account_report.py `test_copy_report` — needs PostgreSQL
   (create/copy through the ORM); not ported.
 
