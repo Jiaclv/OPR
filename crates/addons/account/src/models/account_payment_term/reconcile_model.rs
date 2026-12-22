@@ -245,6 +245,7 @@ impl ModelDef for AccountReconcileModel {
             .store(true)
             .readonly(false)
             .precompute(true)
+            .tracking(true) // `tracking=True` (account_reconcile_model.py:114)
             .help("Validate the transaction automatically (reconciliation based on your rule)."),
             FieldDef::many2one("next_activity_type_id", "mail.activity.type").string("Next Activity"),
 
@@ -268,9 +269,10 @@ impl ModelDef for AccountReconcileModel {
                 ]),
             )
             .string("Amount")
+            .tracking(true) // `tracking=True` (account_reconcile_model.py:139)
             .help("The reconciliation model will only be applied when the amount being lower than, greater than or between specified amount(s)."),
-            FieldDef::float("match_amount_min").string("Amount Min Parameter"),
-            FieldDef::float("match_amount_max").string("Amount Max Parameter"),
+            FieldDef::float("match_amount_min").string("Amount Min Parameter").tracking(true), // `tracking=True` (account_reconcile_model.py:141)
+            FieldDef::float("match_amount_max").string("Amount Max Parameter").tracking(true), // `tracking=True` (account_reconcile_model.py:142)
             FieldDef::selection(
                 "match_label",
                 SelectionSpec::Static(vec![
@@ -280,17 +282,18 @@ impl ModelDef for AccountReconcileModel {
                 ]),
             )
             .string("Label")
+            .tracking(true) // `tracking=True` (account_reconcile_model.py:147)
             .help(
                 "The reconciliation model will only be applied when either the transaction label, the transaction details or the note matches the following:\n        \
                  * Contains: The transaction must contain this string (case insensitive).\n        \
                  * Not Contains: Negation of \"Contains\".\n        \
                  * Match Regex: Define your own regular expression.",
             ),
-            FieldDef::char("match_label_param").string("Label Parameter"),
+            FieldDef::char("match_label_param").string("Label Parameter").tracking(true), // `tracking=True` (account_reconcile_model.py:151)
             FieldDef::many2many("match_partner_ids", "res.partner", "account_reconcile_model_res_partner_rel", "account_reconcile_model_id", "res_partner_id")
                 .string("Partners")
                 .help("The reconciliation model will only be applied to the selected customers/vendors."),
-            FieldDef::float("payment_tolerance").string("Payment Tolerance").required(true).default(v!(0.0)),
+            FieldDef::float("payment_tolerance").string("Payment Tolerance").required(true).default(v!(0.0)).tracking(true), // `tracking=True` (account_reconcile_model.py:158)
             FieldDef::selection(
                 "payment_tolerance_type",
                 SelectionSpec::Static(vec![
@@ -299,7 +302,8 @@ impl ModelDef for AccountReconcileModel {
                 ]),
             )
             .required(true)
-            .default(v!("percentage")),
+            .default(v!("percentage"))
+            .tracking(true), // `tracking=True` (account_reconcile_model.py:163)
             FieldDef::selection(
                 "matching_order",
                 SelectionSpec::Static(vec![
@@ -308,7 +312,8 @@ impl ModelDef for AccountReconcileModel {
                 ]),
             )
             .required(true)
-            .default(v!("old_first")),
+            .default(v!("old_first"))
+            .tracking(true), // `tracking=True` (account_reconcile_model.py:167)
             FieldDef::selection(
                 "rule_type",
                 SelectionSpec::Static(vec![

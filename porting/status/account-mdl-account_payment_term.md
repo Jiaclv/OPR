@@ -16,7 +16,7 @@
 
 ## Dropped (no Rust equivalent needed)
 - `_check_company_domain = models.check_company_domain_parent_of` (account_payment_term.py:13) — restates the `BaseModel` default; the port's `_check_company` already behaves that way.
-- `tracking=True` on the `account.reconcile.model` fields — dropped when `FieldDef` had no `tracking` slot; the slot exists since 2026-12-22 (`.tracking(true)`), the fields get it back at the account integration (see integration.md).
+- (reconnected 2026-12-22 by the lead) `tracking=True` on the nine `account.reconcile.model` fields (`trigger`, `match_amount`, `match_amount_min`, `match_amount_max`, `match_label`, `match_label_param`, `payment_tolerance`, `payment_tolerance_type`, `matching_order`) is carried by `FieldDef::tracking(true)`.
 
 ## Deviations from the Python behaviour
 - `_get_amount_by_date` keys its result by the canonical JSON of the date instead of a `frozendict({'date': ...})` (the port's `Value` dicts need string keys; the only Python caller iterates the values).
