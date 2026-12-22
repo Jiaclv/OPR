@@ -133,8 +133,12 @@ pub struct ModelMeta {
     /// `_fold_name` (models.py:484, default `'fold'`): the field that
     /// determines folded groups in kanban views. `None` means "unset".
     pub fold_name: Option<String>,
-    /// The SQL constraints (`_sql_constraints`).
+    /// The SQL constraints (`_sql_constraints`, the old-style declarations).
     pub sql_constraints: Vec<SqlConstraint>,
+    /// The `models.Index` / `models.UniqueIndex` objects declared on the class
+    /// (table_objects.py:150, 221), in declaration order — `_setup` step 7
+    /// collects them with the constraints into `_table_objects`.
+    pub indexes: Vec<crate::table_objects::TableObject>,
 }
 
 impl ModelMeta {
@@ -161,6 +165,7 @@ impl ModelMeta {
             explanation: None,
             fold_name: None,
             sql_constraints: Vec::new(),
+            indexes: Vec::new(),
         }
     }
 
@@ -267,6 +272,14 @@ impl ModelMeta {
     /// Add one SQL constraint.
     pub fn sql_constraint(mut self, constraint: SqlConstraint) -> ModelMeta {
         self.sql_constraints.push(constraint);
+        self
+    }
+
+    /// Declare one `models.Index` / `models.UniqueIndex` on the class
+    /// (`TableObject::index`, `TableObject::unique_index`), as a class
+    /// attribute like `_active_idx = models.Index(...)`.
+    pub fn index(mut self, index: crate::table_objects::TableObject) -> ModelMeta {
+        self.indexes.push(index);
         self
     }
 }

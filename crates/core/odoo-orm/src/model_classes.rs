@@ -670,9 +670,11 @@ pub fn collect_definitions(name: &str, defs: &[Arc<dyn ModelDef>]) -> IndexMap<S
     definitions
 }
 
-/// The SQL constraints of the definitions, as table objects (`_setup` step 7,
-/// model_classes.py:487-494): the Python `models.Constraint` of the
-/// definitions; a redefinition of the same name wins (most derived).
+/// The SQL constraints and indexes of the definitions, as table objects
+/// (`_setup` step 7, model_classes.py:487-494): the Python `models.Constraint`
+/// declarations ([`ModelMeta::sql_constraints`]) and the `models.Index` /
+/// `models.UniqueIndex` class attributes ([`ModelMeta::indexes`]); a
+/// redefinition of the same name wins (most derived).
 pub fn collect_table_objects(
     defs: &[Arc<dyn ModelDef>],
     class: &ModelClass,
@@ -684,6 +686,10 @@ pub fn collect_table_objects(
             let object = TableObject::constraint(name.clone(), definition.clone(), message.clone());
             let Ok(full_name) = object.full_name(&class.table()) else { continue };
             table_objects.insert(full_name, object);
+        }
+        for object in &def.meta().indexes {
+            let Ok(full_name) = object.full_name(&class.table()) else { continue };
+            table_objects.insert(full_name, object.clone());
         }
     }
     table_objects
@@ -1781,13 +1787,19 @@ mod tests {
                 ModelMeta::new("c")
                     .description("C")
                     .sql_constraint(SqlConstraint::new("c_name_uniq", "unique(name)", "Name must be unique"))
+                    .index(TableObject::index("name_idx", "(name) WHERE active IS TRUE"))
+                    .index(TableObject::unique_index("code_uniq", "(code)", ""))
             }
         }
         let class = add_to_registry(&mut registry, Arc::new(Constrained)).unwrap();
         let objects = collect_table_objects(&registry.models_meta()["c"].defs, &class);
-        assert_eq!(objects.len(), 1);
+        assert_eq!(objects.len(), 3);
         let (full_name, object) = objects.iter().next().unwrap();
         assert_eq!(full_name, "c_c_name_uniq");
         assert_eq!(object.message, "Name must be unique");
+        // the `models.Index` class attributes are table objects too
+        let index = &objects["c_name_idx"];
+        assert_eq!(index.get_definition(), "INDEX (name) WHERE active IS TRUE");
+        assert_eq!(objects["c_code_uniq"].get_definition(), "UNIQUE INDEX (code)");
     }
 }
