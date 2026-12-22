@@ -28,3 +28,8 @@ odoo_addon_web_tour = { path = "../web_tour" }
 odoo_addon_html_editor = { path = "../html_editor" }
 
 # ---- added while porting (keep this marker line) ----
+# the module loggers (`_logger = logging.getLogger(__name__)` of the mail models)
+log = { workspace = true }
+# the RFC 2822 header reads of the bounce routing (`_routing_create_bounce_email`,
+# `_detect_is_bounce`, mail/models/mail_thread.py); same crate as odoo-tools
+mail-parser = { workspace = true }
