@@ -2,28 +2,36 @@
 //! (`odoo/addons/account/models/account_move_line.py` lines 899-952 and
 //! 1091-1142).
 //!
-//! The Python field machinery calls these with a table alias object whose
-//! attribute access produces the aliased column SQL terms; the port takes the
-//! alias name and builds the same terms with `SQL::identifier_sub`. Note that
-//! the Rust ORM has no `compute_sql` attribute on `FieldDef` (SQL-computed
-//! fields were dropped, see `models_read.rs`), so these methods are registered
-//! for parity but never dispatched by the field machinery (see the status
-//! file).
+//! The Python field machinery calls these with the `TableSQL` whose attribute
+//! access produces the column SQL terms (through the fields' own `to_sql`),
+//! and whose `_make_alias` / `_query.add_join` attach joins to the query being
+//! built; the port passes the table as a token (`TableSQL::from_token`), read
+//! back below, and the fields declare the methods with `FieldDef::compute_sql`.
 
 use odoo::prelude::*;
 
 use odoo_orm::method;
 use odoo_orm::prelude::*;
-use odoo_orm::query::TableSQL;
+use odoo_orm::query::{TableOrName, TableSQL};
 
 use odoo_tools::sql::{SqlArg, SQL};
 
 use super::helpers::rec_ids_value;
 
-/// `table.<column>` — the aliased column term the Python `table` object
-/// produced (the port takes the alias as a string).
-fn table_column(table: &str, column: &str) -> OdooResult<SQL> {
-    SQL::identifier_sub(table, column)
+/// The table argument of a `compute_sql` method (`(self, table)`), taken
+/// back from its token.
+fn table_of(args: &[Value], kwargs: &Object) -> OdooResult<TableSQL> {
+    let mut p = Params::new(args, kwargs);
+    let table_value: Value = p.get("table", Value::Null)?;
+    p.done()?;
+    TableSQL::from_token(&table_value)
+}
+
+/// The SQL of a `compute_sql` method packed as the `[sql, params]` pair the
+/// field machinery expects.
+fn sql_ret(sql: SQL) -> Ret {
+    let (sql, params) = sql.sql_tuple();
+    Ret::Value(v!([sql, v!(params)]))
 }
 
 method! {
@@ -33,13 +41,9 @@ method! {
     pub async fn _compute_sql_consolidation_rate(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        // The table alias (`table._make_alias` below needs the caller's `Query`).
-        let _table: String = p.get("table", String::new())?;
-        p.done()?;
+        let table = table_of(args, kwargs)?;
         // Python: `currency_translation = self.env.context.get('currency_translation', 'current')`
-        // (used to build the alias names after the join below).
-        let _currency_translation = recs
+        let currency_translation = recs
             .env()
             .context()
             .get("currency_translation")
@@ -49,15 +53,15 @@ method! {
         // Python: `if len(self.env.companies.currency_id) == 1: return SQL("1")`
         let companies = recs.env().companies().await?;
         if companies.recs("currency_id").await?.len() == 1 {
-            return Ok(Ret::Value(Value::from("1")));
+            return Ok(sql_ret(SQL::new("1")?));
         }
         let date_from = recs.env().context().get("date_from").cloned().unwrap_or(Value::Bool(false));
         let date_to = recs.env().context().get("date_to").cloned().unwrap_or(Value::Bool(false));
         let cta_date_to = recs.env().context().get("cta_date_to").cloned().unwrap_or(Value::Bool(false));
         // Python: `rates, current = self.env['res.currency']._get_parsed_rates(
         //              self.env.companies - self.env.company, date_from, date_to,
-        //              current_date=self.env.context.get('cta_date_to'))` — the SQL
-        // fragments travel through the dynamic-call boundary as strings.
+        //              current_date=self.env.context.get('cta_date_to'))` — the
+        // dynamic call answers `[rates, current]` (unit account-mdl-res_currency).
         let company = recs.env().company().await?;
         let other_companies = companies.difference(&company)?;
         let parsed_rates = recs
@@ -68,97 +72,128 @@ method! {
                 &vals! {"current_date": cta_date_to},
             )
             .await?;
-        let _ = parsed_rates;
-        // Python from here on: `raw_rates_alias = table._make_alias(...)`,
-        // `table._query.add_join(...)` and the `cta_alias` join below mutate the
-        // caller's `Query` through the table object; the port carries the table
-        // alias as a string, so the joins cannot be attached (and the
-        // `consolidation_rate` field has no `compute_sql` slot anyway — see the
-        // status file).
-        todo!("TODO(port): account_move_line.py:910 joins the raw/cta rate tables on the table query (compute_sql machinery dropped)")
+        let Ret::Value(parsed_rates) = parsed_rates else {
+            return Err(OdooError::internal("res.currency._get_parsed_rates did not return [rates, current]"));
+        };
+        let parts = parsed_rates.as_slice().unwrap_or(&[]);
+        let (rates, current) = match parts {
+            [rates, current] => (rates.clone(), current.clone()),
+            _ => return Err(OdooError::internal("res.currency._get_parsed_rates did not return [rates, current]")),
+        };
+
+        // Python: `raw_rates_alias = table._make_alias(f'raw_{currency_translation}')`
+        //         `raw_rates_table = SQL("(SELECT %s::jsonb AS current)", current)`
+        //         `table._query.add_join(kind='JOIN', alias=raw_rates_alias, table=raw_rates_table, condition=SQL("TRUE"))`
+        let raw_rates_alias = table.make_alias(&format!("raw_{currency_translation}"));
+        let raw_rates_table = SQL::format(
+            "(SELECT %s::jsonb AS current)",
+            [SqlArg::Value(Value::Str(odoo_tools::misc::hash::py_json_dumps(&current)?))],
+        )?;
+        table.query().add_join("JOIN", raw_rates_alias.clone(), Some(TableOrName::Sql(raw_rates_table)), SQL::new("TRUE")?)?;
+        // Python: `current_rate = SQL("(%s->>(%s::text))::numeric", raw_rates_alias.current, table.company_id)`
+        let company_id = table.get_field_sql("company_id").await?;
+        let current_rate = SQL::format(
+            "(%s->>(%s::text))::numeric",
+            [SqlArg::Sql(raw_rates_alias.get("current")?), SqlArg::Sql(company_id.clone())],
+        )?;
+        if currency_translation != "cta" {
+            return Ok(sql_ret(SQL::format("COALESCE(%s, 1)", [SqlArg::Sql(current_rate)])?));
+        }
+
+        // Python: the cta periods table, joined on the company and the date
+        let cta_alias = table.make_alias(&currency_translation);
+        let cta_table = SQL::format(
+            r#"(
+                SELECT period.company_id,
+                       period.date_from + rate.index::int - 1 AS date,
+                       rate.value AS historical,
+                       period.average,
+                       period.retained
+                  FROM jsonb_to_recordset(%s::jsonb) AS period(company_id int, date_from date, average numeric, retained numeric, historical numeric[]),
+                       unnest(period.historical) WITH ORDINALITY AS rate(value, index)
+            )"#,
+            [SqlArg::Value(Value::Str(odoo_tools::misc::hash::py_json_dumps(&rates)?))],
+        )?;
+        let cta_condition = SQL::format(
+            "%s = %s AND %s = %s",
+            [
+                SqlArg::Sql(cta_alias.get("company_id")?),
+                SqlArg::Sql(company_id),
+                SqlArg::Sql(cta_alias.get("date")?),
+                SqlArg::Sql(table.get_field_sql("date").await?),
+            ],
+        )?;
+        table.query().add_join("LEFT JOIN", cta_alias.clone(), Some(TableOrName::Sql(cta_table)), cta_condition)?;
+        // Python: `account_type=table.account_id.account_type`
+        let account_type = table.get_path_sql("account_id.account_type").await?;
+        Ok(sql_ret(SQL::format(
+            r#"COALESCE(CASE
+                   WHEN %s = 'equity' THEN %s
+                   WHEN %s = 'equity_retained' THEN %s
+                   WHEN %s LIKE ANY (ARRAY['income%%', 'expense%%', 'equity_unaffected']) THEN %s
+               END, %s, 1)"#,
+            [
+                SqlArg::Sql(account_type.clone()),
+                SqlArg::Sql(cta_alias.get("historical")?),
+                SqlArg::Sql(account_type.clone()),
+                SqlArg::Sql(cta_alias.get("retained")?),
+                SqlArg::Sql(account_type),
+                SqlArg::Sql(cta_alias.get("average")?),
+                SqlArg::Sql(current_rate),
+            ],
+        )?))
     }
 }
 
 method! {
     /// `_compute_sql_debit_converted(self, table)` (account_move_line.py:945):
-    /// the SQL expression of `consolidation_debit`.
-    pub async fn _compute_sql_debit_converted(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+    /// `SQL("(%s * %s)", table.consolidation_rate, table.debit)` — the SQL
+    /// expression of `consolidation_debit`.
+    pub async fn _compute_sql_debit_converted(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
-        p.done()?;
-        let _ = recs;
-        let sql = SQL::format(
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(SQL::format(
             "(%s * %s)",
-            [
-                SqlArg::Sql(table_column(&table, "consolidation_rate")?),
-                SqlArg::Sql(table_column(&table, "debit")?),
-            ],
-        )?;
-        Ok(Ret::Value(Value::from(sql.to_string())))
+            [SqlArg::Sql(table.get_field_sql("consolidation_rate").await?), SqlArg::Sql(table.get_field_sql("debit").await?)],
+        )?))
     }
 }
 
 method! {
     /// `_compute_sql_credit_converted(self, table)` (account_move_line.py:948):
     /// the SQL expression of `consolidation_credit`.
-    pub async fn _compute_sql_credit_converted(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+    pub async fn _compute_sql_credit_converted(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
-        p.done()?;
-        let _ = recs;
-        let sql = SQL::format(
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(SQL::format(
             "(%s * %s)",
-            [
-                SqlArg::Sql(table_column(&table, "consolidation_rate")?),
-                SqlArg::Sql(table_column(&table, "credit")?),
-            ],
-        )?;
-        Ok(Ret::Value(Value::from(sql.to_string())))
+            [SqlArg::Sql(table.get_field_sql("consolidation_rate").await?), SqlArg::Sql(table.get_field_sql("credit").await?)],
+        )?))
     }
 }
 
 method! {
     /// `_compute_sql_balance_converted(self, table)` (account_move_line.py:951):
     /// the SQL expression of `consolidation_balance`.
-    pub async fn _compute_sql_balance_converted(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+    pub async fn _compute_sql_balance_converted(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
-        p.done()?;
-        let _ = recs;
-        let sql = SQL::format(
+        let table = table_of(args, kwargs)?;
+        Ok(sql_ret(SQL::format(
             "(%s * %s)",
-            [
-                SqlArg::Sql(table_column(&table, "consolidation_rate")?),
-                SqlArg::Sql(table_column(&table, "balance")?),
-            ],
-        )?;
-        Ok(Ret::Value(Value::from(sql.to_string())))
+            [SqlArg::Sql(table.get_field_sql("consolidation_rate").await?), SqlArg::Sql(table.get_field_sql("balance").await?)],
+        )?))
     }
 }
 
 /// `_join_partial_summary_query(self, table)` (account_move_line.py:1091):
 /// join the per-line partial-reconciliation summary up to `recon_limit` on
-/// the query of ``table``, and return the joined alias. Python calls it on a
-/// `TableSQL`-like table object; the port takes the [`TableSQL`].
-///
-/// Kept typed for the integrator: the `_compute_sql_*` methods receive the
-/// table alias as a string (the port has no `compute_sql` machinery that
-/// would hand them a `TableSQL`), so nothing calls this yet.
-#[allow(dead_code)]
+/// the query of ``table``, and return the joined alias.
 pub(crate) fn join_partial_summary_query(recs: &Records, table: &TableSQL) -> OdooResult<TableSQL> {
     // Python: `recon_limit = self.env.context.get('recon_limit'); assert recon_limit`
-    let recon_limit = recs
-        .env()
-        .context()
-        .get("recon_limit")
-        .cloned()
-        .unwrap_or(Value::Bool(false));
+    let recon_limit = recs.env().context().get("recon_limit").cloned().unwrap_or(Value::Bool(false));
     if !recon_limit.is_truthy() {
         return Err(OdooError::internal("AssertionError: recon_limit"));
     }
@@ -190,13 +225,13 @@ pub(crate) fn join_partial_summary_query(recs: &Records, table: &TableSQL) -> Od
             SqlArg::Sql(table.id()?),
             SqlArg::Value(recon_limit.clone()),
             SqlArg::Sql(table.id()?),
-            SqlArg::Value(recon_limit.clone()),
+            SqlArg::Value(recon_limit),
         ],
     )?;
     table.query().add_join(
         "LEFT JOIN LATERAL",
         partial_summary_alias.alias().to_string(),
-        Some(odoo_orm::query::TableOrName::Sql(sql)),
+        Some(TableOrName::Sql(sql)),
         SQL::new("TRUE")?,
     )?;
     Ok(partial_summary_alias)
@@ -208,20 +243,17 @@ method! {
     pub async fn _compute_sql_residual_at_date(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
-        p.done()?;
+        let table = table_of(args, kwargs)?;
         if !recs.env().context().get("recon_limit").map_or(false, Value::is_truthy) {
             // Python: `return table.amount_residual`
-            let sql = table_column(&table, "amount_residual")?;
-            return Ok(Ret::Value(Value::from(sql.to_string())));
+            return Ok(sql_ret(table.get_field_sql("amount_residual").await?));
         }
-        // Python: `partial_summary_alias = self._join_partial_summary_query(table)` —
-        // mutates `table._query` with a lateral join. The port carries the table
-        // alias as a string through the dynamic-call boundary, so the join cannot
-        // be attached here; the typed helper [`join_partial_summary_query`] is
-        // ready for the integrator.
-        todo!("TODO(port): account_move_line.py:1126 joins the partial summary on the table query (compute_sql machinery dropped; use join_partial_summary_query)")
+        // Python: `partial_summary_alias = self._join_partial_summary_query(table)`
+        let partial_summary_alias = join_partial_summary_query(recs, &table)?;
+        Ok(sql_ret(SQL::format(
+            "(%s + COALESCE(%s, 0.0))",
+            [SqlArg::Sql(table.get_field_sql("balance").await?), SqlArg::Sql(partial_summary_alias.get("amount_to_date")?)],
+        )?))
     }
 }
 
@@ -235,14 +267,15 @@ method! {
         _cx: &mut MethodCtx,
     ) -> OdooResult<Ret>
     {
-        let mut p = Params::new(args, kwargs);
-        let table: String = p.get("table", String::new())?;
-        p.done()?;
+        let table = table_of(args, kwargs)?;
         if !recs.env().context().get("recon_limit").map_or(false, Value::is_truthy) {
             // Python: `return table.amount_residual_currency`
-            let sql = table_column(&table, "amount_residual_currency")?;
-            return Ok(Ret::Value(Value::from(sql.to_string())));
+            return Ok(sql_ret(table.get_field_sql("amount_residual_currency").await?));
         }
-        todo!("TODO(port): account_move_line.py:1137 joins the partial summary on the table query (compute_sql machinery dropped; use join_partial_summary_query)")
+        let partial_summary_alias = join_partial_summary_query(recs, &table)?;
+        Ok(sql_ret(SQL::format(
+            "%s + COALESCE(%s, 0.0)",
+            [SqlArg::Sql(table.get_field_sql("amount_currency").await?), SqlArg::Sql(partial_summary_alias.get("amount_currency_to_date")?)],
+        )?))
     }
 }

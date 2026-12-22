@@ -44,18 +44,19 @@
   `_get_default_taxes_on_vat_disabled`, `_compute_discount_allocation_key`,
   `_compute_discount_allocation_needed` (+ the `_get_discount_before_rounding` closure),
   `_compute_epd_key` (with the `(6, 0, ids)` Command.set triples).
-- `account_move_line/sql_computes.rs`: `_compute_sql_consolidation_rate` (context prologue +
-  `todo!` at the alias/join step), `_compute_sql_debit_converted`,
-  `_compute_sql_credit_converted`, `_compute_sql_balance_converted`,
-  `_join_partial_summary_query` as the typed `join_partial_summary_query` on a real
-  `TableSQL` (kept for the integrator), `_compute_sql_residual_at_date`,
-  `_compute_sql_residual_currency_at_date` (the no-`recon_limit` half is real SQL; the
-  join half is `todo!`).
+- `account_move_line/sql_computes.rs`: `_compute_sql_consolidation_rate` (complete since
+  2026-12-22: the raw-rates `JOIN` and the `cta` periods `LEFT JOIN` on the table's query),
+  `_compute_sql_debit_converted`, `_compute_sql_credit_converted`,
+  `_compute_sql_balance_converted`, `_join_partial_summary_query` (the typed
+  `join_partial_summary_query` on the real `TableSQL`), `_compute_sql_residual_at_date`,
+  `_compute_sql_residual_currency_at_date` — all on the table token the field machinery
+  hands out, wired with `FieldDef::compute_sql`.
 - `account_move_line/tests.rs`: meta/constraints, the 101 fields in Python order with
   parameter spot checks (incl. the display_type selection), the 41 method registrations with
-  their decorators, `sequence_of`, `debit_credit_of`, `get_domain_information`, and
+  their decorators, `sequence_of`, `debit_credit_of`, `get_domain_information`,
   fixture-based dynamic calls (`_search_open_on_date`, `_search_account_id` with a list
-  value) plus `join_partial_summary_query` on a detached environment.
+  value), `join_partial_summary_query` and the `compute_sql` SQL of the residual fields on
+  a detached environment.
 
 ## Not ported (todo!() in code)
 - `_get_view` — the lxml part (`arch.xpath("//filter[@name='no_st_line_id']")`, the
@@ -63,14 +64,6 @@
   The port has no lxml; the `_get_view` arch contract is defined by the web addon's
   `Base._get_view` (unit web-base-1). The `super()` call runs; the search-view rewrite is the
   gap.
-- `_compute_sql_consolidation_rate` — from the alias building on (account_move_line.py:910):
-  `table._make_alias(...)`, `table._query.add_join(...)` and the `cta_alias` join mutate the
-  caller's `Query` through a TableSQL object, which the dynamic-call convention does not
-  carry (and the field has no `compute_sql` slot anyway). The context/rates prologue is
-  ported.
-- `_compute_sql_residual_at_date` / `_compute_sql_residual_currency_at_date` — the
-  `recon_limit` branch (account_move_line.py:1126/1137): same reason; the typed
-  `join_partial_summary_query` helper is fully ported and tested for the integrator.
 
 ## Dropped (no Rust equivalent needed)
 - imports (`logging`, `re`, `collections`, `contextlib`, `lxml.builder`, `date`) — machinery
@@ -85,13 +78,14 @@
 
 ## Deviations from the Python behaviour
 - `compute_sql=` fields (`consolidation_debit/credit/balance`, `residual_at_date`,
-  `residual_currency_at_date`, `payment_date`): `FieldDef` has no `compute_sql` slot (SQL
-  computed fields were dropped in the ORM port — see `models_read.rs`), so the parameter is
-  not carried; the `compute_sql` methods are registered for parity. Consequently
-  `_compute_consolidation_rate` and `_compute_residual_at_date` build their
-  `query.table.<field>` terms with `TableSQL::get_field_sql`, which fails at run time for a
-  non-stored field ("Cannot convert … to SQL because it is not stored") until the ORM grows a
-  compute_sql slot.
+  `residual_currency_at_date`): wired 2026-12-22 (`FieldDef::compute_sql`); `payment_date`
+  (account_move_line.py:532) belongs to unit account_move_line_2. Cross-unit contract:
+  `res.currency._get_parsed_rates` (unit account-mdl-res_currency) answers `[rates,
+  current]` as a `Value` pair, serialized as JSON for the `::jsonb` casts; the
+  `consolidation_rate` / `consolidation_currency_id` fields of
+  `res.currency.rate.consolidation.mixin` (same unit) must carry
+  `compute_sql('_compute_sql_consolidation_rate')` / `('_compute_sql_consolidation_currency_id')`
+  for `table.consolidation_rate` to resolve here.
 - `_compute_totals` / `_get_discount_before_rounding`: Python mutates the `base_line` dict in
   place through `_add_tax_details_in_base_line` / `_round_base_lines_tax_details`; a dynamic
   call copies the value, so the port keeps the returned dict when the account.tax unit

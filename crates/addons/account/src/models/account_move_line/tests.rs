@@ -49,6 +49,36 @@ async fn call_value_of(recs: &Records, method: &str, args: &[Value]) -> Value {
     }
 }
 
+/// The `compute_sql` hooks of `residual_at_date` / `residual_currency_at_date`
+/// (account_move_line.py:331, 338) resolve through the ORM: without
+/// `recon_limit` they are the residual columns; with it the partial summary
+/// is joined laterally on the query and added to the balance.
+#[tokio::test]
+async fn test_compute_sql_residual_at_date() {
+    let recs = move_line_recs();
+    let query = odoo_orm::query::Query::new(Some(&recs), None, None).unwrap();
+    let table = query.table();
+    let alias = table.alias();
+    let (sql, params) = table.get_field_sql("residual_at_date").await.unwrap().sql_tuple();
+    assert_eq!(sql, format!("\"{alias}\".\"amount_residual\""));
+    assert!(params.is_empty());
+    let (sql, _) = table.get_field_sql("residual_currency_at_date").await.unwrap().sql_tuple();
+    assert_eq!(sql, format!("\"{alias}\".\"amount_residual_currency\""));
+
+    let recs = recs.with_context(vals! {"recon_limit": "2026-12-31"});
+    let query = odoo_orm::query::Query::new(Some(&recs), None, None).unwrap();
+    let table = query.table();
+    let (sql, _) = table.get_field_sql("residual_at_date").await.unwrap().sql_tuple();
+    let summary = odoo_orm::query::_generate_table_alias(alias, "partial_summary");
+    assert_eq!(sql, format!("(\"{alias}\".\"balance\" + COALESCE(\"{summary}\".\"amount_to_date\", 0.0))"));
+    let (sql, _) = table.get_field_sql("residual_currency_at_date").await.unwrap().sql_tuple();
+    assert_eq!(sql, format!("\"{alias}\".\"amount_currency\" + COALESCE(\"{summary}\".\"amount_currency_to_date\", 0.0)"));
+    let (from, from_params) = query.from_clause().unwrap().sql_tuple();
+    assert!(from.contains("LEFT JOIN LATERAL") && from.contains("account_partial_reconcile"), "{from}");
+    // `recon_limit` travels as a parameter of both halves of the summary
+    assert_eq!(from_params.iter().filter(|param| **param == v!("2026-12-31")).count(), 2, "{from_params:?}");
+}
+
 // ---------------------------------------------------------------------------
 // The model description.
 // ---------------------------------------------------------------------------

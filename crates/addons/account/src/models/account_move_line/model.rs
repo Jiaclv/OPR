@@ -210,23 +210,22 @@ impl ModelDef for AccountMoveLine {
                 .compute("_compute_balance")
                 .store(true)
                 .readonly(false)
-                .precompute(true), // `tracking=True` (account_move_line.py:140)
+                .precompute(true)
+                .tracking(true), // `tracking=True` (account_move_line.py:140)
             FieldDef::monetary("consolidation_debit", "consolidation_currency_id")
                 .string("Converted debit")
                 .compute("_compute_consolidation_rate")
-                // `compute_sql='_compute_sql_debit_converted'` (account_move_line.py:145) has no
-                // FieldDef slot (SQL-computed fields were dropped, see the status file); the
-                // method is registered for parity in `sql_computes`.
+                .compute_sql("_compute_sql_debit_converted") // account_move_line.py:145
                 .compute_sudo(true),
             FieldDef::monetary("consolidation_credit", "consolidation_currency_id")
                 .string("Converted credit")
                 .compute("_compute_consolidation_rate")
-                // `compute_sql='_compute_sql_credit_converted'` (account_move_line.py:152)
+                .compute_sql("_compute_sql_credit_converted") // account_move_line.py:152
                 .compute_sudo(true),
             FieldDef::monetary("consolidation_balance", "consolidation_currency_id")
                 .string("Converted balance")
                 .compute("_compute_consolidation_rate")
-                // `compute_sql='_compute_sql_balance_converted'` (account_move_line.py:159)
+                .compute_sql("_compute_sql_balance_converted") // account_move_line.py:159
                 .compute_sudo(true),
             FieldDef::monetary("cumulated_balance", "company_currency_id")
                 .string("Cumulated Balance")
@@ -412,13 +411,13 @@ impl ModelDef for AccountMoveLine {
             FieldDef::monetary("residual_at_date", "company_currency_id")
                 .string("Residual (at date)")
                 .compute("_compute_residual_at_date")
-                // `compute_sql='_compute_sql_residual_at_date'` (account_move_line.py:331)
+                .compute_sql("_compute_sql_residual_at_date") // account_move_line.py:331
                 .compute_sudo(true)
                 .help("The residual amount (at date) on a journal item expressed in the company currency."),
             FieldDef::monetary("residual_currency_at_date", "currency_id")
                 .string("Residual in currency (at date)")
                 .compute("_compute_residual_at_date")
-                // `compute_sql='_compute_sql_residual_currency_at_date'` (account_move_line.py:338)
+                .compute_sql("_compute_sql_residual_currency_at_date") // account_move_line.py:338
                 .compute_sudo(true)
                 .help("The residual amount (at date) on a journal item expressed in its currency."),
 
