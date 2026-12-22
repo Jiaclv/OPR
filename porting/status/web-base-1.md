@@ -22,10 +22,12 @@
   `_formatted_read_group_with_length`, `_add_groupby_values`, `_get_read_group_order`,
   `_open_groups` (+ `OpeningInfo` and the groups-tree navigation), `formatted_read_group`,
   `formatted_read_grouping_sets`, `_web_read_group_field_expand`,
-  `_web_read_group_expand` (head only, see Not ported),
+  `_web_read_group_expand` (complete since 2026-12-22: the expansion on
+  `FieldDef::group_expand`, empty aggregates, reversed order, the found groups keeping
+  their aggregates),
   `_web_read_group_fill_temporal` (complete naive algorithm: bounds, min_groups,
   `date_range` filling, falsy groups last), `fill_temporal_kwargs`.
-- 19 tests (all `#[tokio::test]`/`#[test]`, no PostgreSQL): order parsing, read-group
+- 20 tests (all `#[tokio::test]`/`#[test]`, no PostgreSQL): order parsing, read-group
   order construction, web_read_group validations, fill_temporal (the docstring example,
   bounds, min_groups, passthrough, falsy-last), `_add_groupby_values` early returns,
   `_web_read_group_field_expand` gating, `web_read` id-only shortcut (incl. new ids),
@@ -41,10 +43,9 @@
   in unit web-base-2.
 - `formatted_read_grouping_sets` — `self._web_read_group_format(...)` per grouping set
   (models.py:1078) — unit web-base-2.
-- `_web_read_group_expand` (models.py:1211) — body ported up to
-  `Field.determine_group_expand` (models.py:1229/1233); the ORM contract carries neither
-  `FieldDef.group_expand` nor `determine_group_expand`, so the expansion itself (and the
-  rest of the body, models.py:1235-1250) is a contract gap.
+- `_web_read_group_expand` (models.py:1211) — ported 2026-12-22 (the lead) on
+  `FieldDef::group_expand` / `determine_group_expand` (odoo-orm); test
+  `test_web_read_group_expand`.
 - `_web_read_group_fill_temporal`, week granularity — `get_lang(self.env).week_start`
   (models.py:1350); `odoo_tools::misc::get_lang` is itself a `todo!` (needs res.lang).
 - `_web_read_group_fill_temporal`, tz branch — `ZoneInfo(...)`/aware datetimes
@@ -63,11 +64,12 @@
 - `typing.TYPE_CHECKING` imports.
 
 ## Deviations from the Python behaviour
-- `_web_read_group_field_expand` never reports an expandable field: the port's `FieldDef`
-  carries no `group_expand` parameter (the ORM's `fields_get` already reports
-  `group_expand: false` for every field), so the final `field.group_expand` check of
-  models.py:1205-1207 is always false. The registered form answers with the field *name*
-  or null (a `FieldDef` cannot travel in a `Ret`) — see "For the integrator".
+- `_web_read_group_field_expand` reports the field when it has a `group_expand`
+  (`FieldDef::has_group_expand`, models.py:1205-1207). The registered form answers with
+  the field *name* or null (a `FieldDef` cannot travel in a `Ret`) — see "For the
+  integrator". `_web_read_group_expand` keeps the group values of a relational field as
+  ids before and after the expansion: Python's `with_prefetch(all_record_ids)` has no
+  counterpart (the port's recordsets are built from ids when read).
 - `_open_groups`/`_add_groupby_values` registered forms take and return the mutated lists
   as values (Python mutates them in place), and an opening entry carries `group_path`
   (indexes into the groups tree) instead of a reference to the group dict.
@@ -100,9 +102,9 @@
   `Records::class().field(name)`.
 - `_web_read_group_expand` is NOT registered (its result cannot travel in a `Ret`); if a
   model overrides it in Python, expose a registered wrapper or wire the direct call.
-- when the ORM contract gains `FieldDef.group_expand` / `Field::determine_group_expand`,
-  restore the check in `_web_read_group_field_expand` and finish
-  `_web_read_group_expand` (models.py:1211-1250).
+- (done 2026-12-22) `FieldDef.group_expand` / `determine_group_expand` are in odoo-orm:
+  `_web_read_group_field_expand` and `_web_read_group_expand` (models.py:1199, 1211-1250)
+  are complete.
 - when `OdooError` can carry a context dict, finish `web_unlink`'s raise
   (models.py:363-375, the error and its context are already built at the todo site).
 - when `res.lang` is reachable (`get_lang`), restore the week `days_offset` of

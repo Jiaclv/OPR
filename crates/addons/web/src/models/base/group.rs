@@ -8,7 +8,7 @@
 use odoo::prelude::*;
 
 use odoo_orm::domains::Domain;
-use odoo_orm::fields::{FieldDef, FieldType};
+use odoo_orm::fields::{determine_group_expand, ExpandedGroups, FieldDef, FieldType, GroupValues};
 use odoo_orm::identifiers::Id;
 use odoo_orm::method::{Params, Ret};
 use odoo_orm::records::Records;
@@ -1149,11 +1149,8 @@ pub(crate) async fn web_read_group_field_expand(recs: &Records, groupby: &[Strin
     }
     let field_name = groupby[0].split(':').next().unwrap_or_default();
     let field = recs.class().get_field(field_name)?.clone();
-    // Python: `and field.group_expand` — the port's `FieldDef` carries no
-    // group_expand parameter (the contract drops it: `fields_get` always
-    // reports `group_expand: false`), so no field is group-expandable yet.
-    let _ = field;
-    Ok(None)
+    // Python: `and field.group_expand`
+    Ok(field.has_group_expand().then_some(field))
 }
 
 odoo_orm::method! {
@@ -1179,6 +1176,9 @@ odoo_orm::method! {
 /// (models.py:1211): expand the result of `_read_group` for the webclient to
 /// show empty groups for some view types (e.g. empty column for kanban view).
 /// Not registered (its result holds values that cannot travel in a `Ret`).
+/// The group values of a relational field are ids, before and after the
+/// expansion (Python turns them into records with `with_prefetch`, which the
+/// port's recordsets, built from ids when read, do not need).
 pub(crate) async fn web_read_group_expand(
     recs: &Records,
     domain: &Domain,
@@ -1196,14 +1196,14 @@ pub(crate) async fn web_read_group_expand(
         .next()
         .unwrap_or_default();
     let field = recs.class().get_field(field_name)?.clone();
-    let _ = (&field, domain, order, aggregates);
+
     // Python: `values = [group_value for group_value, *__ in groups if group_value]`
     let values: Vec<Value> = groups
         .iter()
         .filter_map(|group| group.idx(0).cloned())
         .filter(|value| value.is_truthy())
         .collect();
-    let _ = values;
+
     // Python:
     // ```
     // if field.relational:
@@ -1212,19 +1212,65 @@ pub(crate) async fn web_read_group_expand(
     //     all_record_ids = tuple(unique(expand_values._ids + values._ids))
     // else:
     //     expand_values = field.determine_group_expand(self, values, domain)
-    // if (groupby_spec + ' desc') in order.lower():
-    //     expand_values = reversed(expand_values)
-    // empty_aggregates = tuple(self._read_group_empty_value(spec) for spec in aggregates)
-    // result = dict.fromkeys(expand_values, empty_aggregates)
-    // result.update({group_value: aggregate_values for group_value, *aggregate_values in groups})
-    // if field.relational:
-    //     return [(value.with_prefetch(all_record_ids), *aggregate_values)
-    //         for value, aggregate_values in result.items()]
-    // return [(value, *aggregate_values) for value, aggregate_values in result.items()]
     // ```
-    todo!(
-        "TODO(port): models.py:1229 Field.determine_group_expand is not in the ORM contract (FieldDef carries no group_expand; see web_read_group_field_expand)"
-    )
+    // (`all_record_ids` only feeds the `with_prefetch` of the result below.)
+    let expanded = if field.ty.is_relational() {
+        let ids = values.iter().map(Id::from_value).collect::<OdooResult<Vec<_>>>()?;
+        let comodel = recs.model(field.comodel().unwrap_or_default());
+        determine_group_expand(&field, recs, GroupValues::Records(comodel.browse(ids)), domain).await?
+    } else {
+        determine_group_expand(&field, recs, GroupValues::Values(values), domain).await?
+    };
+    let mut expand_values: Vec<Value> = match expanded {
+        ExpandedGroups::Records(groups) => groups.ids().iter().map(Id::to_value).collect(),
+        ExpandedGroups::Values(values) => values,
+    };
+
+    // Python: `if (groupby_spec + ' desc') in order.lower(): expand_values = reversed(expand_values)`
+    if order.to_lowercase().contains(&format!("{groupby_spec} desc")) {
+        expand_values.reverse();
+    }
+
+    // Python: `empty_aggregates = tuple(self._read_group_empty_value(spec) for spec in aggregates)`
+    let mut empty_aggregates = Vec::with_capacity(aggregates.len());
+    for spec in aggregates {
+        empty_aggregates.push(recs._read_group_empty_value(spec).await?);
+    }
+
+    // Python: `result = dict.fromkeys(expand_values, empty_aggregates)` — the
+    // expanded groups in order, without duplicates, with the empty aggregates
+    let mut result: Vec<(Value, Vec<Value>)> = Vec::with_capacity(expand_values.len());
+    for value in expand_values {
+        if !result.iter().any(|(key, _)| *key == value) {
+            result.push((value, empty_aggregates.clone()));
+        }
+    }
+
+    // Python: `result.update({group_value: aggregate_values for group_value, *aggregate_values in groups})`
+    // — a found group takes the place of its expanded counterpart (same key,
+    // same position); a group the expansion did not list is appended
+    for group in groups {
+        let items = group.as_slice().unwrap_or(&[]);
+        let (Some(group_value), aggregate_values) = (items.first(), &items[1..]) else {
+            continue;
+        };
+        if let Some(entry) = result.iter_mut().find(|(key, _)| key == group_value) {
+            entry.1 = aggregate_values.to_vec();
+        } else {
+            result.push((group_value.clone(), aggregate_values.to_vec()));
+        }
+    }
+
+    // Python: `return [(value, *aggregate_values) for value, aggregate_values in result.items()]`
+    Ok(result
+        .into_iter()
+        .map(|(value, aggregate_values)| {
+            let mut row = Vec::with_capacity(aggregate_values.len() + 1);
+            row.push(value);
+            row.extend(aggregate_values);
+            Value::Tuple(row)
+        })
+        .collect())
 }
 
 //
@@ -1908,15 +1954,16 @@ mod tests {
     }
 
     /// `_web_read_group_field_expand` (models.py:1199): the gating conditions.
-    /// The port's `FieldDef` carries no `group_expand`, so the registered form
-    /// answers null in every case for now.
+    /// No field of the fixture carries a `group_expand`, so the registered form
+    /// answers null whenever the gating passes (the expandable fields are
+    /// covered by [`test_web_read_group_expand`]).
     #[tokio::test]
     async fn test_web_read_group_field_expand_gating() {
         let recs = recs();
         let expand_recs = recs.with_context(vals! {"read_group_expand": true});
 
-        // single groupby without a dot: the gating passes, but no field is
-        // group-expandable in the port's contract
+        // single groupby without a dot: the gating passes, but `state` has no
+        // group_expand
         let ret = expand_recs
             .call("_web_read_group_field_expand", &[v!(["state"])], &Object::new())
             .await
@@ -1954,5 +2001,122 @@ mod tests {
             .await
             .unwrap_err();
         assert!(err.to_string().contains("nope"), "{err}");
+    }
+
+    odoo_orm::method! {
+        /// `_expand_stages(groups, domain)`: the `group_expand` method of
+        /// `stage_id` — the ids of all the stages, the found ones appended.
+        async fn expand_stages(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            let found = Vec::<Value>::from_value(&args[0])?;
+            let mut all = vec![v!(3), v!(1), v!(2)];
+            for id in found {
+                if !all.contains(&id) {
+                    all.push(id);
+                }
+            }
+            Ok(Ret::Value(Value::from_vec(all)))
+        }
+    }
+
+    /// `test.model` with a group-expandable selection `state` (`group_expand
+    /// = True`), a group-expandable many2one `stage_id` (the method form) and
+    /// an `amount` to aggregate.
+    fn expand_fixture() -> Records {
+        let mut registry = Registry::init("web_base_1_expand_test", Vec::new());
+        let mut stage = ModelClass::new("test.stage", ModelMeta::new("test.stage"));
+        stage.fields.insert("id".into(), FieldDef::id());
+        registry.set_model("test.stage", Arc::new(stage));
+
+        let mut class = ModelClass::new("test.model", ModelMeta::new("test.model"));
+        class.fields.insert("id".into(), FieldDef::id());
+        class.fields.insert(
+            "amount".into(),
+            defined("test.model", FieldDef::float("amount").aggregator("sum")),
+        );
+        class.fields.insert(
+            "state".into(),
+            defined(
+                "test.model",
+                FieldDef::selection(
+                    "state",
+                    SelectionSpec::Static(vec![("draft".to_string(), "Draft".to_string()), ("posted".to_string(), "Posted".to_string())]),
+                )
+                .group_expand(true),
+            ),
+        );
+        class.fields.insert(
+            "stage_id".into(),
+            defined("test.model", FieldDef::many2one("stage_id", "test.stage").group_expand("_expand_stages")),
+        );
+        class.methods.insert(
+            "_expand_stages".into(),
+            Arc::new(MethodChain::from_methods(vec![Method::new("_expand_stages", expand_stages)])),
+        );
+        registry.set_model("test.model", Arc::new(class));
+        let registry = Arc::new(registry);
+        let env = Environment::detached(registry.clone());
+        let class = env.registry().get_model("test.model").expect("model registered");
+        Records::new(env, class, ())
+    }
+
+    /// `_web_read_group_field_expand` answers the expandable fields, and
+    /// `_web_read_group_expand` adds the empty groups (models.py:1199, 1211).
+    #[tokio::test]
+    async fn test_web_read_group_expand() {
+        let recs = expand_fixture();
+        let expand_recs = recs.with_context(vals! {"read_group_expand": true});
+
+        // the gating answers the expandable field, None for the others
+        let field = web_read_group_field_expand(&expand_recs, &["state".to_string()]).await.unwrap();
+        assert_eq!(field.map(|field| field.name), Some("state".to_string()));
+        assert!(web_read_group_field_expand(&expand_recs, &["amount".to_string()]).await.unwrap().is_none());
+        assert!(web_read_group_field_expand(&recs, &["state".to_string()]).await.unwrap().is_none());
+
+        let domain = Domain::new(&v!([])).unwrap();
+
+        // selection: a group per option; the found group keeps its aggregates
+        let groups = vec![Value::Tuple(vec![v!("posted"), v!(2), v!(5)])];
+        let expanded =
+            web_read_group_expand(&recs, &domain, &groups, "state", &["__count".to_string(), "amount:sum".to_string()], "state")
+                .await
+                .unwrap();
+        assert_eq!(
+            expanded,
+            vec![
+                Value::Tuple(vec![v!("draft"), v!(0), v!(false)]),
+                Value::Tuple(vec![v!("posted"), v!(2), v!(5)]),
+            ]
+        );
+
+        // '<spec> desc' in the order reverses the expanded groups
+        let expanded =
+            web_read_group_expand(&recs, &domain, &groups, "state", &["__count".to_string(), "amount:sum".to_string()], "state DESC, id")
+                .await
+                .unwrap();
+        assert_eq!(
+            expanded,
+            vec![
+                Value::Tuple(vec![v!("posted"), v!(2), v!(5)]),
+                Value::Tuple(vec![v!("draft"), v!(0), v!(false)]),
+            ]
+        );
+
+        // many2one: the ids found travel to `_expand_stages`, an unlisted one
+        // is appended with its aggregates
+        let groups = vec![Value::Tuple(vec![v!(7), v!(1)]), Value::Tuple(vec![v!(1), v!(4)])];
+        let expanded = web_read_group_expand(&recs, &domain, &groups, "stage_id", &["__count".to_string()], "stage_id")
+            .await
+            .unwrap();
+        assert_eq!(
+            expanded,
+            vec![
+                Value::Tuple(vec![v!(3), v!(0)]),
+                Value::Tuple(vec![v!(1), v!(4)]),
+                Value::Tuple(vec![v!(2), v!(0)]),
+                Value::Tuple(vec![v!(7), v!(1)]),
+            ]
+        );
     }
 }

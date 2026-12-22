@@ -120,61 +120,50 @@ pub(crate) async fn web_read_group_format_impl(
 }
 
 /// The `__fold` information block of `_web_read_group_format` (Python: the
-/// `field := self._web_read_group_field_expand(groupby)` branch).
+/// `field := self._web_read_group_field_expand(groupby)` branch, models.py:1433).
 ///
 /// `_web_read_group_field_expand` belongs to unit web-base-1 and returns a
 /// `Field`, which cannot travel through a dynamic `call` (contract §13), so
-/// its representable conditions are re-evaluated here
-/// ([`expand_conditions`]).
+/// its conditions are re-evaluated here ([`expand_conditions`]).
 async fn add_fold_information(
     recs: &Records,
     groupby: &[String],
     values: &[Value],
     result: &mut [Object],
 ) -> OdooResult<()> {
-    let Some(_field) = expand_conditions(recs, groupby)? else {
+    // Python: `if ((field := self._web_read_group_field_expand(groupby)) and field.relational):`
+    let Some(field) = expand_conditions(recs, groupby)? else {
         return Ok(());
     };
-    let _ = (values.len(), result.len());
-    // Python: `and field.group_expand` — the port's `FieldDef` carries no
-    // `group_expand` attribute yet, so the expandable-field check cannot be
-    // evaluated; the ported fold logic below is unreachable until it exists.
-    todo!(
-        "TODO(port): models.py:1206/1433 `field.group_expand` is not represented on FieldDef \
-         (unit orm-fields); the fold logic below is the port of the branch"
-    );
-    #[allow(unreachable_code)]
-    {
-        let field = _field;
-        if !field.ty.is_relational() {
-            return Ok(());
+    if !field.ty.is_relational() {
+        return Ok(());
+    }
+    // Python: `model = self.env[field.comodel_name]`
+    let model = recs.model(field.comodel().unwrap_or_default());
+    // Python: `fold_name = model._fold_name` — the class attribute, 'fold'
+    // unless the model declares `_fold_name`
+    let fold_name = model.class().fold_name().to_string();
+    if model.class().field(&fold_name).is_none() {
+        return Ok(()); // Python `continue`
+    }
+    // Python: `dict_group['__fold'] = value.sudo()[fold_name]` — the group
+    // values are the ids of the (expanded) groups' records
+    for (group_index, value) in values.iter().enumerate() {
+        if !value.is_truthy() {
+            // Python `value.sudo()[fold_name]` would crash on `False`;
+            // after an expansion every group value is a record.
+            continue;
         }
-        let model = recs.model(field.comodel().unwrap_or_default());
-        // Python: `fold_name = model._fold_name` — the class attribute
-        // defaults to 'active' and the port's ModelMeta carries no
-        // `_fold_name` yet.
-        let fold_name = "active";
-        if model.class().field(fold_name).is_none() {
-            return Ok(()); // Python `continue`
-        }
-        for (group_index, value) in values.iter().enumerate() {
-            if !value.is_truthy() {
-                // Python `value.sudo()[fold_name]` would crash on `False`;
-                // after an expansion every group value is a record.
-                continue;
-            }
-            let id = Id::from_value(value)?;
-            let fold = model.browse(vec![id]).sudo(true).get(fold_name).await?;
-            result[group_index].insert("__fold".to_string(), fold);
-        }
+        let id = Id::from_value(value)?;
+        let fold = model.browse(vec![id]).sudo(true).get(&fold_name).await?;
+        result[group_index].insert("__fold".to_string(), fold);
     }
     Ok(())
 }
 
-/// The representable conditions of `_web_read_group_field_expand`
-/// (models.py:1199): a single groupby spec, the `read_group_expand` context
-/// flag, no dotted path, and an existing field. The final
-/// `field.group_expand` check is a `todo!` (not represented on `FieldDef`).
+/// The conditions of `_web_read_group_field_expand` (models.py:1199): a
+/// single groupby spec, the `read_group_expand` context flag, no dotted path,
+/// an existing field (Python: `KeyError` otherwise) with a `group_expand`.
 fn expand_conditions(recs: &Records, groupby: &[String]) -> OdooResult<Option<FieldDef>> {
     if groupby.len() != 1 {
         return Ok(None);
@@ -187,13 +176,9 @@ fn expand_conditions(recs: &Records, groupby: &[String]) -> OdooResult<Option<Fi
         return Ok(None);
     }
     let field_name = groupby[0].split(':').next().unwrap_or_default();
-    match recs.class().field(field_name) {
-        Some(_) => todo!(
-            "TODO(port): models.py:1206 `field.group_expand` is not represented on FieldDef \
-             (unit orm-fields)"
-        ),
-        None => Ok(None),
-    }
+    let field = recs.class().get_field(field_name)?.clone();
+    // Python: `and field.group_expand`
+    Ok(field.has_group_expand().then_some(field))
 }
 
 // ---------------------------------------------------------------------------

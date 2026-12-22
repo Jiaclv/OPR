@@ -16,7 +16,7 @@
 - `_web_read_group_groupby_formatter` (models.py:1451) and `_web_read_group_groupby_properties_formatter` (models.py:1556) — Python returns a formatter *closure*, which cannot travel through a dynamic `call` (contract §13). The logic is ported as the free functions `read_group::groupby_formatter` / `groupby_properties_formatter`; the registered bodies are `todo!`s.
 - `read_progress_bar` (models.py:1676) and `_search_panel_domain_image` (models.py:1771) — call `formatted_read_group`, defined in L36-1300 (**unit web-base-1**). The rest of both methods is ported behind the `todo!` call site.
 - `RecordSnapshot::diff` (models.py:2584/2622) — reads the simple fields through `web_read` (**unit web-base-1**). The production resolver (`snapshot::web_read_resolver`) is a `todo!`; the pure command logic is `diff_impl` and is covered by tests with a cache-reading stub.
-- The `__fold` branch of `_web_read_group_format` (models.py:1206/1433) — `FieldDef` carries no `group_expand` attribute (**unit orm-fields**); `expand_conditions` re-evaluates the representable conditions of `_web_read_group_field_expand` (web-base-1, whose `Field` result cannot travel through `call`) and the ported fold logic sits behind the `todo!`.
+- The `__fold` branch of `_web_read_group_format` (models.py:1206/1433) — ported 2026-12-22 (the lead): `expand_conditions` re-evaluates the conditions of `_web_read_group_field_expand` (web-base-1, whose `Field` result cannot travel through `call`) on `FieldDef::has_group_expand`, and the fold logic reads `ModelMeta::fold_name()`.
 
 ## Dropped (no Rust equivalent needed)
 - `MAX_NUMBER_OPENED_GROUPS`, `PENDING_ATTACHMENTS_KEY`, `PENDING_ATTACHMENT_FIELDS_KEY` — module constants of L30-33 used only by the first part of the Python file (unit web-base-1).
@@ -31,7 +31,7 @@
 - The `__extra_domain` of a group is `list(Domain.AND(...))` — the legacy prefix form (`["&", leaf, leaf]` for two leaves), as Python produces.
 - Relational groupby values are ids (contract §13); the formatters browse the comodel and read `display_name` under `sudo(true)` where Python reads `value.sudo().display_name`.
 - `with_prefetch` is dropped (the port's recordsets carry no prefetch list); the properties formatters browse the ids directly.
-- Models overriding `_fold_name` are not supported yet (no `_fold_name` on `ModelMeta`); the fold logic uses the default `'active'`. Falsy group values are skipped in the fold loop where Python would crash on `False.sudo()[fold_name]`.
+- The fold logic reads `_fold_name` through `ModelMeta::fold_name()` (the class attribute, `'fold'` unless the model declares it). Falsy group values are skipped in the fold loop where Python would crash on `False.sudo()[fold_name]`.
 - New-id dict lookups in `diff` use Python's `NewId.__eq__` payload equality (origin/origin or ref/ref) through a helper, because the port's `NewId` equality is identity-based; the `{NewId(id_): snap}` re-key keeps new ids as-is instead of re-wrapping them.
 - `search_panel_*` methods merge the explicit keyword arguments over the `**kwargs` they forward (Python would raise a duplicate-key `TypeError` on such calls; the merge matches the intent — the callers never pass those keys).
 - `onchange` works on a local copy of `values` (Python mutates the caller's dict, which the caller does not reuse).
@@ -46,5 +46,5 @@
 ## For the integrator
 - Once unit **web-base-1** lands, replace the three `todo!` call sites that reach it: models.py:1676 (`read_progress_bar`) and models.py:1771 (`_search_panel_domain_image`) become dynamic `recs.call("formatted_read_group", ...)` (decode the returned list of dicts); models.py:2584/2622 (`snapshot::web_read_resolver`) becomes a dynamic `record.call("web_read", ...)` returning the singleton dict. The tests keep working either way: they install a cache-reading resolver through `snapshot::set_web_read_resolver` (a `OnceLock`, first installation wins — remove or keep as the test seam).
 - The two formatter methods (`_web_read_group_groupby_formatter` / `_web_read_group_groupby_properties_formatter`) cannot return their Python closure result over `call`; either keep their `todo!` bodies (internal callers use the free functions) or define a serializable cross-unit contract for them.
-- When `FieldDef` grows a `group_expand` attribute (unit orm-fields) and `ModelMeta` a `_fold_name`, remove the `todo!` in `read_group::add_fold_information`/`expand_conditions` — the whole fold logic is already ported below the `todo!` (marked `#[allow(unreachable_code)]`).
+- (done 2026-12-22) `FieldDef.group_expand` and `ModelMeta.fold_name` exist: the `todo!` in `read_group::add_fold_information`/`expand_conditions` is gone.
 - The onchange driver relies on the ORM convention for warnings (`result["warnings"]` = array of `[title, message, type]` triples) and on `Records::apply_onchange_methods` / `Records::modified` / `registry.field_depends` / `registry.field_computed` — all committed ORM APIs.
