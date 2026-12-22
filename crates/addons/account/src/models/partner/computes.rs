@@ -700,8 +700,14 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        let _ = (recs, p);
-        todo!("TODO(port): partner.py:752 uses Field.get_company_dependent_fallback (ir.default machinery, unit base-res-config/orm-crud)")
+        // Python: company_limit = self._fields['credit_limit'].get_company_dependent_fallback(self)
+        let credit_limit = recs.class().get_field("credit_limit")?;
+        let company_limit = credit_limit.get_company_dependent_fallback(recs).await?;
+        for partner in recs.iter() {
+            let differs = !partner.get("credit_limit").await?.py_eq(&company_limit);
+            partner.set("use_partner_credit_limit", Value::from(differs)).await?;
+        }
+        Ok(Ret::None)
     }
 }
 
@@ -712,8 +718,14 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        let _ = (recs, p);
-        todo!("TODO(port): partner.py:757 uses Field.get_company_dependent_fallback (ir.default machinery, unit base-res-config/orm-crud)")
+        let credit_limit = recs.class().get_field("credit_limit")?;
+        let company_limit = credit_limit.get_company_dependent_fallback(recs).await?;
+        for partner in recs.iter() {
+            if !partner.get("use_partner_credit_limit").await?.is_truthy() {
+                partner.set("credit_limit", company_limit.clone()).await?;
+            }
+        }
+        Ok(Ret::None)
     }
 }
 
