@@ -33,3 +33,6 @@ log = { workspace = true }
 # the RFC 2822 header reads of the bounce routing (`_routing_create_bounce_email`,
 # `_detect_is_bounce`, mail/models/mail_thread.py); same crate as odoo-tools
 mail-parser = { workspace = true }
+# the inline-image extraction of mail.message create (mail_message.py:829,
+# `base64.b64decode` and its `binascii.Error`)
+base64 = { workspace = true }
