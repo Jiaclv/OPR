@@ -1,0 +1,11 @@
+{
+ "addon": "account",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "account-hooks",
+   "file": "hooks",
+   "python": "account/__init__.py: def _set_fiscal_country@4 (helper); def _create_batch_payment_sequence@13 (helper); def _account_post_init@22 (post_init_hook)"
+  }
+ ]
+}

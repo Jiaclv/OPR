@@ -1,0 +1,11 @@
+{
+ "addon": "sale",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "sale-tls-const",
+   "file": "const",
+   "python": "sale/const.py"
+  }
+ ]
+}

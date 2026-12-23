@@ -1,0 +1,11 @@
+{
+ "addon": "web",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "web-tls-icons",
+   "file": "icons",
+   "python": "web/icons.py"
+  }
+ ]
+}

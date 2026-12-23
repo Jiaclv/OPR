@@ -28,3 +28,9 @@ pub fn routes() -> Vec<odoo_http::routing_map::Route> {
 
 /// The tools of the addon (`bus/tools/*.py` in Python): plain modules.
 pub mod tools;
+
+/// The plain modules at the root of the addon (`<addon>/<name>.py` in Python).
+pub mod bus_dispatcher;
+pub mod session_helpers;
+pub mod websocket;
+pub mod websocket_protocol;

@@ -1,0 +1,11 @@
+{
+ "addon": "sale",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "sale-hooks",
+   "file": "hooks",
+   "python": "sale/__init__.py: def _post_init_hook@9 (post_init_hook); def _synchronize_crons@15 (helper); def _setup_downpayment_account@21 (helper); def _setup_accrual_accounts@27 (helper)"
+  }
+ ]
+}

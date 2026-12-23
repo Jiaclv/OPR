@@ -16,6 +16,26 @@
    "unit": "bus-tls-orjson",
    "file": "tools/orjson",
    "python": "bus/tools/orjson.py"
+  },
+  {
+   "unit": "bus-tls-bus_dispatcher",
+   "file": "bus_dispatcher",
+   "python": "bus/bus_dispatcher.py"
+  },
+  {
+   "unit": "bus-tls-session_helpers",
+   "file": "session_helpers",
+   "python": "bus/session_helpers.py"
+  },
+  {
+   "unit": "bus-tls-websocket",
+   "file": "websocket",
+   "python": "bus/websocket.py"
+  },
+  {
+   "unit": "bus-tls-websocket_protocol",
+   "file": "websocket_protocol",
+   "python": "bus/websocket_protocol.py"
   }
  ]
 }

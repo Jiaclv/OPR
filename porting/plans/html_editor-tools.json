@@ -1,0 +1,11 @@
+{
+ "addon": "html_editor",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "html_editor-tls-tools",
+   "file": "tools",
+   "python": "html_editor/tools.py"
+  }
+ ]
+}

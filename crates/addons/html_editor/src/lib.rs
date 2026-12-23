@@ -25,3 +25,6 @@ mod controllers;
 pub fn routes() -> Vec<odoo_http::routing_map::Route> {
     controllers::defs()
 }
+
+/// The plain modules at the root of the addon (`<addon>/<name>.py` in Python).
+pub mod tools;

@@ -9,7 +9,11 @@ every selected addon this writes
 
     porting/plans/<addon>.json              (kind "models": models/, wizard/, report/)
     porting/plans/<addon>-controllers.json  (kind "controllers": controllers/)
-    porting/plans/<addon>-tools.json        (kind "tools": tools/, one unit per file)
+    porting/plans/<addon>-tools.json        (kind "tools": tools/ and the plain
+                                            modules at the root of the addon,
+                                            one unit per file)
+    porting/plans/<addon>-hooks.json        (kind "hooks": __init__.py, when it
+                                            holds more than imports)
 
 in the format make_addon_units.py reads (see there). One unit = one Python
 file; a file longer than --max-lines is split at top-level class boundaries
@@ -32,7 +36,7 @@ import sys
 MODEL_DIRS = ("models", "wizard", "report")
 SKIP_DIRS = ("tests", "static", "data", "views", "security", "demo", "i18n", "wizards")
 PREFIX = {"models": "mdl", "wizard": "wiz", "report": "rep", "controllers": "ctl", "tools": "tls"}
-KINDS = ("models", "controllers", "tools")
+KINDS = ("models", "controllers", "tools", "hooks")
 
 
 def slug(name):
@@ -58,16 +62,40 @@ def py_files(directory):
         for fn in sorted(filenames):
             if not fn.endswith(".py") or fn == "__init__.py":
                 continue
-            if re.match(r"tests?_", fn) or re.search(r"_tests?\.py$", fn):
+            if is_test_file(fn):
                 continue
             rel = os.path.relpath(os.path.join(dirpath, fn), directory).replace("\\", "/")
             found.append(rel[:-3])  # e.g. "account_move" or "chart_template/generate"
     return found
 
 
+def is_test_file(fn):
+    return bool(re.match(r"tests?_", fn) or re.search(r"_tests?\.py$", fn))
+
+
 def line_count(path):
     with open(path, encoding="utf-8", errors="replace") as f:
         return sum(1 for _ in f)
+
+
+def init_nodes(path, manifest):
+    """The top-level statements of an addon's __init__.py that are neither
+    imports nor docstrings, as short descriptions ("def post_init@9
+    (post_init_hook)", "Expr@7")."""
+    with open(path, encoding="utf-8") as f:
+        tree = ast.parse(f.read(), filename=path)
+    named = {v: k for k, v in (manifest or {}).items() if k.endswith("_hook") and isinstance(v, str)}
+    out = []
+    for node in tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            continue
+        if isinstance(node, ast.FunctionDef):
+            out.append("def %s@%d (%s)" % (node.name, node.lineno, named.get(node.name, "helper")))
+        else:
+            out.append("%s@%d" % (type(node).__name__, node.lineno))
+    return out
 
 
 def spans(path):
@@ -146,15 +174,16 @@ def parts_of(path, max_lines):
     return out
 
 
-def addon_units(source_root, addon, max_lines):
-    """({"models": [units], "controllers": [units]}, line counts) of one addon.
+def addon_units(source_root, addon, max_lines, manifest=None):
+    """({"models": [units], "controllers": [units], "tools": [units],
+    "hooks": [units]}, line counts) of one addon.
 
     Small files of a directory are packed into one unit (up to max_lines lines
     together, in alphabetical order); a file of its own is split into parts
     when it is longer than max_lines.
     """
     addon_dir = os.path.join(source_root, addon)
-    result = {"models": [], "controllers": [], "tools": []}
+    result = {"models": [], "controllers": [], "tools": [], "hooks": []}
     sizes = {}
     stems = {}
     for kind in ("models", "controllers"):
@@ -211,24 +240,47 @@ def addon_units(source_root, addon, max_lines):
     # tools/: plain modules, one unit per Python file whatever its size (each
     # file is imported on its own as `<addon>.tools.<name>`, so the port keeps
     # one Rust file per Python file); only a file over max_lines is split
-    d = "tools"
-    for f in py_files(os.path.join(addon_dir, d)):
-        path = os.path.join(addon_dir, d, f + ".py")
+    def plain_units(prefix_dir, f, path, where):
         n = line_count(path)
-        sizes[d] = sizes.get(d, 0) + n
+        key = prefix_dir or "root"
+        sizes[key] = sizes.get(key, 0) + n
         try:
             ranges = parts_of(path, max_lines) if n > max_lines else [(1, n)]
         except SyntaxError:
             ranges = [(1, n)]
         stem = f.replace("/", "_")
-        where = "%s/%s/%s.py" % (addon, d, f)
         for i, (first_line, last_line) in enumerate(ranges):
             suffix = "" if i == 0 else "_%d" % (i + 1)
             python = where if len(ranges) == 1 else "%s L%d-%d" % (where, first_line, last_line)
             result["tools"].append({
                 "unit": "%s-tls-%s%s" % (slug(addon), stem, suffix),
-                "file": "%s/%s%s" % (d, stem, suffix),
+                "file": stem + suffix if prefix_dir is None else "%s/%s%s" % (prefix_dir, stem, suffix),
                 "python": python,
+            })
+
+    d = "tools"
+    for f in py_files(os.path.join(addon_dir, d)):
+        plain_units(d, f, os.path.join(addon_dir, d, f + ".py"), "%s/%s/%s.py" % (addon, d, f))
+    # the plain modules at the root of the addon (`web/icons.py`,
+    # `bus/websocket.py`, ...): same, the Rust file keeps its place (`src/<name>.rs`)
+    for fn in sorted(os.listdir(addon_dir)):
+        if not fn.endswith(".py") or fn in ("__init__.py", "__manifest__.py") or is_test_file(fn):
+            continue
+        path = os.path.join(addon_dir, fn)
+        if os.path.isfile(path):
+            plain_units(None, fn[:-3], path, "%s/%s" % (addon, fn))
+    # the hooks (and any other statement) of __init__.py
+    init_path = os.path.join(addon_dir, "__init__.py")
+    if os.path.isfile(init_path):
+        try:
+            nodes = init_nodes(init_path, manifest)
+        except SyntaxError:
+            nodes = []
+        if nodes:
+            result["hooks"].append({
+                "unit": "%s-hooks" % slug(addon),
+                "file": "hooks",
+                "python": "%s/__init__.py: %s" % (addon, "; ".join(nodes)),
             })
     return result, sizes
 
@@ -242,7 +294,7 @@ def main(argv):
     parser.add_argument("--top", type=int, default=0)
     parser.add_argument("--max-lines", type=int, default=1500)
     parser.add_argument("--kinds", default=",".join(KINDS),
-                        help="the plans to write (default: all three kinds)")
+                        help="the plans to write (default: all four kinds)")
     args = parser.parse_args(argv[1:])
     kinds = tuple(k for k in args.kinds.split(",") if k)
     for k in kinds:
@@ -267,7 +319,9 @@ def main(argv):
 
     rows = []
     for addon in addons:
-        units, sizes = addon_units(addons_root, addon, args.max_lines)
+        units, sizes = addon_units(addons_root, addon, args.max_lines, manifests[addon])
+        # the root modules are counted with the tools
+        sizes["tools"] = sizes.get("tools", 0) + sizes.pop("root", 0)
         total = sum(sizes.values())
         rows.append((addon, dependents.get(addon, 0), total, sizes, units))
 

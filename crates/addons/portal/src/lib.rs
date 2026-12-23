@@ -2,7 +2,7 @@
 
 mod models;
 
-use odoo_orm::addon::{AddonDef, AddonHooks, Manifest};
+use odoo_orm::addon::{AddonDef, Manifest};
 use odoo_orm::prelude::*;
 
 /// What this addon declares: its manifest (`manifest.json`, the literal
@@ -15,7 +15,7 @@ pub fn addon() -> AddonDef {
         name: "portal",
         manifest: Manifest::from_manifest_dict("portal", &content).expect("__manifest__.py"),
         models: models::all,
-        hooks: AddonHooks::default(),
+        hooks: hooks::hooks(),
     }
 }
 
@@ -25,3 +25,9 @@ mod controllers;
 pub fn routes() -> Vec<odoo_http::routing_map::Route> {
     controllers::defs()
 }
+
+/// The plain modules at the root of the addon (`<addon>/<name>.py` in Python).
+pub mod utils;
+
+/// The lifecycle hooks of the addon (`__init__.py` in Python).
+mod hooks;

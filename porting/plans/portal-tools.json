@@ -1,0 +1,11 @@
+{
+ "addon": "portal",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "portal-tls-utils",
+   "file": "utils",
+   "python": "portal/utils.py"
+  }
+ ]
+}

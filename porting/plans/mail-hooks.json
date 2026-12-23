@@ -1,0 +1,11 @@
+{
+ "addon": "mail",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "mail-hooks",
+   "file": "hooks",
+   "python": "mail/__init__.py: def _mail_post_init@9 (post_init_hook)"
+  }
+ ]
+}

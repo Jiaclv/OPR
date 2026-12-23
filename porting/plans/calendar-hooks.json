@@ -1,0 +1,11 @@
+{
+ "addon": "calendar",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "calendar-hooks",
+   "file": "hooks",
+   "python": "calendar/__init__.py: def initialize_primary_calendars@9 (post_init_hook)"
+  }
+ ]
+}

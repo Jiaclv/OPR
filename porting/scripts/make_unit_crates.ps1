@@ -39,6 +39,8 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $ormBase = @('identifiers', 'types', 'utils', 'commands', 'domains', 'query')
+# Rust keywords: a module file of that name is declared as a raw identifier
+$RustKeywords = @('as','break','const','continue','crate','else','enum','extern','false','fn','for','if','impl','in','let','loop','match','mod','move','mut','pub','ref','return','static','struct','trait','true','type','unsafe','use','where','while','async','await','dyn','abstract','become','box','do','final','macro','override','priv','typeof','unsized','virtual','yield','try','gen')
 $ormCore = @('decorators', 'method', 'records', 'model_class', 'registry', 'environments', 'cache', 'table_objects', 'fields', 'addon')
 $ormFoundation = $ormBase + $ormCore
 # The odoo-orm shim is the whole crate ('*': every module of its lib.rs at the
@@ -253,7 +255,10 @@ function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
         $rel = "$crateRel/src/$mod/mod.rs"
         if (-not (Test-Path -LiteralPath (Join-Path $Root $rel))) { throw "module $mod not found in $crateRel" }
     }
-    return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $mod.Split('/')[-1].Replace('-', '_') + ';'))
+    $name = $mod.Split('/')[-1].Replace('-', '_')
+    # a unit file named after a Rust keyword (sale/const.py) is a raw identifier
+    if ($RustKeywords -contains $name) { $name = 'r#' + $name }
+    return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $name + ';'))
 }
 
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')

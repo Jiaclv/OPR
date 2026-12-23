@@ -1,0 +1,11 @@
+{
+ "addon": "portal",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "portal-hooks",
+   "file": "hooks",
+   "python": "portal/__init__.py: Expr@7"
+  }
+ ]
+}

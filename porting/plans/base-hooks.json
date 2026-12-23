@@ -1,0 +1,11 @@
+{
+ "addon": "base",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "base-hooks",
+   "file": "hooks",
+   "python": "base/__init__.py: def post_init@9 (post_init_hook)"
+  }
+ ]
+}
