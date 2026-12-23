@@ -498,6 +498,11 @@ odoo_orm::method! {
     }
 }
 
+/// `MAX_COMODELS_FOR_DOMAIN` (mail_message.py:31). Transcribed from unit
+/// mail-mdl-mail_message (`mail_message.rs`), which is not visible from a
+/// unit crate. INTEGRATION: use `crate::models::mail_message::MAX_COMODELS_FOR_DOMAIN`.
+pub(crate) const MAX_COMODELS_FOR_DOMAIN: usize = 5;
+
 /// `_search_res_access(self, operation, domain_operator)` (mail_message.py:499).
 pub(crate) async fn search_res_access(recs: &Records, operation: &str, domain_operator: &str) -> OdooResult<Domain> {
     // Python: `assert self.env.su`
@@ -509,14 +514,185 @@ pub(crate) async fn search_res_access(recs: &Records, operation: &str, domain_op
         return Err(OdooError::internal("NotImplementedError: _search_res_access"));
     }
     let self_ = recs.sudo(false); // noqa: PLW0642
-    // `domain = self.env.context.get('search_domain') or Domain.TRUE` — the
-    // domain travels in the context in its legacy list form
-    let _domain = match self_.env().context().get("search_domain") {
+    // `domain = self.env.context.get('search_domain')` — the domain travels in
+    // the context in its legacy list form
+    let mut domain = match self_.env().context().get("search_domain") {
         Some(value) if value.is_truthy() => Domain::new(value)?,
         _ => Domain::true_(),
     };
-    let _ = operation;
-    todo!("TODO(port): mail_message.py:508 uses ir_attachment.allow_sudo_search and ir_attachment.condition_values (unit base-ir-attachment)")
+    // Python: `domain.optimize_dynamic(self).map_conditions(lambda c: c if
+    //             allow_sudo_search(self, c.field_expr) else Domain.TRUE)` —
+    // the decisions are pre-computed per condition (the legacy leaves and the
+    // conditions are the same pre-order walk); a KeyError of an unknown field
+    // propagates like Python
+    domain = domain.optimize_dynamic(&self_).await?;
+    let mut allowed = Vec::with_capacity(domain.iter_conditions().len());
+    for field_expr in super::condition_field_exprs(&domain) {
+        allowed.push(super::allow_sudo_search(self_.class(), &field_expr)?);
+    }
+    let mut visited = 0_usize;
+    domain = domain.map_conditions(&mut |cond| {
+        let keep = allowed.get(visited).copied().unwrap_or(true);
+        visited += 1;
+        if keep {
+            Domain::from(cond.clone())
+        } else {
+            Domain::true_()
+        }
+    });
+    // Non-employee see only messages with a subtype and not internal
+    // (mail_message.py:509-511)
+    let share_domain = get_search_domain_share(&self_).await?;
+    domain = share_domain.clone().and_(domain);
+
+    // searching for all messages or a subset of models (mail_message.py:513-519)
+    // Python: `res_model_names = condition_values(self, 'model', domain) or ()`
+    let model_values = super::condition_values(&self_, "model", &domain).await?;
+    let res_model_names: Vec<String> = model_values
+        .as_ref()
+        .and_then(Value::as_slice)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|item| item.as_str().map(str::to_string))
+                .collect::<Vec<String>>()
+        })
+        .unwrap_or_default();
+    if operation != "read" || !(0 < res_model_names.len() && res_model_names.len() <= MAX_COMODELS_FOR_DOMAIN) {
+        // Python: `query = super()._search(domain, order='id', bypass_access=True)` —
+        // the super() of `_search_res_access` skips the `mail.message._search`
+        // override; the dynamic call reaches it first, which returns the base
+        // implementation directly (its `bypass_access` early return).
+        let mut call_kwargs = Object::new();
+        call_kwargs.insert("domain".to_string(), Value::from_vec(domain.iter_legacy()));
+        call_kwargs.insert("order".to_string(), Value::from("id"));
+        call_kwargs.insert("bypass_access".to_string(), v!(true));
+        let token = ret_value(self_.call("_search", &[], &call_kwargs).await?, "_search")?;
+        let query = Query::from_token(&token)
+            .ok_or_else(|| OdooError::internal("_search did not return its query as a token"))?;
+        // Python: `records = self.browse()._filter_accessible_from_query(query, operation)`
+        let records = super::search::filter_accessible_from_query_impl(&self_.browse(()), &query, operation).await?;
+        // `[('id', 'any!', query_with_ids)]` is optimized in sec_domain
+        return Ok(Domain::condition("id", "any!", CondValue::Query(records._as_query(false)?)));
+    }
+
+    // search by model and res_id (mail_message.py:521-560)
+    let mut model_codomains = Domain::false_(); // (model = a & res_id in ...) | (model = b & ...)
+    let env = self_.with_context(vals! {"active_test": false}).env().clone();
+    for res_model_name in &res_model_names {
+        // Python: `if res_model_name not in env: continue`
+        if !env.contains_model(res_model_name) {
+            continue;
+        }
+        let comodel = env.model(res_model_name);
+        let codomain = Domain::condition("model", "=", CondValue::from_value(comodel.model_name()));
+        // `comodel_res_ids = condition_values(self, 'res_id', domain.map_conditions(
+        //      lambda cond: codomain & cond if cond.field_expr == 'model' else cond))`
+        let mut allowed_model_flags = Vec::with_capacity(domain.iter_conditions().len());
+        for field_expr in super::condition_field_exprs(&domain) {
+            allowed_model_flags.push(field_expr == "model");
+        }
+        let mut visited = 0_usize;
+        let codomain_for_map = codomain.clone();
+        let res_id_domain = domain.map_conditions(&mut |cond| {
+            let is_model = allowed_model_flags.get(visited).copied().unwrap_or(false);
+            visited += 1;
+            if is_model {
+                codomain_for_map.clone().and_(Domain::from(cond.clone()))
+            } else {
+                Domain::from(cond.clone())
+            }
+        });
+        let comodel_res_ids = super::condition_values(&self_, "res_id", &res_id_domain).await?;
+        // For each model, build a query with accessible comodel ids.
+        // Start with a false domain and at each step:
+        // 1. domain_operation is the remaining records
+        // 2. update the remaining to remove currently handled records
+        // 3. add to comodel_domain, the records with their access rule
+        // Then: add known ids for simpler query and optimize with sudo
+        // (because the rules are applied with sudo permissions) and search.
+        // (mail_message.py:532-538)
+        let mut comodel_domain = Domain::false_();
+        let mut comodel_domain_remaining = Domain::true_();
+        // `comodel._mail_get_operation_for_mail_message_operation(operation)` —
+        // the (domain, operation) pairs travel as [[legacy_domain, operation], ...]
+        let ret = comodel
+            .call("_mail_get_operation_for_mail_message_operation", &[Value::from(operation)], &Object::new())
+            .await?;
+        let pairs = ret_value(ret, "_mail_get_operation_for_mail_message_operation")?;
+        for pair in pairs.as_slice().unwrap_or_default() {
+            let parts = pair.as_slice().unwrap_or_default();
+            let domain_operation = Domain::new_internal(
+                parts.first().ok_or_else(|| OdooError::internal("KeyError: 0"))?,
+            )?;
+            let doc_operation = parts
+                .get(1)
+                .and_then(Value::as_str)
+                .ok_or_else(|| OdooError::internal("KeyError: 1"))?
+                .to_string();
+            // Python: `domain_operation, comodel_domain_remaining = (
+            //              comodel_domain_remaining & domain_operation,
+            //              comodel_domain_remaining & ~domain_operation)`
+            let stepped = comodel_domain_remaining.clone().and_(domain_operation.clone());
+            comodel_domain_remaining = comodel_domain_remaining.and_(domain_operation.not());
+            let domain_operation = stepped;
+            // `comodel_rule = comodel._access_domain(doc_operation)` — the
+            // registered form returns the legacy list form
+            let comodel_rule = match comodel.call("_access_domain", &[Value::from(doc_operation.as_str())], &Object::new()).await? {
+                Ret::Value(value) => Domain::new_internal(&value)?,
+                _ => return Err(OdooError::internal("_access_domain did not return a domain")),
+            };
+            if comodel_rule.is_false() {
+                continue;
+            }
+            let comodel_rule = if doc_operation == "read" {
+                Domain::true_() // covered by the search below
+            } else {
+                comodel_rule
+            };
+            comodel_domain = comodel_domain.or_(domain_operation.and_(comodel_rule));
+        }
+        if let Some(res_ids) = &comodel_res_ids {
+            comodel_domain = comodel_domain.and_(Domain::condition("id", "in", CondValue::from_value(res_ids.clone())));
+        }
+        let comodel_domain = comodel_domain.optimize_full(&comodel.sudo(true), None).await?;
+        // Python: `query = comodel._search(comodel_domain)` — the full chain of
+        // the comodel (overrides included)
+        let query = match comodel.call("_search", &[], &vals! {"domain": Value::from_vec(comodel_domain.iter_legacy())}).await? {
+            Ret::Value(token) => Query::from_token(&token).ok_or_else(|| {
+                OdooError::internal(format!("{res_model_name}._search did not return its query as a token"))
+            })?,
+            _ => return Err(OdooError::internal(format!("{res_model_name}._search did not return a query"))),
+        };
+        if query.is_empty() {
+            continue;
+        }
+        let mut codomain = codomain;
+        // Python: `if query.where_clause:` — the SQL of the where clauses is
+        // non-empty (SQL truthiness is its code)
+        if query.where_clause()?.is_truthy() {
+            codomain = codomain.and_(Domain::condition("res_id", "any!", CondValue::Query(query)));
+        }
+        model_codomains = model_codomains.or_(codomain);
+    }
+
+    let partner = self_.env().user().recs("partner_id").await?;
+    let partner_id = partner.id()?;
+    // The search domain is only used above to restrict the models and ids
+    // to check: the caller already filters on it, repeating it here would
+    // only duplicate its conditions in the final query. (mail_message.py:563-565)
+    Ok(share_domain.clone().and_(Domain::or_all([
+        Domain::condition("author_id", "=", CondValue::from_value(partner_id.to_value())),
+        Domain::condition("create_uid", "=", CondValue::from_value(self_.env().uid())),
+        // force an IN condition with a list of values
+        Domain::condition("partner_ids", "any!", CondValue::Query(partner._as_query(true)?)),
+        Domain::condition("partner_cc_ids", "any!", CondValue::Query(partner._as_query(true)?)),
+        Domain::condition("notified_partner_ids", "any!", CondValue::Query(partner._as_query(true)?)),
+        // User_notification notified relevant partners, hence covered by
+        // 'partner_ids' domain part (which is why it is ok to exclude them
+        // complete from records-based domain). (mail_message.py:573-576)
+        model_codomains.and_(Domain::condition("message_type", "!=", CondValue::from_value("user_notification"))),
+    ])))
 }
 
 odoo_orm::method! {

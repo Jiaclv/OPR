@@ -130,6 +130,25 @@ odoo_orm::method! {
                                 .filter(|filename| !filename.as_str().is_empty())
                                 .map(|filename| filename.as_str().to_string())
                                 .unwrap_or_else(|| format!("image{}", data_to_url.len()));
+                            // Python: `Attachments.create({... 'raw': match.group(2) ...})`
+                            // decodes the raw base64 during the create and a
+                            // malformed payload raises `binascii.Error`, caught
+                            // below. The port probes the payload with the same
+                            // decode the create runs
+                            // (`fields_binary::base64_decode`); the line breaks
+                            // the `_image_dataurl` pattern allows in the
+                            // payload are ignored, like Python's
+                            // `base64.b64decode` (validate=False).
+                            if odoo_orm::fields_binary::base64_decode(&key.replace('\n', "")).is_err() {
+                                // Python: `except binascii_error:`
+                                odoo::logging::Logger::new(super::search::LOGGER_NAME).warning(
+                                    "Impossible to create an attachment out of badly formated base64 embedded image. Image has been removed.",
+                                );
+                                // `return match.group(3)` — the url ending
+                                // quote the regexp matched (mail_message.py:831)
+                                new_body.push_str(&caps[3].to_string());
+                                continue;
+                            }
                             let mut create_vals = Object::new();
                             create_vals.insert("name".to_string(), Value::from(name.clone()));
                             create_vals.insert("raw".to_string(), Value::from(key.clone()));
@@ -138,18 +157,12 @@ odoo_orm::method! {
                                 values.get("model").cloned().unwrap_or(null),
                             );
                             create_vals.insert("res_id".to_string(), values.get("res_id").cloned().unwrap_or(null));
-                            let attachment = match attachments.call("create", &[Value::Object(create_vals)], &Object::new()).await {
-                                Ok(ret) => ret_records(ret, "ir.attachment.create")?,
-                                // Python: `except binascii_error:` — the
-                                // badly-formatted base64 payload is decoded by
-                                // ir.attachment; the port cannot tell a
-                                // binascii.Error from another failure (no
-                                // typed error, no base64 crate in this
-                                // crate's dependency table).
-                                Err(_) => todo!(
-                                    "TODO(port): mail_message.py:829 needs the base64 crate to detect binascii.Error payloads (missing dependency)"
-                                ),
-                            };
+                            // the remaining errors of the create (access rights,
+                            // ...) propagate, like the Python `try` around it
+                            let attachment = ret_records(
+                                attachments.call("create", &[Value::Object(create_vals)], &Object::new()).await?,
+                                "ir.attachment.create",
+                            )?;
                             attachment.call("generate_access_token", &[], &Object::new()).await?;
                             let attachment_id = attachment.id()?.as_i64().unwrap_or_default();
                             // Python: `attachments = values.setdefault('attachment_ids', [])

@@ -2,24 +2,28 @@
 - Crate: odoo_addon_mail (`crates/addons/mail`)
 - Source: `addons/mail/models/mail_message.py` lines 100-1600 (the `MailMessage` class)
 - Status: partial (every symbol of the range is registered with its decorator
-  metadata; the bodies that build a `mail.tools.discuss` `Store` or call the
-  `ir_attachment` sudo-search helpers carry `todo!()` at that point — see below)
+  metadata; the remaining `todo!()` bodies are the `mail.tools.discuss` `Store`
+  builders and the `_find_allowed_doc_ids` cross-unit call — see below)
 
 ## Ported
 - `mail_message_2.rs` (entry): `MailMessage` (`ModelMeta::new("mail.message")` with
   `_inherit = ["bus.listener.mixin"]` through the struct-update form, `_description`,
   `_order = 'id desc'`, `_rec_name = 'subject'`, the class-level
   `models.Index` attributes `_model_res_id_idx` / `_model_res_id_id_idx` on the
-  meta), all 51 fields of lines 176-323 in file order (the derived
-  `partner_ids` m2m relation is left implicit like in Python, `linked_message_ids`
-  has no relation table because it is a non-stored computed m2m, the four
-  `res_access_*` fields carry `NO_ACCESS` groups + `depends_context('uid')` +
-  `compute_sudo`), the registration of all 58 methods of the range (the
-  lambda-bound `compute=`/`search=` of the `res_access_*` fields as per-field
-  named methods), shared dynamic-call helpers (`ret_value`, `ret_records`,
-  `ids_of_value`, `rec_ids_value`, `ids_value_list`, `leaf`, `object_of`,
-  `recs_of_value`, `records_ids_eq`, `html_escape_no_quotes`), `defs()`, tests
-  (meta/fields/methods correspondence, the plumbing helpers).
+  meta), all 51 fields of lines 176-323 in file order — the 19 fields Python
+  declares with `allow_sudo_search=True` (mail_message.py:177/195/196/198/199/226/
+  240/249/252/255/257/264/266/278/280/284/289/297/308) carry
+  `FieldDef::allow_sudo_search` — the registration of all 58 methods of the
+  range (the lambda-bound `compute=`/`search=` of the `res_access_*` fields as
+  per-field named methods), the shared dynamic-call helpers (`ret_value`,
+  `ret_records`, `ids_of_value`, `rec_ids_value`, `ids_value_list`, `leaf`,
+  `object_of`, `recs_of_value`, `records_ids_eq`, `html_escape_no_quotes`),
+  the transcribed `ir_attachment` helpers (`allow_sudo_search`,
+  `condition_values`, `condition_triple`, `condition_field_exprs` — see
+  Deviations), `defs()`, tests (meta/fields/methods correspondence, the
+  `allow_sudo_search` flags of the 19 fields, the flag-driven field filter,
+  the condition-walk alignment, `condition_values` extraction, the plumbing
+  helpers).
 - `mail_message_2/computes.rs`: `default_get` (super + `_message_compute_author`),
   `_compute_preview` (`html_to_inner_content` + `textwrap_shorten`, a faithful
   port of the `textwrap.shorten(plaintext, 190)` stdlib call, with tests against
@@ -31,16 +35,32 @@
   `records_ids_eq` for the Python `==`), `_compute_needaction`,
   `_search_needaction` (the notification `_search` token as the leaf value),
   `_compute_has_error` / `_search_has_error`, `_compute_is_bookmarked` /
-  `_search_is_bookmarked`, `_compute_has_poll`, `compute_res_access` /
-  `search_res_access` and `_get_search_domain_share` (`SHARE_DOMAIN` transcribed
-  from unit mail-mdl-mail_message), the four `_compute_res_access_*` and four
+  `_search_is_bookmarked`, `_compute_has_poll`, `compute_res_access`,
+  `_search_res_access` in full (the context `search_domain` with the
+  `allow_sudo_search` condition filter, the share domain, the
+  `condition_values('model', domain)` / MAX_COMODELS_FOR_DOMAIN branch with the
+  `super()._search(order='id', bypass_access=True)` query and the
+  `('id', 'any!', query)` fallback, the per-comodel operation pairs with the
+  `_access_domain` rules and the `res_id 'any!'` codomains, the final OR of
+  the author / creator / recipients / codomains leaves) and
+  `_get_search_domain_share` (`SHARE_DOMAIN` transcribed from unit
+  mail-mdl-mail_message), the four `_compute_res_access_*` and four
   `_search_res_access_*` lambda wrappers, tests.
-- `mail_message_2/search.rs`: `_search` (the domain optimization and the three
-  early `super()` returns, then `todo!` — see Not ported), the
-  `_filter_accessible_from_query` SQL construction (flushes, the LEFT JOINs on
-  the partner/cc/notification rels, the `bool_or` notified select, the row
-  fetch, the MAX_SEARCH_LIMIT guard, the author / creator / recipients
-  conditions and the document map) up to the `_find_allowed_doc_ids` call,
+- `mail_message_2/search.rs`: `_search` in full — the domain optimization, the
+  two early `super()` paths (su/bypass_access/false domain with
+  `bypass_access=True`, then the `condition_values('model', domain)` /
+  MAX_COMODELS_FOR_DOMAIN / `allow_sudo_search(order)` branch with the caller
+  flags), the `_generating_sql_for_fields` ValueError, the `_active_name`
+  / `active_test=False` extension, the `'model nulls first, id'` default order,
+  the `base_domain` construction (per-condition `allow_sudo_search` decisions
+  through `condition_field_exprs`, the `base_domain == domain` → TRUE drop),
+  the IN_MAX batching loop (`super()._search` per batch, `browse(query)` via
+  the result ids, `_filtered_access('read').filtered(domain)`, the offset/limit
+  window) and the `_as_query(ordered)` result;
+  `_filter_accessible_from_query` (flushes, the LEFT JOINs on the
+  partner/cc/notification rels, the `bool_or` notified select, the row fetch,
+  the MAX_SEARCH_LIMIT guard, the author / creator / recipients conditions and
+  the document map) up to the `_find_allowed_doc_ids` call,
   `_make_access_error_message` (the AccessError text with description, ids[:6],
   uid, then the super raise), `_get_with_access` (admin shortcut, allowed-param
   check with the `_logger.warning`, has_access, the thread operation loop with
@@ -48,14 +68,19 @@
 - `mail_message_2/crud.rs`: `create` (the non-internal-user guard and context
   cleanup, `_message_compute_author` email_from, `_get_message_id` /
   `_get_reply_to`, the attachment_ids cleanup, the embedded base64 image
-  extraction through `IMAGE_DATAURL` with the `(4, id)` command accumulation
-  and the `/web/image/...?access_token=` rewrite, the post-create attachment
-  ownership check with the command whitelist and `check_access('read')`, the
-  `_invalidate_documents` filter), `write` (author/email_from pop for
-  non-internal users, the model/res_id/message_type administrator guard, the
-  two `_invalidate_documents` calls), `unlink` (attachment cascade with the
-  res_id test, the per-partner bus notification of the deletion, the super
-  call), `export_data` (is_admin guard), `action_open_document`, tests.
+  extraction through `IMAGE_DATAURL`: the payload is probed with the same
+  decode the create runs (`fields_binary::base64_decode`, line breaks ignored
+  like Python's `base64.b64decode` validate=False) — a decode error is the
+  `binascii.Error` branch (the same `_logger.warning` and the bare quote as
+  the replacement), the other create errors propagate; the `(4, id)` command
+  accumulation, the `/web/image/...?access_token=` rewrite, the post-create
+  attachment ownership check with the command whitelist and
+  `check_access('read')`, the `_invalidate_documents` filter), `write`
+  (author/email_from pop for non-internal users, the model/res_id/message_type
+  administrator guard, the two `_invalidate_documents` calls), `unlink`
+  (attachment cascade with the res_id test, the per-partner bus notification
+  of the deletion, the super call), `export_data` (is_admin guard),
+  `action_open_document`, tests.
 - `mail_message_2/discuss.rs`: `mark_all_as_read` (the domain branch, the
   notification search_fetch/write and the `_bus_send` payload),
   `set_message_done`, `mark_as_unread` (search + write, then `todo!` at the
@@ -89,27 +114,10 @@
   tests.
 
 ## Not ported (todo!() in code)
-- `search.rs::_search` — mail_message.py:453: the access-filtered search
-  batches its results, but both the branch decision and the per-condition
-  decision call `ir_attachment.condition_values` / `ir_attachment.allow_sudo_search`
-  (unit base-ir-attachment), which read the `allow_sudo_search` attribute of
-  the fields — an attribute `FieldDef` cannot carry yet. The early paths
-  (su / bypass_access / false domain → super, the
-  `_generating_sql_for_fields` ValueError) are ported before the `todo!`; the
-  batching loop of lines 456-483 resumes there.
-- `computes.rs::search_res_access` — mail_message.py:508: same two
-  `ir_attachment` helpers (`allow_sudo_search` in the `map_conditions`, then
-  `condition_values` at lines 514 and 529); the `su`/operator checks and the
-  context `search_domain` read are ported before the `todo!`; the rest of the
-  method (lines 510-577) resumes there.
 - `search.rs::filter_accessible_from_query_impl` — mail_message.py:718: calls
   the module-level `_find_allowed_doc_ids` of unit mail-mdl-mail_message; the
   parent-condition block (lines 724-755) and the final difference (line 757)
   resume at that call site.
-- `crud.rs::create` — mail_message.py:829: the `except binascii_error:` branch
-  of the embedded-image extraction; the port cannot tell a bad-base64 failure
-  from another `ir.attachment.create` failure without the `base64` crate
-  (missing dependency, see below).
 - `discuss.rs::mark_as_unread` — mail_message.py:1005,
   `discuss.rs::_message_reaction` — mail_message.py:1130, and
   `discuss.rs::_bus_send_reaction_group` — mail_message.py:1135, and
@@ -144,14 +152,24 @@
 - `_records_by_model_name` / `_record_by_message` drop the `_prefetch_ids`
   bookkeeping (`Records::with_prefetch` is the identity in the port) and the
   registered forms return `{model: [ids]}` / `{message_id: record_ids}`.
-- `create`'s `binascii_error` handling is a `todo!` (see Not ported); the
-  success path creates the attachment, generates the access token and rewrites
-  the body exactly like the Python callback.
-- The search-method `NotImplemented` returns (`_search_needaction`,
-  `_search_has_error`, `_search_is_bookmarked`, `_search_res_access`) become
-  internal errors carrying the Python exception name — the domain machinery
-  treats the failure of a search method as its fallback signal, like the
-  Python `except NotImplementedError` path.
+- `ir_attachment.allow_sudo_search` / `condition_values` are transcribed as the
+  entry-file helpers (`allow_sudo_search`, `condition_values`, plus
+  `condition_triple` and the `condition_field_exprs` walk): the generated unit
+  crate has no `odoo_addon_base` dependency, and its `odoo-orm` shim is a
+  second crate instance of the same package (the base crate compiles the real
+  `odoo-orm`), so the base crate cannot be a unit dependency at all — the
+  transcriptions carry the exact signatures of the base functions and an
+  INTEGRATION note each. `_search`'s `base_domain` construction and
+  `_search_res_access`'s `field_expr == 'model'` filter pre-compute the
+  per-condition decisions through `condition_field_exprs` (the legacy leaves
+  and the conditions are the same pre-order walk), because the closure of
+  `Domain::map_conditions` cannot read the crate-private `DomainCondition`
+  fields from an addon crate.
+- `Records` equality, `_message_fetch`'s ids shape and the `NotImplemented`
+  returns (`_search_needaction`, `_search_has_error`, `_search_is_bookmarked`,
+  `_search_res_access`) become internal errors carrying the Python exception
+  name — the domain machinery treats the failure of a search method as its
+  fallback signal, like the Python `except NotImplementedError` path.
 - `_notify_get_reply_to`'s result dict is keyed by the decimal form of the
   res_ids and `"false"` (the port's `Object` keys are strings).
 - `textwrap.shorten` is ported as the local `textwrap_shorten` helper (the
@@ -163,18 +181,21 @@
   Python dict keyed by id, pops included).
 
 ## Dependencies added
-- None. **Missing dependency to add (integrator):** `base64` (for
-  `mail_message.py:829`, detecting the malformed embedded payloads that
-  `ir.attachment` decodes) — the workspace already carries it transitively
-  (`base64 = "0.23"` used by odoo-tools).
+- None by this unit. `base64 = { workspace = true }` was added to the mail
+  crate at HEAD (the lead) — the binascii probe uses the public
+  `odoo_orm::fields_binary::base64_decode` (the decode the create runs), so
+  the unit does not use the crate directly.
 
 ## For the integrator
 - Point the local transcriptions back to their owners once the units are
-  merged: `computes.rs::share_domain`, `search.rs::MAX_SEARCH_LIMIT`,
-  `search.rs::LOGGER_NAME`, `discuss.rs::MESSAGE_SEARCH_FILTERS` and
-  `crud.rs::IMAGE_DATAURL` → `crate::models::mail_message::{share_domain,
-  MAX_SEARCH_LIMIT, LOGGER_NAME, MESSAGE_SEARCH_FILTERS, IMAGE_DATAURL}`
-  (unit mail-mdl-mail_message).
+  merged: `computes.rs::share_domain`, `computes.rs::MAX_COMODELS_FOR_DOMAIN`,
+  `search.rs::MAX_SEARCH_LIMIT`, `search.rs::LOGGER_NAME`,
+  `discuss.rs::MESSAGE_SEARCH_FILTERS` and `crud.rs::IMAGE_DATAURL` →
+  `crate::models::mail_message::{...}` (unit mail-mdl-mail_message); the
+  entry-file `allow_sudo_search` / `condition_values` / `condition_triple` →
+  `odoo_addon_base::models::ir_attachment::{allow_sudo_search,
+  condition_values}` (drop `condition_field_exprs` if the ORM ever exposes the
+  `DomainCondition` fields publicly).
 - Replace the `_find_allowed_doc_ids` call of
   `search.rs::filter_accessible_from_query_impl` with
   `crate::models::mail_message::find_allowed_doc_ids` and re-append the
@@ -182,11 +203,11 @@
 - The `_mail_get_operation_for_mail_message_operation` dynamic-call contract:
   the pairs travel as `[[legacy_domain, operation], ...]` — the models.py /
   mail_thread.py / discuss units must follow it.
-- The `_search` override and `_search_res_access` need
-  `ir_attachment.condition_values` / `allow_sudo_search` (unit base-ir-attachment)
-  plus an `allow_sudo_search` slot on `FieldDef`/`FieldArgs` to resume; the
-  `MailMessage._search_res_access.__override__ = False` whitelist (unit
-  mail-mdl-mail_message_3) has no Rust equivalent by itself.
+- The `_search_res_access` branch `super()._search(domain, order='id',
+  bypass_access=True)` is the dynamic `_search` call (the override returns the
+  base implementation directly through its `bypass_access` early return);
+  `_search_res_access` reads the thread of the caller through the registered
+  `_search` chain.
 - The Store-dependent methods need `mail/tools/discuss.py` ported (a `Store`
   type with `FieldList`, `res.many` / `res.one` / `res.attr` / `res.extend` /
   `res.from_method`, `LazyValue`, ...); the registered bodies are the

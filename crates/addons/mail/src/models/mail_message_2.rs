@@ -8,12 +8,14 @@
 //! `Store`-driven methods) and `tools` (the helpers of the TOOLS section).
 //!
 //! Python class attributes with no `ModelMeta` equivalent (kept here for the
-//! integrator): `_access_domain_heavy = True` (mail_message.py:157), and the
+//! integrator): `_access_domain_heavy = True` (mail_message.py:157). The
 //! per-field `allow_sudo_search=True` parameter (whitelisted by
-//! `_valid_field_parameter`), which `FieldDef` cannot carry — every field
-//! declaring it is listed in the unit status file. The `_valid_field_parameter`
-//! override itself (mail_message.py:159) is folded into
-//! `FieldDef::valid_field_parameter` by the ORM port and is not registered.
+//! `_valid_field_parameter`) is carried by `FieldDef::allow_sudo_search` and
+//! read by `allow_sudo_search` — the transcribed
+//! `ir_attachment.allow_sudo_search` of the shared helpers below. The
+//! `_valid_field_parameter` override itself (mail_message.py:159) is folded
+//! into `FieldDef::valid_field_parameter` by the ORM port and is not
+//! registered.
 
 #[path = "mail_message_2/computes.rs"]
 mod computes;
@@ -158,6 +160,97 @@ pub(crate) fn html_escape_no_quotes(text: &str) -> String {
     text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
+/// The `(field_expr, operator, value)` triple of a condition, through its
+/// legacy leaf form (the port's `DomainCondition` fields are crate-private).
+/// Transcribed from `odoo_addon_base::models::ir_attachment::condition_triple`
+/// (unit crate: the base crate is not a dependency of the generated unit
+/// crate — its `odoo-orm` is a second crate instance, so the types clash).
+/// INTEGRATION: use `odoo_addon_base::models::ir_attachment::condition_triple`.
+pub(crate) fn condition_triple(cond: &odoo_orm::domains::DomainCondition) -> (String, String, Value) {
+    let legacy = odoo_orm::domains::Domain::from(cond.clone()).iter_legacy();
+    match legacy.first().and_then(Value::as_slice) {
+        Some([field, operator, value]) => (
+            field.as_str().unwrap_or_default().to_string(),
+            operator.as_str().unwrap_or_default().to_string(),
+            value.clone(),
+        ),
+        _ => (String::new(), String::new(), Value::Null),
+    }
+}
+
+/// `allow_sudo_search(model, field_expr_or_order)` (ir_attachment.py:69):
+/// whether every field of the comma-separated field expressions / order
+/// allows searching with sudo (the `allow_sudo_search` flag of the field).
+/// Transcribed from `odoo_addon_base::models::ir_attachment::allow_sudo_search`
+/// (see [`condition_triple`]). An unknown field name raises like the Python
+/// `model._fields[field_name]` subscript.
+/// INTEGRATION: use `odoo_addon_base::models::ir_attachment::allow_sudo_search`.
+pub(crate) fn allow_sudo_search(class: &ModelClass, field_expr_or_order: &str) -> OdooResult<bool> {
+    if field_expr_or_order.is_empty() {
+        return Ok(true);
+    }
+    for part in field_expr_or_order.split(',') {
+        // field_expr, _, _ = part.lstrip().partition(' ')
+        let field_expr = part.trim_start();
+        let field_expr = field_expr.split_once(' ').map_or(field_expr, |(head, _)| head);
+        // field_name, _, _ = field_expr.partition('.')
+        let field_name = field_expr.split_once('.').map_or(field_expr, |(head, _)| head);
+        if odoo_orm::models_write::MAGIC_COLUMNS.contains(&field_name) {
+            continue;
+        }
+        match class.field(field_name) {
+            Some(field) if field.allow_sudo_search => {}
+            Some(_) => return Ok(false),
+            None => return Err(OdooError::internal(format!("KeyError: {field_name:?}"))),
+        }
+    }
+    Ok(true)
+}
+
+/// `condition_values(model, field_name, domain)` (ir_attachment.py:53): get
+/// the values in the domain for a specific field name — the values appearing
+/// in the `in` conditions that would be restricted to by the domain.
+/// Transcribed from `odoo_addon_base::models::ir_attachment::condition_values`
+/// (see [`condition_triple`]).
+/// INTEGRATION: use `odoo_addon_base::models::ir_attachment::condition_values`.
+pub(crate) async fn condition_values(
+    model: &Records,
+    field_name: &str,
+    domain: &odoo_orm::domains::Domain,
+) -> OdooResult<Option<Value>> {
+    let domain = domain.optimize(model).await?;
+    let mapped = domain.map_conditions(&mut |cond| {
+        let (cond_field, cond_operator, _) = condition_triple(cond);
+        if cond_field == field_name && cond_operator == "in" {
+            odoo_orm::domains::Domain::from(cond.clone())
+        } else {
+            odoo_orm::domains::Domain::true_()
+        }
+    });
+    let optimized = mapped.optimize(model).await?;
+    Ok(optimized
+        .iter_conditions()
+        .first()
+        .map(|condition| condition_triple(condition).2))
+}
+
+/// The field expressions of the conditions of a domain, in the order
+/// `map_conditions` visits them (the legacy leaves of the domain and the
+/// conditions are the same pre-order walk, so the k-th legacy triple is the
+/// k-th condition). The `allow_sudo_search` / `field_expr` filters of
+/// `_search` and `_search_res_access` are spelled with this helper, because
+/// the closure of `Domain::map_conditions` cannot read the crate-private
+/// fields of a `DomainCondition` from an addon crate.
+pub(crate) fn condition_field_exprs(domain: &odoo_orm::domains::Domain) -> Vec<String> {
+    domain
+        .iter_legacy()
+        .iter()
+        .filter_map(|leaf| leaf.as_slice().and_then(|parts| parts.first()))
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // `MailMessage` (mail_message.py:100).
 // ---------------------------------------------------------------------------
@@ -218,7 +311,8 @@ impl ModelDef for MailMessage {
             FieldDef::char("subject").string("Subject"), // allow_sudo_search unset
             FieldDef::datetime("date")
                 .string("Date")
-                .default(datetime_now_default()), // default=fields.Datetime.now, allow_sudo_search=True
+                .default(datetime_now_default()) // default=fields.Datetime.now
+                .allow_sudo_search(),
             FieldDef::html("body")
                 .string("Contents")
                 .default(v!(""))
@@ -242,11 +336,17 @@ impl ModelDef for MailMessage {
             FieldDef::many2one("parent_id", "mail.message")
                 .string("Parent Message")
                 .index(IndexSpec::BTreeNotNull)
-                .ondelete("set null"),
-            FieldDef::one2many("child_ids", "mail.message", "parent_id").string("Child Messages"),
+                .ondelete("set null")
+                .allow_sudo_search(),
+            FieldDef::one2many("child_ids", "mail.message", "parent_id")
+                .string("Child Messages")
+                .allow_sudo_search(),
             // related document (mail_message.py:197-226)
-            FieldDef::char("model").string("Related Document Model"),
-            FieldDef::many2one_reference("res_id").string("Related Document ID").model_field("model"),
+            FieldDef::char("model").string("Related Document Model").allow_sudo_search(),
+            FieldDef::many2one_reference("res_id")
+                .string("Related Document ID")
+                .model_field("model")
+                .allow_sudo_search(),
             // `compute=lambda self: self._compute_res_access('read')` — the
             // lambda binds the operation, so each field carries a per-field
             // named method (see computes.rs, the port's field search/compute
@@ -282,7 +382,10 @@ impl ModelDef for MailMessage {
             FieldDef::many2one("record_alias_domain_id", "mail.alias.domain")
                 .string("Alias Domain")
                 .ondelete("set null"),
-            FieldDef::many2one("record_company_id", "res.company").string("Company").ondelete("set null"),
+            FieldDef::many2one("record_company_id", "res.company")
+                .string("Company")
+                .ondelete("set null")
+                .allow_sudo_search(),
             // characteristics (mail_message.py:227-253)
             FieldDef::selection(
                 "message_type",
@@ -301,6 +404,7 @@ impl ModelDef for MailMessage {
             .string("Type")
             .required(true)
             .default(v!("comment"))
+            .allow_sudo_search()
             .help(
                 "Used to categorize message generator\n\
                  'email': generated by an incoming email e.g. mailgateway\n\
@@ -313,22 +417,25 @@ impl ModelDef for MailMessage {
             FieldDef::many2one("subtype_id", "mail.message.subtype")
                 .string("Subtype")
                 .ondelete("set null")
-                .index(true),
+                .index(true)
+                .allow_sudo_search(),
             FieldDef::many2one("mail_activity_type_id", "mail.activity.type")
                 .string("Mail Activity Type")
                 .index(IndexSpec::BTreeNotNull)
-                .ondelete("set null"),
+                .ondelete("set null")
+                .allow_sudo_search(),
             FieldDef::boolean("is_internal")
                 .string("Employee Only")
                 .help("Hide to public / portal users, independently from subtype configuration."),
             // origin (mail_message.py:254-261)
-            FieldDef::char("email_from").string("From").help(
+            FieldDef::char("email_from").string("From").allow_sudo_search().help(
                 "Email address of the sender. This field is set when no matching partner is found and replaces the author_id field in the chatter.",
             ),
             FieldDef::many2one("author_id", "res.partner")
                 .string("Author")
                 .index(true)
                 .ondelete("set null")
+                .allow_sudo_search()
                 .help("Author of the message. If not set, email_from may hold an email address that did not match any partner."),
             FieldDef::binary("author_avatar")
                 .string("Author's avatar")
@@ -342,10 +449,12 @@ impl ModelDef for MailMessage {
             // (mail_message.py:262-270)
             FieldDef::many2many("partner_ids", "res.partner", "", "", "")
                 .string("Recipients (To)")
-                .context(vals! {"active_test": false}), // implicit relation: mail_message_res_partner_rel
+                .context(vals! {"active_test": false}) // implicit relation: mail_message_res_partner_rel
+                .allow_sudo_search(),
             FieldDef::many2many("partner_cc_ids", "res.partner", "mail_message_res_partner_cc_rel", "", "")
                 .string("Recipients (Cc)")
-                .context(vals! {"active_test": false}),
+                .context(vals! {"active_test": false})
+                .allow_sudo_search(),
             // email recipients of incoming emails: comma separated list of emails (not necessarily normalized)
             FieldDef::text("incoming_email_to").string("Emails To"),
             FieldDef::char("incoming_email_cc").string("Emails Cc"),
@@ -361,25 +470,30 @@ impl ModelDef for MailMessage {
             FieldDef::boolean("needaction")
                 .string("Need Action")
                 .compute("_compute_needaction")
-                .search("_search_needaction"),
+                .search("_search_needaction")
+                .allow_sudo_search(),
             FieldDef::boolean("has_error")
                 .string("Has error")
                 .compute("_compute_has_error")
-                .search("_search_has_error"),
+                .search("_search_has_error")
+                .allow_sudo_search(),
             // notifications (mail_message.py:281-285)
             FieldDef::one2many("notification_ids", "mail.notification", "mail_message_id")
                 .string("Notifications")
                 .bypass_search_access(true)
                 .copy(false)
-                .depends(&["notified_partner_ids"]),
+                .depends(&["notified_partner_ids"])
+                .allow_sudo_search(),
             // user interface (mail_message.py:286-298)
             FieldDef::many2many("bookmarked_partner_ids", "res.partner", "mail_message_res_partner_bookmarked_rel", "", "")
-                .string("Bookmarked By"),
+                .string("Bookmarked By")
+                .allow_sudo_search(),
             FieldDef::datetime("pinned_at").string("Pinned").help("Datetime at which the message has been pinned"),
             FieldDef::boolean("is_bookmarked")
                 .string("Bookmarked")
                 .compute("_compute_is_bookmarked")
                 .search("_search_is_bookmarked")
+                .allow_sudo_search()
                 .help("Current user has bookmarked this message"),
             // polls (mail_message.py:299-302)
             FieldDef::one2many("ended_poll_ids", "mail.poll", "end_message_id"),
@@ -397,6 +511,7 @@ impl ModelDef for MailMessage {
                 .copy(false),
             FieldDef::char("reply_to")
                 .string("Reply-To")
+                .allow_sudo_search()
                 .help("Reply email address. Setting the reply_to bypasses the automatic thread creation."),
             FieldDef::many2one("mail_server_id", "ir.mail_server").string("Outgoing mail server"),
             // send notification information (for resend / reschedule) (mail_message.py:310-312)
@@ -786,6 +901,139 @@ mod tests {
         let defs = defs();
         assert_eq!(defs.len(), 1);
         assert_eq!(defs[0].meta().name.as_deref(), Some("mail.message"));
+    }
+
+    #[test]
+    fn test_allow_sudo_search_flags_match_the_python_fields() {
+        // the fields Python declares with allow_sudo_search=True
+        // (mail_message.py:177-308)
+        let fields = MailMessage.fields();
+        let field_of = |name: &str| fields.iter().find(|f| f.name == name).unwrap();
+        for name in [
+            "date",
+            "parent_id",
+            "child_ids",
+            "model",
+            "res_id",
+            "record_company_id",
+            "message_type",
+            "subtype_id",
+            "mail_activity_type_id",
+            "email_from",
+            "author_id",
+            "partner_ids",
+            "partner_cc_ids",
+            "needaction",
+            "has_error",
+            "notification_ids",
+            "bookmarked_partner_ids",
+            "is_bookmarked",
+            "reply_to",
+        ] {
+            assert!(field_of(name).allow_sudo_search, "{name}");
+        }
+        // the neighbouring fields without the flag
+        for name in [
+            "subject", "body", "preview", "record_name", "author_avatar", "author_guest_id",
+            "notified_partner_ids", "incoming_email_cc", "pinned_at", "mail_server_id",
+            "email_layout_xmlid",
+        ] {
+            assert!(!field_of(name).allow_sudo_search, "{name}");
+        }
+    }
+
+    #[test]
+    fn test_allow_sudo_search_reads_the_field_flag() {
+        // the transcribed `ir_attachment.allow_sudo_search`: per comma part,
+        // the leading dotted path, the magic columns skipped, a KeyError on an
+        // unknown field
+        let mut class = odoo_orm::model_class::ModelClass::new(
+            "mail.message",
+            odoo_orm::model_class::ModelMeta::new("mail.message"),
+        );
+        class.fields.insert("id".to_string(), odoo_orm::fields::FieldDef::id());
+        let flagged = odoo_orm::fields::FieldDef::char("model").allow_sudo_search();
+        class.fields.insert("model".to_string(), flagged);
+        class.fields.insert("plain".to_string(), odoo_orm::fields::FieldDef::char("plain"));
+        let author = odoo_orm::fields::FieldDef::many2one("author_id", "res.partner").allow_sudo_search();
+        class.fields.insert("author_id".to_string(), author);
+        let plain_author = odoo_orm::fields::FieldDef::many2one("other_id", "res.partner");
+        class.fields.insert("other_id".to_string(), plain_author);
+        // empty / blank: everything allowed
+        assert!(allow_sudo_search(&class, "").unwrap());
+        // a flagged field, a dotted path through it, a magic column
+        assert!(allow_sudo_search(&class, "model").unwrap());
+        assert!(allow_sudo_search(&class, "author_id.name").unwrap());
+        assert!(allow_sudo_search(&class, "id").unwrap());
+        assert!(allow_sudo_search(&class, "create_date, model desc").unwrap());
+        // an unflagged field, directly or through the dotted path
+        assert!(!allow_sudo_search(&class, "plain").unwrap());
+        assert!(!allow_sudo_search(&class, "other_id.name").unwrap());
+        // mixed parts: the first unflagged part decides
+        assert!(!allow_sudo_search(&class, "model desc, plain").unwrap());
+        // an unknown field: the Python KeyError
+        let err = allow_sudo_search(&class, "nope").unwrap_err();
+        assert!(err.to_string().contains("KeyError"), "{err}");
+    }
+
+    #[test]
+    fn test_condition_field_exprs_walks_in_map_conditions_order() {
+        use odoo_orm::domains::{CondValue, Domain};
+        // the legacy leaves and the conditions are the same pre-order walk:
+        // the k-th expression is the k-th condition `map_conditions` visits
+        let domain = Domain::condition("model", "=", CondValue::from_value("x"))
+            .and_(Domain::condition("res_id", "in", CondValue::from_value(v!([1, 2]))))
+            .and_(Domain::condition("author_id.name", "ilike", CondValue::from_value("abc")))
+            .or_(Domain::condition("is_internal", "=", CondValue::from_value(false)));
+        assert_eq!(
+            condition_field_exprs(&domain),
+            vec!["model", "res_id", "author_id.name", "is_internal"]
+        );
+        // a single condition, and a negation
+        let single = Domain::condition("model", "=", CondValue::from_value("x"));
+        assert_eq!(condition_field_exprs(&single), vec!["model"]);
+        assert_eq!(condition_field_exprs(&single.not()), vec!["model"]);
+    }
+
+    #[tokio::test]
+    async fn test_condition_values_extracts_the_in_values() {
+        // the transcribed `ir_attachment.condition_values`: the values of the
+        // first `in` condition on the field after optimization
+        let mut registry = odoo_orm::registry::Registry::init("test_db", Vec::new());
+        let mut class = odoo_orm::model_class::ModelClass::new(
+            "mail.message",
+            odoo_orm::model_class::ModelMeta::new("mail.message"),
+        );
+        class.fields.insert("id".to_string(), odoo_orm::fields::FieldDef::id());
+        class.fields.insert("model".to_string(), odoo_orm::fields::FieldDef::char("model"));
+        class.fields.insert("plain".to_string(), odoo_orm::fields::FieldDef::char("plain"));
+        class.fields
+            .insert("res_id".to_string(), odoo_orm::fields::FieldDef::many2one_reference("res_id"));
+        registry.models.insert("mail.message".to_string(), Arc::new(class));
+        let env = odoo_orm::environments::Environment::detached(Arc::new(registry));
+        let recs = env.model("mail.message");
+        use odoo_orm::domains::{CondValue, Domain};
+        let domain = Domain::condition("model", "in", CondValue::from_value(v!(["a", "b"])))
+            .and_(Domain::condition("plain", "=", CondValue::from_value("x")))
+            .and_(Domain::condition("res_id", "=", CondValue::from_value(7)));
+        let values = condition_values(&recs, "model", &domain).await.unwrap();
+        assert_eq!(values, Some(v!(["a", "b"])));
+        // the optimizer normalizes `=` into `in` (Python's condition step does
+        // the same), so `plain = 'x'` gives its value too
+        let values = condition_values(&recs, "plain", &domain).await.unwrap();
+        assert_eq!(values, Some(v!(["x"])));
+        // `res_id = 7` optimizes into `res_id in {7}`, which the helper extracts
+        let values = condition_values(&recs, "res_id", &domain).await.unwrap();
+        assert_eq!(values, Some(v!([7])));
+        // a field with no condition in the domain: None
+        let values = condition_values(&recs, "author_id", &domain).await.unwrap();
+        assert_eq!(values, None);
+        // the whole domain kept: the optimizer merges the or'd in-conditions of
+        // the same field into one, whose value the helper returns
+        let or_domain = Domain::condition("model", "in", CondValue::from_value(v!(["x"])))
+            .or_(Domain::condition("model", "in", CondValue::from_value(v!(["y"]))));
+        let values = condition_values(&recs, "model", &or_domain).await.unwrap();
+        assert_eq!(values, Some(v!(["x", "y"])));
     }
 
     #[test]

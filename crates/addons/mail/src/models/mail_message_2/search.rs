@@ -5,14 +5,16 @@
 //! `_get_with_access` (line 773).
 
 use odoo::prelude::*;
-use odoo_orm::domains::Domain;
+use odoo_orm::domains::{CondValue, Domain};
 use odoo_orm::method::{Params, Ret};
 use odoo_orm::models_search::rpc_limit;
 use odoo_orm::query::{Query, TableOrName};
 use odoo_orm::records::Records;
+use odoo_tools::constants::IN_MAX;
 use odoo_tools::sql::{SQL, SqlArg};
 
-use super::{ids_value_list, ret_value};
+use super::computes::MAX_COMODELS_FOR_DOMAIN;
+use super::{allow_sudo_search, condition_values, ids_value_list, ret_value};
 
 /// `MAX_SEARCH_LIMIT` (mail_message.py:32). Transcribed from unit
 /// mail-mdl-mail_message (`mail_message.rs`), which is not visible from a
@@ -63,23 +65,106 @@ odoo_orm::method! {
         if recs.env().context().get("_generating_sql_for_fields").is_some_and(Value::is_truthy) {
             return Err(OdooError::internal("ValueError: Cannot generate SQL for whole mail.message"));
         }
-        // The access-filtered search batches its results (mail_message.py:453-483):
-        //
-        //   if limit is None or 0 < len(condition_values(self, 'model', domain) or ()) <= MAX_COMODELS_FOR_DOMAIN or not allow_sudo_search(self, order):
-        //       return super()._search(domain, offset, limit, order, bypass_access=bypass_access, **kwargs)
-        //   ...
-        //   base_domain = domain.map_conditions(lambda c: c if allow_sudo_search(self, c.field_expr) else Domain.TRUE)
-        //   ...
-        //   records = self.browse(super()._search(base_domain, offset=looping_offset, limit=IN_MAX, order=order, active_test=False, bypass_access=True))
-        //   result.extend(records._filtered_access('read').filtered(domain)._ids)
-        //   ...
-        //   return self.browse(result[offset:limit])._as_query(ordered)
-        //
-        // both the branch decision and the per-condition sudo decision are
-        // `odoo.addons.base.models.ir_attachment` module functions that read
-        // the `allow_sudo_search` attribute of the fields, which `FieldDef`
-        // cannot carry yet.
-        todo!("TODO(port): mail_message.py:453 uses ir_attachment.condition_values / ir_attachment.allow_sudo_search (unit base-ir-attachment)")
+
+        // Python: `if limit is None or 0 < len(condition_values(self, 'model',
+        //             domain) or ()) <= MAX_COMODELS_FOR_DOMAIN
+        //         or not allow_sudo_search(self, order): return super()._search(...)`
+        let model_values = condition_values(recs, "model", &domain).await?;
+        let model_count = match model_values.as_ref().and_then(Value::as_slice) {
+            Some(items) => items.len(),
+            // Python: `condition_values(...) or ()` — a falsy value is `()`
+            None => 0,
+        };
+        let order_allows_sudo = allow_sudo_search(recs.class(), order.as_deref().unwrap_or(""))?;
+        if limit.is_none() || (0 < model_count && model_count <= MAX_COMODELS_FOR_DOMAIN) || !order_allows_sudo {
+            let mut super_kwargs = Object::new();
+            super_kwargs.insert("domain".to_string(), Value::from_vec(domain.iter_legacy()));
+            super_kwargs.insert("offset".to_string(), Value::Int(offset));
+            super_kwargs.insert("limit".to_string(), limit.map_or(null, Value::Int));
+            super_kwargs.insert("order".to_string(), order.clone().map_or(null, Value::from));
+            super_kwargs.insert("active_test".to_string(), Value::from(active_test));
+            super_kwargs.insert("bypass_access".to_string(), Value::from(bypass_access));
+            for (key, value) in extra_kwargs {
+                super_kwargs.insert(key, value);
+            }
+            return cx.call_super(recs, &[], &super_kwargs).await;
+        }
+
+        // `if self._active_name and not kwargs.get('active_test', True):`
+        //      domain &= Domain(self._active_name, 'in', [True, False])
+        let mut domain = domain;
+        if let Some(active_name) = recs.class().active_name() {
+            if !active_test {
+                domain = domain.and_(Domain::condition(
+                    active_name,
+                    "in",
+                    CondValue::from_value(v!([true, false])),
+                ));
+            }
+        }
+        let ordered = order.is_some();
+        let limit = limit.expect("checked above") + offset; // Python: `limit += offset`
+        let mut looping_offset = 0;
+        let mut result: Vec<i64> = Vec::new();
+        // `if not ordered: order = 'model nulls first, id'` — by default, order
+        // by model to batch access checks (mail_message.py:464-465)
+        let order = order.unwrap_or_else(|| "model nulls first, id".to_string());
+        // `base_domain = domain.map_conditions(lambda c: c if allow_sudo_search(self, c.field_expr) else Domain.TRUE)`
+        // — the decisions are pre-computed per condition (the legacy leaves and
+        // the conditions are the same pre-order walk); a KeyError of an unknown
+        // field propagates like Python
+        let mut allowed = Vec::with_capacity(domain.iter_conditions().len());
+        for field_expr in super::condition_field_exprs(&domain) {
+            allowed.push(allow_sudo_search(recs.class(), &field_expr)?);
+        }
+        let mut visited = 0_usize;
+        let base_domain = domain.map_conditions(&mut |_cond| {
+            let keep = allowed.get(visited).copied().unwrap_or(true);
+            visited += 1;
+            if keep {
+                Domain::from(_cond.clone())
+            } else {
+                Domain::true_()
+            }
+        });
+        // `if base_domain == domain: domain = Domain.TRUE` — nothing was
+        // restricted by the sudo-search rule, the caller domain is checked
+        // after the batching instead
+        let domain = if base_domain == domain { Domain::true_() } else { domain };
+        while (result.len() as i64) < limit {
+            // `records = self.browse(super()._search(base_domain,
+            //             offset=looping_offset, limit=IN_MAX, order=order,
+            //             active_test=False, bypass_access=True))`
+            let mut super_kwargs = Object::new();
+            super_kwargs.insert("domain".to_string(), Value::from_vec(base_domain.iter_legacy()));
+            super_kwargs.insert("offset".to_string(), Value::Int(looping_offset));
+            super_kwargs.insert("limit".to_string(), Value::Int(IN_MAX));
+            super_kwargs.insert("order".to_string(), Value::from(order.as_str()));
+            super_kwargs.insert("active_test".to_string(), v!(false));
+            super_kwargs.insert("bypass_access".to_string(), v!(true));
+            let token = ret_value(cx.call_super(recs, &[], &super_kwargs).await?, "super()._search()")?;
+            let query = Query::from_token(&token).ok_or_else(|| {
+                OdooError::internal("super()._search() did not return its query as a token")
+            })?;
+            // Python: `self.browse(query)` — `Query.__iter__` is the result ids
+            let records = recs.browse(query.get_result_ids().await?);
+            // `result.extend(records._filtered_access('read').filtered(domain)._ids)`
+            let accessible = records.filtered_access("read").await?.filtered_domain(&domain).await?;
+            result.extend(accessible.int_ids()?);
+            if records.len() < IN_MAX as usize {
+                // There are no more records (mail_message.py:480)
+                break;
+            }
+            looping_offset += IN_MAX;
+        }
+        // `return self.browse(result[offset:limit])._as_query(ordered)`
+        let selected = result
+            .into_iter()
+            .skip(offset as usize)
+            .take((limit - offset) as usize)
+            .collect::<Vec<i64>>();
+        let query = recs.browse(selected)._as_query(ordered)?;
+        Ok(Ret::Value(query.to_token()))
     }
 }
 
