@@ -279,7 +279,9 @@ function Unit-Module-Lines([string]$crateRel, $mods, [int]$levels, [string]$kind
         if ($kind -eq 'tools') {
             $lines += 'pub mod tools {'
             foreach ($mod in $inTools) {
-                foreach ($line in (Module-Lines $crateRel $mod $levels)) { $lines += ('    ' + $line) }
+                # inside the inline module a `#[path]` is resolved relative to
+                # src/tools/: one directory more
+                foreach ($line in (Module-Lines $crateRel $mod ($levels + 1))) { $lines += ('    ' + $line) }
             }
             $lines += '}'
         }
