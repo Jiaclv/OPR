@@ -24,10 +24,11 @@
 ## 2. 文件与边界
 
 - 一个单元 = **一个 Rust 文件**：模型单元是 `crates/addons/<addon>/src/models/<file>.rs`，
-  控制器单元是 `crates/addons/<addon>/src/controllers/<file>.rs`（`<file>` 见表）。文件超过约
+  控制器单元是 `crates/addons/<addon>/src/controllers/<file>.rs`，tools 单元是
+  `crates/addons/<addon>/src/tools/<file>.rs`（写法见 4b；`<file>` 见表）。文件超过约
   1500 行时按主题拆子模块目录（`src/models/<file>/…`），入口文件不变，子文件只能放在该目录里。
-- 聚合器 `src/models.rs` / `src/controllers.rs`（集成者维护）已经写了 `pub mod <file>;` 并调用
-  `<file>::defs()`：**不要改聚合器、lib.rs、Cargo.toml**。缺依赖时在汇报里说，由集成者加。
+- 聚合器 `src/models.rs` / `src/controllers.rs` / `src/tools.rs`（集成者维护）已经写了 `pub mod <file>;` 并调用
+  `<file>::defs()`（tools 单元没有 `defs()`）：**不要改聚合器、lib.rs、Cargo.toml**。缺依赖时在汇报里说，由集成者加。
   crate 的依赖表里已经有（都来自 `[workspace.dependencies]`）：`serde_json`、`chrono`（Python 的
   `datetime` / `date`）、`regex`（`re`）、`unicode-normalization`（`unicodedata.normalize`）、
   `sha2`（`hashlib` 的 sha256/sha512）、`zip`（web：`zipfile`）、`mime_guess`（web：`mimetypes.guess_type`）、
@@ -83,6 +84,20 @@
   `req.make_json_response(..)` 返回数据（信封由分发器负责）。
 - 模型调用一律动态：`req.env()?.model("…").call(..)`。`request` 全局 → `odoo_http::root::request()`。
 - 别的单元的控制器辅助函数（`controllers/utils.py` 属 `web-ctl-session`）→ `todo!("… (unit web-ctl-session)")`。
+
+## 4b. tools 单元的写法（`<addon>/tools/*.py`）
+
+tools 单元是**纯 Python 模块**（没有模型类，也没有路由）：一个 Python 文件 = 一个单元 =
+`crates/addons/<addon>/src/tools/<file>.rs`，聚合器是 `src/tools.rs`（只声明 `pub mod <file>;`），
+**不需要 `defs()`**。
+
+- 类 → 同名 `pub struct` + `impl`（方法名、参数名、顺序与 Python 一致；嵌套类如 `Store.LazyValue`
+  也是独立的 struct）；模块级函数 → 同名自由函数；装饰器 → 包装函数或字段上的标志；
+  `dataclass` / typing 类 → 对应 struct。对外可用的项都 `pub`。
+- 需要 `env` / recordset 的函数照常收 `&Environment` / `&Records`（`odoo_orm`），模型方法一律动态
+  调用（`recs.call(..)` / `recs.model(..).call(..)`）；不静态引用别的单元，缺的东西写
+  `todo!("TODO(port): <python文件>:<行号> … (unit <单元>)")`。
+- 测试与交付同 §6、§7；文件超过约 1500 行时同样拆子模块目录 `src/tools/<file>/…`。
 
 ## 5. 你的单元工程里有什么
 

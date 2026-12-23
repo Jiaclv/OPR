@@ -140,7 +140,7 @@
 ## Not ported (todo!() in code)
 - `set_message_pin` tail — `Store(bus_channel=message).add(message,
   ["pinned_at"])` needs `mail.tools.discuss.Store`
-  (mail_thread.py:3141; mail/tools/discuss.py belongs to no unit plan yet,
+  (mail_thread.py:3141; mail/tools/discuss.py is unit mail-tls-discuss, planned 2026-12-23,
   same gap as the mail_message_2 unit's `_store_*` methods). The pin SQL and
   the cache invalidation already ran.
 - `_notify_thread_by_inbox` bus loop — the `Store.LazyValue` /
