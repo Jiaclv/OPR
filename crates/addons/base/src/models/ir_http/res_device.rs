@@ -108,9 +108,11 @@ fn datetime_from_timestamp(timestamp: i64) -> Value {
 fn capitalize(value: &str) -> String {
     let mut chars = value.chars();
     match chars.next() {
-        Some(first) => {
-            first.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase()
-        }
+        Some(first) => format!(
+            "{}{}",
+            first.to_uppercase().collect::<String>(),
+            chars.as_str().to_lowercase()
+        ),
         None => String::new(),
     }
 }

@@ -45,10 +45,12 @@ pub(crate) fn get_module_info(name: &Value) -> OdooResult<Object> {
 }
 
 /// `Manifest.for_addon(name, display_warning=False)` for the internal call
-/// sites that test availability only (ir_module.py:1005, 1026).
-fn manifest_for_addon(module_name: &str) -> OdooResult<Object> {
-    let _ = module_name;
-    todo!("TODO(port): ir_module.py:1005 uses odoo.modules.Manifest.for_addon (unit modules-graph)")
+/// sites that test availability only (ir_module.py:1005, 1026): the manifest
+/// of the addon ``name`` on the addons paths, or `None`.
+fn manifest_for_addon(
+    module_name: &str,
+) -> OdooResult<Option<odoo_modules::module::AddonManifest>> {
+    odoo_modules::module::manifest_for_addon(module_name, false)
 }
 
 /// `odoo.modules.loading._FORCED_MODULES` (loading.py:54): the modules that
@@ -106,59 +108,45 @@ fn publish_string(source: &str, source_path: &str) -> OdooResult<String> {
 
 // ---------------------------------------------------------------------------
 // The translation-importer call sites of `_load_module_terms`
-// (odoo.tools.translate, unit modules-translate).
+// (`odoo.tools.translate`, ported in the odoo-modules crate).
 // ---------------------------------------------------------------------------
 
-/// The `TranslationImporter` of `odoo.tools.translate` -- not ported yet; the
-/// methods below keep the exact call sites of `_load_module_terms` visible.
-struct TranslationImporter {
-    imported_langs: Vec<String>,
-}
+/// The `TranslationImporter` of `odoo.tools.translate`
+/// (translate.py:2137): helper object for importing translation files to a
+/// database. The addon call sites re-export the ported type so they read like
+/// the Python (`TranslationImporter(self.env.cr, verbose=False)`).
+use odoo_modules::translate_io::importer::TranslationImporter;
 
-impl TranslationImporter {
-    /// `TranslationImporter(cr, verbose=False)` (ir_module.py:1002).
-    fn new(cr: odoo::sql_db::Cursor, verbose: bool) -> OdooResult<TranslationImporter> {
-        let _ = (cr, verbose);
-        todo!("TODO(port): ir_module.py:1002 uses odoo.tools.translate.TranslationImporter (unit modules-translate)")
-    }
-
-    /// `load_file(po_path, lang)` (ir_module.py:1010) /
-    /// `load_file(data_path, lang, module=module_name)` (ir_module.py:1012).
-    fn load_file(&mut self, path: &str, lang: &str) -> OdooResult<()> {
-        let _ = (path, lang, &self.imported_langs);
-        todo!("TODO(port): ir_module.py:1010 uses TranslationImporter.load_file (unit modules-translate)")
-    }
-
-    /// `imported_langs` (ir_module.py:1013).
-    fn has_imported_lang(&self, lang: &str) -> bool {
-        let _ = lang;
-        todo!("TODO(port): ir_module.py:1013 uses TranslationImporter.imported_langs (unit modules-translate)")
-    }
-
-    /// `save(overwrite=overwrite)` (ir_module.py:1016).
-    fn save(&mut self, overwrite: bool) -> OdooResult<()> {
-        let _ = (overwrite, &self.imported_langs);
-        todo!("TODO(port): ir_module.py:1016 uses TranslationImporter.save (unit modules-translate)")
-    }
-}
-
-/// `get_po_paths(module_name, lang)` (ir_module.py:1008).
+/// `get_po_paths(module_name, lang)` (ir_module.py:1008): the `.po` paths of
+/// the module for the language, from `odoo.tools.translate`.
 fn get_po_paths(module_name: &str, lang: &str) -> OdooResult<Vec<String>> {
-    let _ = (module_name, lang);
-    todo!("TODO(port): ir_module.py:1008 uses odoo.tools.translate.get_po_paths (unit modules-translate-io)")
+    Ok(odoo_modules::translate_io::get_po_paths(module_name, lang))
 }
 
-/// `get_datafile_translation_path(module_name)` (ir_module.py:1011).
+/// `get_datafile_translation_path(module_name)` (ir_module.py:1011): the
+/// `.xml`/`.csv` data files of the module manifest, from
+/// `odoo.tools.translate`.
 fn get_datafile_translation_path(module_name: &str) -> OdooResult<Vec<String>> {
-    let _ = module_name;
-    todo!("TODO(port): ir_module.py:1011 uses odoo.tools.translate.get_datafile_translation_path (unit modules-translate-io)")
+    odoo_modules::translate_io::get_datafile_translation_path(module_name)
 }
 
 /// `manifest.get_translations(langs)` (ir_module.py:1029): the manifest
 /// translations per field, `{field: {lang: term}}`.
-fn manifest_get_translations(manifest: &Object, langs: &[String]) -> OdooResult<Object> {
-    let _ = (manifest, langs);
-    todo!("TODO(port): ir_module.py:1029 uses Manifest.get_translations (unit modules-graph)")
+fn manifest_get_translations(
+    manifest: &odoo_modules::module::AddonManifest,
+    langs: &[String],
+) -> OdooResult<Object> {
+    let translations = odoo_modules::module::manifest_get_translations(manifest, langs)?;
+    Ok(translations
+        .into_iter()
+        .map(|(field_name, terms)| {
+            let terms = terms
+                .into_iter()
+                .map(|(lang, term)| (lang, Value::from(term)))
+                .collect::<Object>();
+            (field_name, Value::Object(terms))
+        })
+        .collect())
 }
 
 // ---------------------------------------------------------------------------

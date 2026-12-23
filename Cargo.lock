@@ -19260,6 +19260,7 @@ dependencies = [
  "mail-parser",
  "odoo",
  "odoo-http",
+ "odoo-modules",
  "odoo-orm",
  "odoo-tools",
  "odoo_addon_base",

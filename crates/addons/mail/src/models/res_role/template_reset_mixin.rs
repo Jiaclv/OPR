@@ -1,6 +1,13 @@
 //! Port of `odoo/addons/mail/models/template_reset_mixin.py` (unit
 //! mail-mdl-res_role): the `TemplateResetMixin` model
 //! (`template.reset.mixin`).
+//!
+//! NOTE(port): `_override_translation_term` calls the `TranslationImporter`
+//! of `odoo.modules` (`odoo_modules::translate_io`), which requires the
+//! `odoo-modules` dependency in this crate's Cargo.toml (not added here, out
+//! of the task's file scope — see the integration status file).
+
+use std::collections::HashSet;
 
 use odoo::prelude::*;
 use odoo_orm::addon::ModelDef;
@@ -141,17 +148,39 @@ method! {
 
 method! {
     /// `_override_translation_term(self, module_name, xml_ids)`
-    /// (template_reset_mixin.py:61).
+    /// (template_reset_mixin.py:61): force the po-file translations of the
+    /// given xml ids over the database ones, for every installed language.
     pub async fn _override_translation_term(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         let mut p = Params::new(args, kwargs);
-        let _module_name: Value = p.get("module_name", Value::Null)?;
-        let _xml_ids: Value = p.get("xml_ids", Value::Null)?;
+        let module_name: String = p.get("module_name", String::new())?;
+        let xml_ids: Vec<String> = p.get("xml_ids", Vec::new())?;
         p.done()?;
         // Python: `translation_importer = TranslationImporter(self.env.cr)`
-        // TODO(port): template_reset_mixin.py:62 uses odoo.tools.translate.TranslationImporter (no unit yet)
-        todo!("TODO(port): template_reset_mixin.py:62 uses odoo.tools.translate.TranslationImporter (no unit yet)")
+        // (verbose defaults to True)
+        let mut translation_importer = odoo_modules::translate_io::importer::TranslationImporter::new(
+            recs.env().cr().clone(),
+            true,
+        )?;
+        let xml_ids: HashSet<String> = xml_ids.into_iter().collect();
+        // Python: `for lang, _ in self.env['res.lang'].get_installed():`
+        let installed = ret_value(
+            recs.model("res.lang").call("get_installed", &[], &Object::new()).await?,
+            "res.lang.get_installed",
+        )?;
+        for code_name in installed.as_slice().unwrap_or_default() {
+            let lang = code_name.idx(0).and_then(Value::as_str).unwrap_or_default().to_string();
+            if lang.is_empty() {
+                continue;
+            }
+            for po_path in odoo_modules::translate_io::get_po_paths(&module_name, &lang) {
+                translation_importer.load_file(&po_path, &lang, Some(&xml_ids), None).await?;
+            }
+        }
+        // Python: `translation_importer.save(overwrite=True, force_overwrite=True)`
+        translation_importer.save(true, true).await?;
+        Ok(Ret::None)
     }
 }
 

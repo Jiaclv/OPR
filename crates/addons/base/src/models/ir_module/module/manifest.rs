@@ -9,6 +9,20 @@ use super::*;
 // Manifest bookkeeping (ir_module.py:772-1041).
 // ---------------------------------------------------------------------------
 
+/// The manifest data of an [`odoo_modules::module::AddonManifest`] as the
+/// mapping `get_values_from_terp_values` reads (Python: the `Manifest`
+/// mapping itself; the derived keys go through the properties).
+fn manifest_terp_object(addon: &odoo_modules::module::AddonManifest) -> Object {
+    [
+        "description", "name", "author", "maintainer", "contributors", "website", "license",
+        "sequence", "application", "auto_install", "icon", "summary", "url", "live_test_url",
+        "iap_paid_service",
+    ]
+    .iter()
+    .filter_map(|key| addon.get(key).ok().map(|value| (key.to_string(), value)))
+    .collect()
+}
+
 odoo_orm::method! {
     /// `get_values_from_terp(terp)` (ir_module.py:772, `@staticmethod`): the
     /// body lives in [`get_values_from_terp_values`].
@@ -642,8 +656,9 @@ odoo_orm::method! {
         let mut translation_importer = TranslationImporter::new(recs.env().cr().clone(), false)?;
 
         for module_name in &modules {
-            let manifest = manifest_for_addon(module_name)?;
-            if manifest.is_empty() {
+            // Python: `if not Manifest.for_addon(module_name,
+            //     display_warning=False): continue`
+            if manifest_for_addon(module_name)?.is_none() {
                 continue;
             }
             for lang in &langs {
@@ -655,18 +670,20 @@ odoo_orm::method! {
                         po_path,
                         lang,
                     );
-                    translation_importer.load_file(&po_path, lang)?;
+                    translation_importer.load_file(&po_path, lang, None, None).await?;
                 }
                 for data_path in get_datafile_translation_path(module_name)? {
-                    translation_importer.load_file(&data_path, lang)?;
+                    translation_importer
+                        .load_file(&data_path, lang, None, Some(module_name))
+                        .await?;
                 }
-                if lang != "en_US" && !translation_importer.has_imported_lang(lang) {
+                if lang != "en_US" && !translation_importer.imported_langs.contains(lang) {
                     log::info!(target: LOGGER, "module {}: no translation for language {}", module_name, lang);
                 }
             }
         }
 
-        translation_importer.save(overwrite)?;
+        translation_importer.save(overwrite, false).await?;
         Ok(Ret::None)
     }
 }
@@ -688,17 +705,16 @@ odoo_orm::method! {
         let modules = recs.search(&v!([v!(["state", "!=", "installed"])]), 0, None, None).await?;
         for module in modules.iter() {
             let name = module.get("name").await?.to_string();
-            let manifest = manifest_for_addon(&name)?;
-            if manifest.is_empty() {
+            let Some(manifest) = manifest_for_addon(&name)? else {
                 continue;
-            }
+            };
             let mut translations_by_field = manifest_get_translations(&manifest, &langs)?;
             if translations_by_field.is_empty() {
                 continue;
             }
             // the manifest also holds the en_US terms: writing only the translations
             // would let the ORM fill en_US from one of them when en_US is inactive
-            let source_terms = get_values_from_terp_values(&manifest);
+            let source_terms = get_values_from_terp_values(&manifest_terp_object(&manifest));
             for (field_name, translations) in translations_by_field.iter_mut() {
                 if let Some(inner) = translations.as_object_mut() {
                     inner.insert(

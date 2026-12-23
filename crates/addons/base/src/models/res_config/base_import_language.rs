@@ -10,6 +10,8 @@ use odoo_orm::method::{Method, Params, Ret};
 use odoo_orm::model_class::ModelMeta;
 use odoo_orm::records::Records;
 
+use odoo_modules::translate_io::{importer::TranslationImporter, TranslationSource};
+
 /// `base.language.import` (a `models.TransientModel`).
 pub struct BaseLanguageImport;
 
@@ -66,6 +68,8 @@ odoo_orm::method! {
             }
         }
         for (overwrite, base_lang_imports) in groups {
+            let mut translation_importer =
+                TranslationImporter::new(recs.env().cr().clone(), true)?;
             for base_lang_import in &base_lang_imports {
                 let code = base_lang_import.get("code").await?.to_string();
                 let name = base_lang_import.get("name").await?.to_string();
@@ -80,32 +84,41 @@ odoo_orm::method! {
                     let create_kwargs = vals! {"lang_name": name};
                     lang.call("_create_lang", &[v!(code.as_str())], &create_kwargs).await?;
                 }
-                // Python: `fileformat = splitext(base_lang_import.filename)[-1][1:].lower()`
+                // Python:
+                //     try:
+                //         with TemporaryFile('wb+') as buf:
+                //             buf.write(base_lang_import.data)
+                //             fileformat = splitext(base_lang_import.filename)[-1][1:].lower()
+                //             translation_importer.load(buf, fileformat, base_lang_import.code)
+                //     except Exception as e:
+                //         _logger.warning('Could not import the file due to a format
+                //             mismatch or it being malformed.')
+                //         raise UserError(...)
+                // — the buffer is the file content of the port
+                // ([`TranslationSource`]); the load errors are the readers'
+                // `OdooError`s
                 let filename = base_lang_import.get("filename").await?.to_string();
                 let fileformat = std::path::Path::new(&filename)
                     .extension()
                     .and_then(|extension| extension.to_str())
                     .unwrap_or_default()
                     .to_lowercase();
-                // Python: the file content (`base_lang_import.data`) is written
-                // to a temporary buffer and given to
-                // `TranslationImporter(self.env.cr).load(buf, fileformat, code)`;
-                // a load failure logs
-                // 'Could not import the file due to a format mismatch or it
-                //  being malformed.' and raises
-                // `File "%(file_name)s" not imported due to format mismatch or a
-                //  malformed file. (Valid formats are .csv, .po)\n\nTechnical
-                //  Details:\n%(error_message)s`.
-                // `TranslationImporter` is ported in `odoo_modules::translate_io`
-                // (unit modules-translate-io), which this crate does not depend
-                // on yet.
-                todo!(
-                    "TODO(port): base_import_language.py:40 uses tools.translate.TranslationImporter.load (unit modules-translate-io; code={code}, fileformat={fileformat})"
-                );
+                let data = base_lang_import.get("data").await?;
+                let bytes = data.as_binary().unwrap_or_default().to_vec();
+                let result = translation_importer
+                    .load(TranslationSource::bytes(bytes), &fileformat, &code, None, None)
+                    .await;
+                if let Err(error) = result {
+                    log::warn!(
+                        "Could not import the file due to a format mismatch or it being malformed."
+                    );
+                    return Err(OdooError::user(format!(
+                        "File \"{filename}\" not imported due to format mismatch or a malformed \
+                         file. (Valid formats are .csv, .po)\n\nTechnical Details:\n{error}"
+                    )));
+                }
             }
-            todo!(
-                "TODO(port): base_import_language.py:48 uses tools.translate.TranslationImporter.save(overwrite={overwrite}) (unit modules-translate-io)"
-            );
+            translation_importer.save(overwrite, false).await?;
         }
         Ok(Ret::Value(v!(true)))
     }
