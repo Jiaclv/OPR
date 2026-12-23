@@ -36,6 +36,8 @@ pub mod condition;
 pub mod optimize;
 #[path = "domains/temporal.rs"]
 pub mod temporal;
+#[path = "domains/sql_token.rs"]
+pub mod sql_token;
 
 pub use domain::{
     CustomOptimize, CustomPredicate, CustomSql, Domain, DomainCondition, DomainCustom, DomainPredicate, NaryDomain,

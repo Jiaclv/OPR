@@ -195,10 +195,14 @@ impl Domain {
     pub fn leaf(field_expr: &Value, operator: &Value, value: &Value) -> OdooResult<Domain> {
         if let Some(field_expr) = field_expr.as_str() {
             let operator = operator.to_string();
-            // a query token stands for the `Query` of a search method (Python keeps the object)
+            // a query token stands for the `Query` of a search method, an SQL
+            // token for a statement (Python keeps the objects in the leaf)
             let value = match crate::query::Query::from_token(value) {
                 Some(query) => CondValue::Query(query),
-                None => CondValue::Value(value.clone()),
+                None => match super::sql_token::from_token(value) {
+                    Some(sql) => CondValue::Sql(sql),
+                    None => CondValue::Value(value.clone()),
+                },
             };
             return DomainCondition::new(field_expr, operator, value).checked().map(Domain::Condition);
         }
@@ -1240,6 +1244,30 @@ mod tests {
         let reparsed = Domain::new_internal(&vlist(&legacy)).unwrap();
         let CondValue::Query(again) = &reparsed.as_condition().unwrap().value else { panic!("the query again") };
         assert!(again.ptr_eq(&query));
+    }
+
+    /// `[('res_id', 'in', SQL(...))]` (the `company_logo` of web): an SQL
+    /// token in a legacy leaf becomes the statement of the condition and is
+    /// written back as a token.
+    #[test]
+    fn parse_sql_token() {
+        let sql = SQL::new("SELECT company_id FROM res_users WHERE id = 1").unwrap();
+        let domain = Domain::new(&vlist(&[triple(
+            "res_id",
+            "in",
+            crate::domains::sql_token::to_token(sql.clone()),
+        )]))
+        .unwrap();
+        let condition = domain.as_condition().expect("one condition");
+        let CondValue::Sql(taken) = &condition.value else { panic!("the token is the statement") };
+        assert_eq!(taken.sql_tuple().0, "SELECT company_id FROM res_users WHERE id = 1");
+        let legacy = domain.iter_legacy();
+        let Value::Array(triple) = &legacy[0] else { panic!("a triple, got {:?}", legacy[0]) };
+        assert!(crate::domains::sql_token::is_token(&triple[2]));
+        // the legacy list parses back to the same statement
+        let reparsed = Domain::new_internal(&vlist(&legacy)).unwrap();
+        let CondValue::Sql(again) = &reparsed.as_condition().unwrap().value else { panic!("the statement again") };
+        assert_eq!(again.sql_tuple().0, sql.sql_tuple().0);
     }
 
     #[test]
