@@ -56,18 +56,83 @@ pub(super) fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
     }
 }
 
-/// `self.env.cr.precommit.data` (the aggregation dict of the precommit
-/// callbacks, tools/misc.py `Callbacks.data`): the port's
-/// `odoo::sql_db::Callbacks` has no `data` dict yet, so every reader or writer
-/// of it is an honest gap until the integrator adds one.
-pub(super) fn precommit_data() -> OdooResult<Value> {
-    todo!("TODO(port): mail_thread.py uses cr.precommit.data, which the port's odoo::sql_db::Callbacks does not have yet (add a data dict to Callbacks)")
+/// The dict key an id carries (`Object` keys are strings; Python keys the
+/// precommit data dicts by record id — the string form of the id stands in for
+/// the id object).
+pub(super) fn id_key(id: &Id) -> String {
+    match id {
+        Id::Db(id) => id.to_string(),
+        Id::New(new_id) => new_id.to_string(),
+    }
 }
 
-/// The dict key an id carries (`Object` keys are strings; Python keys these
-/// dicts by record id).
-pub(super) fn id_key(id: &Id) -> OdooResult<String> {
-    Ok(db_id(id)?.to_string())
+/// The `data.setdefault(key, {})` of the Python precommit-data updates: the
+/// entry of the shared `Callbacks.data` dict as an `Object`, replacing a
+/// non-dict value (only this unit writes these keys).
+pub(super) fn data_entry<'a>(data: &'a mut Object, key: &str) -> &'a mut Object {
+    let slot = data.entry(key.to_string()).or_insert_with(|| Value::Object(Object::new()));
+    if !matches!(slot, Value::Object(_)) {
+        *slot = Value::Object(Object::new());
+    }
+    match slot {
+        Value::Object(map) => map,
+        _ => unreachable!("normalized to an object above"),
+    }
+}
+
+/// A recordset reference whose model the Python also reads (`recordset._name`):
+/// the `track_records` / `records` arguments of the tracking seams travel as
+/// `[model_name, [ids...]]`. A plain id list is accepted with an unknown model.
+pub(super) fn model_and_ids_of_value(value: &Value) -> (Option<String>, Vec<Id>) {
+    if let Some(items) = value.as_slice() {
+        if items.len() == 2 {
+            if let Some(model) = items[0].as_str() {
+                let ids: Vec<Id> = items[1]
+                    .as_slice()
+                    .unwrap_or_default()
+                    .iter()
+                    .filter_map(|id_| id_.as_i64().map(Id::Db))
+                    .collect();
+                return (Some(model.to_string()), ids);
+            }
+        }
+    }
+    (None, db_ids_of_value(value).into_iter().map(Id::Db).collect())
+}
+
+/// The `[model_name, [ids...]]` value of [`model_and_ids_of_value`].
+#[allow(dead_code)]
+pub(super) fn model_ids_to_value(model: &str, ids: &[Id]) -> Value {
+    Value::from_vec([
+        Value::from(model),
+        Value::from_vec(ids.iter().filter_map(|id| id.as_i64().map(Value::Int)).collect::<Vec<_>>()),
+    ])
+}
+
+/// The raw bytes of the email message (`Value::Binary`, the RFC 2822 bytes the
+/// message crosses the `Value` boundary as — the convention of the ported
+/// `ir.mail_server`; a `Value::Str` keeps the str-input form of
+/// `message_process`).
+fn raw_message_bytes(message: &Value) -> OdooResult<Vec<u8>> {
+    match message {
+        Value::Binary(bytes) => Ok(bytes.to_vec()),
+        Value::Str(text) => Ok(text.as_bytes().to_vec()),
+        Value::Null | Value::Bool(false) => Ok(Vec::new()),
+        other => Err(OdooError::internal(format!(
+            "the raw email message should be bytes, got {}",
+            other.py_repr()
+        ))),
+    }
+}
+
+/// The parsed raw message (`mail_parser::Message`), or an empty message for a
+/// falsy value.
+fn parsed_message(message: &Value) -> OdooResult<mail_parser::Message<'static>> {
+    let bytes = raw_message_bytes(message)?;
+    mail_parser::MessageParser::default()
+        .parse(&bytes)
+        .map(|parsed| parsed.into_owned())
+        .ok_or_else(|| OdooError::internal("the raw email message could not be parsed"))
 }
 
 /// The message headers the routing bodies read on the raw email: the
@@ -75,29 +140,48 @@ pub(super) fn id_key(id: &Id) -> OdooResult<String> {
 /// `message.get(...)` calls.
 #[derive(Clone, Debug, Default)]
 pub(super) struct MessageHeaders {
-    /// `decode_message_header(message, 'Return-Path')`
+    /// `decode_message_header(message, 'Return-Path')` — every (truthy) value
+    /// of the header, joined with `\n`.
     pub return_path: String,
-    /// `message.get('subject')`
+    /// `message.get('subject')` — the first (decoded) value.
     pub subject: String,
-    /// `message['To']`
+    /// `message['To']` — the first value.
     pub to: String,
 }
 
-/// The headers of the raw message (`Value::Binary`, the RFC 2822 bytes the
-/// message crosses the `Value` boundary as — the convention of the ported
-/// `ir.mail_server`). Decoding them needs the `mail-parser` crate (through
-/// `odoo_tools::mail::decode_message_header`), which is not in this unit's
-/// dependency list yet.
+/// The headers of the raw message. `Return-Path` goes through
+/// `odoo_tools::mail::decode_message_header` (the port of the Python
+/// `decode_message_header`, which scans the raw header block and unfolds the
+/// values); `subject` and `To` are the decoded first values of the parser
+/// (`message.get(...)` with the SMTP policy).
 pub(super) fn message_headers_of(message: &Value) -> OdooResult<MessageHeaders> {
-    let _ = message;
-    todo!("TODO(port): mail_thread.py:808-824 reads the Return-Path/subject/To headers of the raw message; needs the mail-parser crate (odoo_tools::mail::decode_message_header) in this unit's dependency list")
+    let parsed = parsed_message(message)?;
+    let return_path = odoo_tools::mail::decode_message_header(&parsed, "Return-Path", "\n");
+    let subject = parsed.subject().unwrap_or_default().to_string();
+    // `message['To']` reads the first value of the header
+    let to = odoo_tools::mail::decode_message_header(&parsed, "To", "\n")
+        .split('\n')
+        .next()
+        .unwrap_or_default()
+        .to_string();
+    Ok(MessageHeaders { return_path, subject, to })
 }
 
-/// `message.get_content_type()` (mail_thread.py:1036): the MIME content type
-/// of the raw message. Same dependency gap as [`message_headers_of`].
+/// `message.get_content_type()` (mail_thread.py:1036): the lowercased
+/// `maintype/subtype` of the message, `text/plain` when there is no
+/// Content-Type header.
 pub(super) fn message_content_type_of(message: &Value) -> OdooResult<String> {
-    let _ = message;
-    todo!("TODO(port): mail_thread.py:1036 calls message.get_content_type() on the raw message; needs the mail-parser crate in this unit's dependency list")
+    use mail_parser::MimeHeaders as _;
+    let parsed = parsed_message(message)?;
+    Ok(match parsed.content_type() {
+        Some(content_type) => match &content_type.c_subtype {
+            Some(subtype) => {
+                format!("{}/{}", content_type.c_type.to_lowercase(), subtype.to_lowercase())
+            }
+            None => content_type.c_type.to_lowercase(),
+        },
+        None => "text/plain".to_string(),
+    })
 }
 
 /// `isinstance(record, self.pool['mail.thread'])`: whether the record's

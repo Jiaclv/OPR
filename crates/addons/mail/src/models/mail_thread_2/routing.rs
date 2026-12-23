@@ -15,9 +15,10 @@ use super::shared::{
     ret_value, Route, RouteCheck,
 };
 
-/// `_logger = logging.getLogger(__name__)` (mail_thread.py:67).
-fn logger() -> odoo::netsvc::Logger {
-    odoo::netsvc::Logger::new("odoo.addons.mail.models.mail_thread")
+/// `_logger = logging.getLogger(__name__)` (mail_thread.py:67), through the
+/// `log` crate.
+fn log_info(message: impl std::fmt::Display) {
+    log::info!(target: "odoo.addons.mail.models.mail_thread", "{message}");
 }
 
 method! {
@@ -51,7 +52,7 @@ pub(super) async fn routing_warn_impl(
         "Routing mail with Message-Id {message_id}: route {}: {error_message}",
         route.to_value().py_repr(),
     );
-    logger().info(full_message);
+    log_info(full_message);
     if raise_exception {
         // sender should not see private diagnostics info, just the error
         return Err(OdooError::internal(short_message)); // Python ValueError
@@ -291,17 +292,17 @@ pub(super) async fn routing_handle_bounce_impl(
     let to = message_dict.get("to").map(Value::to_string).unwrap_or_default();
     let message_id = message_dict.get("message_id").map(Value::to_string).unwrap_or_default();
     if bounced_record.is_some() {
-        logger().info(format!(
+        log_info(format!(
             "Routing mail from {} to {} with Message-Id {}: not routing bounce email from {} replying to {} (model {} ID {})",
             email_from, to, message_id, bounced_email.py_repr(), bounced_msg_ids.py_repr(), bounced_model, bounced_res_id.map_or(Value::Bool(false), Value::Int).py_repr(),
         ));
     } else if bounced_email.is_truthy() {
-        logger().info(format!(
+        log_info(format!(
             "Routing mail from {} to {} with Message-Id {}: not routing bounce email from {} replying to {} (no document found)",
             email_from, to, message_id, bounced_email.py_repr(), bounced_msg_ids.py_repr(),
         ));
     } else {
-        logger().info(format!(
+        log_info(format!(
             "Routing mail from {} to {} with Message-Id {}: not routing bounce email.",
             email_from, to, message_id,
         ));
@@ -659,7 +660,7 @@ pub(super) async fn detect_loop_sender_domain_impl(
     if primary_email.is_truthy() {
         return Ok(Some(v!([v!([primary_email, "ilike", email_from_normalized])])));
     }
-    logger().info(format!("Primary email missing on {}", recs.model_name()));
+    log_info(format!("Primary email missing on {}", recs.model_name()));
     Ok(None)
 }
 
@@ -833,7 +834,7 @@ pub(super) async fn detect_loop_sender_impl(
 
         if loop_new || loop_update {
             if loop_new {
-                logger().info(format!(
+                log_info(format!(
                     "--> ignored mail from {} to {} with Message-Id {}: created too many <{}>",
                     message_dict.get("email_from").map(Value::to_string).unwrap_or_default(),
                     message_dict.get("to").map(Value::to_string).unwrap_or_default(),
@@ -842,7 +843,7 @@ pub(super) async fn detect_loop_sender_impl(
                 ));
             }
             if loop_update {
-                logger().info(format!(
+                log_info(format!(
                     "--> ignored mail from {} to {} with Message-Id {}: too much replies on same <{}>",
                     message_dict.get("email_from").map(Value::to_string).unwrap_or_default(),
                     message_dict.get("to").map(Value::to_string).unwrap_or_default(),
@@ -910,7 +911,7 @@ pub(super) fn detect_loop_headers_impl(msg_dict: &Object) -> OdooResult<bool> {
     let mut references = odoo_tools::mail::unfold_references(&references);
     references.push(in_reply_to);
     if references.iter().any(|reference| reference.contains("-loop-detection-bounce-email@")) {
-        logger().info("Email is a reply to the bounce notification, ignoring it.");
+        log_info("Email is a reply to the bounce notification, ignoring it.");
         return Ok(true);
     }
     Ok(false)

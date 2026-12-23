@@ -24,9 +24,10 @@ use super::routing::{
     routing_check_route_impl, routing_handle_bounce_impl, routing_reset_bounce_impl,
 };
 
-/// `_logger = logging.getLogger(__name__)` (mail_thread.py:67).
-fn logger() -> odoo::netsvc::Logger {
-    odoo::netsvc::Logger::new("odoo.addons.mail.models.mail_thread")
+/// `_logger = logging.getLogger(__name__)` (mail_thread.py:67), through the
+/// `log` crate.
+fn log_info(message: impl std::fmt::Display) {
+    log::info!(target: "odoo.addons.mail.models.mail_thread", "{message}");
 }
 
 /// The user id a `_mail_find_user_for_gateway` result carries (`... .id or
@@ -327,7 +328,7 @@ pub(super) async fn message_route_impl(
         };
         match routing_check_route_impl(recs, message, message_dict, &route, false).await? {
             RouteCheck::Route(route) => {
-                logger().info(format!(
+                log_info(format!(
                     "Routing mail from {} to {} with Message-Id {}: direct reply to msg: model: {}, thread_id: {}, custom_values: {}, uid: {}",
                     email_from, to, message_id, route.model, route.thread_id.map_or(Value::Bool(false), Value::Int).py_repr(), Value::Null.py_repr(), recs.env().uid(),
                 ));
@@ -349,7 +350,7 @@ pub(super) async fn message_route_impl(
 
         // check it does not directly contact catchall
         if detect_write_to_catchall_impl(&recs, message_dict).await? {
-            logger().info(format!(
+            log_info(format!(
                 "Routing mail from {} to {} with Message-Id {}: direct write to catchall, bounce",
                 email_from, to, message_id
             ));
@@ -461,7 +462,7 @@ pub(super) async fn message_route_impl(
                 };
                 match routing_check_route_impl(&alias_model_recs, message, message_dict, &route, true).await? {
                     RouteCheck::Route(route) => {
-                        logger().info(format!(
+                        log_info(format!(
                             "Routing mail from {} to {} with Message-Id {}: direct alias match: {}",
                             email_from, to, message_id, route.to_value().py_repr(),
                         ));
@@ -489,7 +490,7 @@ pub(super) async fn message_route_impl(
         };
         match routing_check_route_impl(&recs, message, message_dict, &route, true).await? {
             RouteCheck::Route(route) => {
-                logger().info(format!(
+                log_info(format!(
                     "Routing mail from {} to {} with Message-Id {}: fallback to model:{}, thread_id:{}, custom_values:{}, uid:{}",
                     email_from, to, message_id, route.model, route.thread_id.map_or(Value::Bool(false), Value::Int).py_repr(),
                     route.custom_values.as_ref().map(|values| Value::Object(values.clone()).py_repr()).unwrap_or_else(|| Value::Null.py_repr()), route.user_id.map_or(Value::Bool(false), Value::Int).py_repr(),
@@ -504,7 +505,7 @@ pub(super) async fn message_route_impl(
     if !rcpt_tos_list.is_empty() {
         let recs = recs.with_context(vals! {"mail_catchall_write_any_to": v!(true)});
         if detect_write_to_catchall_impl(&recs, message_dict).await? {
-            logger().info(format!(
+            log_info(format!(
                 "Routing mail from {} to {} with Message-Id {}: write to catchall + other unroutable emails, bounce",
                 email_from, to, message_id
             ));
@@ -897,7 +898,7 @@ pub(super) async fn message_process_impl(
     }
 
     if is_duplicate {
-        logger().info(format!(
+        log_info(format!(
             "Ignored mail from {} to {} with Message-Id {}: found duplicated Message-Id during processing",
             msg_dict.get("email_from").map(|value| value.to_string()).unwrap_or_default(),
             msg_dict.get("to").map(|value| value.to_string()).unwrap_or_default(),
@@ -907,7 +908,7 @@ pub(super) async fn message_process_impl(
     }
 
     if detect_loop_headers_impl(&msg_dict)? {
-        logger().info(format!(
+        log_info(format!(
             "Ignored mail from {} to {} with Message-Id {}: reply to a bounce notification detected by headers",
             msg_dict.get("email_from").map(|value| value.to_string()).unwrap_or_default(),
             msg_dict.get("to").map(|value| value.to_string()).unwrap_or_default(),

@@ -3,9 +3,9 @@
 - Source: addons/mail/models/mail_thread.py L76-1576, methods part — the 49 methods
   of `mail.thread` whose `def` lies in L186-1576 (the class head with meta and fields
   is unit mail-mdl-mail_thread)
-- Status: partial — every one of the 49 methods is registered with a ported body;
-  the gaps are the three todo!() seams listed below (`cr.precommit.data` and the
-  email-parser dependency)
+- Status: complete — all 49 methods registered with ported bodies, no `todo!()`
+  left in this unit (verified 2026-12-23 after the precommit-data / mail-parser
+  gaps were closed)
 
 ## Ported
 - mail_thread_2.rs: the pure-extension `ModelDef` (`ModelMeta::extending(&["mail.thread"])`)
@@ -30,23 +30,33 @@
   `get_views` (`has_activities` flag), `_compute_field_value` (stored-computed group
   via `registry.field_computed` → `_track_prepare`), `_creation_subtype`,
   `_creation_message`, `_check_can_update_message_content`.
-- mail_thread_2/track.rs (:546-791): `_track_clear` (super + precommit seam),
-  `_track_execute` (super + `_track_log` + per-record `_track_post_template`),
+- mail_thread_2/track.rs (:546-791): `_track_clear` (super + the two precommit
+  pops), `_track_execute` (super + `_track_log` + per-record `_track_post_template`),
+  `_track_set_log_author` / `_track_set_log_message` /
+  `_track_set_log_message_for_target` (the `precommit.data.setdefault(...)`
+  writers through `Callbacks::data_mut` + `shared::data_entry`),
   `_track_add` / `_track_record` (super + author/body side channels),
+  `_track_log` (the bodies/authors precommit branches, per-record
+  `_track_log_get_default_subtype` / `_track_log_get_default_body`,
+  message_post for subtypes, the author-grouped batching through
+  `split_every(mail.batch_size or 50)` + `_message_log_batch`),
   `_track_log_get_default_body` (empty string), `_track_log_get_default_subtype`
-  (empty `mail.message.subtype` recordset), `_track_post_template` (MissingError
-  guard, composition_mode/message_type/notify_author_mention defaults,
-  `message_mail_with_source` vs `message_post_with_source`),
-  `_track_template_parameters` (empty dict). The precommit-backed ones are the
-  todo!() seams below.
+  (empty `mail.message.subtype` recordset), `_track_clear_for_template` (pop),
+  `_track_prepare_for_template` (`precommit.add` of the bound finalize callback +
+  the filtered data write), `_track_finalize_for_template` (cleaned-context sudo
+  browse + `_fallback_lang`, per-record `_track_post_template`, clear, returns the
+  data), `_track_post_template` (MissingError guard, composition_mode /
+  message_type / notify_author_mention defaults, `message_mail_with_source` vs
+  `message_post_with_source`), `_track_template_parameters` (empty dict).
 - mail_thread_2/routing.rs (:797-1170): `_routing_warn` (log + ValueError →
   internal error with the short message only), `_routing_create_bounce_email`
   (bounce email via `mail.mail.create().send()`, MAILER-DAEMON from / catchall
-  fallbacks — header reads are the todo seam),
-  `_routing_handle_bounce` (blacklist-enabled models loop, notification write),
-  `_routing_check_route` (full model/thread_id/alias validation incl. the author
-  lookup through `_partner_find_from_emails_single` and `_alias_get_error` /
-  `_alias_bounce_incoming_email`), `_routing_reset_bounce`, `_detect_is_bounce`,
+  fallbacks, the headers read from the parsed message), `_routing_handle_bounce`
+  (blacklist-enabled models loop, notification write), `_routing_check_route`
+  (full model/thread_id/alias validation incl. the author lookup through
+  `_partner_find_from_emails_single` and `_alias_get_error` /
+  `_alias_bounce_incoming_email`), `_routing_reset_bounce`, `_detect_is_bounce`
+  (bounce aliases / mailer-daemon local part / `message.get_content_type()`),
   `_detect_loop_sender_domain`, `_detect_loop_sender` (loop.minutes /
   loop.threshold counters, create-date window, `_read_group` on mail.message,
   qweb bounce), `_detect_loop_headers`, `_detect_write_to_catchall`.
@@ -62,30 +72,34 @@
   with `pg_try_advisory_xact_lock`, loop guards,
   `_message_parse_post_process` merge, `_message_route_process`).
 - mail_thread_2/shared.rs: the `Value`-boundary plumbing (ids of a value,
-  rec-ids value, `ret_value`, `id_key`, `Route` + `RouteCheck`, the registry-level
-  stand-ins for `hasattr` / `isinstance(..., mail.thread)`), and the two todo seams
-  (`precommit_data`, `message_headers_of`, `message_content_type_of`).
-- Tests (5, all passing): extension meta/registration, the 49 method names and
-  their decorators in Python order, `Route` round-trip through the `Value` boundary,
-  `_detect_loop_headers` on the three reference shapes, `_routing_warn`
-  raise/no-raise.
+  rec-ids value, `ret_value`, `id_key`, the `Route` + `RouteCheck` types, the
+  registry-level stand-ins for `hasattr` / `isinstance(..., mail.thread)`), the
+  raw-message readers (`message_headers_of` through
+  `odoo_tools::mail::decode_message_header` + the parser's decoded subject /
+  content type, `message_content_type_of`), and the precommit-data helpers
+  (`data_entry` = `setdefault(key, {})`, `model_and_ids_of_value` /
+  `model_ids_to_value` for the `[model_name, [ids...]]` recordset references).
+- Logging goes through `log::info!(target: "odoo.addons.mail.models.mail_thread", ..)`
+  (the Python `_logger` name, mail_thread.py:67).
+- Tests (12, all passing): extension meta/registration, the 49 method names and
+  their decorators in Python order, `Route` round-trip through the `Value`
+  boundary, `_detect_loop_headers` on the three reference shapes, `_routing_warn`
+  raise/no-raise, `_track_clear` pops only its two keys,
+  `_track_set_log_message`/`_track_set_log_author` writes (author as id),
+  `_track_log` message_post branch (logged body priority, author id, subtype,
+  tracking values, the initial-values projection the subtype override receives),
+  `_track_log` batching branch (default bodies, author_id null, message_type,
+  tracking values map, no message_post), the `mail.tracking.target.message.*`
+  shape of `_track_set_log_message_for_target` + the target branch of `_track_log`,
+  `_track_prepare_for_template` data + `_track_finalize_for_template`
+  (sudo browse, `_fallback_lang`, clear, returned data), and the raw-message
+  header/content-type reads (`Return-Path` join, decoded `Subject`, first `To`,
+  `multipart/report` / `text/plain` default). The fixtures run over
+  `Cursor::null` with stub methods installed in the chains; the capture slots are
+  serialized with a test mutex because they are process-global.
 
 ## Not ported (todo!() in code)
-- `cr.precommit.data` readers/writers — `tools.misc.Callbacks.data` (the aggregation
-  dict cleared by `run()`) has no equivalent on `odoo::sql_db::Callbacks` yet. The
-  seam is `shared::precommit_data()`; the bodies behind it are
-  `_track_clear` (mail_thread.py:549-550), `_track_set_log_author` (:573),
-  `_track_set_log_message` (:581), `_track_set_log_message_for_target` (:589),
-  `_track_log` (:647-653 + the whole posting tail), `_track_clear_for_template`
-  (:723), `_track_prepare_for_template` (:727-729, also `precommit.add` of the
-  bound callback), `_track_finalize_for_template` (:734-747).
-- The raw-message header reads of `_routing_create_bounce_email` —
-  `decode_message_header(message, 'Return-Path')`, `message.get('subject')`,
-  `message['To']` (:808-824) — need the `mail-parser` crate
-  (`odoo_tools::mail::decode_message_header`), which is not in this unit's
-  dependency list. The seam is `shared::message_headers_of()`.
-- `message.get_content_type()` of `_detect_is_bounce` (:1036) — same dependency.
-  The seam is `shared::message_content_type_of()`.
+- none.
 
 ## Dropped (no Rust equivalent needed)
 - `if typing.TYPE_CHECKING` imports and annotations — type-hint plumbing.
@@ -128,54 +142,84 @@
   commits the fresh cursor after `_alias_bounce_incoming_email` (the Python context
   manager commits on its clean exit; the port's cursor must commit explicitly).
 - Dicts keyed by record id (`bodies` of `_message_log_batch`, the precommit data)
-  travel as `Object`s with the decimal id strings as keys.
+  travel as `Object`s with the string form of the ids as keys (`Id::Db` decimals;
+  `Id::New` keeps its `<NewId …>` display — `_track_finalize_for_template` only
+  browses the decimal keys, Python would browse the new ids too).
 - `ast.literal_eval(alias.alias_defaults)` → `odoo_tools::safe_eval::const_eval`.
-- Same-file methods that are override seams (`_creation_subtype`,
-  `_track_*`, `message_subscribe`/`message_unsubscribe`,
-  `_routing_create_bounce_email`, `_detect_write_to_catchall`, …) are invoked
-  through `recs.call(...)`, so concrete-model overrides dispatch; private helpers
-  (`Route`, the `*_impl` bodies) are called directly.
+- **precommit data shapes** (the contract the other track units must follow):
+  - `mail.tracking.author.{model}`: `{record_id_str: author_id_int}` — Python
+    stores the author *recordset*; the port's data carries `Value`s, so the id is
+    stored (`_track_log` only reads `authors[record.id].id`).
+  - `mail.tracking.message.{model}`: `{record_id_str: body_value}`.
+  - `mail.tracking.target.message.{target_model}`:
+    `{target_id_str: {parent_model: {parent_id_str: body}}}`.
+  - `mail.tracking.create.{model}`: `{record_id_str: field_names}`.
+- **recordset references that Python reads `._name` on** (`track_records` of
+  `_track_execute` / `_track_log` / `_track_set_log_message_for_target`, `records`
+  of `_track_record`): the port carries them as `[model_name, [ids...]]`
+  (`shared::model_and_ids_of_value` / `model_ids_to_value`); a plain id list is
+  parsed with an unknown model and the target-key readers raise a loud internal
+  error naming the convention. See "For the integrator" — the committed
+  `track_mixin.rs:608` currently passes plain ids.
+- The header reads of the raw message: `Return-Path` through
+  `odoo_tools::mail::decode_message_header` (a raw scan that unfolds but does not
+  RFC2047-decode — equivalent for the address headers Python reads there);
+  `subject`/`To` through the parser's decoded values (`subject()` is RFC2047
+  decoded like Python's `message.get`; `To` takes the first value like
+  `message['To']`); `get_content_type()` is the lowercased `maintype/subtype`
+  with the `text/plain` default.
+- Same-file methods that are override seams (`_creation_subtype`, `_track_*`,
+  `message_subscribe`/`message_unsubscribe`, `_routing_create_bounce_email`,
+  `_detect_write_to_catchall`, …) are invoked through `recs.call(...)`, so
+  concrete-model overrides dispatch; private helpers (`Route`, the `*_impl`
+  bodies) are called directly.
 
 ## Dependencies added
-- none (the unit compiles with the crate's existing dependencies; `mail-parser`
-  is listed under "For the integrator" because the unit crate's Cargo.toml is
-  generated).
+- none (the unit compiles with the crate's existing dependencies; `mail-parser`,
+  `log` and the `Callbacks::data_*` API arrived with the regenerated snapshot).
 
 ## For the integrator
-- Add `mail-parser = { workspace = true }` to `crates/addons/mail/Cargo.toml`,
-  then replace `shared::message_headers_of` /
-  `shared::message_content_type_of` with
-  `odoo_tools::mail::decode_message_header(mail_parser::Message::parse(&bytes), ..)`
-  and the parsed content type; the message value is the raw RFC 2822 bytes
-  (`Value::Binary`), matching the `ir.mail_server` port.
-- Add a `data` dict to `odoo::sql_db::Callbacks` (the port of
-  `tools.misc.Callbacks.data`, cleared by `run()` and able to hold `Value`s — the
-  Python stores recordsets there, the port should store ids), then replace the
-  `shared::precommit_data()` todo and fill in the eight `_track_*` bodies listed
-  above. `_track_prepare_for_template` also needs `Callbacks::add` to carry the
-  bound `_track_finalize_for_template` callback (the port's `add` already accepts a
-  `'static` closure — clone the recordset into it).
+- **Contract conflict to resolve with unit mail-mdl-mail_thread_blacklist
+  (track_mixin.rs)**: its `_track_finalize` calls
+  `parents._track_execute(..., track_records = rec_ids_value(&record))`
+  (track_mixin.rs:608) — plain ids. This unit reads `track_records._name` for the
+  `mail.tracking.target.message.{model}` precommit key (mail_thread.py:647) and
+  therefore expects `[model_name, [ids...]]`; with plain ids it raises an internal
+  error naming the convention. Fix at integration: wrap the call site with
+  `mail_thread_2::shared::model_ids_to_value(model, ids)` (one line), or relax
+  this unit to a fallback. The same convention applies to `records` of
+  `_track_record` (mail_thread.py:613) and to the `records._name` reads inside
+  the mixin's own `_track_record` / `_track_add`.
+- **precommit data contract**: the mixin unit writes `mail.tracking.{model}`,
+  `mail.tracking.end_values.{model}`, `mail.tracking.target.{model}`,
+  `mail.tracking.target.fnames.{model}` with recordsets inside — the port's data
+  carries `Value`s, so those recordsets must travel as ids as well (the mixin
+  already browses them back by model, track_mixin.rs:590). The author entries of
+  `mail.tracking.author.{model}` are ids in this port (see Deviations).
 - `recs.call` seams that need the other units/models at runtime: `message_post`,
   `message_mail_with_source`, `message_post_with_source`, `message_notify`,
-  `message_parse`, `_message_parse_post_process` (mail_thread_3/4/5),
-  `_message_auto_subscribe`, `_message_log_batch` (mail_thread_3/4),
-  `_track_discard` / `_track_disabled` / `_track_get_fields` / `_track_prepare`
-  (mail.track.mixin unit), `message_subscribe` / `message_unsubscribe`
-  (mail_thread_4), `message_update`, `message_new` (mail_thread_3),
-  `_mail_find_user_for_gateway`, `_partner_find_from_emails_single`,
-  `_message_receive_bounce`, `_message_reset_bounce` (mail_thread_3),
-  `_mail_get_primary_email_field` (mail_thread_3/4/5),
-  `_mail_get_operation_for_mail_message_operation` (another mail unit),
-  `_insert_followers` (mail_followers unit), `_get_operation`-style access via
-  `check_access`, plus the cross-model calls `mail.followers._search`,
+  `message_parse`, `_message_parse_post_process`, `_message_log_batch`
+  (mail_thread_3/4/5), `_message_auto_subscribe` (mail_thread_4),
+  `_track_discard` / `_track_disabled` / `_track_get_fields` / `_track_prepare` /
+  `_track_finalize` (mail.track.mixin port, unit mail-mdl-mail_thread_blacklist),
+  `_fallback_lang` (mail_thread_3), `message_update`, `message_new`
+  (mail_thread_3), `_mail_find_user_for_gateway`,
+  `_partner_find_from_emails_single`, `_message_receive_bounce`,
+  `_message_reset_bounce`, `_mail_get_primary_email_field` (mail_thread_3),
+  `_mail_get_operation_for_mail_message_operation` (models unit),
+  `_insert_followers` (mail_followers unit), plus the cross-model calls
+  `mail.followers._search` / `_insert_followers`,
   `mail.message._read_group` / `flush_model` / `search_count` / `search`,
   `ir.attachment._read_group`, `ir.config_parameter.get_int` / `get_str`,
-  `ir.qweb._render`, `ir.model._get` / `_get_id`, `ir.model.data._xmlid_to_res_id`,
-  `mail.alias._alias_get_error` / `_alias_bounce_incoming_email`,
-  `mail.gateway.allowed.search_count`, `res.users.has_group`,
-  `mail.mail.create().send()`, `res.lang`-free. All go through `recs.model(..).call(..)`
-  already — nothing to rewrite, they only need the target units to exist.
-- `MessageHeaders`/`Route`/`RouteCheck` and the `*_impl` bodies are
-  `pub(super)`/`pub(crate)`-shaped for reuse by mail_thread_3/4/5 once the units
-  merge into one crate (`mail_thread_2::gateway::message_process_impl` is the
-  entry point the fetchmail/mail-gateway code calls).
+  `ir.qweb._render`, `ir.model._get` / `_get_id`,
+  `ir.model.data._xmlid_to_res_id`, `mail.alias._alias_get_error` /
+  `_alias_bounce_incoming_email`, `mail.gateway.allowed.search_count`,
+  `mail.alias.domain.search`, `res.users.has_group`, `mail.mail.create().send()`,
+  `res.partner` / `res.users` reads. All already go through
+  `recs.model(..).call(..)` — nothing to rewrite, they only need the target
+  units to exist.
+- `MessageHeaders`/`Route`/`RouteCheck`, `data_entry`,
+  `model_and_ids_of_value`/`model_ids_to_value` and the `*_impl` bodies are
+  `pub(super)`-shaped for reuse by mail_thread_3/4/5 once the units merge into
+  one crate (`mail_thread_2::gateway::message_process_impl` is the entry point
+  the fetchmail/mail-gateway code calls).

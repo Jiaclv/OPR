@@ -126,7 +126,7 @@ method! {
                         "_creation_message",
                     )?
                     .to_string();
-                    bodies.insert(id_key(&thread.id()?)?, v!(creation_message));
+                    bodies.insert(id_key(&thread.id()?), v!(creation_message));
                 }
                 threads_no_subtype
                     .call("_message_log_batch", &[], &vals! {"bodies": Value::Object(bodies)})
