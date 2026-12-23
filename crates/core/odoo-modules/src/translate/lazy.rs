@@ -640,16 +640,11 @@ impl Add<LazyGettext> for LazyGettext {
     }
 }
 
-impl Add<LazyGettext> for String {
-    /// `__radd__(self, other: str)`.
-    type Output = String;
-    fn add(self, other: LazyGettext) -> String {
-        self + other
-            ._translate("")
-            .unwrap_or_else(|e| panic!("LazyGettext translation failed: {e}"))
-            .as_str()
-    }
-}
+// Python's `__radd__` (`str + LazyGettext`) has no Rust equivalent that does
+// not pollute `String`: an `impl Add<LazyGettext> for String` breaks every
+// `String + &string` expression in the workspace (inference cannot pick
+// between the two candidate `Add` impls). A `str`/`String` on the left must
+// be spelled out, e.g. `format!("{prefix}{}", lazy._translate("").unwrap())`.
 
 /// `LazyTranslate` (translate.py:1228): lazy translation template.
 ///
@@ -877,7 +872,16 @@ mod tests {
         let base_lazy = base_lt.call("User", Value::Null);
         assert_eq!(base_lazy.to_string(), "User");
         assert_eq!(base_lazy.clone() + "s", "Users");
-        assert_eq!("Mr. ".to_string() + base_lazy.clone(), "Mr. User");
+        // `str + LazyGettext` (Python `__radd__`) has no `Add` impl on
+        // `String` (it would break every `String + &str` in the workspace);
+        // the explicit spelling
+        let prefix = "Mr. ".to_string()
+            + base_lazy
+                .clone()
+                ._translate("")
+                .unwrap_or_else(|e| panic!("LazyGettext translation failed: {e}"))
+                .as_str();
+        assert_eq!(prefix, "Mr. User");
         assert_eq!(base_lazy.clone() + base_lt.call("X", Value::Null), "UserX");
     }
 

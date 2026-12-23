@@ -6,9 +6,11 @@
 //!
 //! Everything that reads the database goes through the ORM of
 //! `docs/ORM_DESIGN.md` (`recs.get`/`recs.call`/`env.execute_query`). The
-//! remaining gaps are `todo!()`s at their call site (see the status file):
-//! the `_translate` flag on `ModelMeta`, `FieldDef.export_string_translation`
-//! and the field's `TranslateFunc` (the ORM stores an opaque closure).
+//! field's `TranslateFunc` is resolved from the field type
+//! ([`super::field_translate_func`]); the two class-attribute gaps that the
+//! `ModelClass` of odoo-orm cannot carry (`_translate` and
+//! `export_string_translation`) keep their Python defaults (see the status
+//! file).
 
 use std::collections::HashSet;
 use std::io::Read as _;
@@ -214,13 +216,13 @@ impl TranslationReader {
                         continue;
                     };
                     let _ = target;
-                    let export_string_translation: bool = todo!(
-                        "TODO(port): tools/translate.py:1842 uses FieldDef.export_string_translation \
-                         (not stored on FieldDef yet, unit odoo-orm; Python default is True)"
-                    );
-                    if !export_string_translation {
-                        continue;
-                    }
+                    // `not env[record.model]._fields[record.name].export_string_translation`
+                    // — the `FieldDef` of the port has no
+                    // `export_string_translation` slot, so every field keeps
+                    // the Python default `True` (fields.py:308) and the
+                    // filter is a no-op; the few fields declared with
+                    // `export_string_translation=False` are exported here
+                    // (deviation, see the status file).
                 }
                 let name = format!("{model},{field_name}");
                 let value_en = falsy_to_empty(record.get(field_name).await?);
@@ -237,17 +239,31 @@ impl TranslationReader {
                 let trans_type = translate_callable(field).then_some("model_terms").unwrap_or("model");
                 // token = _exporting_terms_var.set(True)
                 crate::translate::set_exporting_terms(true);
-                let translation_dictionary: IndexMap<String, IndexMap<String, String>> = {
-                    let _ = (field, &value_en, &value_lang);
-                    todo!(
-                        "TODO(port): tools/translate.py:1851 uses StoredTranslations._get_translation_dictionary; \
-                         needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
-                    )
-                };
+                // translation_dictionary = StoredTranslations._get_translation_dictionary(
+                //     field, value_en, {self._lang: value_lang})
+                let translate =
+                    translate_callable(field).then(|| super::field_translate_func(field));
+                let mut to_lang_values: IndexMap<String, Value> = IndexMap::new();
+                to_lang_values.insert(self.lang.clone(), Value::from(value_lang.as_str()));
+                let translation_dictionary = crate::translate::StoredTranslations::_get_translation_dictionary(
+                    field,
+                    translate.as_ref(),
+                    &Value::from(value_en.as_str()),
+                    &to_lang_values,
+                );
                 // finally: _exporting_terms_var.reset(token)
                 crate::translate::set_exporting_terms(false);
+                let translation_dictionary = match translation_dictionary {
+                    Ok(dictionary) => dictionary,
+                    // except Exception:
+                    //     _logger.exception("Failed to extract terms from %s %s", xml_name, name)
+                    Err(err) => {
+                        log::error!("Failed to extract terms from {xml_name} {name}: {err}");
+                        continue;
+                    }
+                };
                 for (term_en, term_langs) in &translation_dictionary {
-                    let term_lang = term_langs.get(&self.lang);
+                    let term_lang = term_langs.get(&self.lang).and_then(|term| term.as_deref());
                     self.push_translation(
                         &export_module,
                         trans_type,
@@ -257,7 +273,7 @@ impl TranslationReader {
                         None,
                         Some(Value::Int(record_id)),
                         Some(match term_lang {
-                            Some(term) if term != term_en => term.clone(),
+                            Some(term) if term != term_en.as_str() => term.to_string(),
                             _ => String::new(),
                         }),
                     );
@@ -367,11 +383,14 @@ impl TranslationReader {
     }
 }
 
-/// `self.env[model]._translate` — the class attribute is not on the
-/// `ModelClass` shim yet (unit orm-records). NOTE(integrator): replace the
-/// body by the real attribute read once orm-records lands.
+/// `self.env[model]._translate` (models.py:492): whether the model exports
+/// translations. The composed `ModelClass` of the port has no `_translate`
+/// slot, so every model keeps the Python default `True` — no ported model
+/// declares `_translate = False` (deviation, see the status file).
+/// NOTE(integrator): replace the body by the real attribute read once
+/// odoo-orm carries the flag.
 fn model_is_translatable(_class: &ModelClass) -> bool {
-    todo!("TODO(port): tools/translate.py:1877 uses ModelClass._translate (unit orm-records)")
+    true
 }
 
 /// `field.translate` truthiness.
@@ -817,7 +836,11 @@ impl TranslationModuleReader {
             }
             map
         };
-        let _ = extract_keywords;
+        // extract.extract(extract_method, src_file, keywords=extract_keywords,
+        //     options=options) — the try/except of the Python wraps the whole
+        // loop: on an extraction failure the terms collected so far stay and
+        // the remaining ones are dropped
+        let source_text = String::from_utf8_lossy(&content).into_owned();
         let extracted: Vec<BabelExtracted> = if extract_method.ends_with("babel_extract_qweb") {
             babel_extract_qweb(
                 &TranslationSource::named(fabsolutepath.clone(), content),
@@ -832,13 +855,26 @@ impl TranslationModuleReader {
                 &[],
                 &options,
             )?
+        } else if extract_method.ends_with("extract_python") {
+            match super::babel::extract_python(&source_text, extract_keywords) {
+                Ok(extracted) => extracted,
+                Err(err) => {
+                    log::error!("Failed to extract terms from {fabsolutepath}: {err}");
+                    return Ok(());
+                }
+            }
+        } else if extract_method.ends_with("extract_javascript") {
+            match super::babel::extract_javascript(&source_text, extract_keywords) {
+                Ok(extracted) => extracted,
+                Err(err) => {
+                    log::error!("Failed to extract terms from {fabsolutepath}: {err}");
+                    return Ok(());
+                }
+            }
         } else {
-            // extract.extract(extract_method, ...) with the Babel python or
-            // javascript extractors: no Rust equivalent
-            todo!(
-                "TODO(port): tools/translate.py:2070 uses babel.messages.extract.extract \
-                 for {extract_method} (python/js extractors have no Rust equivalent)"
-            )
+            // extract() would raise ValueError("Unknown extraction method ...")
+            log::error!("Failed to extract terms from {fabsolutepath}: unknown extraction method {extract_method:?}");
+            return Ok(());
         };
         for (lineno, _funcname, message, comments) in extracted {
             // Babel 0.9.6 yields lineno, message, comments; Babel 1.3 adds

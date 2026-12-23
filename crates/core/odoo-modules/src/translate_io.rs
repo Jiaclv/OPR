@@ -29,6 +29,8 @@ pub mod csv;
 pub mod xml;
 #[path = "translate_io/po.rs"]
 pub mod po;
+#[path = "translate_io/babel.rs"]
+pub mod babel;
 #[path = "translate_io/export.rs"]
 pub mod export;
 #[path = "translate_io/importer.rs"]
@@ -41,6 +43,7 @@ use std::io::Write;
 use odoo::prelude::*;
 use odoo::sql_db::Cursor;
 use odoo_orm::environments::Environment;
+use odoo_orm::fields::{FieldDef, FieldType};
 use odoo_orm::registry::Registry;
 use odoo_orm::utils::SUPERUSER_ID;
 use odoo_tools::misc;
@@ -132,9 +135,31 @@ pub fn is_meaningful_term(term: &str) -> bool {
 }
 
 // ---------------------------------------------------------------------------
-// locales and languages
+// the translate callable of a field
 // ---------------------------------------------------------------------------
 
+/// The `TranslateFunc` of a field whose `translate` is callable: what Python
+/// stores on `field.translate`. The port's `TranslateSpec::Callable` keeps an
+/// opaque closure, so the concrete translate function is resolved from the
+/// field type, the way the Python setup derives it: an `Html` field gets
+/// `html_translate` (`fields_textual.py:644` turns a `translate=True` Html
+/// field that sanitizes into `html_translate`), every other textual field the
+/// `xml_translate` the declarations pass (`ir_ui_view.py:171` and the other
+/// model_terms fields).
+///
+/// Fields whose `translate` is not callable must not call this (Python would
+/// not either: the callers check `callable(field.translate)` first).
+pub(crate) fn field_translate_func(field: &FieldDef) -> crate::translate::TranslateFunc {
+    if matches!(field.ty, FieldType::Html) {
+        crate::translate::TranslateFunc::html()
+    } else {
+        crate::translate::TranslateFunc::xml()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// locales and languages
+// ---------------------------------------------------------------------------
 /// `locale._build_localename((lang, enc))` (pure data in Python): the
 /// `language.encoding` form, or the bare language when the encoding is empty.
 fn build_localename(lang: &str, enc: Option<&str>) -> String {
@@ -144,24 +169,18 @@ fn build_localename(lang: &str, enc: Option<&str>) -> String {
     }
 }
 
-/// `get_locales` (translate.py:2378): the locale names to try for `lang`.
+/// `get_locales(lang)` (translate.py:2378): the locale names to try for
+/// `lang`.
 ///
 /// Deviations from the Python source (see the status file): the C `locale`
 /// module has no Rust equivalent, so `locale.normalize` is dropped (the
-/// built names are yielded unnormalized) and `locale.getpreferredencoding()`
-/// is replaced by the UTF-8 variant only — on Linux, where this is used, the
-/// preferred encoding is UTF-8, so the yielded sequence is the same.
-pub fn get_locales(lang: Option<&str>) -> OdooResult<Vec<String>> {
-    let lang = match lang {
-        Some(lang) => lang.to_string(),
-        None => todo!(
-            "TODO(port): tools/translate.py:2380 uses locale.getlocale \
-             (no Rust equivalent for the C locale query)"
-        ),
-    };
-
+/// built names are yielded unnormalized), `locale.getpreferredencoding()` is
+/// replaced by the UTF-8 variant only, and the `lang=None` form (the current
+/// C locale of the process, only used by `resetlocale`) is dropped — the Rust
+/// server never sets the C locale, so `resetlocale` has nothing to restore.
+pub fn get_locales(lang: &str) -> Vec<String> {
     let process = |enc: &str| -> Vec<String> {
-        let ln = build_localename(&lang, Some(enc));
+        let ln = build_localename(lang, Some(enc));
         // locale.normalize(ln) would follow here when it differs
         vec![ln]
     };
@@ -170,19 +189,8 @@ pub fn get_locales(lang: Option<&str>) -> OdooResult<Vec<String>> {
     locales.extend(process("utf8"));
     // locale.getpreferredencoding() and its alias mapping ('latin1' ->
     // 'latin9', ...) have no Rust equivalent; see the deviation note above.
-    locales.push(lang);
-    Ok(locales)
-}
-
-/// `resetlocale` (translate.py:2406).
-///
-/// `locale.resetlocale` is bugged with some locales; the Python body calls
-/// `locale.setlocale`, which has no Rust equivalent.
-pub fn resetlocale() -> OdooResult<String> {
-    todo!(
-        "TODO(port): tools/translate.py:2410 uses locale.setlocale \
-         (no Rust equivalent for the C locale call)"
-    )
+    locales.push(lang.to_string());
+    locales
 }
 
 /// `load_language` (translate.py:2415): loads a translation terms for a
@@ -611,9 +619,9 @@ mod tests {
 
     #[test]
     fn test_get_locales_with_lang() {
-        let locales = get_locales(Some("fr_FR")).unwrap();
+        let locales = get_locales("fr_FR");
         assert_eq!(locales, vec!["fr_FR.utf8", "fr_FR"]);
-        assert_eq!(get_locales(Some("en_US")).unwrap(), vec!["en_US.utf8", "en_US"]);
+        assert_eq!(get_locales("en_US"), vec!["en_US.utf8", "en_US"]);
     }
 
     #[test]

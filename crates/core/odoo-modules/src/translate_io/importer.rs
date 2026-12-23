@@ -281,7 +281,6 @@ impl TranslationImporter {
     ///   code as key;
     /// * model terms translation: the term value in the language is different
     ///   from the term value in `en_US`.
-    #[allow(unreachable_code, unused_mut, unused_variables)] // StoredTranslations belongs to unit modules-translate
     pub async fn save(&mut self, overwrite: bool, force_overwrite: bool) -> OdooResult<()> {
         if self.model_translations.is_empty() && self.model_terms_translations.is_empty() {
             return Ok(());
@@ -297,10 +296,9 @@ impl TranslationImporter {
             // field_name, {xmlid: {src: {lang: value}}}
             for (field_name, field_dictionary) in model_dictionary {
                 // Python `field = fields.get(field_name)`; a missing field
-                // would flow into StoredTranslations.translated below (None
-                // there), which the port cannot reach yet (todo below)
+                // fails inside `StoredTranslations.translated` below, like the
+                // AttributeError of Python on `field.translate`
                 let field = fields.field(field_name);
-                let _ = field;
                 for sub_xmlids in split_every(
                     IN_MAX,
                     field_dictionary.keys().cloned().collect::<Vec<String>>(),
@@ -384,14 +382,45 @@ impl TranslationImporter {
                         //     env, field, env.lang or 'en_US', term_updates,
                         //     overwrite=do_overwrite,
                         // ))
-                        // — the ported `translated` needs the field's
-                        // `TranslateFunc`; the ORM stores an opaque closure
-                        // (unit odoo-orm)
-                        let _ = do_overwrite;
-                        let updated_values: IndexMap<String, String> = todo!(
-                            "TODO(port): tools/translate.py:2276 uses StoredTranslations.translated; \
-                             needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
+                        let Some(field) = field else {
+                            // Python: `field.translate` on None raises
+                            // AttributeError inside `.translated(...)`
+                            return Err(OdooError::internal(format!(
+                                "AttributeError: model {model_name:?} has no field {field_name:?}"
+                            )));
+                        };
+                        let translate = super::field_translate_func(field);
+                        let stored = crate::translate::stored::StoredTranslations::new(
+                            values.as_object().cloned().ok_or_else(|| {
+                                OdooError::internal("bad jsonb value in the importer select")
+                            })?,
                         );
+                        let source_lang = match env.lang().await? {
+                            Some(lang) => lang,
+                            None => "en_US".to_string(),
+                        };
+                        let updated = stored
+                            .translated(
+                                &env,
+                                field,
+                                &translate,
+                                &source_lang,
+                                &term_updates,
+                                None,
+                                do_overwrite,
+                                false,
+                            )
+                            .await?;
+                        // dict(...) of the returned StoredTranslations
+                        let updated_values: IndexMap<String, String> = match updated {
+                            Some(translations) => translations
+                                .iter()
+                                .filter_map(|(lang, value)| {
+                                    value.as_str().map(|value| (lang.clone(), value.to_string()))
+                                })
+                                .collect(),
+                            None => IndexMap::new(),
+                        };
                         let mut changed_values: IndexMap<String, Value> = IndexMap::new();
                         for lang in term_updates.keys() {
                             let new_val = updated_values.get(lang);

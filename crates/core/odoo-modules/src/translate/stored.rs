@@ -784,7 +784,10 @@ impl StoredTranslations {
         translate: &TranslateFunc,
         source_lang: &str,
         term_updates: &IndexMap<String, IndexMap<String, String>>,
-        digest: Option<&dyn Fn(&str) -> String>,
+        // `+ Send + Sync`: the async callers of the model methods hold the
+        // digest across awaits (the future must stay Send), like the plain
+        // `fn` pointer callbacks of terms.rs (`GetTextContentFn`).
+        digest: Option<&(dyn Fn(&str) -> String + Send + Sync)>,
         overwrite: bool,
         delay_translations: bool,
     ) -> OdooResult<Option<StoredTranslations>> {
@@ -810,7 +813,7 @@ impl StoredTranslations {
         translate: &TranslateFunc,
         source_lang: &str,
         term_updates: &IndexMap<String, IndexMap<String, String>>,
-        digest: Option<&dyn Fn(&str) -> String>,
+        digest: Option<&(dyn Fn(&str) -> String + Send + Sync)>,
         overwrite: bool,
         delay_translations: bool,
     ) -> OdooResult<Option<StoredTranslations>> {

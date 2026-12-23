@@ -435,11 +435,10 @@ pub async fn _get_translation_upgrade_queries(
     translation_upgrade_queries_for(cr, &model.name, &model.table(), field).await
 }
 
-/// The body of [`_get_translation_upgrade_queries`], with the model name and
-/// table given explicitly (the unit tests inject them while
-/// `Registry::get_or_new` still belongs to unit orm-registry).
-#[allow(unreachable_code, unused_variables)] // ParsedTranslation belongs to unit modules-translate
-async fn translation_upgrade_queries_for(
+    /// The body of [`_get_translation_upgrade_queries`], with the model name and
+    /// table given explicitly (the unit tests inject them while
+    /// `Registry::get_or_new` still belongs to unit orm-registry).
+    async fn translation_upgrade_queries_for(
     cr: &Cursor,
     model_name: &str,
     model_table: &str,
@@ -556,6 +555,8 @@ async fn translation_upgrade_queries_for(
             ],
         )?;
         cr.execute_sql(&outer).await?;
+        // field.translate — resolved once for all rows (the same callable)
+        let translate = super::field_translate_func(field);
         for row in cr.fetchall().await? {
             let mut row = row.into_iter();
             // for id_, new_translations, translations, noupdate, *extra in
@@ -579,28 +580,89 @@ async fn translation_upgrade_queries_for(
                 .as_object()
                 .cloned()
                 .ok_or_else(|| OdooError::internal("bad jsonb value in the upgrade query"))?;
-            let src_value = new_translations.shift_remove("en_US");
-            // src_terms = ParsedTranslation(field, src_value).terms — the
-            // ported `ParsedTranslation` needs the field's `TranslateFunc`;
-            // the ORM stores an opaque closure (unit odoo-orm)
-            let _src_terms: Vec<String> = todo!(
-                "TODO(port): tools/translate.py:2754 uses ParsedTranslation; \
-                 needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
-            );
+            // src_value = new_translations.pop('en_US')
+            let Some(src_value) = new_translations.shift_remove("en_US") else {
+                return Err(OdooError::internal("KeyError: 'en_US' in the aggregated translations"));
+            };
+            let src_value_str = src_value.as_str().ok_or_else(|| {
+                OdooError::internal("the en_US value of the upgrade query is not a string")
+            })?;
+            let src_terms =
+                crate::translate::stored::ParsedTranslation::new(&translate, src_value_str)?.terms;
+            let mut translations = translations
+                .as_object()
+                .cloned()
+                .ok_or_else(|| OdooError::internal("bad jsonb value in the upgrade query"))?;
             for (lang, dst_value) in &new_translations {
-                let _ = (lang, dst_value, &translations, noupdate);
-                // terms_mapping.setdefault / [src_term] = dst_term
-                let _terms_mapping: &mut IndexMap<String, String> = todo!(
-                    "TODO(port): tools/translate.py:2760 uses ParsedTranslation; \
-                     needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
-                );
+                // terms_mapping = translations.setdefault(lang, {})
+                let dst_str = dst_value.as_str().ok_or_else(|| {
+                    OdooError::internal("a translation value of the upgrade query is not a string")
+                })?;
+                let dst_terms =
+                    crate::translate::stored::ParsedTranslation::new(&translate, dst_str)?.terms;
+                let terms_mapping = translations
+                    .entry(lang.clone())
+                    .or_insert_with(|| Value::Object(Object::new()));
+                let Value::Object(terms_mapping) = terms_mapping else {
+                    return Err(OdooError::internal("bad jsonb value in the upgrade query"));
+                };
+                for (src_term, dst_term) in src_terms.iter().zip(dst_terms.iter()) {
+                    if src_term == dst_term || noupdate {
+                        terms_mapping
+                            .entry(src_term.clone())
+                            .or_insert_with(|| Value::from(dst_term.as_str()));
+                    } else {
+                        terms_mapping.insert(src_term.clone(), Value::from(dst_term.as_str()));
+                    }
+                }
             }
-            // new_values = {lang: field.translate(terms_mapping.get, src_value)}
-            let new_values: IndexMap<String, Value> = todo!(
-                "TODO(port): tools/translate.py:2764 uses field.translate(callback, value); \
-                 needs the field's TranslateFunc (the ORM stores an opaque closure, unit odoo-orm)"
-            );
-            let _ = (&translations, &extra, &languages, src_value);
+            // new_values = {
+            //     lang: field.translate(terms_mapping.get, src_value)
+            //     for lang, terms_mapping in translations.items()
+            // }
+            let none_callback = |term: &str| -> Option<String> {
+                let _ = term;
+                None
+            };
+            let mut new_values: IndexMap<String, Value> = IndexMap::new();
+            for (lang, terms_mapping) in &translations {
+                let Value::Object(mapping) = terms_mapping else {
+                    return Err(OdooError::internal("bad jsonb value in the upgrade query"));
+                };
+                // field.translate(terms_mapping.get, src_value)
+                let translated = (translate.func)(
+                    &|term: &str| -> Option<String> {
+                        mapping.get(term).and_then(Value::as_str).map(str::to_string)
+                    },
+                    &src_value,
+                )?;
+                new_values.insert(lang.clone(), translated);
+            }
+            if !new_values.contains_key("en_US") {
+                let translated = (translate.func)(&none_callback, &src_value)?;
+                new_values.insert("en_US".to_string(), translated);
+            }
+            if let Some(extra_lang) = extra.first() {
+                let extra_lang = extra_lang.as_str().unwrap_or_default();
+                if !extra_lang.is_empty() && !new_values.contains_key(extra_lang) {
+                    let translated = (translate.func)(&none_callback, &src_value)?;
+                    new_values.insert(extra_lang.to_string(), translated);
+                }
+            } else {
+                // missing_languages = languages - set(translations)
+                let missing_languages: Vec<&String> = languages
+                    .iter()
+                    .filter(|lang| !translations.contains_key(*lang))
+                    .collect();
+                if !missing_languages.is_empty() {
+                    let stripped = (translate.func)(&none_callback, &src_value)?;
+                    let mut sorted = missing_languages;
+                    sorted.sort();
+                    for lang in sorted {
+                        new_values.insert(lang.clone(), stripped.clone());
+                    }
+                }
+            }
             let query = format!(
                 "UPDATE \"{}\" SET \"{}\" = %s WHERE id = %s",
                 model_table, field.name
