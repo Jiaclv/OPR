@@ -1,0 +1,21 @@
+{
+ "addon": "bus",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "bus-tls-misc",
+   "file": "tools/misc",
+   "python": "bus/tools/misc.py"
+  },
+  {
+   "unit": "bus-tls-notifications",
+   "file": "tools/notifications",
+   "python": "bus/tools/notifications.py"
+  },
+  {
+   "unit": "bus-tls-orjson",
+   "file": "tools/orjson",
+   "python": "bus/tools/orjson.py"
+  }
+ ]
+}

@@ -25,3 +25,6 @@ mod controllers;
 pub fn routes() -> Vec<odoo_http::routing_map::Route> {
     controllers::defs()
 }
+
+/// The tools of the addon (`mail/tools/*.py` in Python): plain modules.
+pub mod tools;

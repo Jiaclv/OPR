@@ -1,0 +1,21 @@
+{
+ "addon": "account",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "account-tls-after_commit",
+   "file": "tools/after_commit",
+   "python": "account/tools/after_commit.py"
+  },
+  {
+   "unit": "account-tls-dict_to_xml",
+   "file": "tools/dict_to_xml",
+   "python": "account/tools/dict_to_xml.py"
+  },
+  {
+   "unit": "account-tls-structured_reference",
+   "file": "tools/structured_reference",
+   "python": "account/tools/structured_reference.py"
+  }
+ ]
+}

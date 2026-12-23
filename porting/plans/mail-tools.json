@@ -1,0 +1,46 @@
+{
+ "addon": "mail",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "mail-tls-alias_error",
+   "file": "tools/alias_error",
+   "python": "mail/tools/alias_error.py"
+  },
+  {
+   "unit": "mail-tls-attachment",
+   "file": "tools/attachment",
+   "python": "mail/tools/attachment.py"
+  },
+  {
+   "unit": "mail-tls-discuss",
+   "file": "tools/discuss",
+   "python": "mail/tools/discuss.py"
+  },
+  {
+   "unit": "mail-tls-jwt",
+   "file": "tools/jwt",
+   "python": "mail/tools/jwt.py"
+  },
+  {
+   "unit": "mail-tls-link_preview",
+   "file": "tools/link_preview",
+   "python": "mail/tools/link_preview.py"
+  },
+  {
+   "unit": "mail-tls-parser",
+   "file": "tools/parser",
+   "python": "mail/tools/parser.py"
+  },
+  {
+   "unit": "mail-tls-store_handler",
+   "file": "tools/store_handler",
+   "python": "mail/tools/store_handler.py"
+  },
+  {
+   "unit": "mail-tls-web_push",
+   "file": "tools/web_push",
+   "python": "mail/tools/web_push.py"
+  }
+ ]
+}

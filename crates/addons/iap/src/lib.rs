@@ -18,3 +18,6 @@ pub fn addon() -> AddonDef {
         hooks: AddonHooks::default(),
     }
 }
+
+/// The tools of the addon (`iap/tools/*.py` in Python): plain modules.
+pub mod tools;

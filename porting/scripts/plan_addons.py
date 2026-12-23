@@ -2,12 +2,14 @@
 
     python -I plan_addons.py <source root> <repo root> [--stats]
                                 [--only a,b] [--top N] [--max-lines 1500]
+                                [--kinds models,controllers,tools]
 
 <source root> is the directory that holds `odoo/addons/*/__manifest__.py`. For
 every selected addon this writes
 
     porting/plans/<addon>.json              (kind "models": models/, wizard/, report/)
     porting/plans/<addon>-controllers.json  (kind "controllers": controllers/)
+    porting/plans/<addon>-tools.json        (kind "tools": tools/, one unit per file)
 
 in the format make_addon_units.py reads (see there). One unit = one Python
 file; a file longer than --max-lines is split at top-level class boundaries
@@ -29,7 +31,8 @@ import sys
 
 MODEL_DIRS = ("models", "wizard", "report")
 SKIP_DIRS = ("tests", "static", "data", "views", "security", "demo", "i18n", "wizards")
-PREFIX = {"models": "mdl", "wizard": "wiz", "report": "rep", "controllers": "ctl"}
+PREFIX = {"models": "mdl", "wizard": "wiz", "report": "rep", "controllers": "ctl", "tools": "tls"}
+KINDS = ("models", "controllers", "tools")
 
 
 def slug(name):
@@ -151,7 +154,7 @@ def addon_units(source_root, addon, max_lines):
     when it is longer than max_lines.
     """
     addon_dir = os.path.join(source_root, addon)
-    result = {"models": [], "controllers": []}
+    result = {"models": [], "controllers": [], "tools": []}
     sizes = {}
     stems = {}
     for kind in ("models", "controllers"):
@@ -205,6 +208,28 @@ def addon_units(source_root, addon, max_lines):
                         "file": "%s/%s%s" % (d, stem, suffix),
                         "python": python,
                     })
+    # tools/: plain modules, one unit per Python file whatever its size (each
+    # file is imported on its own as `<addon>.tools.<name>`, so the port keeps
+    # one Rust file per Python file); only a file over max_lines is split
+    d = "tools"
+    for f in py_files(os.path.join(addon_dir, d)):
+        path = os.path.join(addon_dir, d, f + ".py")
+        n = line_count(path)
+        sizes[d] = sizes.get(d, 0) + n
+        try:
+            ranges = parts_of(path, max_lines) if n > max_lines else [(1, n)]
+        except SyntaxError:
+            ranges = [(1, n)]
+        stem = f.replace("/", "_")
+        where = "%s/%s/%s.py" % (addon, d, f)
+        for i, (first_line, last_line) in enumerate(ranges):
+            suffix = "" if i == 0 else "_%d" % (i + 1)
+            python = where if len(ranges) == 1 else "%s L%d-%d" % (where, first_line, last_line)
+            result["tools"].append({
+                "unit": "%s-tls-%s%s" % (slug(addon), stem, suffix),
+                "file": "%s/%s%s" % (d, stem, suffix),
+                "python": python,
+            })
     return result, sizes
 
 
@@ -216,7 +241,13 @@ def main(argv):
     parser.add_argument("--only", default="")
     parser.add_argument("--top", type=int, default=0)
     parser.add_argument("--max-lines", type=int, default=1500)
+    parser.add_argument("--kinds", default=",".join(KINDS),
+                        help="the plans to write (default: all three kinds)")
     args = parser.parse_args(argv[1:])
+    kinds = tuple(k for k in args.kinds.split(",") if k)
+    for k in kinds:
+        if k not in KINDS:
+            raise SystemExit("unknown kind %r (one of %s)" % (k, ", ".join(KINDS)))
 
     addons_root = os.path.join(args.source_root, "odoo", "addons")
     plans_dir = os.path.join(args.repo_root, "porting", "plans")
@@ -242,17 +273,17 @@ def main(argv):
 
     if args.stats:
         rows.sort(key=lambda r: (-r[1], r[0]))
-        print("%-32s %5s %8s %8s %7s %7s %7s %5s" % (
-            "addon", "deps", "lines", "models", "wizard", "report", "ctl", "units"))
+        print("%-32s %5s %8s %8s %7s %7s %7s %5s %5s" % (
+            "addon", "deps", "lines", "models", "wizard", "report", "ctl", "tools", "units"))
         grand = 0
         grand_units = 0
         for addon, deps, total, sizes, units in rows:
-            n = len(units["models"]) + len(units["controllers"])
+            n = sum(len(units[k]) for k in KINDS)
             grand += total
             grand_units += n
-            print("%-32s %5d %8d %8d %7d %7d %7d %5d" % (
+            print("%-32s %5d %8d %8d %7d %7d %7d %5d %5d" % (
                 addon, deps, total, sizes.get("models", 0), sizes.get("wizard", 0),
-                sizes.get("report", 0), sizes.get("controllers", 0), n))
+                sizes.get("report", 0), sizes.get("controllers", 0), sizes.get("tools", 0), n))
         print("TOTAL lines: %d in %d addons, %d units" % (grand, len(rows), grand_units))
         return 0
 
@@ -279,7 +310,7 @@ def main(argv):
         if addon not in selected:
             continue
         both = bool(units["models"]) and bool(units["controllers"])
-        for kind in ("models", "controllers"):
+        for kind in kinds:
             if not units[kind]:
                 continue
             name = addon + ".json" if (kind == "models" and not both) else "%s-%s.json" % (addon, kind)

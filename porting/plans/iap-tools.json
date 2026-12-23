@@ -1,0 +1,11 @@
+{
+ "addon": "iap",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "iap-tls-iap_tools",
+   "file": "tools/iap_tools",
+   "python": "iap/tools/iap_tools.py"
+  }
+ ]
+}
