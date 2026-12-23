@@ -21187,6 +21187,8 @@ name = "odoo_addon_portal"
 version = "20.0.0"
 dependencies = [
  "chrono",
+ "hex",
+ "hmac",
  "odoo",
  "odoo-http",
  "odoo-orm",
@@ -21199,7 +21201,9 @@ dependencies = [
  "odoo_addon_web",
  "regex",
  "serde_json",
+ "sha2",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]

@@ -29,3 +29,9 @@ odoo_addon_mail = { path = "../mail" }
 odoo_addon_web = { path = "../web" }
 
 # ---- added while porting (keep this marker line) ----
+# portal/models/mail_thread.py: `_build_sign_token` (HMAC-SHA256 of the signed
+# portal token) and `uuid.uuid4()` of the access tokens (portal_mixin.py)
+hmac = { workspace = true }
+sha2 = { workspace = true }
+hex = { workspace = true }
+uuid = { workspace = true }
