@@ -8,7 +8,7 @@
 
 use std::fmt;
 
-use crate::value::Value;
+use crate::value::{Object, Value};
 
 pub type OdooResult<T> = Result<T, OdooError>;
 
@@ -226,6 +226,15 @@ pub enum OdooError {
         button_text: String,
         additional_context: Value,
     },
+    /// `UnlinkBlockedError` (a `UserError`): records cannot be deleted because
+    /// other records reference them; `context` carries what the client's
+    /// dialog reads — `archivable`, `model_name`, `res_model`, `res_ids`,
+    /// `blocked_ids` (web/models/models.py:367-374). HTTP 422.
+    #[error("{message}")]
+    UnlinkBlockedError {
+        message: String,
+        context: Object,
+    },
     /// `ConcurrencyError`: the transaction should be retried.
     #[error("{0}")]
     ConcurrencyError(String),
@@ -275,6 +284,12 @@ impl OdooError {
         OdooError::ConcurrencyError(message.into())
     }
 
+    /// `UnlinkBlockedError(message)` with its `context` attribute
+    /// (web/models/models.py:363-374).
+    pub fn unlink_blocked(message: impl Into<String>, context: Object) -> Self {
+        OdooError::UnlinkBlockedError { message: message.into(), context }
+    }
+
     pub fn cache_miss(what: impl fmt::Display) -> Self {
         OdooError::CacheMiss(what.to_string())
     }
@@ -290,6 +305,7 @@ impl OdooError {
             OdooError::MissingError(_) => "MissingError",
             OdooError::LockError(_) => "LockError",
             OdooError::RedirectWarning { .. } => "RedirectWarning",
+            OdooError::UnlinkBlockedError { .. } => "UnlinkBlockedError",
             OdooError::ConcurrencyError(_) => "ConcurrencyError",
             OdooError::CacheMiss(_) => "CacheMiss",
             OdooError::Sql(_) => "psycopg2.Error",
@@ -300,7 +316,10 @@ impl OdooError {
     /// The HTTP status of the error response.
     pub fn http_status(&self) -> u16 {
         match self {
-            OdooError::UserError(_) | OdooError::ValidationError(_) | OdooError::RedirectWarning { .. } => 422,
+            OdooError::UserError(_)
+            | OdooError::ValidationError(_)
+            | OdooError::RedirectWarning { .. }
+            | OdooError::UnlinkBlockedError { .. } => 422,
             OdooError::AccessError(_) | OdooError::AccessDenied(_) => 403,
             OdooError::MissingError(_) => 404,
             OdooError::LockError(_) => 409,
@@ -318,7 +337,17 @@ impl OdooError {
                 | OdooError::AccessDenied(_)
                 | OdooError::MissingError(_)
                 | OdooError::LockError(_)
+                | OdooError::UnlinkBlockedError { .. }
         )
+    }
+
+    /// `getattr(exception, 'context', {})`: the data an exception carries for
+    /// the client (only `UnlinkBlockedError` sets one).
+    pub fn context(&self) -> Object {
+        match self {
+            OdooError::UnlinkBlockedError { context, .. } => context.clone(),
+            _ => Object::new(),
+        }
     }
 
     /// `getattr(exc, 'conceal_debug_traceback', False)`.
@@ -375,6 +404,25 @@ mod tests {
         assert!(!OdooError::internal("x").is_user_error());
         assert_eq!(OdooError::missing("x").http_status(), 404);
         assert_eq!(OdooError::access("x").exception_type(), "AccessError");
+    }
+
+    /// `UnlinkBlockedError`: a `UserError` with a `context` for the client
+    /// (web/models/models.py:363-374).
+    #[test]
+    fn unlink_blocked_error_family() {
+        let mut context = Object::new();
+        context.insert("archivable".into(), Value::Bool(true));
+        context.insert("res_model".into(), Value::from("res.partner"));
+        context.insert("blocked_ids".into(), Value::from_vec([Value::Int(4)]));
+        let error = OdooError::unlink_blocked("The operation cannot be completed", context);
+        assert!(error.is_user_error());
+        assert_eq!(error.http_status(), 422);
+        assert_eq!(error.exception_type(), "UnlinkBlockedError");
+        assert_eq!(error.to_string(), "The operation cannot be completed");
+        assert_eq!(error.args(), vec![Value::from("The operation cannot be completed")]);
+        assert_eq!(error.context().get("res_model"), Some(&Value::from("res.partner")));
+        // the other exceptions carry no context
+        assert!(OdooError::user("x").context().is_empty());
     }
 
     #[test]

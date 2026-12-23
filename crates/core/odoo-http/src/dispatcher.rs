@@ -230,7 +230,7 @@ pub fn serialize_exception(
     );
     result.insert("timestamp".into(), Value::from(chrono::Utc::now().timestamp()));
     // Python: `getattr(exception, 'context', {})`
-    result.insert("context".into(), Value::object());
+    result.insert("context".into(), Value::Object(exception.context()));
     result.insert("debug".into(), Value::from(format!("{name}: {exception}\n")));
     result
 }
@@ -248,6 +248,7 @@ fn exception_module_name(exception: &OdooError) -> (&'static str, std::borrow::C
         | OdooError::MissingError(_)
         | OdooError::LockError(_)
         | OdooError::RedirectWarning { .. }
+        | OdooError::UnlinkBlockedError { .. }
         | OdooError::ConcurrencyError(_) => ("odoo.exceptions", exception.exception_type().into()),
         OdooError::Sql(sql_error) => ("psycopg2.errors", pascal_case(sql_error.kind.name()).into()),
         OdooError::CacheMiss(_) => ("builtins", "KeyError".into()),

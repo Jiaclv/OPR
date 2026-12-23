@@ -517,18 +517,17 @@ odoo_orm::method! {
         let name = blocking.get("name").await?;
         let blocking_model_name = if name.is_truthy() { name.to_string() } else { blocking_model };
         // Python: `error = UnlinkBlockedError(self.env._(...)); error.context = {...}`
-        let error = OdooError::validation(unlink_blocked_error_message(&blocking_model_name));
+        // (`raise error from None`)
+        let message = unlink_blocked_error_message(&blocking_model_name);
         let context = vals! {
+            // the whole selection, which "Archive" acts on
             "archivable": recs.class().active_name().map(|name| !name.is_empty()).unwrap_or(false),
             "model_name": blocking_model_name,
             "res_model": recs.model_name(),
             "res_ids": Value::from_vec(recs.ids().iter().map(Id::to_value).collect::<Vec<_>>()),
             "blocked_ids": Value::from_vec(blocked_ids),
         };
-        let _ = (error, context);
-        todo!(
-            "TODO(port): models.py:367 UnlinkBlockedError carries a .context dict read by the web client's dialog; OdooError cannot carry it (exceptions.rs contract gap)"
-        )
+        Err(OdooError::unlink_blocked(message, context))
     }
 }
 
