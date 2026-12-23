@@ -19265,6 +19265,7 @@ dependencies = [
  "reqwest",
  "scraper",
  "serde_json",
+ "sha1",
  "sha2",
  "unicode-normalization",
  "url",
