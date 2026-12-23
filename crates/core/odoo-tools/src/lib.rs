@@ -34,6 +34,7 @@ pub mod parse_version;
 pub mod partner_identifier_validation;
 pub mod partner_identifiers;
 pub mod pdf;
+pub mod pofile;
 pub mod profiler;
 pub mod rendering_tools;
 pub mod safe_eval;
