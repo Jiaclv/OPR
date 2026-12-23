@@ -69,12 +69,17 @@ fn attachment_env() -> (Environment, Arc<ModelClass>) {
     for name in ["res_model", "res_field"] {
         class.fields.insert(
             name.into(),
-            defined("ir.attachment", FieldDef::char(name).store(true)),
+            defined("ir.attachment", FieldDef::char(name).store(true).allow_sudo_search()),
         );
     }
     class.fields.insert(
         "res_id".into(),
-        defined("ir.attachment", FieldDef::integer("res_id").store(true)),
+        defined("ir.attachment", FieldDef::integer("res_id").store(true).allow_sudo_search()),
+    );
+    // a plain field: no search with sudo on it
+    class.fields.insert(
+        "name".into(),
+        defined("ir.attachment", FieldDef::char("name").store(true)),
     );
     let mut registry = Registry::init("test_db", Vec::new());
     let class = Arc::new(install_base_methods(class));
@@ -135,6 +140,9 @@ fn test_allow_sudo_search() {
     assert!(!allow_sudo_search(&class, "res_model,name").unwrap());
     // a flagged field behind a dotted path
     assert!(allow_sudo_search(&class, "res_model.partner_id").unwrap());
+    // an unknown field: the KeyError of `model._fields[field_name]`
+    let err = allow_sudo_search(&class, "unknown_field").unwrap_err();
+    assert!(err.to_string().contains("KeyError"), "{err}");
 }
 
 /// The local SHA-1 (FIPS 180-1) against the `hashlib.sha1` vectors, including
@@ -213,10 +221,14 @@ fn test_constants() {
         super::SECURITY_FIELDS,
         ["res_model", "res_id", "create_uid", "public", "res_field"]
     );
-    assert_eq!(
-        super::ALLOW_SUDO_SEARCH_FIELDS,
-        ["res_model", "res_field", "res_id", "company_id", "type", "public", "checksum", "mimetype"]
-    );
+    // the flagged fields carry `allow_sudo_search` on their FieldDef
+    let fields = super::IrAttachment.fields();
+    let flagged: Vec<&str> = fields
+        .iter()
+        .filter(|field| field.allow_sudo_search)
+        .map(|field| field.name.as_str())
+        .collect();
+    assert_eq!(flagged, super::ALLOW_SUDO_SEARCH_FIELDS);
 }
 
 /// The record ids used by the fixture above stay reachable (the fixture shape).

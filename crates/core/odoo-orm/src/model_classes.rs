@@ -341,6 +341,9 @@ fn merge_field_into(merged: &mut FieldDef, def: &FieldDef) {
     if def.company_dependent {
         merged.company_dependent = true;
     }
+    if def.allow_sudo_search {
+        merged.allow_sudo_search = true;
+    }
     if def.groups.is_some() {
         merged.groups.clone_from(&def.groups);
     }

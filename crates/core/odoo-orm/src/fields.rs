@@ -758,6 +758,11 @@ pub struct FieldDef {
     pub aggregator: Option<String>,
     /// Whether the field is company-dependent (`company_dependent`).
     pub company_dependent: bool,
+    /// Whether a search on the field may run in superuser mode
+    /// (`allow_sudo_search`: a parameter only `ir.attachment` and
+    /// `mail.message` accept through `_valid_field_parameter`, read by
+    /// `ir_attachment.allow_sudo_search(model, field_expr_or_order)`).
+    pub allow_sudo_search: bool,
     /// Who can see the field (`groups`).
     pub groups: Option<GroupsSpec>,
     /// The field is deprecated (`deprecated`).
@@ -1006,6 +1011,7 @@ impl FieldDef {
             validate: None,
             aggregator: None,
             company_dependent: false,
+            allow_sudo_search: false,
             groups: None,
             deprecated: false,
             manual: false,
@@ -1211,6 +1217,12 @@ impl FieldDef {
     /// `company_dependent=True`.
     pub fn company_dependent(mut self) -> FieldDef {
         self.company_dependent = true;
+        self
+    }
+
+    /// `allow_sudo_search=True` (ir.attachment and mail.message only).
+    pub fn allow_sudo_search(mut self) -> FieldDef {
+        self.allow_sudo_search = true;
         self
     }
 

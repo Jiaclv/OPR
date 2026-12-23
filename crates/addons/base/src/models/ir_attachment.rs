@@ -100,10 +100,8 @@ pub const GC_GRACE_PERIOD: i64 = 1800;
 /// `GC_GRACE_PERIOD_MAX = 604800` (1 week).
 pub const GC_GRACE_PERIOD_MAX: i64 = 604800;
 
-/// The fields declared with `allow_sudo_search=True` (ir_attachment.py:612-649).
-/// Python stores the flag as a field attribute; the port's `FieldDef` carries
-/// no custom parameters, so the same information lives in this table, read by
-/// [`allow_sudo_search`] exactly like the Python helper reads the attribute.
+/// The fields declared with `allow_sudo_search=True` (ir_attachment.py:612-649);
+/// [`allow_sudo_search`] reads the flag on the field itself.
 pub const ALLOW_SUDO_SEARCH_FIELDS: [&str; 8] =
     ["res_model", "res_field", "res_id", "company_id", "type", "public", "checksum", "mimetype"];
 
@@ -168,7 +166,7 @@ pub fn full_path_for(filestore: &Path, path: &str) -> OdooResult<PathBuf> {
 /// comma-separated field expressions / order allows searching with sudo.
 ///
 /// Python reads the `allow_sudo_search` attribute of each field; the port
-/// reads [`ALLOW_SUDO_SEARCH_FIELDS`]. An unknown field name raises like the
+/// reads the flag on the `FieldDef`. An unknown field name raises like the
 /// Python `model._fields[field_name]` subscript.
 pub fn allow_sudo_search(class: &ModelClass, field_expr_or_order: &str) -> OdooResult<bool> {
     if field_expr_or_order.is_empty() {
@@ -180,11 +178,16 @@ pub fn allow_sudo_search(class: &ModelClass, field_expr_or_order: &str) -> OdooR
         let field_expr = field_expr.split_once(' ').map_or(field_expr, |(head, _)| head);
         // field_name, _, _ = field_expr.partition('.')
         let field_name = field_expr.split_once('.').map_or(field_expr, |(head, _)| head);
-        if !MAGIC_COLUMNS.contains(&field_name)
-            && !ALLOW_SUDO_SEARCH_FIELDS.contains(&field_name)
-            && class.field(field_name).is_none()
-        {
-            return Ok(false);
+        if MAGIC_COLUMNS.contains(&field_name) {
+            continue;
+        }
+        match class.field(field_name) {
+            Some(field) if field.allow_sudo_search => {}
+            // getattr(field, 'allow_sudo_search', False) is False
+            Some(_) => return Ok(false),
+            None => {
+                return Err(OdooError::internal(format!("KeyError: {field_name:?}")));
+            }
         }
     }
     Ok(true)
@@ -301,18 +304,21 @@ impl ModelDef for IrAttachment {
             FieldDef::text("description").string("Description"),
             // res_name = fields.Char('Resource Name', compute='_compute_res_name')
             FieldDef::char("res_name").string("Resource Name").compute("_compute_res_name"),
-            // the `allow_sudo_search=True` parameters are carried by
-            // ALLOW_SUDO_SEARCH_FIELDS (the FieldDef has no custom-parameter slot)
-            FieldDef::char("res_model").string("Resource Model"),
-            FieldDef::char("res_field").string("Resource Field"),
-            // res_id = fields.Many2oneReference('Resource ID', model_field='res_model')
+            // res_model = fields.Char('Resource Model', allow_sudo_search=True)
+            FieldDef::char("res_model").string("Resource Model").allow_sudo_search(),
+            FieldDef::char("res_field").string("Resource Field").allow_sudo_search(),
+            // res_id = fields.Many2oneReference('Resource ID', model_field='res_model',
+            //                                    allow_sudo_search=True)
             FieldDef::many2one_reference("res_id")
                 .string("Resource ID")
-                .model_field("res_model"),
-            // company_id = fields.Many2one('res.company', ..., default=lambda self: self.env.company)
+                .model_field("res_model")
+                .allow_sudo_search(),
+            // company_id = fields.Many2one('res.company', ..., default=lambda self: self.env.company,
+            //                               allow_sudo_search=True)
             FieldDef::many2one("company_id", "res.company")
                 .string("Company")
-                .default("_default_company_id"),
+                .default("_default_company_id")
+                .allow_sudo_search(),
             // type = fields.Selection([('url', 'URL'), ('binary', 'File')], ...)
             FieldDef::selection(
                 "type",
@@ -324,6 +330,7 @@ impl ModelDef for IrAttachment {
             .string("Type")
             .required(true)
             .default(v!("binary"))
+            .allow_sudo_search()
             .help(
                 "You can either upload a file from your computer or copy/paste an internet \
                  link to your file.",
@@ -333,7 +340,7 @@ impl ModelDef for IrAttachment {
                 .string("Url")
                 .index(odoo_orm::fields::IndexSpec::BTreeNotNull)
                 .size(1024),
-            FieldDef::boolean("public").string("Is public document"),
+            FieldDef::boolean("public").string("Is public document").allow_sudo_search(),
             // res_access_read/write: groups=fields.NO_ACCESS, compute/search lambdas,
             // compute_sudo=True, depends_context=('uid',)
             FieldDef::boolean("res_access_read")
@@ -359,8 +366,8 @@ impl ModelDef for IrAttachment {
             FieldDef::binary("db_datas").string("Database Data").attachment(false),
             FieldDef::char("store_fname").string("Stored Filename").index(true),
             FieldDef::integer("file_size").string("File Size").readonly(true),
-            FieldDef::char("checksum").string("Checksum/SHA1").size(40).readonly(true),
-            FieldDef::char("mimetype").string("Mime Type").readonly(true),
+            FieldDef::char("checksum").string("Checksum/SHA1").size(40).readonly(true).allow_sudo_search(),
+            FieldDef::char("mimetype").string("Mime Type").readonly(true).allow_sudo_search(),
             FieldDef::text("index_content").string("Indexed Content").readonly(true).prefetch(false),
         ]
     }
