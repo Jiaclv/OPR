@@ -17,6 +17,10 @@ if not exist "porting\tmp\units\%UNIT%\Cargo.toml" (
     echo unknown unit "%UNIT%" - run porting\scripts\make_unit_crates.cmd first
     exit /b 2
 )
+rem A long unit name pushes the executables of target\ past Windows' MAX_PATH
+rem (the test binary cannot start: os error 3): those units build in a short
+rem target directory of their own.
+if not "%UNIT:~40%"=="" set "CARGO_TARGET_DIR=porting\tmp\t-%UNIT:~0,16%"
 cargo %2 --manifest-path "porting\tmp\units\%UNIT%\Cargo.toml" %3 %4 %5 %6 %7 %8 %9
 exit /b %ERRORLEVEL%
 :usage
