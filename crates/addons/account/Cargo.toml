@@ -36,3 +36,6 @@ csv = { workspace = true }
 # `import zipfile` (account/controllers/download_docs.py, _build_zip_from_data); not in the
 # workspace list: the version already locked for the other crates of the workspace
 zip = "2.6"
+# `from lxml import etree` (account/tools/dict_to_xml.py: the element tree the
+# function serialises)
+quick-xml = { workspace = true }

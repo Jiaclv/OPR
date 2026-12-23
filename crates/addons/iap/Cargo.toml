@@ -24,3 +24,8 @@ odoo_addon_web = { path = "../web" }
 odoo_addon_base_setup = { path = "../base_setup" }
 
 # ---- added while porting (keep this marker line) ----
+# iap/tools/iap_tools.py: the `requests` call to the IAP endpoint, the module
+# logger, `uuid.uuid4()` of the transaction tokens
+reqwest = { workspace = true }
+log = { workspace = true }
+uuid = { workspace = true }

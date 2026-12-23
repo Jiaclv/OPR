@@ -4576,6 +4576,7 @@ dependencies = [
  "odoo_addon_onboarding",
  "odoo_addon_portal",
  "odoo_addon_product",
+ "quick-xml",
  "regex",
  "serde_json",
  "sha2",
@@ -9888,14 +9889,17 @@ name = "odoo_addon_iap"
 version = "20.0.0"
 dependencies = [
  "chrono",
+ "log",
  "odoo",
  "odoo-orm",
  "odoo-tools",
  "odoo_addon_base_setup",
  "odoo_addon_web",
  "regex",
+ "reqwest",
  "serde_json",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
