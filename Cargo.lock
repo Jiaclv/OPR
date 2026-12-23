@@ -19277,6 +19277,7 @@ dependencies = [
  "sha2",
  "unicode-normalization",
  "url",
+ "uuid",
 ]
 
 [[package]]

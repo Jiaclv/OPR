@@ -44,6 +44,8 @@ hmac = { workspace = true }
 sha2 = { workspace = true }
 # the HMAC-SHA1 signed links of mail.thread._encode_link (mail_thread.py:4772)
 sha1 = { workspace = true }
+# mail.guest.access_token default: `str(uuid.uuid4())` (mail_guest.py)
+uuid = { workspace = true }
 rand = { workspace = true }
 # mail/tools/link_preview.py: requests, lxml.html, chardet; web_push.py's
 # `push_to_end_point` is given the session
