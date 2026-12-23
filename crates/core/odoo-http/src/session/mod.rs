@@ -1032,7 +1032,8 @@ pub async fn save_session(request: &Request, env: Option<&Environment>) -> OdooR
         session_store().save(&sess)?;
     }
 
-    let cookie_sid = request.cookies().get("session_id").and_then(Value::as_str);
+    let cookies = request.cookies().await;
+    let cookie_sid = cookies.get("session_id").and_then(Value::as_str);
     if sess.is_dirty() || cookie_sid != Some(sess.sid()) {
         let max_age = get_session_max_inactivity(env.as_ref()).await?;
         request

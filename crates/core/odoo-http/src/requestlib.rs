@@ -184,8 +184,9 @@ impl HttpRequest {
     }
 
     /// Build a `SendFileRequest` (odoo-tools) from the conditional-request
-    /// headers, for `send_file`.
-    pub(crate) fn send_file_request(&self) -> odoo_tools::send_file::SendFileRequest {
+    /// headers, for `send_file` and for the `is_resource_modified` checks of
+    /// the model code (`werkzeug.http.is_resource_modified(environ, ...)`).
+    pub fn send_file_request(&self) -> odoo_tools::send_file::SendFileRequest {
         odoo_tools::send_file::SendFileRequest {
             method: self.method().as_str().to_string(),
             if_modified_since: self.header("if-modified-since"),
@@ -798,19 +799,38 @@ impl Request {
     /// `cookies`: the request cookies (`functools.cached_property`); the
     /// first value of a repeated key wins, like a `MultiDict`.
     ///
-    /// Python also runs `registry['ir.http']._sanitize_cookies(cookies)`, a
-    /// no-op hook in base 20.0 (ir_http.py:428); the port skips the model
-    /// call (see the status file).
-    pub fn cookies(&self) -> &Object {
-        self.0.cookies.get_or_init(|| {
-            let mut cookies = Object::new();
-            if let Some(header) = self.header("cookie") {
-                for (key, value) in parse_cookie_header(&header) {
-                    cookies.entry(key).or_insert(Value::from(value));
-                }
+    /// When the database is known, Python first runs
+    /// `registry['ir.http']._sanitize_cookies(cookies)` on the mutable
+    /// `MultiDict` (requestlib.py:230). A model method cannot mutate a
+    /// `Value` argument in place, so the port's convention is that the hook
+    /// receives the cookies dict and returns the sanitized one; `None` keeps
+    /// the dict as it was (the base hook is `pass`). Like the Python cached
+    /// property, the first access wins: a cookie read before the database is
+    /// set is never sanitized.
+    pub async fn cookies(&self) -> Object {
+        if let Some(cookies) = self.0.cookies.get() {
+            return cookies.clone();
+        }
+        let mut cookies = Object::new();
+        if let Some(header) = self.header("cookie") {
+            for (key, value) in parse_cookie_header(&header) {
+                cookies.entry(key).or_insert(Value::from(value));
             }
-            cookies
-        })
+        }
+        // `if self.registry: self.registry['ir.http']._sanitize_cookies(cookies)`
+        // -- the environment exists exactly when the registry does (`serve_db`
+        // sets both), and gives the model handle.
+        if let Ok(env) = self.env() {
+            let sanitized = env
+                .model("ir.http")
+                .call("_sanitize_cookies", &[Value::Object(cookies.clone())], &Object::new())
+                .await;
+            if let Ok(Ret::Value(Value::Object(sanitized))) = sanitized {
+                cookies = sanitized;
+            }
+        }
+        let _ = self.0.cookies.set(cookies.clone());
+        cookies
     }
 
     //
@@ -928,6 +948,30 @@ impl Request {
             args.entry(key.into_owned()).or_insert(Value::from(value.into_owned()));
         }
         args
+    }
+
+    /// `httprequest.files.getlist(name)`: every uploaded file of the
+    /// multipart body whose field is named ``name``, in the order of the
+    /// body (the `FileStorage` objects of werkzeug, as the port's
+    /// `{filename, content_type, data}` objects — see
+    /// [`Request::get_http_params`], which keeps only one value per key).
+    pub async fn get_http_files(&self, name: &str) -> OdooResult<Vec<Object>> {
+        let mut files = Vec::new();
+        if self.form_methods_allows_parsing() && self.httprequest().mimetype() == "multipart/form-data" {
+            for part in self.parse_multipart().await? {
+                if part.name != name {
+                    continue;
+                }
+                // only the file parts land in `httprequest.files`
+                let Some(filename) = part.filename else { continue };
+                let mut file = Object::new();
+                file.insert("filename".into(), Value::from(filename));
+                file.insert("content_type".into(), part.content_type.map(Value::from).unwrap_or(null));
+                file.insert("data".into(), Value::binary(part.data.unwrap_or_default()));
+                files.push(file);
+            }
+        }
+        Ok(files)
     }
 
     /// The methods whose body werkzeug parses into `form` / `files`.
@@ -1470,6 +1514,60 @@ mod tests {
         );
     }
 
+    /// `get_http_files(name)` (`httprequest.files.getlist`): every file part
+    /// named ``name``, in order, other names and plain fields skipped.
+    #[tokio::test]
+    async fn test_get_http_files_getlist() {
+        let boundary = "----WebKitFormBoundaryOdooPort";
+        let mut body: Vec<u8> = Vec::new();
+        let crlf = b"\r\n";
+        let part = |name: &str, filename: &str, content: &[u8], content_type: &str| {
+            let mut chunk: Vec<u8> = Vec::new();
+            chunk.extend_from_slice(format!("--{boundary}").as_bytes());
+            chunk.extend_from_slice(crlf);
+            chunk.extend_from_slice(
+                format!("Content-Disposition: form-data; name=\"{name}\"; filename=\"{filename}\"").as_bytes(),
+            );
+            chunk.extend_from_slice(crlf);
+            if !content_type.is_empty() {
+                chunk.extend_from_slice(format!("Content-Type: {content_type}").as_bytes());
+                chunk.extend_from_slice(crlf);
+            }
+            chunk.extend_from_slice(crlf);
+            chunk.extend_from_slice(content);
+            chunk.extend_from_slice(crlf);
+            chunk
+        };
+        body.extend_from_slice(&part("ufile", "a.txt", b"first", "text/plain"));
+        body.extend_from_slice(&part("other", "b.txt", b"skipped", "text/plain"));
+        body.extend_from_slice(&part("ufile", "c.png", b"\x89PNG", "image/png"));
+        // a plain field named `ufile` is not a file
+        body.extend_from_slice(format!("--{boundary}").as_bytes());
+        body.extend_from_slice(crlf);
+        body.extend_from_slice(b"Content-Disposition: form-data; name=\"ufile\"");
+        body.extend_from_slice(crlf);
+        body.extend_from_slice(crlf);
+        body.extend_from_slice(b"not a file");
+        body.extend_from_slice(crlf);
+        body.extend_from_slice(format!("--{boundary}--").as_bytes());
+        body.extend_from_slice(crlf);
+        let request = request_for_bytes(
+            "POST",
+            "/x",
+            &[("Content-Type", &format!("multipart/form-data; boundary={boundary}"))],
+            body,
+        );
+        let files = request.get_http_files("ufile").await.unwrap();
+        assert_eq!(files.len(), 2);
+        assert_eq!(files[0].get("filename"), Some(&Value::from("a.txt")));
+        assert_eq!(files[0].get("content_type"), Some(&Value::from("text/plain")));
+        assert_eq!(files[0].get("data").and_then(Value::as_binary), Some(b"first".as_ref()));
+        assert_eq!(files[1].get("filename"), Some(&Value::from("c.png")));
+        assert_eq!(files[1].get("data").and_then(Value::as_binary), Some(b"\x89PNG".as_ref()));
+        // a missing name gives an empty list, like `getlist`
+        assert!(request.get_http_files("missing").await.unwrap().is_empty());
+    }
+
     /// `get_json_data` parses the buffered body.
     #[test]
     fn test_get_json_data() {
@@ -1531,19 +1629,68 @@ mod tests {
 
     /// The cookies parse like werkzeug's: repeated keys keep the first value,
     /// quoted values are unquoted.
-    #[test]
-    fn test_cookies() {
+    #[tokio::test]
+    async fn test_cookies() {
         let request = request_for(
             "GET",
             "/",
             &[("Cookie", r#"a=1; a=2; cids="1,2"; empty="#)],
             "",
         );
-        let cookies = request.cookies();
+        let cookies = request.cookies().await;
         assert_eq!(cookies.get("a"), Some(&Value::from("1")));
         assert_eq!(cookies.get("cids"), Some(&Value::from("1,2")));
         assert_eq!(cookies.get("empty"), Some(&Value::from("")));
         assert!(cookies.get("missing").is_none());
+    }
+
+    /// `_sanitize_cookies` (requestlib.py:230): the `ir.http` hook runs on the
+    /// parsed cookies once the database is known, and the sanitized dict it
+    /// returns becomes the request cookies.
+    #[tokio::test]
+    async fn test_cookies_sanitize_hook() {
+        use odoo_orm::environments::Environment;
+        use odoo_orm::method::{Method, MethodFn};
+        use odoo_orm::model_class::{MethodChain, ModelClass, ModelMeta};
+        use odoo_orm::registry::Registry;
+
+        odoo_orm::method! {
+            /// Stand-in `ir.http._sanitize_cookies`: upper-cases the `cids`
+            /// value and returns the dict (the mutation-in-place of Python).
+            async fn sanitize_stub(_recs: &Records, args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+                -> OdooResult<Ret>
+            {
+                let mut cookies = args.first().and_then(Value::as_object).cloned().unwrap_or_default();
+                if let Some(Value::Str(cids)) = cookies.get("cids").cloned() {
+                    cookies.insert("cids".into(), Value::from(cids.to_uppercase()));
+                    return Ok(Ret::Value(Value::Object(cookies)));
+                }
+                Ok(Ret::None)
+            }
+        }
+
+        let mut registry = Registry::init("test_cookies_hook", Vec::new());
+        let mut ir_http = ModelClass::new("ir.http", ModelMeta::new("ir.http"));
+        let sanitize: MethodFn = sanitize_stub;
+        ir_http
+            .methods
+            .insert("_sanitize_cookies".to_string(), Arc::new(MethodChain::from_methods(vec![Method::new("_sanitize_cookies", sanitize)])));
+        registry.set_model("ir.http", Arc::new(ir_http));
+        let env = Environment::detached(Arc::new(registry));
+
+        let request = request_for("GET", "/", &[("Cookie", "cids=1,2")], "");
+        // without the database the raw cookies are served (and cached -- the
+        // first access wins, like the Python cached_property)
+        let cookies = request.cookies().await;
+        assert_eq!(cookies.get("cids"), Some(&Value::from("1,2")));
+
+        // a request whose database is set runs the hook
+        let request = request_for("GET", "/", &[("Cookie", "cids=1,2")], "");
+        request.set_env(env);
+        let cookies = request.cookies().await;
+        assert_eq!(cookies.get("cids"), Some(&Value::from("1,2".to_uppercase())));
+        // the property is cached: the same dict comes back
+        assert_eq!(request.cookies().await.get("cids"), Some(&Value::from("1,2".to_uppercase())));
     }
 
     /// `bearer_readonly`: a read-only api key in a Bearer header.

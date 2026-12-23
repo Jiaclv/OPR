@@ -921,6 +921,7 @@ pub async fn set_session_and_dbname(request: &Request) -> OdooResult<()> {
     // `sid = request.httprequest.cookies.get('session_id', '')`
     let sid = request
         .cookies()
+        .await
         .get("session_id")
         .and_then(Value::as_str)
         .unwrap_or("")

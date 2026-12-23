@@ -6,8 +6,9 @@
 //! pure-data result ([`odoo_tools::send_file::SendFile`]), which this module
 //! converts to a [`Response`]: the `Range` support (the conditional-request
 //! computation, the 206 slicing and the 304/412/416 statuses) lives there,
-//! the port streams the file slice. The `url` type of `Stream` needs the
-//! global `root` of `router.py` (unit http-routing) and stays a `todo!`.
+//! the port streams the file slice. The `url` type of `Stream` asks
+//! `router::root().get_static_file` whether the URL targets a file of an
+//! addon, like the Python constructor.
 
 use std::path::PathBuf;
 use std::time::UNIX_EPOCH;
@@ -141,7 +142,7 @@ impl Stream {
         path: Option<PathBuf>,
         url: Option<String>,
     ) -> OdooResult<Stream> {
-        let stream = Stream { type_, data, path, url, conditional: true, etag: StreamEtag::Auto, ..Default::default() };
+        let mut stream = Stream { type_, data, path, url, conditional: true, etag: StreamEtag::Auto, ..Default::default() };
         let present = match stream.type_ {
             StreamType::Data => stream.data.is_some(),
             StreamType::Path => stream.path.is_some(),
@@ -154,8 +155,16 @@ impl Stream {
             // Python: `from .router import root; static_path = root.get_static_file(
             //     self.url, host=request.httprequest.environ.get('HTTP_HOST', ''))`
             // — when the URL targets a file of an addon, the stream becomes a
-            // path stream.
-            todo!("TODO(port): stream.py:94 uses router.root.get_static_file (unit http-routing)")
+            // path stream (`self.__dict__.update(vars(static_stream))`: every
+            // attribute is replaced).
+            let host = crate::root::request_opt()
+                .map(|request| request.header("host").unwrap_or_default())
+                .unwrap_or_default();
+            if let Some(static_path) =
+                crate::router::root().get_static_file(stream.url.as_deref().unwrap_or_default(), &host)
+            {
+                stream = Stream::from_path(&static_path, &[], true)?;
+            }
         }
         Ok(stream)
     }
