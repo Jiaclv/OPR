@@ -1,0 +1,46 @@
+# mail-mdl-discuss_res_partner
+- Crate: odoo-addon-mail (`crates/addons/mail/src/models/discuss_res_partner.rs` + `discuss_res_partner/`)
+- Source: mail/models/discuss: res_partner.py (214), res_users.py (80), res_users_settings.py (67), res_users_settings_volumes.py (55)
+- Status: partial (all four model descriptions, fields and every DB-side method body are ported; 8 bodies/fragments remain `todo!()` pending the mail tools discuss `Store`)
+
+## Ported
+- discuss_res_partner.rs: unit entry — module doc, `#[path]` submodules, the dynamic-call plumbing (`db_id`, `ret_value`, `ret_records`, `ids_of_value`, `rec_ids_value`, `id_or_null`, `ids_value_list`, `domain_value`), `defs()` in Python file order, defs test.
+- discuss_res_partner/res_partner.rs: `ResPartner` (pure `res.partner` extension) ModelDef — the partial index `_internal_active_idx`, the 4 fields (channel_ids many2many through discuss_channel_member, channel_member_ids, is_in_call compute + `base.group_system`, rtc_session_ids), 7 method registrations; `_compute_is_in_call`; `_compute_display_name` (the `display_email` context branch with the formatted/plain email suffix, `call_super` otherwise); `search_for_channel_invite` (search + the `single_email_re` / `email_normalize` email fallback with the `discuss.channel._allow_invite_by_email`, `discuss.channel.member` count and `mail.mail` sudo count — result dict `todo!()` at the `store_data` seam); `_get_channel_invite_domain` (full domain construction, channel group_public_id branch, returns the legacy form); `_search_for_channel_invite` (channel search, the composed domain, the internal-partners `search_fetch` narrowing, `search` with `limit+1` / `order="name, id"` — `store.add` seam); `_store_channel_invite_fields` (signature, body `todo!()`); `get_mention_suggestions_from_channel` (channel/parent_channel union, mention domain + extra_domain with group_public_id, `_search_mention_suggestions` dynamic call, the channel.member search, the `res.role` search with the `except AccessError` swallow — Store seam); meta/fields/methods/domain/email/db_id tests.
+- discuss_res_partner/res_users.rs: `ResUsers` (pure `res.users` extension) ModelDef — the `is_in_call` related field; `create` (`@api.model_create_multi`, `call_super` then the group-restricted `discuss.channel` search + `_subscribe_users_automatically`); `write` (`call_super`, the archived-user reset, the (4)/(6) group-command decode into `res.groups` `all_implied_ids` and the channel resubscription); `unlink` (unsubscribe then `call_super`); `_unsubscribe_from_non_public_channels` (sudo channel.member search, the `reset_role` `filtered_field("channel_role")` write, the filtered unlink with the `group_public_id & (partner.user_ids - self).all_group_ids` emptiness test); `_store_init_fields` / `_store_init_global_fields` (`call_super` then `todo!()` at the `res.one` / `res.attr` seams); meta/fields/methods/group-command-decode/plumbing tests.
+- discuss_res_partner/res_users_settings.rs: `ResUsersSettings` (`_name = _inherit[0] = "res.users.settings"` + `bus.sync.mixin`) ModelDef — volume_settings_ids one2many, channel_notifications selection; `_store_settings_fields` (body `todo!()`); `_sync_field_names` (`call_super` then `todo!()` at `res[None]`); `_format_settings` (`@api.model`, full port: super dict, the `volume_settings_ids` pop, the `volumes` `[("ADD", ...)]` insert); `set_volume_setting` (required-arg errors, the guest-without-partner skip, the search-or-create with the volume write — `_bus_send` payload seam); meta/fields/methods tests.
+- discuss_res_partner/res_users_settings_volumes.rs: `ResUsersSettingsVolumes` (`"res.users.settings.volumes"` + `["bus.listener.mixin", "bus.sync.mixin"]`) ModelDef — the 3 indexed cascade many2one fields, the `volume` float (default 0.5), the two `models.UniqueIndex` and the `models.Constraint`; `_compute_display_name` (`"<user name> - <partner or guest name>"`, falsy-name fallback); `_discuss_users_settings_volume_format` (the discuss dict shape, `None` partner/guest branches); `_bus_channels` (dynamic `user_setting_id._bus_channels()`); `_store_volume_fields` (body `todo!()`); `_sync_field_names` (`call_super` then `todo!()` at `res[None]`); meta/fields/methods tests.
+
+## Not ported (todo!() in code)
+- `search_for_channel_invite` — the result dict carries `store_data`, a `mail.tools.discuss.Store` (res_partner.py:97); the search and the email fallback run before the seam.
+- `_search_for_channel_invite` — `store.add(selectable_partners, ...)` needs `mail.tools.discuss.Store.add` (res_partner.py:158); the method stops before returning the partner ids.
+- `_store_channel_invite_fields` — needs `mail.tools.discuss.Store.FieldList` (res_partner.py:165).
+- `get_mention_suggestions_from_channel` — the result is a `Store` (res_partner.py:196); the searches and the roles search run before the seam.
+- `_store_init_fields` — `res.one(...)` needs `Store.FieldList` (res_users.py:57); the `super()` call runs before the seam.
+- `_store_init_global_fields` — the `res.attr(...)` tail needs `Store.FieldList` (res_users.py:67); the `super()` call runs before the seam.
+- `_store_settings_fields` — needs `Store.FieldList` (res_users_settings.py:23).
+- `_sync_field_names` (res.users.settings) — `self._store_settings_fields(res[None])` needs `Store.FieldList` (res_users_settings.py:28); the `super()` call runs before the seam.
+- `set_volume_setting` — the create branch ends in `volume_setting._bus_send("mail.record/insert", Store()...)` (res_users_settings.py:64); the search-or-create logic runs before the seam.
+- `_store_volume_fields` — needs `Store.FieldList` (res_users_settings_volumes.py:51).
+- `_sync_field_names` (res.users.settings.volumes) — `res[None]` needs `Store.FieldList` (res_users_settings_volumes.py:55); the `super()` call runs before the seam.
+
+## Dropped (no Rust equivalent needed)
+- The `store: Store` type annotation of `_search_for_channel_invite` / the `res: Store.FieldList` annotations — the parameters carry opaque `Value`s until the Store tool exists.
+- `_format_settings` returns the dict through `Ret::Value` — the Python dict travels as a `Value::Object` (contract §14).
+
+## Deviations from the Python behaviour
+- Recordsets travel through dynamic calls as their ids (contract §13): the `channel` argument of `_get_channel_invite_domain` / `_store_channel_invite_fields` and the `store` argument are `Value`s; the receiver browses them on the model it knows.
+- `record.id` on an empty recordset reads as `None` in Python; the port carries it as `Value::Null` in domain leaves (helper `id_or_null`).
+- `search_for_channel_invite` / `get_mention_suggestions_from_channel` run the roles search before the (panicking) Store seam — no side effect, same order as the committed `get_mention_suggestions` of unit mail-mdl-models (see its status file).
+- `_unsubscribe_from_non_public_channels` decomposes the `and`-chained lambda filter into early-return checks; short-circuit semantics are preserved.
+- `write`'s group-command decode keeps the Python list semantics (duplicates allowed, LINK (4) and SET (6) only).
+- `_format_settings` builds `[("ADD", volume_settings)]` as the array `v!([["ADD", volume_settings]])` (the port's convention for Python tuples, JSON-compatible).
+- `email_normalize` result `None` (unnormalizable though `single_email_re` matched) travels as `Value::Null` in the fallback domains and `selectable_email`.
+
+## Dependencies added
+- None (odoo-tools `mail::email_normalize` / `mail::single_email_re_is_match` were already available; log / base64 / mail-parser listed by the crate are unused here).
+
+## For the integrator
+- All eleven `todo!()` seams above have one root cause: the discuss `Store` tool (`mail/tools/discuss.py`), ported as unit `mail-tls-discuss` (planned 2026-12-23). When it lands: keep the `res` / `store` parameters as `Value`s (the Store and its field lists travel through dynamic calls with `Store::to_value` / `Store::from_value`, object tokens), replace the `store.add` / `res.one` / `res.attr` / `res.extend` seams and finish the three result assemblies (`search_for_channel_invite` dict, `_search_for_channel_invite` ids return, `get_mention_suggestions_from_channel` Store return, `set_volume_setting` `_bus_send` payload).
+- `res.partner` / `res.users` extensions register after the mail addon's own ones (module load order gives the discuss overrides priority); the `_compute_display_name` override calls the base via `call_super`, and `_store_init_*` call the mail res_users implementations of unit mail-mdl-res_role through the same chain — dynamic, no wiring needed.
+- `res.users.settings` redefinition sits on the `bus.addon` base model and the `bus.sync.mixin` of unit mail-mdl-res_role; `res.users.settings.volumes` needs `bus.listener.mixin` (bus addon) and `_bus_send` / `_bus_channels` — all dynamic calls.
+- `discuss.channel._allow_invite_by_email`, `discuss.channel._subscribe_users_automatically`, `discuss.channel._types_allowing_seen_infos`, `res.partner._get_mention_suggestions_domain`, `res.partner._search_mention_suggestions`, `res.role.search` and `res.users.settings._find_or_create_for_user` are reached dynamically; they need units mail-mdl-discuss_discuss_channel, mail-mdl-models, mail-mdl-res_role and base-res-users-2 at run time.
