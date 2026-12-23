@@ -37,6 +37,17 @@ MODEL_DIRS = ("models", "wizard", "report")
 SKIP_DIRS = ("tests", "static", "data", "views", "security", "demo", "i18n", "wizards")
 PREFIX = {"models": "mdl", "wizard": "wiz", "report": "rep", "controllers": "ctl", "tools": "tls"}
 KINDS = ("models", "controllers", "tools", "hooks")
+# Plain modules that join the unit of the file that uses them: a unit crate
+# compiles only its own files, so a module and its user can only be verified
+# together (the plan then lists several files for one unit; they reference each
+# other with their crate paths, `crate::tools::<name>` or `crate::<name>`).
+COMPANIONS = {
+    # jwt.py is imported by web_push.py
+    "mail": {"jwt": "web_push"},
+    # websocket.py, bus_dispatcher.py and the tools import each other: one unit
+    "bus": {name: "websocket" for name in (
+        "websocket_protocol", "session_helpers", "bus_dispatcher", "orjson", "misc", "notifications")},
+}
 
 
 def slug(name):
@@ -249,6 +260,14 @@ def addon_units(source_root, addon, max_lines, manifest=None):
         except SyntaxError:
             ranges = [(1, n)]
         stem = f.replace("/", "_")
+        owner = COMPANIONS.get(addon, {}).get(stem)
+        if owner and len(ranges) == 1:
+            result["tools"].append({
+                "unit": "%s-tls-%s" % (slug(addon), owner),
+                "file": stem if prefix_dir is None else "%s/%s" % (prefix_dir, stem),
+                "python": "%s (imported by %s.py: ported and verified in the unit of that file)" % (where, owner),
+            })
+            return
         for i, (first_line, last_line) in enumerate(ranges):
             suffix = "" if i == 0 else "_%d" % (i + 1)
             python = where if len(ranges) == 1 else "%s L%d-%d" % (where, first_line, last_line)

@@ -175,12 +175,15 @@ if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
                 if ($line -match '^\s*(odoo_addon_[A-Za-z0-9_\-]+)\s*=') { $addonWithout += $Matches[1] }
             }
         }
+        $kind = ''
+        if ($plan.PSObject.Properties.Name -contains 'kind') { $kind = [string]$plan.kind }
         foreach ($group in ($plan.units | Group-Object unit)) {
             $Units[$group.Name] = @{
                 Crate = "crates/addons/$addon"
                 Modules = @($group.Group | ForEach-Object { $_.file })
                 Includes = $addonShim
                 Without = $addonWithout
+                Kind = $kind
             }
         }
     }
@@ -259,6 +262,32 @@ function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
     # a unit file named after a Rust keyword (sale/const.py) is a raw identifier
     if ($RustKeywords -contains $name) { $name = 'r#' + $name }
     return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $name + ';'))
+}
+
+function Unit-Module-Lines([string]$crateRel, $mods, [int]$levels, [string]$kind) {
+    # the lib.rs lines declaring the files of one addon unit. A tools unit
+    # mirrors the real crate: its `tools/<name>` files are declared inside an
+    # inline `tools` module, so the files of a multi-file unit reference each
+    # other with the paths that also hold once the crate is integrated
+    # (`crate::tools::<name>` for a file of tools/, `crate::<name>` for a file
+    # of the root of the addon).
+    $lines = @()
+    $inTools = @($mods | Where-Object { $_.StartsWith('tools/') })
+    $rest = @($mods | Where-Object { -not $_.StartsWith('tools/') })
+    foreach ($mod in $rest) { $lines += (Module-Lines $crateRel $mod $levels) }
+    if ($inTools.Count -gt 0) {
+        if ($kind -eq 'tools') {
+            $lines += 'pub mod tools {'
+            foreach ($mod in $inTools) {
+                foreach ($line in (Module-Lines $crateRel $mod $levels)) { $lines += ('    ' + $line) }
+            }
+            $lines += '}'
+        }
+        else {
+            foreach ($mod in $inTools) { $lines += (Module-Lines $crateRel $mod $levels) }
+        }
+    }
+    return $lines
 }
 
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')
@@ -418,7 +447,9 @@ foreach ($unit in $UnitNames) {
         ''
     )
     $lib += '// Owned by this unit:'
-    foreach ($mod in $info.Modules) { $lib += (Module-Lines $crateRel $mod 5) }
+    $kind = ''
+    if ($info.ContainsKey('Kind')) { $kind = [string]$info.Kind }
+    $lib += (Unit-Module-Lines $crateRel @($info.Modules) 5 $kind)
     if ($localIncludes.Count -gt 0) {
         $lib += ''
         $lib += '// Built on (other units of this crate; read-only here):'

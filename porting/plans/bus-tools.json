@@ -3,29 +3,29 @@
  "kind": "tools",
  "units": [
   {
-   "unit": "bus-tls-misc",
+   "unit": "bus-tls-websocket",
    "file": "tools/misc",
-   "python": "bus/tools/misc.py"
+   "python": "bus/tools/misc.py (imported by websocket.py: ported and verified in the unit of that file)"
   },
   {
-   "unit": "bus-tls-notifications",
+   "unit": "bus-tls-websocket",
    "file": "tools/notifications",
-   "python": "bus/tools/notifications.py"
+   "python": "bus/tools/notifications.py (imported by websocket.py: ported and verified in the unit of that file)"
   },
   {
-   "unit": "bus-tls-orjson",
+   "unit": "bus-tls-websocket",
    "file": "tools/orjson",
-   "python": "bus/tools/orjson.py"
+   "python": "bus/tools/orjson.py (imported by websocket.py: ported and verified in the unit of that file)"
   },
   {
-   "unit": "bus-tls-bus_dispatcher",
+   "unit": "bus-tls-websocket",
    "file": "bus_dispatcher",
-   "python": "bus/bus_dispatcher.py"
+   "python": "bus/bus_dispatcher.py (imported by websocket.py: ported and verified in the unit of that file)"
   },
   {
-   "unit": "bus-tls-session_helpers",
+   "unit": "bus-tls-websocket",
    "file": "session_helpers",
-   "python": "bus/session_helpers.py"
+   "python": "bus/session_helpers.py (imported by websocket.py: ported and verified in the unit of that file)"
   },
   {
    "unit": "bus-tls-websocket",
@@ -33,9 +33,9 @@
    "python": "bus/websocket.py"
   },
   {
-   "unit": "bus-tls-websocket_protocol",
+   "unit": "bus-tls-websocket",
    "file": "websocket_protocol",
-   "python": "bus/websocket_protocol.py"
+   "python": "bus/websocket_protocol.py (imported by websocket.py: ported and verified in the unit of that file)"
   }
  ]
 }
