@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/account/tools/after_commit.py` (unit
-//! account-tools-after_commit): postpone the call of a model method until
+//! account-tls-after_commit): postpone the call of a model method until
 //! the current transaction is committed.
 //!
 //! Python wraps a model method with the `after_commit` decorator; in this
@@ -13,16 +13,14 @@
 //! already committed.
 //!
 //! Deviations are listed in the status file
-//! (`porting/status/account-tools-after_commit.md`).
+//! (`porting/status/account-tls-after_commit.md`).
 
 use std::future::Future;
-use std::sync::Arc;
 
 // every ported file starts with the prelude; this file uses `Value`,
 // `Object` and `OdooResult` from it
 #[allow(unused_imports)]
 use odoo::prelude::*;
-use odoo_orm::addon::ModelDef;
 use odoo_orm::environments::Environment;
 use odoo_orm::method::Ret;
 use odoo_orm::records::Records;
@@ -106,12 +104,6 @@ where
     Ok(())
 }
 
-/// The model classes of this file (empty: this module only provides free
-/// functions).
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    Vec::new()
-}
-
 // ---------------------------------------------------------------------------
 // Tests: the calling times of the two branches, on a null cursor (every
 // statement succeeds without a database). The post-commit hook needs a real
@@ -123,7 +115,7 @@ pub fn defs() -> Vec<Arc<dyn ModelDef>> {
 mod tests {
     use super::*;
 
-    use std::sync::Mutex;
+    use std::sync::{Arc, Mutex};
 
     use odoo::sql_db::Cursor;
     use odoo_orm::identifiers::Id;
@@ -266,11 +258,5 @@ mod tests {
         recs.env().cr().postcommit.run().await.expect("run the hooks");
         assert_eq!(*calls.lock().unwrap(), 1);
         assert_eq!(*same_env.lock().unwrap(), Some(false));
-    }
-
-    /// The file defines no model: `defs()` stays empty.
-    #[test]
-    fn test_defs_is_empty() {
-        assert!(defs().is_empty());
     }
 }

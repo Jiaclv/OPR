@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/account/tools/dict_to_xml.py` (unit
-//! account-tools-dict_to_xml): render a Python dict (`Object`) as an XML
+//! account-tls-dict_to_xml): render a Python dict (`Object`) as an XML
 //! node, the way `lxml.etree` builds it in the Python source.
 //!
 //! `odoo_tools::xml_utils` only provides document parsing/serializing over
@@ -9,19 +9,19 @@
 //! ([`Element`]) that keeps the Python semantics: namespaces (an ordered
 //! `nsmap`, `{uri}local` tag names in the lxml `QName.text` form),
 //! attributes in insertion order, optional text and ordered children, and an
-//! lxml-like `tostring()`.
+//! lxml-like `tostring()`. The escaping of the text content and of the
+//! attribute values is `quick-xml`'s (`minimal_escape` for the text, like
+//! lxml, `escape` for the attribute values).
 //!
 //! Not ported (no Rust equivalent needed): `from lxml import etree` (the
 //! [`Element`] stand-in below).
-
-use std::sync::Arc;
 
 // every ported file starts with the prelude; this file uses `Object`/`Value`
 // and `OdooError` from it
 #[allow(unused_imports)]
 use odoo::prelude::*;
-use odoo_orm::addon::ModelDef;
 use odoo_tools::xml_utils::remove_control_characters;
+use quick_xml::escape::{escape, minimal_escape};
 
 // ---------------------------------------------------------------------------
 // The minimal element tree (the `lxml.etree` stand-in)
@@ -125,14 +125,16 @@ fn split_qname(name: &str) -> (Option<&str>, &str) {
     (None, name)
 }
 
-/// Escape `&`, `<` and `>` in text content.
+/// Escape the text content (`&`, `<` — quick-xml's `minimal_escape`, the
+/// escaping lxml applies to text).
 fn escape_text(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    minimal_escape(text).into_owned()
 }
 
-/// Escape `&`, `<`, `>` and `"` in an attribute value.
+/// Escape `&`, `<`, `>`, `'` and `"` in an attribute value
+/// (quick-xml's `escape`).
 fn escape_attr(text: &str) -> String {
-    escape_text(text).replace('"', "&quot;")
+    escape(text).into_owned()
 }
 
 /// The prefix to use for a namespace URI: `Some(None)` for the default
@@ -473,12 +475,6 @@ pub fn dict_to_xml(
     }
 
     Ok(Some(element))
-}
-
-/// The model classes of this file (empty: this module only provides free
-/// functions).
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    Vec::new()
 }
 
 // ---------------------------------------------------------------------------
@@ -900,11 +896,5 @@ mod tests {
             .expect("dict_to_xml")
             .expect("rendered");
         assert_xml_equal(&element, "<FromTemplate attribute=\"value\"/>");
-    }
-
-    /// The file defines no model: `defs()` stays empty.
-    #[test]
-    fn test_defs_is_empty() {
-        assert!(defs().is_empty());
     }
 }

@@ -1,5 +1,5 @@
 //! Port of `odoo/addons/account/tools/structured_reference.py` (unit
-//! account-tools-structured_reference): sanitize, format and validate
+//! account-tls-structured_reference): sanitize, format and validate
 //! structured payment references for the SEPA countries Odoo supports here
 //! (ISO 11649, Belgium, Denmark, Finland, Norway/Sweden, the Netherlands and
 //! Slovenia).
@@ -12,13 +12,12 @@
 //!
 //! Not ported (no Rust equivalent needed): the `re`/`itertools` imports.
 
-use std::sync::{Arc, LazyLock};
+use std::sync::LazyLock;
 
 // every ported file starts with the prelude, even this pure-logic one that
 // touches no `Value`
 #[allow(unused_imports)]
 use odoo::prelude::*;
-use odoo_orm::addon::ModelDef;
 use regex::Regex;
 
 // ---------------------------------------------------------------------------
@@ -593,12 +592,6 @@ pub fn is_valid_structured_reference_for_country(reference: Option<&str>, countr
     }
 }
 
-/// The model classes of this file (empty: this module only provides free
-/// functions).
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    Vec::new()
-}
-
 // ---------------------------------------------------------------------------
 // Tests: the vectors of odoo/addons/account/tests/test_structured_reference.py
 // (which run against the stdnum algorithms), verbatim, plus the examples of
@@ -823,11 +816,5 @@ mod tests {
         assert!(is_valid_structured_reference_for_country(Some("RF18 5390 0754 7034 "), "FR"));
         // Test an empty reference
         assert!(!is_valid_structured_reference_for_country(Some(""), ""));
-    }
-
-    /// The file defines no model: `defs()` stays empty.
-    #[test]
-    fn test_defs_is_empty() {
-        assert!(defs().is_empty());
     }
 }
