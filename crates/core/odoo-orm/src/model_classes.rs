@@ -1016,6 +1016,8 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
     let mut explanation: Option<String> = None;
     let mut fold_name: Option<String> = None;
     let mut table_sql: Option<String> = None;
+    let mut clear_cache_name = None;
+    let mut clear_cache_on_fields = None;
     let mut inherits = IndexMap::new();
     let mut depends: IndexMap<String, Vec<String>> = IndexMap::new();
 
@@ -1043,6 +1045,12 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         }
         if def_meta.table_sql.is_some() {
             table_sql = def_meta.table_sql;
+        }
+        if def_meta.clear_cache_name.is_some() {
+            clear_cache_name = def_meta.clear_cache_name;
+        }
+        if def_meta.clear_cache_on_fields.is_some() {
+            clear_cache_on_fields = def_meta.clear_cache_on_fields;
         }
         if let Some(def_description) = def_meta.description {
             if !def_description.is_empty() {
@@ -1094,6 +1102,8 @@ pub fn init_model_class_attributes(registry: &mut Registry, name: &str) -> OdooR
         model_cls.meta.explanation = explanation;
         model_cls.meta.fold_name = fold_name;
         model_cls.meta.table_sql = table_sql;
+        model_cls.meta.clear_cache_name = clear_cache_name;
+        model_cls.meta.clear_cache_on_fields = clear_cache_on_fields;
         model_cls.meta.inherits.clear();
         model_cls.inherits.clear();
         for (comodel, field) in inherits {
@@ -1406,6 +1416,54 @@ mod tests {
 
     fn defs_of(registry: &Registry, name: &str) -> usize {
         registry.models_meta().get(name).map(|composition| composition.defs.len()).unwrap_or(0)
+    }
+
+    /// An extension declaring the registry cache it clears (`_clear_cache_name
+    /// = 'default'`, `_clear_cache_on_fields = ('name',)`, the shape of
+    /// mail.message.subtype, models.py:486).
+    struct CacheExtA;
+    impl ModelDef for CacheExtA {
+        fn module(&self) -> &'static str {
+            "test_cache"
+        }
+        fn meta(&self) -> ModelMeta {
+            ModelMeta::extending(&["a"]).clear_cache_name("default").clear_cache_on_fields(&["name"])
+        }
+        fn fields(&self) -> Vec<FieldDef> {
+            Vec::new()
+        }
+    }
+
+    #[test]
+    fn test_clear_cache_name_and_fields_of_the_class() {
+        let mut registry = registry();
+        let plain = add_to_registry(&mut registry, Arc::new(DefA)).unwrap();
+        // a plain model invalidates no registry cache
+        assert_eq!(crate::models_write::clear_cache_name(&plain), None);
+        let class = add_to_registry(&mut registry, Arc::new(CacheExtA)).unwrap();
+        assert_eq!(class.meta.clear_cache_name.as_deref(), Some("default"));
+        assert_eq!(class.meta.clear_cache_on_fields, Some(Some(vec!["name".to_string()])));
+        assert_eq!(crate::models_write::clear_cache_name(&class).as_deref(), Some("default"));
+        // only a write on one of the listed fields invalidates it
+        assert!(crate::models_write::clear_cache_on_fields(&class, &Object::new()).is_none());
+        let mut vals = Object::new();
+        vals.insert("size".to_string(), Value::from(1));
+        assert!(crate::models_write::clear_cache_on_fields(&class, &vals).is_none());
+        vals.insert("name".to_string(), Value::from("x"));
+        assert_eq!(
+            crate::models_write::clear_cache_on_fields(&class, &vals).as_deref(),
+            Some("default")
+        );
+        // without `_clear_cache_on_fields` every write invalidates (Python's `None`)
+        let mut class = class;
+        let class = Arc::make_mut(&mut class);
+        class.meta.clear_cache_on_fields = None;
+        let mut vals = Object::new();
+        vals.insert("size".to_string(), Value::from(2));
+        assert_eq!(
+            crate::models_write::clear_cache_on_fields(class, &vals).as_deref(),
+            Some("default")
+        );
     }
 
     #[test]

@@ -846,28 +846,36 @@ async fn determine_inverse(field: &FieldDef, records: &Records) -> OdooResult<()
 }
 
 /// `self._clear_cache_name` / `_clear_cache_on_fields` (models.py:3982): the
-/// cache to invalidate for these ``vals`` — the constants live on
-/// `CachedModel` (`_clear_cache_name = 'stable'`, the property
-/// `_clear_cache_on_fields` returning `_cached_data_fields`,
-/// models_cached.py:21/31); the port keeps them as the registered
-/// [`crate::models_cached::CachedSpec`]. Returns `None` when nothing is
-/// invalidated (an empty `_clear_cache_on_fields` never invalidates: Python's
-/// `vals.keys().isdisjoint(())` is `True`).
-fn clear_cache_on_fields(class: &crate::model_class::ModelClass, vals: &Object) -> Option<String> {
-    let spec = crate::models_cached::cached_spec(&class.name)?;
-    let on_fields = spec.clear_cache_on_fields();
-    if on_fields.iter().any(|field| vals.contains_key(field.as_str())) {
-        Some(crate::models_cached::CLEAR_CACHE_NAME.to_string())
-    } else {
-        None
-    }
+/// cache to invalidate for these ``vals`` — the class attributes of the
+/// model (`_clear_cache_name = 'default'` on `mail.message.subtype`,
+/// models.py:486), else the constants of `CachedModel`
+/// (`_clear_cache_name = 'stable'`, the property `_clear_cache_on_fields`
+/// returning `_cached_data_fields`, models_cached.py:21/31; the port keeps
+/// them as the registered [`crate::models_cached::CachedSpec`]). Returns
+/// `None` when nothing is invalidated (an empty `_clear_cache_on_fields`
+/// never invalidates: Python's `vals.keys().isdisjoint(())` is `True`).
+pub(crate) fn clear_cache_on_fields(class: &crate::model_class::ModelClass, vals: &Object) -> Option<String> {
+    let cache_name = clear_cache_name(class)?;
+    // `_clear_cache_on_fields is None` invalidates on every write
+    let on_fields: Option<Vec<String>> = match class.meta.clear_cache_on_fields.clone() {
+        Some(explicit) => explicit,
+        None => crate::models_cached::cached_spec(&class.name).map(|spec| spec.clear_cache_on_fields().to_vec()),
+    };
+    let invalidates = match on_fields {
+        None => true,
+        Some(fields) => fields.iter().any(|field| vals.contains_key(field.as_str())),
+    };
+    invalidates.then_some(cache_name)
 }
 
-/// `self._clear_cache_name` (models.py:3799, 4227) — `''` (no invalidation) on
-/// a plain model, `'stable'` on a `CachedModel` subclass (models_cached.py:21).
+/// `self._clear_cache_name` (models.py:3799, 4227): `''` (no invalidation) on
+/// a plain model that does not override it, the class attribute when it does
+/// (`mail.message.subtype`, models.py:486), else `'stable'` on a
+/// `CachedModel` subclass (models_cached.py:21).
 pub(crate) fn clear_cache_name(class: &crate::model_class::ModelClass) -> Option<String> {
-    crate::models_cached::cached_spec(&class.name)
-        .map(|_| crate::models_cached::CLEAR_CACHE_NAME.to_string())
+    class.meta.clear_cache_name.clone().filter(|name| !name.is_empty()).or_else(|| {
+        crate::models_cached::cached_spec(&class.name).map(|_| crate::models_cached::CLEAR_CACHE_NAME.to_string())
+    })
 }
 
 /// `self._check_company_auto` (models.py:3991, 4234) — a `BaseModel` class

@@ -137,6 +137,16 @@ pub struct ModelMeta {
     /// replacing the identifier of `_table` in the queries — e.g. the
     /// `SQL('(0)')` of the table-less `account.root`; `None` when unset.
     pub table_sql: Option<String>,
+    /// `_clear_cache_name` (models.py:486, default `''`): the registry cache
+    /// `create()` / `write()` / `unlink()` invalidate. `None` means "unset"
+    /// (the extension metas and the plain models); a `CachedModel` subclass
+    /// gets `'stable'` from its registered spec
+    /// ([`crate::models_cached::CLEAR_CACHE_NAME`]).
+    pub clear_cache_name: Option<String>,
+    /// `_clear_cache_on_fields` (models.py:487): the fields of `write()` that
+    /// trigger that invalidation. `None` means "unset"; `Some(None)` means all
+    /// fields (the `BaseModel` default), `Some(Some(fields))` the listed ones.
+    pub clear_cache_on_fields: Option<Option<Vec<String>>>,
     /// The SQL constraints (`_sql_constraints`, the old-style declarations).
     pub sql_constraints: Vec<SqlConstraint>,
     /// The `models.Index` / `models.UniqueIndex` objects declared on the class
@@ -169,6 +179,8 @@ impl ModelMeta {
             explanation: None,
             fold_name: None,
             table_sql: None,
+            clear_cache_name: None,
+            clear_cache_on_fields: None,
             sql_constraints: Vec::new(),
             indexes: Vec::new(),
         }
@@ -253,6 +265,19 @@ impl ModelMeta {
     /// Set `_check_company_auto`.
     pub fn check_company_auto(mut self, check: bool) -> ModelMeta {
         self.check_company_auto = Some(check);
+        self
+    }
+
+    /// Set `_clear_cache_name` (`'default'` on `mail.message.subtype`).
+    pub fn clear_cache_name(mut self, cache_name: impl Into<String>) -> ModelMeta {
+        self.clear_cache_name = Some(cache_name.into());
+        self
+    }
+
+    /// Set `_clear_cache_on_fields` to the given fields: `write()` invalidates
+    /// the cache of [`ModelMeta::clear_cache_name`] when one of them is written.
+    pub fn clear_cache_on_fields(mut self, field_names: &[&str]) -> ModelMeta {
+        self.clear_cache_on_fields = Some(Some(field_names.iter().map(|name| name.to_string()).collect()));
         self
     }
 
