@@ -64,6 +64,10 @@ sha2 = "0.10"
 md-5 = "0.10"
 hmac = "0.12"
 pbkdf2 = { version = "0.12", features = ["simple"] }
+# web push (RFC 8291 message encryption, RFC 8292 VAPID) and the JWT of mail/tools/jwt.py
+p256 = { version = "0.13", features = ["ecdh"] }
+aes-gcm = "0.10"
+hkdf = "0.12"
 log = { version = "0.4", features = ["std"] }
 env_logger = "0.11"
 bitflags = "2"
@@ -77,6 +81,8 @@ fs2 = "0.4"
 lru = "0.14"
 moka = { version = "0.12", features = ["future"] }
 encoding_rs = "0.8"
+# charset detection of the link preview (chardet, mail/tools/link_preview.py)
+chardetng = "0.1"
 unicode-normalization = "0.1"
 unidecode = "0.3"
 whoami = "1"

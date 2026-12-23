@@ -36,3 +36,17 @@ mail-parser = { workspace = true }
 # the inline-image extraction of mail.message create (mail_message.py:829,
 # `base64.b64decode` and its `binascii.Error`)
 base64 = { workspace = true }
+# mail/tools/jwt.py and web_push.py: ES256 on P-256, ECDH + HKDF + AES-GCM (RFC 8291)
+p256 = { workspace = true }
+hkdf = { workspace = true }
+aes-gcm = { workspace = true }
+hmac = { workspace = true }
+sha2 = { workspace = true }
+rand = { workspace = true }
+# mail/tools/link_preview.py: requests, lxml.html, chardet; web_push.py's
+# `push_to_end_point` is given the session
+reqwest = { workspace = true }
+scraper = { workspace = true }
+chardetng = { workspace = true }
+encoding_rs = { workspace = true }
+url = { workspace = true }
