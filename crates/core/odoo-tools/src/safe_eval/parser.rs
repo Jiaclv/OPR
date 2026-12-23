@@ -1109,7 +1109,19 @@ impl Parser {
                     });
                 }
                 _ => {
-                    args.push(self.parse_expr()?);
+                    let first = self.parse_expr()?;
+                    // a bare `f(x for x in y)`: the generator expression is
+                    // the only argument (Python's `argument: test for_clauses`)
+                    if args.is_empty() && keywords.is_empty() && self.is_comp_start(0) {
+                        let generators = self.parse_comprehension()?;
+                        args.push(Expr::GeneratorExp {
+                            elt: Box::new(first),
+                            generators,
+                        });
+                        self.expect(&Tok::RParen)?;
+                        break;
+                    }
+                    args.push(first);
                 }
             }
             if self.eat(&Tok::Comma) {
@@ -1195,6 +1207,15 @@ impl Parser {
             return Ok(Expr::Tuple(Vec::new()));
         }
         let first = self.parse_expr()?;
+        if self.is_comp_start(0) {
+            // `(x for x in y)`: a generator expression
+            let generators = self.parse_comprehension()?;
+            self.expect(&Tok::RParen)?;
+            return Ok(Expr::GeneratorExp {
+                elt: Box::new(first),
+                generators,
+            });
+        }
         if self.peek() == &Tok::Comma {
             let mut elts = vec![first];
             while self.eat(&Tok::Comma) {

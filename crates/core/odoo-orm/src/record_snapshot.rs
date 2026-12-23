@@ -162,6 +162,7 @@ impl<'a> PathCollector<'a> {
             },
             Expr::ListComp { elt, generators } => self.visit_comprehension(elt, None, generators),
             Expr::SetComp { elt, generators } => self.visit_comprehension(elt, None, generators),
+            Expr::GeneratorExp { elt, generators } => self.visit_comprehension(elt, None, generators),
             Expr::DictComp { key, value, generators } => self.visit_comprehension(key, Some(value), generators),
             other => {
                 let mut children = Vec::new();
@@ -250,7 +251,7 @@ fn sub_expressions<'e>(expr: &'e Expr, out: &mut Vec<&'e Expr>) {
             out.extend(upper.iter().map(|part| &**part));
             out.extend(step.iter().map(|part| &**part));
         }
-        Expr::ListComp { .. } | Expr::SetComp { .. } | Expr::DictComp { .. } => {}
+        Expr::ListComp { .. } | Expr::SetComp { .. } | Expr::DictComp { .. } | Expr::GeneratorExp { .. } => {}
         Expr::JoinedStr { parts } => {
             for part in parts {
                 if let JStrPart::Value(formatted) = part {

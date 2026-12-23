@@ -932,21 +932,13 @@ mod tests {
     }
 
     /// test_compile_expr lines 759 and 764: `sum(x for x in range(4)) + ((x))`
-    /// (with `x: 10` -> 16) and `list(x for x in (1,2))` (-> `[1, 2]`)
-    /// compile and evaluate in Python. The Rust safe_eval parser does not
-    /// accept a bare generator expression as a call argument yet (unit
-    /// tools-c), so the compile-time validation of the generated code fails â€"
-    /// the cases are kept visible as the known gap.
+    /// (with `x: 10` -> 16) and `list(x for x in (1,2))` (-> `[1, 2]`):
+    /// a bare generator expression as a call argument compiles and evaluates
+    /// (the safe_eval parser accepts it; it is evaluated as a list).
     #[test]
-    fn test_compile_expr_genexp_gap() {
-        for expr in ["sum(x for x in range(4)) + ((x))", "list(x for x in (1,2))"] {
-            let mut ctx = CompileContext::new(String::new());
-            let err = _compile_expr(expr, &mut ctx, false).unwrap_err();
-            assert!(
-                err.to_string().contains("invalid syntax in call arguments"),
-                "unexpected error for {expr}: {err}"
-            );
-        }
+    fn test_compile_expr_genexp() {
+        assert_expr("sum(x for x in range(4)) + ((x))", vals! {"x": 10}, Value::from(16i64));
+        assert_expr("list(x for x in (1,2))", Object::new(), v!([1, 2]));
     }
 
     fn compile_missing(expr: &str) -> String {
@@ -1011,8 +1003,15 @@ mod tests {
             compile("(lambda a: a + x)(5)"),
             "(((lambda _arg_a__: _arg_a__ + values.get('x'))(5)))"
         );
-        // `sum(x for x in range(4)) + ((x))` is covered by
-        // test_compile_expr_genexp_gap below.
+        // test_compile_expr line 759: the bare generator argument of sum()
+        assert_eq!(
+            compile("sum(x for x in range(4)) + ((x))"),
+            "((sum(_arg_x__ for _arg_x__ in range(4)) + ((values.get('x')))))"
+        );
+        assert_eq!(
+            compile("list(x for x in (1,2))"),
+            "((list(_arg_x__ for _arg_x__ in (1,2))))"
+        );
         assert_eq!(
             compile("['test_' + x for x in ['a', 'b']]"),
             "((['test_' + _arg_x__ for _arg_x__ in ['a', 'b']]))"
@@ -1236,9 +1235,8 @@ mod tests {
         );
         assert_expr("(lambda a: a + 5)(x)", vals! {"x": 10}, Value::from(15i64));
         assert_expr("(lambda a: a + x)(5)", vals! {"x": 10}, Value::from(15i64));
-        // `sum(x for x in range(4)) + ((x))` (test_compile_expr line 759) is
-        // covered by test_compile_expr_genexp_gap below: the safe_eval parser
-        // does not accept a bare generator expression as a call argument yet.
+        // test_compile_expr line 759: the bare generator argument of sum()
+        assert_expr("sum(x for x in range(4)) + ((x))", vals! {"x": 10}, Value::from(16i64));
         assert_expr(
             "['test_' + x for x in ['a', 'b']]",
             Object::new(),

@@ -989,6 +989,16 @@ impl Interpreter {
                 })?;
                 Ok(Value::Array(out))
             }
+            Expr::GeneratorExp { elt, generators } => {
+                // eager: the consumer builtins iterate it once
+                let mut out = Vec::new();
+                self.run_comprehension(env, generators, 0, &mut |this, cenv| {
+                    let v = this.eval_expr(cenv, elt)?;
+                    out.push(v);
+                    Ok(())
+                })?;
+                Ok(Value::Array(out))
+            }
             Expr::SetComp { elt, generators } => {
                 let mut out: Vec<Value> = Vec::new();
                 self.run_comprehension(env, generators, 0, &mut |this, cenv| {

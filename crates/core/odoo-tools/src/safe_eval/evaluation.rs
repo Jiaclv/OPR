@@ -335,7 +335,9 @@ fn check_expr(allowed: &HashSet<&'static str>, e: &Expr, out: &mut Vec<&'static 
             upper.iter().for_each(|x| check_expr(allowed, x, out));
             step.iter().for_each(|x| check_expr(allowed, x, out));
         }
-        Expr::ListComp { elt, generators } | Expr::SetComp { elt, generators } => {
+        Expr::ListComp { elt, generators }
+        | Expr::SetComp { elt, generators }
+        | Expr::GeneratorExp { elt, generators } => {
             check_expr(allowed, elt, out);
             generators
                 .iter()

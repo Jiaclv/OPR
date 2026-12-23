@@ -214,6 +214,29 @@ fn math_floor_ceil_values() {
 }
 
 #[test]
+fn generator_expressions() {
+    // test_ir_qweb.py test_compile_expr lines 759 and 764 (with x = 10)
+    let mut ctx = Object::new();
+    ctx.insert("x".to_string(), Value::Int(10));
+    assert_eq!(
+        eval_with("sum(x for x in range(4)) + ((x))", ctx).unwrap(),
+        Value::Int(16)
+    );
+    assert_eq!(
+        eval("list(x for x in (1,2))").unwrap(),
+        Value::from_vec([Value::Int(1), Value::Int(2)])
+    );
+    // parenthesized, several generators and a filter
+    assert_eq!(
+        eval("tuple(x * y for x in (1, 2) for y in (3, 4) if x != 2)").unwrap(),
+        Value::Tuple(vec![Value::Int(3), Value::Int(4)])
+    );
+    assert_eq!(eval("max(n * 2 for n in [1, 5, 3])").unwrap(), Value::Int(10));
+    // a bare generator expression is the only argument allowed
+    assert!(eval("sum(x for x in range(3), 1)").is_err());
+}
+
+#[test]
 fn wrap_module_api() {
     let m = wrap_module("mymod", &[("answer", Value::Int(42))]);
     assert_eq!(m.get("answer"), Some(&Value::Int(42)));
@@ -329,9 +352,9 @@ fn comprehensions() {
     let v = eval_with("[x * x for x in nums if x % 2]", ctx).unwrap();
     assert_eq!(v, v!([1, 9, 25]));
     let ctx = vals! {"pairs": v!([v!([1, "a"]), v!([2, "b"])])};
-    let v = eval_with("dict((p[0], p[1]) for p in pairs)", ctx);
-    // GeneratorExp is rejected (documented deviation); dict() of pairs works
-    assert!(v.is_err());
+    // the bare generator argument of dict() (evaluated as the list of pairs)
+    let v = eval_with("dict((p[0], p[1]) for p in pairs)", ctx).unwrap();
+    assert_eq!(v.get("2"), Some(&Value::from("b")));
     let ctx = vals! {"pairs": v!([v!([1, "a"]), v!([2, "b"])])};
     let v = eval_with("dict(pairs)", ctx).unwrap();
     assert_eq!(v.get("2"), Some(&Value::from("b")));

@@ -649,6 +649,7 @@ fn map_children(expr: Expr, f: &mut dyn FnMut(Expr) -> Expr) -> Expr {
         Expr::Slice { lower, upper, step } => Expr::Slice { lower: opt(lower, f), upper: opt(upper, f), step: opt(step, f) },
         Expr::ListComp { elt, generators } => Expr::ListComp { elt: Box::new(f(*elt)), generators: comprehension(generators, f) },
         Expr::SetComp { elt, generators } => Expr::SetComp { elt: Box::new(f(*elt)), generators: comprehension(generators, f) },
+        Expr::GeneratorExp { elt, generators } => Expr::GeneratorExp { elt: Box::new(f(*elt)), generators: comprehension(generators, f) },
         Expr::DictComp { key, value, generators } => Expr::DictComp {
             key: Box::new(f(*key)),
             value: Box::new(f(*value)),

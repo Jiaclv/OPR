@@ -136,6 +136,7 @@ fn ast_type_name(expr: &Expr) -> &'static str {
         Expr::ListComp { .. } => "ListComp",
         Expr::SetComp { .. } => "SetComp",
         Expr::DictComp { .. } => "DictComp",
+        Expr::GeneratorExp { .. } => "GeneratorExp",
         Expr::JoinedStr { .. } => "JoinedStr",
         Expr::NamedExpr { .. } => "NamedExpr",
         Expr::Yield(_) => "Yield",

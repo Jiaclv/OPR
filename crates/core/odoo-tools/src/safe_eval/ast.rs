@@ -261,6 +261,13 @@ pub enum Expr {
         value: Box<Expr>,
         generators: Vec<Comprehension>,
     },
+    /// `ast.GeneratorExp`: `(x for x in y)`, or the bare `f(x for x in y)`
+    /// call argument. Evaluated eagerly into a list (the builtins consume it
+    /// at once; nothing in a safe_eval expression can observe the laziness).
+    GeneratorExp {
+        elt: Box<Expr>,
+        generators: Vec<Comprehension>,
+    },
     /// f-string (`FORMAT_VALUE`, `BUILD_STRING`).
     JoinedStr {
         parts: Vec<JStrPart>,
@@ -430,6 +437,9 @@ impl Expr {
             Expr::ListComp { .. } => &["GET_ITER", "FOR_ITER", "LIST_APPEND"],
             Expr::SetComp { .. } => &["GET_ITER", "FOR_ITER", "SET_ADD"],
             Expr::DictComp { .. } => &["GET_ITER", "FOR_ITER", "MAP_ADD"],
+            Expr::GeneratorExp { .. } => {
+                &["RETURN_GENERATOR", "GET_ITER", "FOR_ITER", "END_FOR", "YIELD_VALUE"]
+            }
             Expr::JoinedStr { parts } => {
                 if parts.iter().any(|p| matches!(p, JStrPart::Value(v) if v.spec.is_some())) {
                     &["FORMAT_WITH_SPEC", "FORMAT_VALUE", "BUILD_STRING"]
@@ -498,7 +508,8 @@ impl Expr {
                 step.iter().for_each(|e| e.collect_names(out));
             }
             Expr::ListComp { elt, generators }
-            | Expr::SetComp { elt, generators } => {
+            | Expr::SetComp { elt, generators }
+            | Expr::GeneratorExp { elt, generators } => {
                 elt.collect_names(out);
                 generators.iter().for_each(|g| {
                     g.target.collect_names_expr(out);

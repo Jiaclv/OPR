@@ -134,8 +134,10 @@
   - odoo-modules: `TranslationImporter` / `get_po_paths` /
     `get_datafile_translation_path` / `trans_export` / `get_iso_codes` /
     `StoredTranslations` / `modules.loading.*` / `Manifest.for_addon`.
-  - odoo-tools: the QWeb genexp-argument parser gap,
-    `code_translations.get_web_translations`. (Landed since:
+  - odoo-tools: `code_translations.get_web_translations`. (Landed since:
+    generator expressions in safe_eval (`Expr::GeneratorExp`, the bare
+    `f(x for x in y)` argument and `(x for x in y)`, evaluated as a list —
+    the two QWeb `test_compile_expr` cases run);
     `view_validation.get_dict_asts` — the `group_by` check of
     `_validate_attributes` runs; `speedscope::shorten` is `pub` and wired into
     `_compute_query_preview`; `math.floor/ceil` in odoo-tools as the `floor` /
@@ -184,9 +186,10 @@
   form); `Registry._login_failures` for `_assert_can_auth`; a `compute_sql`
   consumer + an `SQL` token; `Registry.loaded_xmlids` mutation;
   `Field.get_company_dependent_fallback`; `Field._insert_cache`.
-- odoo-tools: the safe_eval genexp-as-call-argument gap (done:
-  `view_validation.get_dict_asts`; `speedscope::shorten` is `pub`; the QWeb
-  values `floor` / `ceil` are the `math.floor` / `math.ceil` builtins).
+- odoo-tools: nothing open from this list any more (done: generator
+  expressions in safe_eval; `view_validation.get_dict_asts`;
+  `speedscope::shorten` is `pub`; the QWeb values `floor` / `ceil` are the
+  `math.floor` / `math.ceil` builtins).
 - odoo-http: the response hook (docs/HTTP_DESIGN.md §4) for the
   `_dispatch`/`_serve_fallback`/`_redirect` family.
 - odoo-modules: the translation stack (see the families above).

@@ -342,6 +342,7 @@ fn expr_node_name(e: &Expr) -> &'static str {
         Expr::ListComp { .. } => "ListComp",
         Expr::SetComp { .. } => "SetComp",
         Expr::DictComp { .. } => "DictComp",
+        Expr::GeneratorExp { .. } => "GeneratorExp",
         Expr::JoinedStr { parts } => {
             // f-strings are not visited by the Python source either
             if parts.iter().any(|p| matches!(p, JStrPart::Value(_))) {
