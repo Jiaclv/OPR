@@ -1,0 +1,11 @@
+{
+ "addon": "base_setup",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "base_setup-mdl-ir_http",
+   "file": "models/ir_http",
+   "python": "base_setup/models: ir_http.py (13), kpi_provider.py (25), res_config_settings.py (133), res_users.py (37)"
+  }
+ ]
+}

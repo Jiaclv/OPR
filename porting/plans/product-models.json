@@ -1,0 +1,51 @@
+{
+ "addon": "product",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "product-mdl-ir_attachment",
+   "file": "models/ir_attachment",
+   "python": "product/models: ir_attachment.py (26), product_attribute.py (169), product_attribute_custom_value.py (30), product_attribute_value.py (180), product_base_unit.py (13), product_catalog_line_mixin.py (100), product_catalog_mixin.py (252), product_category.py (130), product_combo.py (84), product_combo_item.py (34), product_document.py (75)"
+  },
+  {
+   "unit": "product-mdl-product_pricelist",
+   "file": "models/product_pricelist",
+   "python": "product/models: product_pricelist.py (533), product_pricelist_item.py (677)"
+  },
+  {
+   "unit": "product-mdl-product_product",
+   "file": "models/product_product",
+   "python": "product/models/product_product.py"
+  },
+  {
+   "unit": "product-mdl-product_supplierinfo",
+   "file": "models/product_supplierinfo",
+   "python": "product/models: product_supplierinfo.py (145), product_tag.py (58)"
+  },
+  {
+   "unit": "product-mdl-product_template",
+   "file": "models/product_template",
+   "python": "product/models/product_template.py L1-1479"
+  },
+  {
+   "unit": "product-mdl-product_template_2",
+   "file": "models/product_template_2",
+   "python": "product/models/product_template.py L1481-1900"
+  },
+  {
+   "unit": "product-mdl-product_template_attribute_line",
+   "file": "models/product_template_attribute_line",
+   "python": "product/models: product_template_attribute_line.py (283), product_template_attribute_value.py (229), product_uom.py (52), res_company.py (69), res_config_settings.py (45), res_country_group.py (15), res_currency.py (25), res_groups.py (15), res_partner.py (72), uom_uom.py (32)"
+  },
+  {
+   "unit": "product-wiz-product_label_layout",
+   "file": "wizard/product_label_layout",
+   "python": "product/wizard: product_label_layout.py (198), update_product_attribute_value.py (73)"
+  },
+  {
+   "unit": "product-rep-product_label_report",
+   "file": "report/product_label_report",
+   "python": "product/report: product_label_report.py (114), product_pricelist_report.py (96)"
+  }
+ ]
+}

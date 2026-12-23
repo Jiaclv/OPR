@@ -1,0 +1,11 @@
+{
+ "addon": "html_editor",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "html_editor-mdl-diff_utils",
+   "file": "models/diff_utils",
+   "python": "html_editor/models: diff_utils.py (349), html_field_history_mixin.py (167), ir_attachment.py (108), ir_http.py (23), ir_qweb_fields.py (590), ir_ui_view.py (94), ir_websocket.py (45), models.py (14)"
+  }
+ ]
+}

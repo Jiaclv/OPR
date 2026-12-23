@@ -1,0 +1,11 @@
+{
+ "addon": "bus",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "bus-ctl-home",
+   "file": "controllers/home",
+   "python": "bus/controllers: home.py (38), main.py (13), websocket.py (72)"
+  }
+ ]
+}

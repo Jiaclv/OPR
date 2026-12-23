@@ -1,0 +1,11 @@
+{
+ "addon": "iap",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "iap-mdl-iap_account",
+   "file": "models/iap_account",
+   "python": "iap/models: iap_account.py (384), iap_enrich_api.py (39), iap_service.py (21), iap_service_pack.py (23), res_config_settings.py (8)"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "addon": "resource",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "resource-mdl-res_company",
+   "file": "models/res_company",
+   "python": "resource/models: res_company.py (72), res_users.py (14), resource_calendar.py (1169)"
+  },
+  {
+   "unit": "resource-mdl-resource_calendar_attendance",
+   "file": "models/resource_calendar_attendance",
+   "python": "resource/models: resource_calendar_attendance.py (515), resource_calendar_leaves.py (87), resource_mixin.py (250), resource_resource.py (536)"
+  },
+  {
+   "unit": "resource-mdl-utils",
+   "file": "models/utils",
+   "python": "resource/models/utils.py"
+  }
+ ]
+}

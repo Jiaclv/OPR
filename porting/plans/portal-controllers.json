@@ -1,0 +1,11 @@
+{
+ "addon": "portal",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "portal-ctl-mail",
+   "file": "controllers/mail",
+   "python": "portal/controllers: mail.py (61), message_reaction.py (17), portal.py (1187), thread.py (170), web.py (27)"
+  }
+ ]
+}

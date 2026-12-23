@@ -1,0 +1,11 @@
+{
+ "addon": "base_setup",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "base_setup-ctl-kpi",
+   "file": "controllers/kpi",
+   "python": "base_setup/controllers: kpi.py (177), main.py (59)"
+  }
+ ]
+}

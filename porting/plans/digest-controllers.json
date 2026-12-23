@@ -1,0 +1,11 @@
+{
+ "addon": "digest",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "digest-ctl-portal",
+   "file": "controllers/portal",
+   "python": "digest/controllers/portal.py"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "addon": "html_editor",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "html_editor-ctl-main",
+   "file": "controllers/main",
+   "python": "html_editor/controllers: main.py (843), svg_utils.py (100)"
+  }
+ ]
+}

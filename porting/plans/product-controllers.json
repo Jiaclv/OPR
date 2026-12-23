@@ -1,0 +1,11 @@
+{
+ "addon": "product",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "product-ctl-catalog",
+   "file": "controllers/catalog",
+   "python": "product/controllers: catalog.py (54), pricelist_report.py (95), product_document.py (44)"
+  }
+ ]
+}

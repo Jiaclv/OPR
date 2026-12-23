@@ -1,0 +1,11 @@
+{
+ "addon": "digest",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "digest-mdl-digest",
+   "file": "models/digest",
+   "python": "digest/models: digest.py (572), digest_tip.py (22), res_config_settings.py (10), res_users.py (19)"
+  }
+ ]
+}

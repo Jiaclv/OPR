@@ -1,0 +1,11 @@
+{
+ "addon": "web_tour",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "web_tour-mdl-ir_http",
+   "file": "models/ir_http",
+   "python": "web_tour/models: ir_http.py (11), res_users.py (18), tour.py (111)"
+  }
+ ]
+}

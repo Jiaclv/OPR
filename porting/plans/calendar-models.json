@@ -1,0 +1,36 @@
+{
+ "addon": "calendar",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "calendar-mdl-calendar_alarm",
+   "file": "models/calendar_alarm",
+   "python": "calendar/models: calendar_alarm.py (77), calendar_alarm_manager.py (267), calendar_attendee.py (242), calendar_calendar.py (147)"
+  },
+  {
+   "unit": "calendar-mdl-calendar_event",
+   "file": "models/calendar_event",
+   "python": "calendar/models/calendar_event.py L1-93"
+  },
+  {
+   "unit": "calendar-mdl-calendar_event_2",
+   "file": "models/calendar_event_2",
+   "python": "calendar/models/calendar_event.py L96-1597"
+  },
+  {
+   "unit": "calendar-mdl-calendar_event_3",
+   "file": "models/calendar_event_3",
+   "python": "calendar/models/calendar_event.py L1599-2205"
+  },
+  {
+   "unit": "calendar-mdl-calendar_event_type",
+   "file": "models/calendar_event_type",
+   "python": "calendar/models: calendar_event_type.py (22), calendar_filter.py (65), calendar_recurrence.py (653), calendar_user.py (50), discuss_channel.py (93), ir_http.py (29), mail_activity.py (99), mail_activity_mixin.py (19), mail_activity_type.py (9), res_partner.py (155), res_users.py (209), res_users_settings.py (9), utils.py (11)"
+  },
+  {
+   "unit": "calendar-wiz-calendar_event_archive_or_unlink_wizard",
+   "file": "wizard/calendar_event_archive_or_unlink_wizard",
+   "python": "calendar/wizard: calendar_event_archive_or_unlink_wizard.py (113), calendar_event_multi_archive_or_unlink_wizard.py (55), mail_activity_schedule.py (30)"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "addon": "uom",
+ "kind": "models",
+ "units": [
+  {
+   "unit": "uom-mdl-res_groups",
+   "file": "models/res_groups",
+   "python": "uom/models: res_groups.py (13), uom_uom.py (226)"
+  }
+ ]
+}

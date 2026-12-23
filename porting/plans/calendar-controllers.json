@@ -1,0 +1,11 @@
+{
+ "addon": "calendar",
+ "kind": "controllers",
+ "units": [
+  {
+   "unit": "calendar-ctl-main",
+   "file": "controllers/main",
+   "python": "calendar/controllers/main.py"
+  }
+ ]
+}
