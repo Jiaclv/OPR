@@ -415,7 +415,7 @@ async fn login_body(recs: &Records, credential: &Object, user_agent_env: &Object
     // known timezone (no chrono-tz here to resolve the deprecated aliases --
     // see the unit status file).
     let mut tz: Option<String> = None;
-    if let Some(browser_tz) = request_cookie_tz() {
+    if let Some(browser_tz) = request_cookie_tz().await {
         if all_timezones().iter().any(|name| name == &browser_tz) {
             tz = Some(browser_tz);
         }

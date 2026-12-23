@@ -169,10 +169,11 @@ pub async fn get_asset_content(
 /// `_get_asset_bundle(self, bundle_name, css=True, js=True, binary=False,
 /// debug_assets=False, rtl=False, assets_params=None, autoprefix=False)`.
 ///
-/// Returns the `AssetsBundle` (a value of unit base-assets -- it cannot be
-/// constructed here yet, the body stops at the seam after preparing the
-/// files).
-#[allow(unused_variables, clippy::too_many_arguments)]
+/// Returns the `AssetsBundle` as an object token
+/// ([`odoo::tokens::to_token`]): an asset bundle is no `Value`, the caller
+/// takes it back with `odoo::tokens::from_token::<AssetsBundle>`
+/// (docs/ORM_DESIGN.md §11).
+#[allow(clippy::too_many_arguments)]
 pub async fn get_asset_bundle(
     recs: &Records,
     bundle_name: &str,
@@ -191,11 +192,24 @@ pub async fn get_asset_bundle(
         )?,
     };
     let (files, external_assets) = get_asset_content(recs, bundle_name, Some(assets_params.clone())).await?;
-    let _ = (files, external_assets);
     // AssetsBundle(bundle_name, files, external_assets, env=self.env, css=css,
     //               js=js, binary=binary, debug_assets=debug_assets, rtl=rtl,
     //               assets_params=assets_params, autoprefix=autoprefix)
-    todo!("TODO(port): ir_qweb.py:2980 uses AssetsBundle(...) (unit base-assets)")
+    let bundle = crate::models::assetsbundle::AssetsBundle::new(
+        bundle_name.to_string(),
+        files,
+        external_assets,
+        recs.env().clone(),
+        css,
+        js,
+        binary,
+        debug_assets,
+        rtl,
+        assets_params.as_object().cloned(),
+        autoprefix,
+    )
+    .await?;
+    Ok(odoo::tokens::to_token(bundle))
 }
 
 /// `_links_to_nodes(self, paths, defer_load=False, lazy_load=False,

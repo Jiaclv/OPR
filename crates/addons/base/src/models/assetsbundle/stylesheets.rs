@@ -366,10 +366,24 @@ impl StylesheetAsset {
     /// `PreprocessedCSS.compile` (assetsbundle.py:1057) and the
     /// `ScssStylesheetAsset.compile` override (assetsbundle.py:1117): Python
     /// tries the `libsass` binding first and falls back to the external
-    /// compiler when the import fails; Rust has no libsass binding, so the
-    /// external command always runs (like Python without the `sass` package).
-    /// The `profiler.force_hook()` of the libsass branch is not run.
+    /// `sassc` command when the import fails. The Rust stand-in for the
+    /// binding is the pure-Rust `grass` compiler (same shape: compile in
+    /// process with the bootstrap include path, `CompileError` on failure);
+    /// without it the external command runs, like Python without the `sass`
+    /// package. The `profiler.force_hook()` of the libsass branch is not run.
     pub fn compile(&self, source: &str) -> PipelineResult<String> {
+        if self.kind == StylesheetKind::Scss {
+            // `import sass as libsass` -- the binding compiles when importable
+            let bootstrap = self.bootstrap_path()?;
+            let options = grass::Options::default()
+                .style(grass::OutputStyle::Expanded)
+                .load_paths(&[bootstrap]);
+            match grass::from_string(source.to_string(), &options) {
+                Ok(css) => return Ok(css),
+                // except libsass.CompileError as e: raise CompileError(e.args[0])
+                Err(error) => return Err(PipelineError::Compile(error.to_string())),
+            }
+        }
         let command = self.get_command()?;
         // Popen(command, stdin=PIPE, stdout=PIPE, stderr=PIPE, encoding='utf-8')
         let mut child = match Command::new(&command[0])
@@ -410,6 +424,38 @@ impl StylesheetAsset {
         }
         Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     }
+}
+
+/// `ScssStylesheetAsset(None, inline=inline).compile(source)`
+/// (base_document_layout.py:257, `web`'s `_get_css_for_preview`): a
+/// bundle-less scss asset compiled with the scss pipeline. Python passes
+/// ``None`` as the bundle (only its `.name` is read, on the error path); the
+/// port stands a detached `BundleRef` up because the shared `WebAssetBase`
+/// struct requires one. The compilation errors surface as `OdooError`
+/// (`CompileError` is a `RuntimeError` in Python).
+pub fn compile_inline_scss(
+    env: &odoo_orm::environments::Environment,
+    inline: &str,
+    source: &str,
+) -> OdooResult<String> {
+    let bundle = BundleRef {
+        env: env.clone(),
+        name: String::new(),
+        is_debug_assets: false,
+        css_errors: std::sync::Arc::new(Mutex::new(Vec::new())),
+    };
+    let asset = StylesheetAsset::new(
+        bundle,
+        StylesheetKind::Scss,
+        Some(inline.to_string()),
+        None,
+        None,
+        None,
+        false,
+        false,
+        Object::new(),
+    )?;
+    asset.compile(source).map_err(Into::into)
 }
 
 /// `os.path.dirname(self.url)` (assetsbundle.py:1013) -- Python raises
@@ -623,7 +669,10 @@ mod tests {
         .unwrap();
         assert_eq!(
             asset.get_source().await.unwrap(),
-            "/*! ".to_string() + &asset.base.id() + " */\n.rule1\n    color: blue\n"
+            // `String + &String` is broken workspace-wide by the foreign
+            // `impl Add<LazyGettext> for String` (translate/lazy.rs) -- the
+            // format! keeps the header assembly independent of it
+            format!("/*! {} */\n.rule1\n    color: blue\n", asset.base.id())
         );
         });
     }
@@ -758,5 +807,94 @@ mod tests {
             bundle.css_errors.lock().unwrap()[0]
         );
         });
+    }
+
+    /// The scss tests need `ScssStylesheetAsset.bootstrap_path` to resolve:
+    /// a temporary addons directory with the (empty) bootstrap scss folder is
+    /// pushed on the addons_path for their duration. Serialized with the
+    /// other config-mutating tests.
+    fn with_bootstrap_addons_path(
+        body: impl FnOnce() -> OdooResult<()>,
+    ) -> OdooResult<()> {
+        let _guard = test_support::config_lock();
+        let temp = tempfile::tempdir().map_err(|e| OdooError::internal(format!("tempdir: {e}")))?;
+        std::fs::create_dir_all(temp.path().join("web/static/lib/bootstrap/scss"))
+            .map_err(|e| OdooError::internal(format!("mkdir: {e}")))?;
+        let saved = odoo::config::config().addons_path.clone();
+        odoo::config::update_config(|cfg| {
+            cfg.addons_path = vec![temp.path().to_string_lossy().into_owned()]
+        });
+        let result = body();
+        odoo::config::update_config(|cfg| cfg.addons_path = saved);
+        result
+    }
+
+    /// `ScssStylesheetAsset.compile` (assetsbundle.py:1117): the scss compiles
+    /// through the libsass stand-in (grass) with expanded output.
+    #[test]
+    fn scss_compile_expands_and_evaluates() {
+        with_bootstrap_addons_path(|| {
+            let env = test_support::detached_env();
+            let asset = StylesheetAsset::new(
+                test_support::bundle_ref(&env, "test.bundle"),
+                StylesheetKind::Scss,
+                Some("// css_for_preview".to_string()),
+                None,
+                None,
+                None,
+                false,
+                false,
+                Object::new(),
+            )
+            .unwrap();
+            let css = asset.compile("$c: red; .a { color: $c; }")?;
+            assert!(css.starts_with(".a {\n  color: red;\n}"), "{css}");
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    /// `ScssStylesheetAsset.compile` of a broken source raises `CompileError`
+    /// (assetsbundle.py:1142).
+    #[test]
+    fn scss_compile_error_is_compile_error() {
+        with_bootstrap_addons_path(|| {
+            let env = test_support::detached_env();
+            let asset = StylesheetAsset::new(
+                test_support::bundle_ref(&env, "test.bundle"),
+                StylesheetKind::Scss,
+                Some("// css_for_preview".to_string()),
+                None,
+                None,
+                None,
+                false,
+                false,
+                Object::new(),
+            )
+            .unwrap();
+            let err = asset.compile(".a { color: ; }").unwrap_err();
+            assert!(matches!(err, PipelineError::Compile(_)), "{err:?}");
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    /// `compile_inline_scss` (the `ScssStylesheetAsset(None, inline=...)`
+    /// shape of `web`'s `_get_css_for_preview`).
+    #[test]
+    fn compile_inline_scss_compiles() {
+        with_bootstrap_addons_path(|| {
+            let env = test_support::detached_env();
+            let css = super::compile_inline_scss(
+                &env,
+                "// css_for_preview",
+                "$p: #123456; body { color: $p; }",
+            )?;
+            assert!(css.starts_with("body {\n  color: #123456;\n}"), "{css}");
+            // a syntax error surfaces as an OdooError
+            assert!(super::compile_inline_scss(&env, "", ".a { color: ; }").is_err());
+            Ok(())
+        })
+        .unwrap();
     }
 }

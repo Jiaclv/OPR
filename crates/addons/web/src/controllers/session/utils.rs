@@ -10,6 +10,7 @@
 //! of the port (`odoo_http::root::request()`), like every ported controller.
 
 use std::collections::{HashSet, VecDeque};
+use std::io::Read as _;
 
 use odoo::prelude::*;
 use odoo_http::requestlib::{url_encode, Request};
@@ -851,15 +852,55 @@ pub async fn is_user_internal(uid: i64) -> OdooResult<bool> {
 pub fn _local_web_translations(trans_file: &str) -> OdooResult<Option<Vec<Object>>> {
     let mut messages: Vec<Object> = Vec::new();
     // try: file_open(trans_file, filter_ext=('.po')) ... except Exception: return None
-    let t_file = match odoo_tools::misc::file_open(trans_file, "r", &[".po"], &[]) {
+    let mut t_file = match odoo_tools::misc::file_open(trans_file, "r", &[".po"], &[]) {
         Ok(t_file) => t_file,
         Err(_) => return Ok(None),
     };
-    let _ = t_file; // dropped at the end of the Python `with` block
-    // `po = babel.messages.pofile.read_po(t_file)` — no PO parser in the Rust
-    // dependencies, so the messages below cannot be produced yet.
-    let _ = &mut messages;
-    todo!("TODO(port): utils.py:276 uses babel.messages.pofile.read_po (third-party babel; no PO parser in the Rust dependencies)")
+    // po = babel.messages.pofile.read_po(t_file); every read or parse error
+    // makes the Python return None
+    let mut content = String::new();
+    if t_file.read_to_string(&mut content).is_err() {
+        return Ok(None);
+    }
+    let Ok(po) = odoo_tools::pofile::PoFile::parse(&content) else {
+        return Ok(None);
+    };
+    for entry in &po.entries {
+        // x.id: the msgid, or the (msgid, msgid_plural) tuple of a plural
+        // entry; x.string: the msgstr, or the tuple of the plural forms. A
+        // tuple is always truthy in Python, a string only when non-empty.
+        let plural = !entry.msgid_plural.is_empty();
+        let id = if plural {
+            Value::from((entry.msgid.as_str(), entry.msgid_plural.as_str()))
+        } else {
+            Value::from(entry.msgid.as_str())
+        };
+        let string = if plural {
+            let mut indexes: Vec<i64> = entry.msgstr_plural.keys().copied().collect();
+            indexes.sort();
+            let strings: Vec<Value> = indexes
+                .into_iter()
+                .map(|index| Value::from(entry.msgstr_plural[&index].as_str()))
+                .collect();
+            Value::from_vec(strings)
+        } else {
+            Value::from(entry.msgstr.as_str())
+        };
+        let id_truthy = if plural { true } else { !entry.msgid.is_empty() };
+        let string_truthy =
+            if plural { !entry.msgstr_plural.is_empty() } else { !entry.msgstr.is_empty() };
+        // x.auto_comments: the `#.` comment lines (babel strips the prefix;
+        // here `entry.comment` holds them '\n'-joined)
+        let has_js_comment =
+            entry.comment.split('\n').any(|comment| comment == JAVASCRIPT_TRANSLATION_COMMENT);
+        if id_truthy && string_truthy && has_js_comment {
+            let mut message = Object::new();
+            message.insert("id".to_string(), id);
+            message.insert("string".to_string(), string);
+            messages.push(message);
+        }
+    }
+    Ok(Some(messages))
 }
 
 #[cfg(test)]
@@ -1021,5 +1062,27 @@ mod tests {
         assert!(!is_digit(""));
         assert!(!is_digit("5a"));
         assert!(!is_digit("-5"));
+    }
+
+    /// `_local_web_translations`: the `odoo-javascript` entries of a `.po`
+    /// file become `{'id', 'string'}` dicts (untranslated entries and entries
+    /// without the comment are dropped); a missing file is `None`, like the
+    /// Python `except` branch.
+    #[test]
+    fn test_local_web_translations() {
+        let dir = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+        let po_path = dir.path().join("web_translations_test.po");
+        std::fs::write(
+            &po_path,
+            "#. module: web\n#. odoo-javascript\n#: code:addons/web/static/src/x.js:0\nmsgid \"Hello\"\nmsgstr \"Bonjour\"\n\n#. module: web\nmsgid \"Model term\"\nmsgstr \"Non JS\"\n\n#. module: web\n#. odoo-javascript\nmsgid \"Untranslated\"\nmsgstr \"\"\n",
+        )
+        .unwrap();
+        let messages =
+            _local_web_translations(&po_path.to_string_lossy()).unwrap().expect("messages");
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0].get("id").and_then(Value::as_str), Some("Hello"));
+        assert_eq!(messages[0].get("string").and_then(Value::as_str), Some("Bonjour"));
+        // a missing (or unreadable) file: `None`
+        assert!(_local_web_translations("no/such/file.po").unwrap().is_none());
     }
 }

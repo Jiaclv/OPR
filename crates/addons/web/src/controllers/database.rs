@@ -11,10 +11,10 @@
 //! canonical ports live in `odoo_modules::db` and `odoo_http::router`, and
 //! this module delegates to them (`db_list` stays the local composition —
 //! `odoo_http::router::db_list` still lacks its own `list_dbs` wire). The
-//! template rendering of the database manager pages is a `todo!()`: the
-//! database-less `ir_qweb.render` mock of the base addon still ends in its
-//! own `todo!()`, while the whole rendering context is built exactly like
-//! the Python does.
+//! template rendering of the database manager pages goes through the
+//! database-less `ir_qweb.render` mock of the base addon (the `MockIrQWeb`
+//! sandbox with the engine's `ir.qweb` methods composed into the mock class)
+//! over the three template files, read exactly like the Python does.
 //!
 //! `web/controllers/json.py` is ported in the [`json`] submodule.
 
@@ -360,8 +360,8 @@ pub async fn render_template(req: &Request, mut d: Object) -> OdooResult<String>
     }
 
     // The three templates of the database manager are read from the static
-    // files of the `web` addon (Python: templates['database_manager'] = ...,
-    // then `load(template_name)` picks the parser for each).
+    // files of the `web` addon (Python: templates['database_manager'] = ...).
+    let mut templates: std::collections::HashMap<String, String> = std::collections::HashMap::new();
     for name in [
         "database_manager.qweb.html",
         "database_manager.master_input.qweb.html",
@@ -370,15 +370,34 @@ pub async fn render_template(req: &Request, mut d: Object) -> OdooResult<String>
         let mut fd = file_open(&format!("web/static/src/public/{name}"), "r", &[], &[])?;
         let mut source = String::new();
         fd.read_to_string(&mut source)?;
-        let _ = source;
+        // the Python dict keys are the stems: 'database_manager',
+        // 'master_input', 'create_form'
+        templates.insert(name.trim_end_matches(".qweb.html").to_string(), source);
     }
+    // def load(template_name): fromstring(templates[template_name]) and the
+    // name -- the parser pick (document vs fragment) is irrelevant here: both
+    // sources have a single root, and the interpreter parses the source.
+    let templates = Arc::new(templates);
+    let load: odoo_addon_base::models::ir_qweb_render::ir_qweb::LoadFn = Arc::new(
+        move |template_name: &str| {
+            templates.get(template_name).map_or_else(
+                || Err(OdooError::internal(format!("KeyError: {template_name:?}"))),
+                |source| Ok((Value::from(source.clone()), template_name.to_string())),
+            )
+        },
+    );
     // Python: `return qweb_render('database_manager', d, load)` — the
     // database-less qweb render of `base.models.ir_qweb.render` (the mock
-    // `IrQWeb` over the template files). Its port
-    // (`odoo_addon_base::models::ir_qweb_render::ir_qweb::render`) still ends
-    // in a `todo!()`: the engine's `ir.qweb` methods are not composed into
-    // the mock class (base-side gap, see the status file).
-    todo!("TODO(port): database.py:124 renders a qweb template (base ir_qweb.render's mock engine, crates/addons/base/src/models/ir_qweb_render/ir_qweb.rs)")
+    // `IrQWeb` over the template files, with the engine's `ir.qweb` methods
+    // composed into the mock class).
+    let rendered = odoo_addon_base::models::ir_qweb_render::ir_qweb::render(
+        v!("database_manager"),
+        d,
+        load,
+        Object::new(),
+    )
+    .await?;
+    Ok(rendered.as_str().unwrap_or_default().to_string())
 }
 
 /// `_render_exception(exception, **d)` (database.py:127): the error page of

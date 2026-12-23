@@ -5,11 +5,11 @@
 //! served to the web client (`session_info`, `get_frontend_session_info`).
 //!
 //! The Python methods read the global `request`; here they read
-//! `odoo_http::root::request()`. One of them cannot run against the
-//! current odoo-http contract and keeps a `todo!` body (see the status file):
-//! `_sanitize_cookies`: the parsed cookies of the request are a read-only
-//! cache with no write-back (`Request::cookies`, requestlib.rs — http-core
-//! skips the hook); the `cids` normalization itself is [`sanitize_cids`].
+//! `odoo_http::root::request()`. `_sanitize_cookies` follows the port's
+//! convention (requestlib.rs::Request::cookies): the hook receives the
+//! cookies dict and returns the sanitized one, the write-back the Python
+//! does by mutating the `MultiDict` in place; the `cids` normalization
+//! itself is [`sanitize_cids`].
 //!
 //! The dict constructions of the two session info methods are factored into
 //! [`session_info_dict`] / [`frontend_session_info_dict`], driven by
@@ -115,24 +115,33 @@ odoo_orm::method! {
     /// request is dispatched; `web` normalizes the `cids` cookie, whose
     /// values were comma-separated for backward compatibility.
     ///
-    /// The parsed cookies of the request are a read-only cache
-    /// (`Request::cookies`, no write-back; http-core skips the hook), so the
-    /// normalization cannot reach the request: the body keeps its `todo!`.
+    /// The Python method mutates the `MultiDict` in place; the port's
+    /// convention (requestlib.rs::Request::cookies) is that the hook receives
+    /// the cookies dict and returns the sanitized one — returning `None`
+    /// keeps the dict as it was (the base hook is `pass`).
     async fn _sanitize_cookies(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         let mut p = Params::new(args, kwargs);
-        let _cookies: Value = p.get("cookies", null)?;
+        let cookies: Object = p.get("cookies", Object::new())?;
         p.done()?;
         // super()._sanitize_cookies(cookies)
         cx.call_super(recs, args, kwargs).await?;
         // if cids := cookies.get('cids'):
         //     cookies['cids'] = '-'.join(cids.split(','))
-        todo!(
-            "TODO(port): web/models/ir_http.py:31 needs odoo-http: the parsed cookies of the request \
-             are a read-only cache (Request::cookies, no write-back; http-core skips this hook) — \
-             the cids normalization is sanitize_cids() (integrator)"
-        )
+        let cids = match cookies.get("cids").filter(|cids| cids.is_truthy()) {
+            Some(Value::Str(cids)) => cids.clone(),
+            Some(other) => {
+                return Err(OdooError::internal(format!(
+                    "the cids cookie must be a string, got {}",
+                    other.type_name()
+                )))
+            }
+            None => return Ok(Ret::None),
+        };
+        let mut cookies = cookies;
+        cookies.insert("cids".to_string(), Value::from(sanitize_cids(&cids)));
+        Ok(Ret::Value(Value::Object(cookies)))
     }
 }
 
@@ -850,6 +859,16 @@ mod tests {
     }
 
     odoo_orm::method! {
+        /// The base `_sanitize_cookies` hook (`pass`), the tail of the fixture
+        /// chain the web override calls super into.
+        async fn base_sanitize_cookies_pass(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+            -> OdooResult<Ret>
+        {
+            Ok(Ret::None)
+        }
+    }
+
+    odoo_orm::method! {
         /// Test stand-in: echoes its first positional argument.
         async fn test_echo(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
             -> OdooResult<Ret>
@@ -905,6 +924,22 @@ mod tests {
         for method in IrHttp.methods() {
             register(&mut ir_http, method.name, method.func);
         }
+        // the web `_sanitize_cookies` calls super: the fixture chain carries
+        // the base `pass` body behind the web override, like the merged
+        // registry of the real `_inherit = 'ir.http'` model does
+        let sanitize = IrHttp
+            .methods()
+            .iter()
+            .find(|method| method.name == "_sanitize_cookies")
+            .expect("the _sanitize_cookies method")
+            .func;
+        ir_http.methods.insert(
+            "_sanitize_cookies".to_string(),
+            Arc::new(MethodChain::from_methods(vec![
+                Method::new("_sanitize_cookies", sanitize),
+                Method::new("_sanitize_cookies", base_sanitize_cookies_pass),
+            ])),
+        );
         // stand-ins for the base `ir.http` methods the dict reads by name
         register(&mut ir_http, "_get_web_translations_modules", test_stub);
         register(&mut ir_http, "_get_web_translations_lang", test_echo);
@@ -1170,6 +1205,32 @@ mod tests {
         // the repeated commas of the old format survive (split/join, not a
         // deduplication)
         assert_eq!(sanitize_cids("1,,3"), "1--3");
+    }
+
+    /// `_sanitize_cookies` through the model calling convention: the
+    /// sanitized dict is returned (the write-back the Python does by mutating
+    /// the dict in place); without a truthy `cids` the dict is unchanged
+    /// (`None`, like the base `pass` hook).
+    #[test]
+    fn test_sanitize_cookies_method() {
+        let recs = test_ir_http(Object::new());
+        let ret = block_on(
+            recs.call("_sanitize_cookies", &[v!({"cids": "1,3", "other": "x"})], &Object::new()),
+        )
+        .unwrap();
+        match ret {
+            Ret::Value(Value::Object(cookies)) => {
+                assert_eq!(cookies.get("cids").and_then(Value::as_str), Some("1-3"));
+                assert_eq!(cookies.get("other").and_then(Value::as_str), Some("x"));
+            }
+            other => panic!("expected the sanitized dict, got {other:?}"),
+        }
+
+        // no `cids`, or a falsy one: `None`
+        let ret = block_on(recs.call("_sanitize_cookies", &[v!({"a": 1})], &Object::new())).unwrap();
+        assert!(matches!(ret, Ret::None));
+        let ret = block_on(recs.call("_sanitize_cookies", &[v!({"cids": ""})], &Object::new())).unwrap();
+        assert!(matches!(ret, Ret::None));
     }
 
     #[test]

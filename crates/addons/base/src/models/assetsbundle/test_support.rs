@@ -73,3 +73,10 @@ pub(crate) fn bundle_ref(env: &Environment, name: &str) -> super::BundleRef {
         css_errors: Arc::new(Mutex::new(Vec::new())),
     }
 }
+
+/// The config is a process-wide singleton: the tests that mutate it hold this
+/// lock for their duration (the `CONFIG_LOCK` pattern of the other units).
+pub(crate) fn config_lock() -> std::sync::MutexGuard<'static, ()> {
+    static CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    CONFIG_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}

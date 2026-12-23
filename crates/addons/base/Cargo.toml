@@ -36,7 +36,21 @@ rand = { workspace = true }
 chrono-tz = { workspace = true }
 log = { workspace = true }
 base64 = { workspace = true }
+# ir_binary._get_stream_from guesses the download extension of a mimetype
+# (Python: mimetypes.guess_extension)
+mime_guess = { workspace = true }
+# the scss compiler of ScssStylesheetAsset.compile (assetsbundle.py:1117):
+# the Rust stand-in for Python's `libsass` binding. Not in
+# [workspace.dependencies]; added with an explicit version per the porting
+# rules (falls back to the external `sassc` command like Python without sass).
+grass = "0.13"
+# the translation importer and the po paths of `_load_module_terms`
+# (ir_module.py:999-1016 use odoo.tools.translate, ported in odoo-modules;
+# odoo-modules does not depend on this crate, so the edge is cycle-free)
+odoo-modules = { path = "../../core/odoo-modules" }
 
 [dev-dependencies]
 # the async tests of the model units (`#[tokio::test]`)
 tokio = { workspace = true }
+# the temporary addons_path directory of the scss compile tests
+tempfile = { workspace = true }

@@ -80,11 +80,12 @@ pub fn request_remote_addr() -> String {
 }
 
 /// `request.cookies.get('tz')` -- the browser-reported timezone of the login
-/// request, if any.
-pub fn request_cookie_tz() -> Option<String> {
-    odoo_http::root::request_opt()
-        .and_then(|request| request.cookies().get("tz").cloned())
-        .and_then(|value| value.as_str().map(str::to_string))
+/// request, if any. (`Request::cookies` is async since the `_sanitize_cookies`
+/// hook runs on it.)
+pub async fn request_cookie_tz() -> Option<String> {
+    let request = odoo_http::root::request_opt()?;
+    let cookies = request.cookies().await;
+    cookies.get("tz").cloned()?.as_str().map(str::to_string)
 }
 
 /// `request.session.sid` -- the session id the session token guards

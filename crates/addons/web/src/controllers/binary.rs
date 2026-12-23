@@ -3,12 +3,12 @@
 //! The Python `Controller` classes become a set of routes (`defs()`) plus
 //! one handler function per controller method (docs/HTTP_DESIGN.md §3); the
 //! export controllers of `export.py` live in the [`export`] submodule.
-
-// The bodies deferred to the integrator (`todo!()` at the model calls that
-// return an `odoo.http.Stream` or an `SQL` object) leave the statements that
-// follow them unreachable; those statements are kept, so the integrator only
-// replaces the `todo!`s.
-#![allow(unreachable_code)]
+//!
+//! The Stream-returning model calls (`ir.binary._get_stream_from`,
+//! `_get_image_stream_from`, `ir.qweb._get_asset_bundle`,
+//! `ir.attachment._to_http_stream`) answer object tokens
+//! (`odoo::tokens::to_token`), taken back here with
+//! `odoo::tokens::from_token` (docs/ORM_DESIGN.md §11).
 
 #[path = "binary/export.rs"]
 pub mod export;
@@ -119,6 +119,23 @@ fn ret_value(ret: Ret) -> OdooResult<Value> {
             "expected a value from the model call, got None",
         )),
     }
+}
+
+/// The `(model, ids)` pair standing for a recordset argument of the
+/// `ir.binary` methods (the calling convention of the base crate, for the
+/// `record` a `Records::call` cannot carry — docs/ORM_DESIGN.md §14).
+fn record_arg(record: &odoo_orm::records::Records) -> OdooResult<Value> {
+    Ok(v!([record.model_name(), Value::from_vec(record.int_ids()?)]))
+}
+
+/// The `Stream` behind an object token (`odoo::tokens::to_token` on the model
+/// side of the Stream-returning methods).
+fn stream_from_token(value: &Value) -> OdooResult<Stream> {
+    odoo::tokens::from_token::<Stream>(value)
+        .map(|stream| (*stream).clone())
+        .ok_or_else(|| {
+            OdooError::internal(format!("expected a Stream token, got {}", value.py_repr()))
+        })
 }
 
 /// `request.httprequest.user_agent.browser == 'safari'` (the parser is the
@@ -397,9 +414,8 @@ async fn find_content_stream(
     access_token: Option<&str>,
 ) -> OdooResult<Stream> {
     let env = req.env()?;
-    let ir_binary = env.model("ir.binary");
     let record = ret_records(
-        ir_binary
+        env.model("ir.binary")
             .call(
                 "_find_record",
                 &[
@@ -412,16 +428,30 @@ async fn find_content_stream(
             )
             .await?,
     )?;
-    let record = record.with_context(vals! {"download_attachments": download});
+    // Python: `record.with_context(download_attachments=download)` — the
+    // record argument of the port re-browses on the environment of the call
+    // (see `record_arg`), so the context rides on the `ir.binary` recordset.
+    let ir_binary = env.model("ir.binary").with_context(vals! {"download_attachments": download});
 
     // Python: `stream = request.env['ir.binary']._get_stream_from(record, field,
-    //     filename, filename_field, mimetype)` — a model method returning an
-    // `odoo.http.Stream`, which the ORM calling convention (`Ret`: a value or
-    // a recordset) cannot carry.
-    let mut stream: Stream = {
-        let _ = (&record, &field, &filename, filename_field, &mimetype);
-        todo!("TODO(port): binary.py:71 uses ir.binary._get_stream_from (model method returning odoo.http.Stream — integrator hook needed)")
-    };
+    //     filename, filename_field, mimetype)` — the model method answers an
+    // object token (`odoo::tokens::to_token`), taken back here.
+    let stream_value = ret_value(
+        ir_binary
+            .call(
+                "_get_stream_from",
+                &[
+                    record_arg(&record)?,
+                    Value::from(field),
+                    filename.clone().map(Value::from).unwrap_or(null),
+                    Value::from(filename_field),
+                    mimetype.clone().map(Value::from).unwrap_or(null),
+                ],
+                &Object::new(),
+            )
+            .await?,
+    )?;
+    let mut stream = stream_from_token(&stream_value)?;
     if req.http_args().get("access_token").is_some() {
         stream.public = true;
     }
@@ -449,9 +479,6 @@ async fn content_assets(req: &Request, args: RouteArgs) -> OdooResult<Response> 
 
     let env = req.env()?; // readonly
     let debug_assets = unique.as_str() == Some("debug");
-    // `mut`: the assignment of the generated stream is behind a `todo!()` body
-    // (the assets bundle is not ported), so rustc sees no assignment.
-    #[allow(unused_mut)]
     let mut stream: Option<Stream> = None;
 
     if unique.as_str() == Some("any") || unique.as_str() == Some("%") {
@@ -488,12 +515,18 @@ async fn content_assets(req: &Request, args: RouteArgs) -> OdooResult<Response> 
         )?;
         if !attachment.is_empty() {
             // Python: `stream = env['ir.binary']._get_stream_from(attachment, 'raw', filename)`
-            // — a model method returning an `odoo.http.Stream` (see
+            // — the model method answers an object token (see
             // `find_content_stream`).
-            stream = Some({
-                let _ = (&attachment, &filename);
-                todo!("TODO(port): binary.py:108 uses ir.binary._get_stream_from (model method returning odoo.http.Stream — integrator hook needed)")
-            });
+            let stream_value = ret_value(
+                env.model("ir.binary")
+                    .call(
+                        "_get_stream_from",
+                        &[record_arg(&attachment)?, v!("raw"), Value::from(&filename)],
+                        &Object::new(),
+                    )
+                    .await?,
+            )?;
+            stream = Some(stream_from_token(&stream_value)?);
         }
     }
 
@@ -521,6 +554,7 @@ async fn content_assets(req: &Request, args: RouteArgs) -> OdooResult<Response> 
                 false,
                 env.registry().clone(),
             )?;
+            let mut generated: Option<Stream> = None;
 
             if filename.ends_with(".map") {
                 _logger().warning(format!(
@@ -572,16 +606,83 @@ async fn content_assets(req: &Request, args: RouteArgs) -> OdooResult<Response> 
                 None => String::new(),
             };
             let asset_type = if binary { Value::from(extension) } else { asset_type.clone() };
-            let _ = (&bundle_name, &rtl, &assets_params, &autoprefix, css, js, &asset_type);
 
             // Python: `bundle = rw_env['ir.qweb']._get_asset_bundle(bundle_name,
             //     css=css, js=js, binary=binary, debug_assets=debug_assets,
             //     rtl=rtl, autoprefix=autoprefix, assets_params=assets_params)`
-            // — the version check (`bundle.get_version` / `bundle.get_link`),
-            // the bundle attachments (`bundle.css()` / `.js()` / `.bin()`) and
-            // the final stream all hang off this bundle object, which the
-            // port's model calling convention cannot return.
-            todo!("TODO(port): binary.py:130 uses ir.qweb._get_asset_bundle (returns the AssetsBundle object — unit web-assets / assetsbundle, integrator hook needed)")
+            // — the model method answers the bundle as an object token
+            // (`odoo::tokens::to_token`), taken back here.
+            let bundle_value = ret_value(
+                rw_env
+                    .model("ir.qweb")
+                    .call(
+                        "_get_asset_bundle",
+                        &[bundle_name.clone()],
+                        &vals! {
+                            "css": css,
+                            "js": js,
+                            "binary": binary,
+                            "debug_assets": debug_assets,
+                            "rtl": rtl.clone(),
+                            "autoprefix": autoprefix.clone(),
+                            "assets_params": Value::Object(assets_params.clone()),
+                        },
+                    )
+                    .await?,
+            )?;
+            let bundle_arc =
+                odoo::tokens::from_token::<odoo_addon_base::models::assetsbundle::AssetsBundle>(&bundle_value)
+                    .ok_or_else(|| {
+                        OdooError::internal(
+                            "ir.qweb._get_asset_bundle did not return an AssetsBundle token",
+                        )
+                    })?;
+            // the bundle is only used here: forget the token and take the
+            // bundle out (`css()` of the port takes `&mut self`, like the
+            // Python method mutates its bundle)
+            odoo::tokens::release_token(&bundle_value);
+            let mut bundle = Arc::try_unwrap(bundle_arc).map_err(|_| {
+                OdooError::internal("the AssetsBundle token is still held elsewhere")
+            })?;
+            let asset_type = asset_type.as_str().unwrap_or_default().to_string();
+
+            // check if the version matches. If not, redirect to the last version
+            if !debug_assets
+                && unique.as_str() != Some(ANY_UNIQUE)
+                && unique.as_str() != Some(bundle.get_version(&asset_type).await?.as_str())
+            {
+                return req.redirect(&bundle.get_link(&asset_type).await?, 303, true).await;
+            }
+            let attachment = if css && !bundle.stylesheets.is_empty() {
+                Some(bundle.css().await?)
+            } else if js && !bundle.javascripts.is_empty() {
+                Some(bundle.js().await?)
+            } else if binary && !bundle.binaries.is_empty() {
+                Some(bundle.bin(&asset_type).await?)
+            } else {
+                None
+            };
+            if let Some(attachment) = attachment.filter(|attachment| !attachment.is_empty()) {
+                // Python: `stream = rw_env['ir.binary']._get_stream_from(
+                //     attachment, 'raw', filename)` (see above).
+                let stream_value = ret_value(
+                    rw_env
+                        .model("ir.binary")
+                        .call(
+                            "_get_stream_from",
+                            &[record_arg(&attachment)?, v!("raw"), Value::from(&filename)],
+                            &Object::new(),
+                        )
+                        .await?,
+                )?;
+                generated = Some(stream_from_token(&stream_value)?);
+            }
+
+            // Python: `if stream is None: raise request.not_found()`
+            match generated {
+                Some(stream) => stream,
+                None => return Err(req.not_found(None)),
+            }
         }
     };
 
@@ -624,10 +725,9 @@ async fn content_image(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let nocache = param_truthy(&params, "nocache");
 
     let env = req.env()?;
-    let ir_binary = env.model("ir.binary");
     let mut stream = match async {
         let record = ret_records(
-            ir_binary
+            env.model("ir.binary")
                 .call(
                     "_find_record",
                     &[
@@ -640,15 +740,30 @@ async fn content_image(req: &Request, args: RouteArgs) -> OdooResult<Response> {
                 )
                 .await?,
         )?;
-        let record = record.with_context(vals! {"download_attachments": download});
+        // Python: `record.with_context(download_attachments=download)` — the
+        // context rides on the `ir.binary` recordset (see `find_content_stream`).
+        let ir_binary = env.model("ir.binary").with_context(vals! {"download_attachments": download});
         // Python: `stream = request.env['ir.binary']._get_image_stream_from(record,
         //     field, filename=..., filename_field=..., mimetype=..., width=int(width),
-        //     height=int(height), crop=crop)` — a model method returning an
-        // `odoo.http.Stream` (see `find_content_stream`).
-        let mut stream: Stream = {
-            let _ = (&record, &field, &filename, &filename_field, &mimetype, width, height, &crop);
-            todo!("TODO(port): binary.py:193 uses ir.binary._get_image_stream_from (model method returning odoo.http.Stream — integrator hook needed)")
-        };
+        //     height=int(height), crop=crop)` — the model method answers an object
+        // token (see `find_content_stream`).
+        let stream_value = ret_value(
+            ir_binary
+                .call(
+                    "_get_image_stream_from",
+                    &[record_arg(&record)?, Value::from(&field)],
+                    &vals! {
+                        "filename": filename.clone().map(Value::from).unwrap_or(null),
+                        "filename_field": filename_field.as_str(),
+                        "mimetype": mimetype.clone().map(Value::from).unwrap_or(null),
+                        "width": width,
+                        "height": height,
+                        "crop": crop.clone(),
+                    },
+                )
+                .await?,
+        )?;
+        let mut stream = stream_from_token(&stream_value)?;
         if req.http_args().get("access_token").is_some() {
             stream.public = true;
         }
@@ -674,11 +789,24 @@ async fn content_image(req: &Request, args: RouteArgs) -> OdooResult<Response> {
                 .await?
                 .ok_or_else(|| OdooError::internal("web.image_placeholder not found"))?
                 .sudo(true);
-            let record = record.with_context(vals! {"download_attachments": download});
-            let mut stream: Stream = {
-                let _ = (&record, width, height, &crop);
-                todo!("TODO(port): binary.py:206 uses ir.binary._get_image_stream_from (model method returning odoo.http.Stream — integrator hook needed)")
-            };
+            let ir_binary = env.model("ir.binary").with_context(vals! {"download_attachments": download});
+            // Python: `stream = request.env['ir.binary']._get_image_stream_from(
+            //     record, 'raw', width=int(width), height=int(height), crop=crop)`
+            // (see above).
+            let stream_value = ret_value(
+                ir_binary
+                    .call(
+                        "_get_image_stream_from",
+                        &[record_arg(&record)?, v!("raw")],
+                        &vals! {
+                            "width": width,
+                            "height": height,
+                            "crop": crop,
+                        },
+                    )
+                    .await?,
+            )?;
+            let mut stream = stream_from_token(&stream_value)?;
             stream.public = false;
             stream
         }
@@ -706,16 +834,11 @@ async fn upload_attachment(req: &Request, args: RouteArgs) -> OdooResult<Respons
     // missing `model` / `id` is a `TypeError`, mapped to an internal error.
     let model = params.string("model")?;
     let id = params.int("id")?;
-    let _ = (&model, &id);
 
-    // Python: `files = request.httprequest.files.getlist('ufile')` — the port
-    // has no `httprequest.files` accessor (uploads land in the request params
-    // through `get_http_params`, which keeps only one value per key, while
-    // `getlist` collects every part named `ufile`).
-    let files: Vec<Object> = {
-        let _ = req;
-        todo!("TODO(port): binary.py:222 uses httprequest.files.getlist('ufile') (no files accessor in the port — unit http-core)")
-    };
+    // Python: `files = request.httprequest.files.getlist('ufile')` — every
+    // uploaded file of the multipart body named `ufile`, in order
+    // (`Request::get_http_files`).
+    let files = req.get_http_files("ufile").await?;
 
     let model_recs = req.env()?.model("ir.attachment");
     let mut result: Vec<Value> = Vec::new();
@@ -733,15 +856,19 @@ async fn upload_attachment(req: &Request, args: RouteArgs) -> OdooResult<Respons
         }
 
         let mimetype = ufile.get("content_type").cloned().unwrap_or(null);
+        // Python: `Model._upload_file(ufile, {...})` — the port's `_upload_file`
+        // takes the file as a binary value (the `file` argument convention of
+        // the base crate); the `filename`/`content_type` travel in the vals.
+        let file_data = ufile.get("data").cloned().unwrap_or_else(|| Value::binary(Vec::new()));
         let uploaded = async {
             let attachment = ret_records(
                 model_recs
                     .call(
                         "_upload_file",
-                        &[Value::Object(ufile.clone()), vals!({
-                            "name": filename,
+                        &[file_data, vals!({
+                            "name": filename.clone(),
                             "mimetype": mimetype,
-                            "res_model": model,
+                            "res_model": model.clone(),
                             "res_id": id,
                         }).into()],
                         &Object::new(),
@@ -831,12 +958,10 @@ async fn company_logo(req: &Request, args: RouteArgs) -> OdooResult<Response> {
                     .await?,
             )?;
             if !attachment.is_empty() {
-                // Python: `stream = attachment._to_http_stream()` — a model
-                // method returning an `odoo.http.Stream`.
-                let mut stream: Stream = {
-                    let _ = &attachment;
-                    todo!("TODO(port): binary.py:281 uses ir.attachment._to_http_stream (model method returning odoo.http.Stream — integrator hook needed)")
-                };
+                // Python: `stream = attachment._to_http_stream()` — the model
+                // method answers an object token (see `find_content_stream`).
+                let stream_value = ret_value(attachment.call("_to_http_stream", &[], &Object::new()).await?)?;
+                let mut stream = stream_from_token(&stream_value)?;
                 let mimetype = attachment.get("mimetype").await?.to_string();
                 let download_ext = if mimetype.contains("/svg") { ".svg" } else { imgext };
                 stream.download_name = Some(format!("{imgname}{download_ext}"));
@@ -947,6 +1072,36 @@ mod tests {
         assert!(message.contains("location /web/filestore {"), "{message}");
         assert!(message.contains("alias /tmp/odoo/filestore;"), "{message}");
         assert!(!message.contains("{{"), "{message}");
+    }
+
+    /// The `(model, ids)` pair standing for a recordset argument (the calling
+    /// convention of `ir.binary`), and the `Stream` token round-trip of
+    /// `stream_from_token`.
+    #[test]
+    fn test_record_arg_and_stream_token() {
+        use odoo_http::stream::StreamType;
+        use odoo_orm::environments::Environment;
+        use odoo_orm::model_class::{ModelClass, ModelMeta};
+        use odoo_orm::registry::Registry;
+
+        let mut registry = Registry::init("test_web_binary_record_arg", Vec::new());
+        registry.set_model("ir.attachment", Arc::new(ModelClass::new("ir.attachment", ModelMeta::new("ir.attachment"))));
+        let env = Environment::detached(Arc::new(registry));
+        let attachment = env.model("ir.attachment").browse(vec![4, 8]);
+
+        let value = record_arg(&attachment).unwrap();
+        assert_eq!(value, v!(["ir.attachment", v!([4, 8])]));
+
+        // a Stream answers as an object token and comes back whole
+        let stream = Stream::new(StreamType::Data, Some(b"hi".to_vec()), None, None).unwrap();
+        let token = odoo::tokens::to_token(stream);
+        assert!(odoo::tokens::is_token(&token));
+        let stream = stream_from_token(&token).unwrap();
+        assert_eq!(stream.read().unwrap(), b"hi");
+        // not a token (or of another type): an internal error, not a stream
+        assert!(stream_from_token(&v!({"a": 1})).is_err());
+        assert!(stream_from_token(&odoo::tokens::to_token(7u8)).is_err());
+        odoo::tokens::release_token(&token);
     }
 
     /// The `content_disposition` of a download (the header `base()` sets).

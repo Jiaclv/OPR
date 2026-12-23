@@ -6,8 +6,9 @@
 //! `recs.model(..).call(..)`, and the records the templates receive (the
 //! wizard itself, the company list) travel as their `[model_name, id]`
 //! references — the convention [`record_arg_value`] documents. The scss
-//! compilation of the preview css stays a `todo!()`: the base crate's
-//! `StylesheetAsset` has no public constructor (`new` is `pub(crate)`).
+//! compilation of the preview css goes through the base crate's
+//! `assetsbundle::compile_inline_scss` (the `ScssStylesheetAsset(None,
+//! inline=...)` shape).
 
 use std::sync::Arc;
 
@@ -760,7 +761,7 @@ odoo_orm::method! {
 odoo_orm::method! {
     /// `_get_css_for_preview(self, scss, new_id)` (base_document_layout.py:251):
     /// compile the scss into css.
-    async fn _get_css_for_preview(_recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+    async fn _get_css_for_preview(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         let mut p = Params::new(args, kwargs);
@@ -776,8 +777,14 @@ odoo_orm::method! {
         let _ = new_id;
         // asset = ScssStylesheetAsset(None, inline='// css_for_preview')
         // css_code = asset.compile(scss)
-        // return Markup(css_code) if isinstance(scss, Markup) else css_code
-        todo!("TODO(port): base_document_layout.py:257 compiles the preview scss with ScssStylesheetAsset (unit base-assets)")
+        let css_code = odoo_addon_base::models::assetsbundle::compile_inline_scss(
+            recs.env(),
+            "// css_for_preview",
+            scss_str,
+        )?;
+        // return Markup(css_code) if isinstance(scss, Markup) else css_code:
+        // the port has no Markup marker, the css travels as a plain string
+        Ok(Ret::Value(Value::from(css_code)))
     }
 }
 
@@ -882,5 +889,70 @@ mod tests {
     fn test_default_constants() {
         assert_eq!(DEFAULT_PRIMARY, "#000000");
         assert_eq!(DEFAULT_SECONDARY, "#000000");
+    }
+
+    #[tokio::test]
+    async fn test_get_css_for_preview_compiles_the_scss() {
+        use std::sync::Arc as StdArc;
+
+        // the compile resolves `web/static/lib/bootstrap/scss` through the
+        // addons_path: a temporary addons directory carries it for the test
+        // (the config is a process-wide singleton -- the lock serializes the
+        // mutating tests)
+        static CONFIG_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = CONFIG_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let temp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(temp.path().join("web/static/lib/bootstrap/scss")).unwrap();
+        let saved = odoo::config::config().addons_path.clone();
+        odoo::config::update_config(|cfg| {
+            cfg.addons_path = vec![temp.path().to_string_lossy().into_owned()]
+        });
+
+        // `_get_css_for_preview` is a @api.model method that never touches the
+        // record: a scratch model with the one method, on a detached registry
+        let mut class =
+            odoo_orm::model_class::ModelClass::new("base.document.layout", ModelMeta::new("base.document.layout"));
+        class.methods.insert(
+            "_get_css_for_preview".to_string(),
+            StdArc::new(odoo_orm::model_class::MethodChain::from_methods(vec![Method::new(
+                "_get_css_for_preview",
+                _get_css_for_preview,
+            )])),
+        );
+        let mut registry = odoo_orm::registry::Registry::init("web-bdl-test", Vec::new());
+        registry.set_model("base.document.layout", StdArc::new(class));
+        let env = odoo_orm::environments::Environment::detached(StdArc::new(registry));
+        let recs = env.model("base.document.layout");
+
+        // if not scss.strip(): return ""
+        let ret = recs.call("_get_css_for_preview", &[v!("   "), v!(1)], &Object::new()).await.unwrap();
+        let Ret::Value(empty) = ret else { panic!("expected a value") };
+
+        // asset = ScssStylesheetAsset(None, inline='// css_for_preview');
+        // css_code = asset.compile(scss): the variable is evaluated
+        let ret = recs
+            .call(
+                "_get_css_for_preview",
+                &[v!("$c: red; h1 { color: $c; }"), v!(1)],
+                &Object::new(),
+            )
+            .await
+            .unwrap();
+        let Ret::Value(compiled) = ret else { panic!("expected a value") };
+
+        // a scss syntax error surfaces (CompileError -> OdooError)
+        let errored = recs
+            .call("_get_css_for_preview", &[v!(".a { color: ; }"), v!(1)], &Object::new())
+            .await
+            .is_err();
+
+        // restore the config before the assertions
+        odoo::config::update_config(|cfg| cfg.addons_path = saved);
+        assert_eq!(empty, v!(""));
+        assert!(
+            compiled.as_str().unwrap_or_default().starts_with("h1 {\n  color: red;\n}"),
+            "{compiled}"
+        );
+        assert!(errored);
     }
 }

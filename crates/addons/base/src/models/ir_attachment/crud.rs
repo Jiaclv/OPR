@@ -13,6 +13,7 @@ use odoo_orm::fields_binary::binary_content;
 use odoo_orm::method::Method;
 use odoo_orm::prelude::*;
 use odoo_orm::utils::SUPERUSER_ID;
+use odoo_http::stream::{Stream, StreamEtag, StreamType};
 // the streaming digest calls of `_upload_file` (`Sha1` is the crate's)
 use sha1::Digest;
 
@@ -805,7 +806,9 @@ super::method! {
 
 super::method! {
     /// `_to_http_stream(self)`: create a `odoo.http.Stream` from an
-    /// ir.attachment record.
+    /// ir.attachment record. The stream travels as an object token
+    /// ([`odoo::tokens::to_token`]); the caller takes it back with
+    /// `odoo::tokens::from_token::<Stream>` (docs/ORM_DESIGN.md §11).
     pub async fn _to_http_stream(recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -813,15 +816,91 @@ super::method! {
         let mimetype = recs.get("mimetype").await?;
         let name = recs.get("name").await?;
         let checksum = recs.get("checksum").await?;
-        let public = recs.get("public").await?;
+        let public_flag = recs.get("public").await?;
         let store_fname = recs.get("store_fname").await?;
         let url = recs.get("url").await?;
         let write_date = recs.get("write_date").await?;
-        // `Stream(mimetype=..., download_name=..., etag=..., public=...)`:
-        // odoo.http.stream.Stream belongs to odoo-http, the crate above the
-        // addons (unit http-core)
-        let _ = (mimetype, name, checksum, public, store_fname, url, write_date);
-        todo!("TODO(port): ir_attachment.py:1187 _to_http_stream returns odoo.http.stream.Stream (unit http-core)")
+
+        // kw = dict(mimetype=self.mimetype, download_name=self.name,
+        //            etag=self.checksum,
+        //            public=self.public or self.env.user._is_public())
+        let is_public = user_is_public(recs).await?;
+        let public = public_flag.is_truthy() || is_public;
+        let mimetype = mimetype.as_str().map(str::to_string).filter(|mimetype| !mimetype.is_empty());
+        let download_name = name.as_str().map(str::to_string).filter(|name| !name.is_empty());
+        // an unset checksum reads as the `etag=True` default (computed from
+        // the content)
+        let etag = match checksum.as_str() {
+            Some(checksum) if !checksum.is_empty() => StreamEtag::Value(checksum.to_string()),
+            _ => StreamEtag::Auto,
+        };
+
+        // if self.store_fname and (path := self._full_path(self.store_fname)):
+        //     try: stat = os.stat(path); return Stream(**kw, type='path', ...)
+        //     except OSError: pass
+        let mut from_store: Option<Stream> = None;
+        if store_fname.is_truthy() {
+            if let Ok(path) = full_path(recs, store_fname.as_str().unwrap_or_default()).await {
+                if !path.as_os_str().is_empty() {
+                    if let Ok(stat) = std::fs::metadata(&path) {
+                        // last_modified=stat.st_mtime; the port's Stream carries
+                        // the datetime, like `Stream::from_path`
+                        let last_modified = stat
+                            .modified()
+                            .ok()
+                            .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
+                            .and_then(|duration| chrono::DateTime::from_timestamp(duration.as_secs() as i64, 0))
+                            .map(|datetime| datetime.naive_utc());
+                        from_store = Some(Stream {
+                            type_: StreamType::Path,
+                            path: Some(path),
+                            mimetype: mimetype.clone(),
+                            download_name: download_name.clone(),
+                            etag: etag.clone(),
+                            last_modified,
+                            size: Some(stat.len()),
+                            public,
+                            conditional: true,
+                            ..Default::default()
+                        });
+                    }
+                }
+            }
+        }
+        let stream = if let Some(stream) = from_store {
+            stream
+        } else if url.is_truthy() {
+            // elif self.url: return Stream(type='url', url=self.url, **kw).
+            // `Stream::new` runs the addon-file shortcut of the constructor:
+            // when the URL targets a static file, every attribute of the
+            // returned path stream replaces the kw (`__dict__.update`), else
+            // the kw applies to the URL stream.
+            let url = url.as_str().unwrap_or_default().to_string();
+            let candidate = Stream::new(StreamType::Url, None, None, Some(url))?;
+            if candidate.type_ == StreamType::Url {
+                Stream { mimetype, download_name, etag, public, conditional: true, ..candidate }
+            } else {
+                candidate
+            }
+        } else {
+            // data = self.raw.content
+            let raw = recs.get("raw").await?;
+            let data = binary_content(&raw).unwrap_or_default().to_vec();
+            let size = data.len();
+            Stream {
+                type_: StreamType::Data,
+                data: Some(data),
+                mimetype,
+                download_name,
+                etag,
+                last_modified: write_date.as_datetime(),
+                size: Some(size as u64),
+                public,
+                conditional: true,
+                ..Default::default()
+            }
+        };
+        Ok(Ret::Value(odoo::tokens::to_token(stream)))
     }
 }
 
@@ -903,6 +982,15 @@ async fn user_is_portal(recs: &Records) -> OdooResult<bool> {
     Ok(call_value(
         recs.env().user().call("_is_portal", &[], &Object::new()).await?,
         "res.users._is_portal",
+    )?
+    .is_truthy())
+}
+
+/// `self.env.user._is_public()`, the `public` fallback of `_to_http_stream`.
+async fn user_is_public(recs: &Records) -> OdooResult<bool> {
+    Ok(call_value(
+        recs.env().user().call("_is_public", &[], &Object::new()).await?,
+        "res.users._is_public",
     )?
     .is_truthy())
 }

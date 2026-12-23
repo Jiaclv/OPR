@@ -28,9 +28,7 @@
   `cx.call_super` + `_handle_debug` / `request.future_response().set_cookie
   ("cids", max_age=0)` (odoo-http grew the `FutureResponse::set_cookie`); the
   three classmethod registrations gained `.model()`, matching the base addon.
-  `_sanitize_cookies` calls super and keeps its `todo!` (cookies are a
-  read-only `OnceLock` cache in odoo-http, no write-back — http-core skips the
-  hook).
+  `_sanitize_cookies` is implemented on the odoo-http sanitize hook (below).
 - Controllers:
   - `render_template` (session.rs) renders eagerly through
     `ir.ui.view._render_template` — the pipeline Python's lazy `Response`
@@ -110,18 +108,79 @@
   existing `primary_secondary_from_colors`.
 - `_default_company_details` uses the base crate's `nl2br_enclose`
   (base_document_layout.py:36).
-- `_render_template` (database manager) keeps its `todo!` — see below; the
-  whole context and the three template files are built/read like the Python.
+- `_render_template` (database manager) renders now: the three template files
+  are read into the `templates` dict like the Python, `load(template_name)`
+  returns `(source, template_name)` (the trees travel serialized — the base
+  side parses them), and the call goes to
+  `odoo_addon_base::models::ir_qweb_render::ir_qweb::render` — the
+  `MockIrQWeb` sandbox with the engine's `ir.qweb` methods composed into the
+  mock class (base-side entry below). The context keys the templates evaluate
+  (`manage`/`insecure`/`list_db`/`langs`/`countries`/`pattern`/`databases`/
+  `incompatible_databases`/`error`) are all built as before.
+- `_get_css_for_preview` (base_document_layout.py:257) compiles the inline
+  scss through `odoo_addon_base::models::assetsbundle::compile_inline_scss`
+  (the `ScssStylesheetAsset(None, inline='// css_for_preview')` shape; the
+  compile errors surface as `OdooError`). Tested: empty scss → `''`, variable
+  evaluation, syntax error → error.
+- Object tokens for the Stream/AssetsBundle model calls (docs/ORM_DESIGN.md
+  §11, the lead integration pass of 2026-12-23):
+  - `ir.attachment._to_http_stream` (ir_attachment/crud.rs) builds the
+    `odoo_http::stream::Stream` — the filestore path branch (`stat.st_mtime`
+    as the datetime the port's Stream carries), the `url` branch through
+    `Stream::new` (whose addon-file shortcut now runs, `router::root()::
+    get_static_file` having been ported), and the `raw` data branch — and
+    answers `Ret::Value(odoo::tokens::to_token(stream))`.
+  - `ir.binary._record_to_stream` / `_get_stream_from` /
+    `_get_image_stream_from` / `_get_placeholder_stream` /
+    `_get_filename_from_record` (mixins/ir_binary.rs) are ported step by
+    step, all answering the `Stream` as an object token; the internal model
+    calls (`_record_to_stream`, `_to_http_stream`, `_get_placeholder_stream`,
+    `_get_stream_from`) go through `Records::call` and take the tokens back
+    with `from_token::<Stream>`, so addon overrides keep working. The
+    conditional GET of `_get_image_stream_from` is an `is_resource_modified`
+    port (the public pieces of `odoo_tools::send_file` plus an inlined
+    `unquote_etag`); the download-name post-processing is
+    `finalize_download_name` (tested), `guess_extension` being the same
+    `mime_guess` lookup as `odoo_tools::mimetypes::_guess_extension` (that
+    one is private).
+  - The `record` arguments travel as the `(model_name, ids)` pair
+    (`ir_binary::record_arg`): a `Records` cannot cross `Records::call`
+    (docs/ORM_DESIGN.md §14). The bodies re-browse the pair on the
+    environment of the call, so a caller that passed a `with_context`-ed
+    record in Python applies that context on the recordset it calls the
+    method with — the web controllers carry `download_attachments` on the
+    `ir.binary` recordset (comments at each site).
+  - `ir.qweb._get_asset_bundle` (ir_qweb_2/assets.rs) builds the
+    `AssetsBundle` (`AssetsBundle::new` of the base-assets unit) and answers
+    its token.
+  - The web controllers take the objects back with `from_token`:
+    `content_common` (binary.py:71), `content_assets` (:108 and the
+    generation block of :130 — version check, redirect to the last version,
+    `bundle.css()`/`.js()`/`.bin()`, then `_get_stream_from` on the produced
+    attachment; the bundle is released from the token registry and unwrapped
+    from its `Arc`, because the port's `css()` takes `&mut self`),
+    `content_image` (:193 and the :206 placeholder branch), `company_logo`
+    (:281 `_to_http_stream`).
+  - `upload_attachment` (binary.py:222) reads
+    `httprequest.files.getlist('ufile')` through the new
+    `Request::get_http_files` of odoo-http and passes the uploaded bytes to
+    `_upload_file` (the binary-value convention of the base crate;
+    `filename`/`content_type` travel in the vals, like before).
+  - `_sanitize_cookies` (web/models/ir_http.rs) is implemented on the new
+    odoo-http convention: `Request::cookies` is now an async accessor that
+    runs `registry['ir.http']._sanitize_cookies` on the parsed dict once the
+    database is known (requestlib.py:230), the hook *returning* the
+    sanitized dict (`None` = unchanged — the write-back Python does by
+    mutating the `MultiDict` in place; the base hook stays `pass`), and the
+    result is cached like the Python `cached_property` (the first access
+    wins). The `cids` normalization is the existing `sanitize_cids`. The two
+    odoo-http call sites (router `set_session_and_dbname`, session
+    `finalize`) were switched to the awaited accessor, and base's
+    `request_cookie_tz` (res_users/check_identity.rs + its call site in
+    auth.rs) was adapted mechanically to the async accessor — outside the
+    listed scope, forced by the API change.
 
-## Not ported (todo!() still in code — 20 markers, by owner)
-- odoo-http (lower crate):
-  - `_sanitize_cookies` body (web/models/ir_http.py:29) — the parsed cookies
-    of the request are a read-only `OnceLock` cache with no write-back;
-    http-core skips the hook. The `cids` normalization itself is
-    `sanitize_cids()`, tested.
-  - `upload_attachment`'s `httprequest.files.getlist('ufile')`
-    (controllers/binary.py:222) — `get_http_params` keeps one value per key,
-    so the multi-file `getlist` semantics are unreachable.
+## Not ported (todo!() still in code — 9 markers in the web crate, by owner)
 - odoo-orm (lower crate):
   - `web_unlink`'s final raise (models.py:363-375) — the `UnlinkBlockedError`
     carries a `.context` dict (`archivable`, `model_name`, `res_model`,
@@ -135,24 +194,39 @@
     `search_fetch` (the domain convention carries queries as tokens, not
     SQL): the leaf needs an SQL token.
 - odoo / base addon (lower crate):
-  - the database-manager `_render_template` (controllers/database.py:124) —
-    the database-less qweb render (`base.models.ir_qweb.render`, the
-    `MockIrQWeb` sandbox) is still a `todo!` in the base crate
-    (`crates/addons/base/src/models/ir_qweb_render/ir_qweb.rs`: the engine's
-    `ir.qweb` methods are not composed into the mock class). The context and
-    the three template files are built/read exactly like the Python.
-  - `_get_css_for_preview` (base_document_layout.py:257) — the base crate's
-    `StylesheetAsset::new` is `pub(crate)`, so the web crate cannot build the
-    `ScssStylesheetAsset(None, inline=...)` the Python compiles with (its
-    `compile` is pub but unreachable without a constructor).
-  - the seven `Stream`-returning model calls of `controllers/binary.py`
-    (71/108/130/193/206/281: `ir.binary._get_stream_from`,
-    `_get_image_stream_from`, `ir.qweb._get_asset_bundle`,
-    `ir.attachment._to_http_stream`) — the base addon's `ir.binary` methods
-    are themselves `todo!`s ("returns odoo.http.Stream — add odoo-http to the
-    base crate") and the AssetsBundle object cannot travel through `Ret`;
-    the hook family of http-core (docs/HTTP_DESIGN.md §4) is the lead-level
-    fix.
+  - CLOSED (integration pass, 2026-12-23): the database-manager
+    `_render_template` (controllers/database.py:124) now renders — the base
+    crate's `ir_qweb_render::ir_qweb::render` composes the engine's `ir.qweb`
+    methods into the `MockIrQWeb` class and interprets the templates (the new
+    `ir_qweb_render/interpreter.rs`: Rust has no eval of the generated python
+    code, so the sandbox walks the tree over the *compiled* expressions —
+    same directive order, same text-buffer/whitespace semantics, same
+    `escape`/`_render_attributes` post-processing; the directives the
+    database manager uses — `t-if/elif/else`, `t-foreach/t-as`, `t-out`,
+    `t-set`, `t-call`, `t-att*` — are all covered, with 20+ rendering tests).
+    Still `todo!` in that sandbox: `MockIrQWeb._load` / `_preload_trees`
+    (the loader callable cannot travel through the `Object` context — the
+    interpreter carries it), and the directives the mock forbids or that need
+    records (`t-groups` needs `env.user`, `t-lang`, fields/widgets/assets
+    raise the mock `NotImplementedError` messages). The registry-backed
+    `ir.qweb._render` (unit base-ir-qweb) keeps its own `todo!` — the
+    interpreter serves only the database-less `render()`.
+  - CLOSED (integration pass, 2026-12-23): `_get_css_for_preview` compiles —
+    the base crate exposes `assetsbundle::compile_inline_scss(env, inline,
+    source)` (the `ScssStylesheetAsset(None, inline=...)` constructor shape).
+    `StylesheetAsset.compile` now prefers the pure-Rust `grass` compiler —
+    the stand-in for Python's `libsass` binding — and falls back to the
+    external `sassc` command like Python without the `sass` package
+    (`precision=8` has no grass equivalent, grass is dart-sass arithmetic;
+    `include_paths=[bootstrap_path]` and `output_style='expanded'` are kept).
+  - CLOSED (lead integration pass, 2026-12-23): the seven `Stream`-returning
+    model calls of `controllers/binary.py` (71/108/130/193/206/281:
+    `ir.binary._get_stream_from`, `_get_image_stream_from`,
+    `ir.qweb._get_asset_bundle`, `ir.attachment._to_http_stream`) — the base
+    addon builds the `odoo_http::stream::Stream` / `AssetsBundle` objects and
+    answers object tokens (`odoo::tokens::to_token`, docs/ORM_DESIGN.md
+    §11); the controllers take them back with `from_token`. Only the
+    `company_logo` subselect of :274 stays below (odoo-orm).
 - odoo-tools (lower crate):
   - `_local_web_translations` (controllers/utils.py:276) —
     `babel.messages.pofile.read_po`; no PO parser in the Rust dependencies
@@ -184,6 +258,42 @@
 - (unchanged from the unit status files)
 
 ## Deviations from the Python behaviour
+- The Stream tokens (lead pass): `Stream.last_modified` always carries a
+  datetime (the port's constructors convert the timestamps), so the
+  `isinstance(stream.last_modified, (int, float))` conversion of
+  `_get_image_stream_from` has no equivalent; `quality` is clamped to
+  `0..=255` (a Python quality > 255 would error inside Pillow); an unset
+  attachment checksum reads as the `etag=True` default (`StreamEtag::Auto`)
+  instead of passing an empty string down to `send_file`.
+- The record-argument convention of `ir.binary` (`(model, ids)` pairs,
+  re-browsed on the call environment): same lookups, same context — the
+  caller carries the record's context on the recordset it calls with.
+- `_sanitize_cookies` mutates nothing in place: the hook returns the
+  sanitized cookies dict and `Request::cookies` replaces its cached value
+  with it (the Python `MultiDict` mutation, as a return value); a cookie
+  read before the database is set is never sanitized, exactly like the
+  Python `cached_property` caching the first access.
+- `upload_attachment` passes the uploaded bytes to `_upload_file` where
+  Python passes the whole `FileStorage` (the base crate's documented
+  binary-value convention for that argument).
+- The database-manager templates render through the base crate's
+  `ir_qweb_render::interpreter` (the `MockIrQWeb` sandbox): Python compiles
+  each template to python source and `eval`s it; Rust cannot eval, so the
+  sandbox walks the template tree applying the directive semantics of the
+  compiled code (same order, same text-buffer whitespace handling, same
+  escaping and attrs post-processing; expressions and format strings run the
+  *compiled* `values[...]`/`values.get(...)` code on safe_eval). Documented
+  interpreter-side deviations: the two QwebContent slots (`t-set` and
+  `t-call` body content) render eagerly over the same values snapshot (same
+  string); namespaced elements behave like the engine (its `el.nsmap` helper
+  is a `todo!`); printf specifiers other than `%s`/`%%` in `t-attf` formats
+  are rejected; `t-groups`/`t-lang` are honest `todo!`s (records/other
+  languages); fields, widgets and assets raise the mock
+  `NotImplementedError` messages, exactly like the Python sandbox.
+- `ScssStylesheetAsset.compile` uses the pure-Rust `grass` compiler as the
+  `libsass` stand-in: `precision=8` has no grass option (dart-sass
+  arithmetic), and the exact libsass output formatting can differ (grass
+  emits dart-sass-style expanded output and a source-map comment).
 - `Database.backup` builds the dump in memory (`dump` into a `Vec`) where
   Python streams a `tempfile.TemporaryFile` — the `send_file` result is the
   same bytes/headers; `Content-Length` of the vcard zip carries the archive
@@ -215,25 +325,73 @@
   version — not in the workspace list; the port of Python's `xlsxwriter`).
   `zip`, `sha2`, `mime_guess` were already listed by the units and are used
   now.
+- `crates/addons/base/Cargo.toml` (this integration pass):
+  `grass = "0.13"` — explicit version, not in `[workspace.dependencies]`;
+  the pure-Rust SCSS compiler standing in for Python's `libsass` binding in
+  `ScssStylesheetAsset.compile` (the external `sassc` fallback is unchanged).
+- `crates/addons/base/Cargo.toml` (lead pass, 2026-12-23): `mime_guess`
+  (workspace) — `ir.binary._get_stream_from` guesses the download extension
+  of a mimetype (`mimetypes.guess_extension`); `odoo_tools::mimetypes::
+  _guess_extension` is private, the lookup is the same `mime_guess` call.
 
 ## For the integrator / the lead
-- odoo-http: a cookies write-back (or a sanitize hook in the cookie parsing)
-  for `_sanitize_cookies`; `getlist` semantics for multipart files
-  (`upload_attachment`); the response hook (docs/HTTP_DESIGN.md §4) for the
-  Stream-returning model calls (`ir.binary.*`, `ir.attachment.
-  _to_http_stream`) and the AssetsBundle object (`ir.qweb.
-  _get_asset_bundle`); `Response::render` staying non-Send is fine while the
-  controllers render eagerly — the eager helper is the documented shape.
+- DONE in the lead pass of 2026-12-23 (see Integration pass): the odoo-http
+  cookies sanitize hook (async `Request::cookies`), the multipart `getlist`
+  (`Request::get_http_files`), and the object-token flow for the
+  Stream/AssetsBundle-returning model calls (`ir.binary.*`,
+  `ir.attachment._to_http_stream`, `ir.qweb._get_asset_bundle`) with their
+  web controller call sites. `Response::render` staying non-Send is fine
+  while the controllers render eagerly — the eager helper is the documented
+  shape.
+- odoo-http, optional cleanups: hoist the inlined `unquote_etag` of
+  `ir_binary::is_resource_modified` into `odoo_tools::send_file` (its twin
+  is private there); `Stream::new`'s URL branch reads the Host header of the
+  *task-local* request — fine for real traffic, an empty host outside a
+  request.
+- base addon: DONE this pass — the engine's `ir.qweb` methods are composed
+  into the mock class of `ir_qweb_render/ir_qweb.rs` and the sandbox renders
+  the database-manager templates (`ir_qweb_render/interpreter.rs`);
+  `assetsbundle::compile_inline_scss` serves `_get_css_for_preview`; the
+  `ir.binary` Stream methods and `ir.attachment._to_http_stream` are ported
+  (object tokens); `ir.qweb._get_asset_bundle` builds the bundle. Still
+  open here: the registry-backed `ir.qweb._render` (unit base-ir-qweb, its
+  own `todo!`), the `AssetsBundle`-consuming seams of
+  `ir_qweb_2/assets.rs` (`_generate_asset_links`, the `_pregenerate_*`
+  helpers, `module_static_path` — owned by the base-assets worker), and the
+  recordset-taking `ir.qweb.field.*` converters (base-ir-qweb-render status
+  file). The owner of `porting/status/base-ir-qweb-render.md` may want to
+  sync its "For the integrator" section with this pass.
+- The two one-line adaptations outside the listed scope, forced by the
+  odoo-http API change: `request_cookie_tz` (base
+  res_users/check_identity.rs) became async, and its call site in
+  res_users/auth.rs gained the `.await`. Three mechanical unblocks in
+  concurrent units' files (each crate did not compile without it):
+  `crates/core/odoo-modules/src/translate_io/po.rs` was missing its
+  `use indexmap::IndexMap;`, `crates/addons/web/src/controllers/session/
+  utils.rs` its `use std::io::Read as _;`, and
+  `odoo_modules::translate::stored`'s two `digest` parameters gained
+  `+ Send + Sync` on their `dyn Fn(&str) -> String` (the async model methods
+  hold the digest across awaits; the sibling callbacks of terms.rs are
+  plain `fn` pointers, always Send+Sync). Everything else of the pass is in
+  the files the task listed (odoo-http src, base ir_binary.rs /
+  ir_attachment/crud.rs / ir_qweb_2/assets.rs, web binary.rs / ir_http.rs)
+  plus the `mime_guess` dependency line above.
 - odoo-orm: an SQL token for domain leaves (`company_logo`'s subselect); a
   context slot on `OdooError` (or a dedicated `UnlinkBlockedError` variant)
   for `web_unlink`; the `digest=` callable convention for
   `_update_field_translations`; `TranslateSpec::Callable` disambiguation
   once `odoo.tools.translate` is ported.
-- base addon: compose the engine's `ir.qweb` methods into the mock class of
-  `ir_qweb_render/ir_qweb.rs` (the database manager templates render
-  database-less); a public constructor (or a free `compile_scss`) on
-  `StylesheetAsset` for `_get_css_for_preview`; the `ir.binary` Stream
-  methods (they need odoo-http in the base crate per their own todos).
+- WORKSPACE BREAKAGE (2026-12-23, the qweb-mock pass) — RESOLVED: the
+  `impl Add<LazyGettext> for String` of
+  `odoo-modules/src/translate/lazy.rs:643` removed the operand coercion for
+  `String + &String` workspace-wide (`String` gained a second foreign `Add`
+  candidate), so every `String + &String` expression failed with E0277. The
+  qweb-mock pass switched its own site to `format!`
+  (`assetsbundle/stylesheets.rs`, the `sass_get_source_matches_python`
+  assertion) and the res_partner unit fixed its test the same way
+  (`tests.rs:121`) — `c.cmd test -p odoo_addon_base` and
+  `c.cmd test -p odoo_addon_web` are green again. A new `impl Add<...> for
+  String` in any crate will re-break every such expression.
 - odoo-tools / odoo-modules: a PO parser for `_local_web_translations` (babel
   replacement); `odoo_http::router::db_list` still needs its `list_dbs` wire
   (web keeps the local composition meanwhile).

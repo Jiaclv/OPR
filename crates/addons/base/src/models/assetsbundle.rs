@@ -28,7 +28,7 @@ pub mod stylesheets;
 #[path = "assetsbundle/web_assets.rs"]
 pub mod web_assets;
 
-pub use stylesheets::{StylesheetAsset, StylesheetKind};
+pub use stylesheets::{StylesheetAsset, StylesheetKind, compile_inline_scss};
 pub use web_assets::{BinaryAsset, JavascriptAsset, XMLAsset};
 
 use std::io::Write as _;
