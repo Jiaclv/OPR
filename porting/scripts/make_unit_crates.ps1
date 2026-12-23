@@ -54,8 +54,10 @@ $httpCore = @('root', 'requestlib', 'response', 'stream', 'facade')
 # them; the units owning the files port the rest around them.
 $httpContracts = @('dispatcher', 'session', 'routing_map')
 # geoip is not a contract file, but session/mod.rs (unit http-session) uses it,
-# so every shim that carries `session` must carry it too.
-$httpShim = @($httpCore + $httpContracts + @('geoip') | ForEach-Object { "odoo-http/$_" })
+# so every shim that carries `session` must carry it too. router likewise:
+# since 7109f3c2 stream.rs serves an addon static file through
+# crate::router::root().get_static_file(..).
+$httpShim = @($httpCore + $httpContracts + @('geoip', 'router') | ForEach-Object { "odoo-http/$_" })
 # The crates above odoo-http / odoo-modules are not ready as a whole: the
 # units of odoo-service and odoo-tests go without them (and say so with todo!()).
 $above = @('odoo-orm', 'odoo-http', 'odoo-modules')
