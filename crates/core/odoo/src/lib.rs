@@ -15,6 +15,7 @@
 //! | `odoo.tools.parse_version`| [`parse_version`]               |
 //! | `odoo.sql_db`             | [`sql_db`]                      |
 //! | dynamic values            | [`value`] (new: the stand-in for Python values) |
+//! | dynamic results           | [`tokens`] (new: non-`Value` objects returned by a dynamic call) |
 
 pub mod config;
 pub mod exceptions;
@@ -25,6 +26,7 @@ pub mod netsvc;
 pub mod parse_version;
 pub mod release;
 pub mod sql_db;
+pub mod tokens;
 pub mod value;
 
 pub use exceptions::{OdooError, OdooResult, SqlError, SqlErrorKind};
