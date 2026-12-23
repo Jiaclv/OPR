@@ -7,14 +7,14 @@
 //! `_render_template`, `_render_exception`, `verify_access`).
 //!
 //! The Python file leans on `odoo.modules.db` (the database operations and
-//! the two `verify_*` guards) and on `odoo.http.router.db_list` /
-//! `db_filter`. Those live in other porting units (modules-db, http-routing)
-//! and are not dependencies of this unit crate, so they are ported below as
-//! well; the integrator replaces the local versions with the canonical ones
-//! (see "For the integrator" in the status file). The template rendering of
-//! the database manager pages is a `todo!()`: the qweb engine (`ir_qweb
-//! .render`, base addon) does not exist yet, while the whole rendering
-//! context is built exactly like the Python does.
+//! the two `verify_*` guards) and on `odoo.http.router.db_filter`; the
+//! canonical ports live in `odoo_modules::db` and `odoo_http::router`, and
+//! this module delegates to them (`db_list` stays the local composition —
+//! `odoo_http::router::db_list` still lacks its own `list_dbs` wire). The
+//! template rendering of the database manager pages is a `todo!()`: the
+//! database-less `ir_qweb.render` mock of the base addon still ends in its
+//! own `todo!()`, while the whole rendering context is built exactly like
+//! the Python does.
 //!
 //! `web/controllers/json.py` is ported in the [`json`] submodule.
 
@@ -31,8 +31,7 @@ use std::sync::Arc;
 use odoo::prelude::*;
 use odoo::sql_db;
 use odoo_http::requestlib::Request;
-use regex::Regex;
-use odoo_http::response::Response;
+use odoo_http::response::{Response, ResponseBody};
 use odoo_http::routing_map::{Auth, BoxedHandler, Readonly, Route, RouteArgs, RouteType};
 use odoo_tools::misc::{file_open, str2bool};
 use odoo_tools::xml_utils::{XmlTree, XmlNode};
@@ -54,22 +53,9 @@ pub fn db_name_re_fullmatch(name: &str) -> bool {
     !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
-/// `re.escape(string)` (Python 3.7+): escape the special characters with a
-/// backslash (the exact `_special_chars_map` of `Lib/re/__init__.py`).
-pub(crate) fn re_escape(string: &str) -> String {
-    let mut out = String::with_capacity(string.len());
-    for c in string.chars() {
-        if matches!(
-            c,
-            '(' | ')' | '[' | ']' | '{' | '}' | '?' | '*' | '+' | '-' | '|' | '^' | '$' | '\\' | '.' | '&'
-                | '~' | '#' | ' ' | '\t' | '\n' | '\r' | '\u{b}' | '\u{c}'
-        ) {
-            out.push('\\');
-        }
-        out.push(c);
-    }
-    out
-}
+/// `re.escape(string)` (Python 3.7+): the canonical port is
+/// `regex::escape` (used by `odoo_http::router::db_filter`); this module has
+/// no local copy left.
 
 /// The message of the naming-issue `UnprocessableEntity` (database.py:162).
 const DB_NAMING_ISSUE: &str = "Houston, we have a database naming issue! Make sure you only use \
@@ -80,15 +66,14 @@ fn logger() -> odoo::logging::Logger {
     odoo::logging::Logger::new("odoo.addons.web.controllers.database")
 }
 
-/// `request.httprequest.environ.get('HTTP_HOST', '')`: the Host header of the
-/// current request (the Python global `request`), empty outside a request.
-pub(crate) fn current_host() -> Option<String> {
-    odoo_http::root::request_opt().and_then(|req| req.header("host"))
-}
+/// `request.httprequest.environ.get('HTTP_HOST', '')` — the Host header of the
+/// current request; `odoo_http::router::db_filter` reads it itself.
 
 //
-// Helpers ported from `odoo/modules/db.py` (the canonical Rust port is
-// `crates/core/odoo-modules/src/db.rs`, not a dependency of this unit).
+// Helpers of `odoo/modules/db.py` — the canonical port is
+// `crates/core/odoo-modules/src/db.rs`; the local copies of the unit are
+// delegations now (the `db_list` composition stays local, `odoo_http::router
+// ::db_list` still needs its own `list_dbs` wire).
 //
 
 /// `psycopg2.errors.OperationalError` for the operations that can only fail
@@ -98,176 +83,36 @@ fn is_operational_error(e: &OdooError) -> bool {
     matches!(e, OdooError::Sql(_))
 }
 
-/// `with closing(cr) as cr:` -- run `body`, then close the cursor in all
-/// cases (`contextlib.closing` closes without committing).
-async fn closing_cr<F, Fut, T>(cr: &sql_db::Cursor, body: F) -> OdooResult<T>
-where
-    F: FnOnce(sql_db::Cursor) -> Fut,
-    Fut: std::future::Future<Output = OdooResult<T>>,
-{
-    let result = body(cr.clone()).await;
-    cr.close().await?;
-    result
-}
-
-/// The first column of the last query, as strings.
-async fn fetch_first_column(cr: &sql_db::Cursor) -> OdooResult<Vec<String>> {
-    cr.fetchall()
-        .await?
-        .into_iter()
-        .map(|mut row| match row.drain(..).next() {
-            Some(Value::Str(s)) => Ok(s),
-            Some(value) => Err(OdooError::internal(format!("expected a string column value, got {value}"))),
-            None => Err(OdooError::internal("empty row")),
-        })
-        .collect()
-}
-
 /// `verify_db_management_enabled()` (modules/db.py:253): verify that the
 /// database manager is enabled in the configuration (`--no-database-list` /
 /// `list_db=0` disable it).
 fn verify_db_management_enabled() -> OdooResult<()> {
-    if !odoo::config::config().list_db {
-        let e = "Database management functions blocked, admin disabled database listing.";
-        return Err(OdooError::AccessDenied(e.to_string()));
-    }
-    Ok(())
+    odoo_modules::db::verify_db_management_enabled()
 }
 
 /// `verify_admin_password(passwd)` (modules/db.py:264): verify that the admin
 /// password matches the one saved in the odoorc configuration file. Raises an
 /// `AccessDenied` when the verification fails.
 fn verify_admin_password(passwd: &str) -> OdooResult<()> {
-    let mut cfg = (*odoo::config::config()).clone();
-    let stored_hash_before = cfg.admin_passwd.clone();
-    if passwd.is_empty() || !cfg.verify_admin_password(passwd) {
-        let e = "Database management function blocked, bad admin password.";
-        return Err(OdooError::AccessDenied(e.to_string()));
-    }
-    if cfg.admin_passwd != stored_hash_before {
-        // config.verify_admin_password() may update the stored hash (the
-        // deprecated plaintext scheme is re-hashed); keep that update.
-        odoo::config::set_config(cfg);
-    }
-    Ok(())
+    odoo_modules::db::verify_admin_password(passwd)
 }
 
 /// `list_dbs(force=False)` (modules/db.py:714): the names of the databases
 /// the current user owns, sorted, without the templates.
 pub async fn list_dbs(force: bool) -> OdooResult<Vec<String>> {
-    if !force {
-        verify_db_management_enabled()?;
-    }
-
-    let config = odoo::config::config();
-    let has_filter = config.db_filter.as_deref().is_some_and(|filter| !filter.is_empty());
-    if !has_filter {
-        // In case --db-filter is not provided and --database is passed, Odoo will not
-        // fetch the list of databases available on the postgres server and instead will
-        // use the value of --database as comma seperated list of exposed databases.
-        if let Some(db_name) = config.db_name.as_ref().filter(|names| !names.is_empty()) {
-            let mut names = db_name.clone();
-            names.sort();
-            return Ok(names);
-        }
-    }
-
-    let chosen_template = config.db_template.clone();
-    // tuple({'postgres', chosen_template}) -- a set, rendered as a tuple
-    let ignore_templates_list = Value::Tuple(vec![Value::from("postgres"), Value::from(chosen_template)]);
-    let db_system = config.db_system.clone().unwrap_or_else(|| "postgres".to_string());
-    let db = sql_db::db_connect(&db_system, false, false)?;
-    let cr = db.cursor(None).await?;
-    let listed = closing_cr(&cr, |cr| async move {
-        cr.execute(
-            r#"
-                SELECT datname
-                  FROM pg_database
-                 WHERE datdba = (
-                      SELECT usesysid
-                        FROM pg_user
-                       WHERE usename = current_user
-                   )
-                   AND NOT datistemplate
-                   AND datallowconn
-                   AND datname NOT IN %s
-              ORDER BY datname
-            "#,
-            &[ignore_templates_list],
-        )
-        .await?;
-        fetch_first_column(&cr).await
-    })
-    .await;
-    match listed {
-        Ok(names) => Ok(names),
-        // except psycopg2.Error
-        Err(OdooError::Sql(e)) => {
-            logger().error(format!("Listing databases failed:\n{e}"));
-            Ok(Vec::new())
-        }
-        Err(e) => Err(e),
-    }
+    odoo_modules::db::list_dbs(force).await
 }
-
-//
-// Helpers ported from `odoo/http/router.py` (unit http-routing).
-//
 
 /// `db_filter(dbs, host=None)` (router.py:89): return the subset of `dbs`
 /// that match the dbfilter or the dbname server configuration. In case
-/// neither are configured, return `dbs` as-is.
-///
-/// The `--db-filter` branch compiles the pattern with the `regex` crate; the
-/// `re.match` anchoring is reproduced by keeping only the matches starting at
-/// position 0.
+/// neither are configured, return `dbs` as-is (the canonical port of
+/// `odoo_http::router`, unit http-routing).
 pub async fn db_filter(dbs: &[String], host: Option<&str>) -> OdooResult<Vec<String>> {
-    let config = odoo::config::config();
-    let dbfilter = config.db_filter.as_deref().unwrap_or("");
-    if !dbfilter.is_empty() {
-        //        host
-        //     -----------
-        // www.example.com:80
-        //     -------
-        //     domain
-        let host = match host {
-            Some(host) => host.to_string(),
-            None => current_host().unwrap_or_default(),
-        };
-        let host = host.split(':').next().unwrap_or("");
-        let host = host.strip_prefix("www.").unwrap_or(host);
-        let domain = host.split('.').next().unwrap_or("");
-        // dbfilter_re = re.compile(
-        //     config["dbfilter"].replace(R"%h", re.escape(host))
-        //                       .replace(R"%d", re.escape(domain)))
-        let pattern = dbfilter.replace("%h", &re_escape(host));
-        let pattern = pattern.replace("%d", &re_escape(domain));
-        let dbfilter_re = Regex::new(&pattern)
-            .map_err(|e| OdooError::internal(format!("invalid db_filter {dbfilter:?}: {e}")))?;
-        // return [db for db in dbs if dbfilter_re.match(db)] — re.match
-        // anchors at the beginning of the database name (not at the end)
-        return Ok(dbs
-            .iter()
-            .filter(|db| dbfilter_re.find(db).is_some_and(|m| m.start() == 0))
-            .cloned()
-            .collect());
-    }
-
-    if let Some(db_name) = config.db_name.as_ref().filter(|names| !names.is_empty()) {
-        // In case --db-filter is not provided and --database is passed, Odoo will
-        // use the value of --database as a comma separated list of exposed databases.
-        // Python: sorted(set(config['db_name']).intersection(dbs))
-        let mut names: Vec<String> = db_name.iter().filter(|name| dbs.contains(name)).cloned().collect();
-        names.sort();
-        names.dedup();
-        return Ok(names);
-    }
-
-    Ok(dbs.to_vec())
+    odoo_http::router::db_filter(dbs, host)
 }
 
 /// `db_list(force=False, host=None)` (router.py:72): get the list of
-/// available databases.
+/// available databases (`odoo.modules.db.list_dbs` through `db_filter`).
 pub async fn db_list(force: bool, host: Option<&str>) -> OdooResult<Vec<String>> {
     let dbs = match list_dbs(force).await {
         Ok(dbs) => dbs,
@@ -527,7 +372,13 @@ pub async fn render_template(req: &Request, mut d: Object) -> OdooResult<String>
         fd.read_to_string(&mut source)?;
         let _ = source;
     }
-    todo!("TODO(port): web/controllers/database.py:124 renders a qweb template (ir.qweb engine not ported)")
+    // Python: `return qweb_render('database_manager', d, load)` — the
+    // database-less qweb render of `base.models.ir_qweb.render` (the mock
+    // `IrQWeb` over the template files). Its port
+    // (`odoo_addon_base::models::ir_qweb_render::ir_qweb::render`) still ends
+    // in a `todo!()`: the engine's `ir.qweb` methods are not composed into
+    // the mock class (base-side gap, see the status file).
+    todo!("TODO(port): database.py:124 renders a qweb template (base ir_qweb.render's mock engine, crates/addons/base/src/models/ir_qweb_render/ir_qweb.rs)")
 }
 
 /// `_render_exception(exception, **d)` (database.py:127): the error page of
@@ -629,15 +480,30 @@ async fn create(req: &Request, args: RouteArgs) -> OdooResult<Response> {
         //     country_code=post.get('country_code', '') or False, phone=post['phone'])
         let demo = str2bool(&kwarg_or_false(post, "demo"), None)?;
         let user_login = required(post, "login")?;
-        let country_code = post.opt_str("country_code")?.unwrap_or("");
-        let country_code = if country_code.is_empty() { Value::Bool(false) } else { Value::from(country_code) };
+        let country_code = post.opt_str("country_code")?.filter(|code| !code.is_empty());
         let phone = required(post, "phone")?;
-        let _ = (demo, user_login, country_code, phone, lang, password, req);
-        // ... then the current user is logged in in the new database
-        // (`Registry(name).cursor()`, `authenticate`, `save_session`,
-        // `request.session.db = name` -- unit http-session) and the request is
-        // redirected to `/odoo`.
-        todo!("TODO(port): web/controllers/database.py:167 uses odoo.modules.db.create (unit modules-db)")
+        odoo_modules::db::create(name, demo, user_login, password, lang, country_code, Some(phone)).await?;
+        // log the current user in the new database
+        let credential = vals! {"login": user_login, "password": password, "type": "password"};
+        let registry = odoo_orm::registry::Registry::get_or_new(name)?;
+        let cr = registry.cursor(false).await?;
+        // Python: `odoo.api.Environment(cr, None, {})` — the port's
+        // environments take an integer uid, the stand-in is SUPERUSER_ID with
+        // su=false (the same convention as Session.authenticate).
+        let env = odoo_orm::environments::Environment::new(
+            cr,
+            odoo::init::SUPERUSER_ID,
+            Object::new(),
+            false,
+            registry.clone(),
+        )?;
+        let mut session = req.session();
+        odoo_http::session::authenticate(&mut session, &env, &credential).await?;
+        odoo_http::session::save_session(req, Some(&env)).await?;
+        // Python: `request.session.db = name`
+        session.set_db(name.to_string());
+        req.set_session(session);
+        req.redirect("/odoo", 303, true).await
     }
     .await;
     match result {
@@ -664,11 +530,13 @@ async fn duplicate(req: &Request, args: RouteArgs) -> OdooResult<Response> {
         // Python: odoo.modules.db.duplicate(name, new_name,
         //     neutralize_database=str2bool(neutralize_database))
         let neutralize_database = str2bool(&kwarg_or_false(post, "neutralize_database"), None)?;
-        let _ = (new_name, neutralize_database, req);
-        // ... then, when the request runs on the duplicated database, the
-        // cursor is closed (it becomes unusable) and the request redirects to
-        // `/web/database/manager`.
-        todo!("TODO(port): web/controllers/database.py:196 uses odoo.modules.db.duplicate (unit modules-db)")
+        odoo_modules::db::duplicate(name, new_name, neutralize_database).await?;
+        // Python: `if request.db == name:` — duplicating a database leads to
+        // an unusable cursor
+        if req.db().as_deref() == Some(name) {
+            req.env()?.cr().close().await?;
+        }
+        req.redirect("/web/database/manager", 303, true).await
     }
     .await;
     match result {
@@ -684,11 +552,14 @@ async fn drop(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let name = required(post, "name")?;
     let result: OdooResult<Response> = async {
         verify_access(master_pwd)?;
-        // Python: odoo.modules.db.drop(name); then the session is logged out
-        // when it was on the dropped database (`logout` -- unit http-session)
-        // and the request redirects to `/web/database/manager`.
-        let _ = (name, req);
-        todo!("TODO(port): web/controllers/database.py:212 uses odoo.modules.db.drop (unit modules-db)")
+        odoo_modules::db::drop(name).await?;
+        // Python: `if request.session.db == name: logout(request.session)`
+        let mut session = req.session();
+        if session.db().as_str() == Some(name) {
+            odoo_http::session::logout(&mut session, false).await?;
+            req.set_session(session);
+        }
+        req.redirect("/web/database/manager", 303, true).await
     }
     .await;
     match result {
@@ -708,11 +579,14 @@ async fn rename(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     }
     let result: OdooResult<Response> = async {
         verify_access(master_pwd)?;
-        // Python: odoo.modules.db.rename(name, new_name); then the cursor is
-        // closed when the request ran on the renamed database and the request
-        // redirects to `/web/database/manager`.
-        let _ = (new_name, req);
-        todo!("TODO(port): web/controllers/database.py:228 uses odoo.modules.db.rename (unit modules-db)")
+        // Python: odoo.modules.db.rename(name, new_name)
+        odoo_modules::db::rename(name, new_name).await?;
+        // Python: `if request.db == name:` — renaming a database leads to an
+        // unusable cursor
+        if req.db().as_deref() == Some(name) {
+            req.env()?.cr().close().await?;
+        }
+        req.redirect("/web/database/manager", 303, true).await
     }
     .await;
     match result {
@@ -730,14 +604,64 @@ async fn backup(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let backup_format = post.opt_str("backup_format")?.unwrap_or("zip").to_string();
     let result: OdooResult<Response> = async {
         verify_access(master_pwd)?;
+        let with_filestore = str2bool(&kwarg_or_false(post, "filestore"), None)?;
         // Python: dump_file = tempfile.TemporaryFile(); odoo.modules.db.dump(
         //     name, dump_file, backup_format=backup_format,
-        //     with_filestore=str2bool(filestore)); then the dump is served with
-        // `werkzeug.utils.send_file` (odoo_tools::send_file) as an attachment
-        // named `{name}_{ts}.{backup_format}`.
-        let with_filestore = str2bool(&kwarg_or_false(post, "filestore"), None)?;
-        let _ = (name, backup_format, with_filestore, req);
-        todo!("TODO(port): web/controllers/database.py:246 uses odoo.modules.db.dump (unit modules-db)")
+        //     with_filestore=str2bool(filestore)); dump_file.seek(0). The dump
+        // is built in memory here (the dump writer of odoo-modules takes any
+        // `io::Write`; `send_file` takes the bytes back). The dump call blocks
+        // on the sub-processes anyway, like Python; `odoo_orm::registry
+        // ::block_on` drives it because the `&mut dyn Write` parameter makes
+        // the future non-Send.
+        let mut dump_file = std::io::Cursor::new(Vec::new());
+        odoo_orm::registry::block_on(odoo_modules::db::dump(
+            name,
+            &mut dump_file,
+            &backup_format,
+            with_filestore,
+        ))?;
+        // ts = datetime.datetime.utcnow().strftime("%Y-%m-%d_%H-%M-%S")
+        let ts = chrono::Utc::now().format("%Y-%m-%d_%H-%M-%S").to_string();
+        // return send_file(dump_file, request.httprequest.environ,
+        //     mimetype=('application/zip' if backup_format == 'zip'
+        //          else 'application/octet-stream'),
+        //     as_attachment=True, download_name=f'{name}_{ts}.{backup_format}')
+        let header = |name: &str| req.header(name).filter(|value| !value.is_empty());
+        let environ = odoo_tools::send_file::SendFileRequest {
+            method: req.method().as_str().to_string(),
+            if_modified_since: header("if-modified-since"),
+            if_none_match: header("if-none-match"),
+            if_range: header("if-range"),
+            if_match: header("if-match"),
+            range: header("range"),
+        };
+        let send = odoo_tools::send_file::send_file(
+            odoo_tools::send_file::SendFileSource::Bytes(dump_file.into_inner()),
+            &environ,
+            Some(if backup_format == "zip" { "application/zip" } else { "application/octet-stream" }),
+            true,
+            Some(&format!("{name}_{ts}.{backup_format}")),
+            true,
+            odoo_tools::send_file::Etag::Yes,
+            None,
+            None,
+            false,
+            None,
+        )?;
+        let (_, mut headers, _) = Response::new(ResponseBody::Empty).into_parts();
+        for (name, value) in &send.headers {
+            let name = http::HeaderName::from_bytes(name.as_bytes())
+                .map_err(|e| OdooError::internal(format!("invalid header name {name:?}: {e}")))?;
+            let parsed = value
+                .parse()
+                .map_err(|e| OdooError::internal(format!("invalid header {name}: {e}")))?;
+            headers.insert(name, parsed);
+        }
+        let body = match send.body {
+            odoo_tools::send_file::SendFileBody::Bytes(bytes) => bytes,
+            _ => Vec::new(),
+        };
+        Ok(Response::with(body, send.status, headers))
     }
     .await;
     match result {
@@ -759,16 +683,29 @@ async fn restore(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let name = required(post, "name")?;
     let result: OdooResult<Response> = async {
         verify_access(master_pwd)?;
-        // Python: with tempfile.NamedTemporaryFile(delete=False) as data_file:
-        //     backup_file.save(data_file)
-        // odoo.modules.db.restore(name, data_file.name, copy=str2bool(copy),
-        //     neutralize_database=str2bool(neutralize_database))
-        // ... then redirect to `/web/database/manager`; the temporary file is
-        // unlinked in a finally block.
         let copy = str2bool(&kwarg_or_false(post, "copy"), None)?;
         let neutralize_database = str2bool(&kwarg_or_false(post, "neutralize_database"), None)?;
-        let _ = (backup_file, name, copy, neutralize_database, req);
-        todo!("TODO(port): web/controllers/database.py:275 uses odoo.modules.db.restore (unit modules-db)")
+        // Python: with tempfile.NamedTemporaryFile(delete=False) as data_file:
+        //     backup_file.save(data_file) — the uploaded dump (the port's
+        // object with the keys filename / content_type / data) is written to
+        // a named temp file.
+        let data = backup_file
+            .get("data")
+            .and_then(|value| Vec::<u8>::from_value(value).ok())
+            .ok_or_else(|| OdooError::internal("backup_file carries no data"))?;
+        let data_file = tempfile::NamedTempFile::new()?;
+        {
+            use std::io::Write as _;
+            data_file.as_file().write_all(&data)?;
+        }
+        // odoo.modules.db.restore(name, data_file.name, copy=str2bool(copy),
+        //     neutralize_database=str2bool(neutralize_database))
+        let restored = odoo_modules::db::restore(name, data_file.path(), copy, neutralize_database).await;
+        // finally: `os.unlink(data_file.name)` — the temp file deletes on drop
+        // (the local `drop` handler shadows `std::mem::drop` here)
+        std::mem::drop(data_file);
+        restored?;
+        req.redirect("/web/database/manager", 303, true).await
     }
     .await;
     match result {
@@ -1293,11 +1230,7 @@ mod tests {
         assert_eq!(csv_rows("\"\""), vec![vec![""]]);
     }
 
-    /// `re.escape`.
-    #[test]
-    fn re_escape_shapes() {
-        assert_eq!(re_escape("www.example.com"), r"www\.example\.com");
-        assert_eq!(re_escape("a[b]c(d)"), r"a\[b\]c\(d\)");
-        assert_eq!(re_escape("odoo_my-db1"), r"odoo_my\-db1");
-    }
+    // The `re.escape` test went with the local `re_escape` helper: the
+    // canonical port lives in `regex::escape`
+    // (`odoo_http::router::db_filter`, covered by the odoo-http tests).
 }

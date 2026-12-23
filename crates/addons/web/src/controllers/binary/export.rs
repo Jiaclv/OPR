@@ -598,12 +598,104 @@ pub struct XlsxContent {
     pub column_width: u64,
 }
 
+/// `rust_xlsxwriter::XlsxError` as an internal error (the Python workbook
+/// methods raise `Exception` subclasses the port has no taxonomy for).
+fn xlsx_error(error: rust_xlsxwriter::XlsxError) -> OdooError {
+    OdooError::internal(format!("xlsx error: {error}"))
+}
+
+/// The `workbook.add_format({...})` calls of the Python `__init__`s: one
+/// `rust_xlsxwriter::Format` per [`XlsxStyle`], built from the currency
+/// decimal places (see `ExportXlsxWriter::decimal_places`).
+struct XlsxFormats {
+    base: rust_xlsxwriter::Format,
+    header: rust_xlsxwriter::Format,
+    date: rust_xlsxwriter::Format,
+    datetime: rust_xlsxwriter::Format,
+    float: rust_xlsxwriter::Format,
+    monetary: rust_xlsxwriter::Format,
+    header_bold: rust_xlsxwriter::Format,
+    header_bold_float: rust_xlsxwriter::Format,
+    header_bold_monetary: rust_xlsxwriter::Format,
+}
+
+impl XlsxFormats {
+    /// The nine formats of the Python constructors.
+    fn new(decimal_places: i64) -> XlsxFormats {
+        let monetary_num_format = format!("#,##0.{}", "0".repeat(decimal_places.max(0) as usize));
+        let base = rust_xlsxwriter::Format::new().set_text_wrap();
+        let header = rust_xlsxwriter::Format::new().set_bold();
+        let date = rust_xlsxwriter::Format::new().set_text_wrap().set_num_format("yyyy-mm-dd");
+        let datetime = rust_xlsxwriter::Format::new()
+            .set_text_wrap()
+            .set_num_format("yyyy-mm-dd hh:mm:ss");
+        let float = rust_xlsxwriter::Format::new().set_text_wrap().set_num_format("#,##0.00");
+        let monetary = rust_xlsxwriter::Format::new().set_text_wrap().set_num_format(&monetary_num_format);
+        let header_bold = rust_xlsxwriter::Format::new()
+            .set_text_wrap()
+            .set_bold()
+            .set_background_color(rust_xlsxwriter::Color::RGB(0xE9ECEF));
+        let header_bold_float = header_bold.clone().set_num_format("#,##0.00");
+        let header_bold_monetary = header_bold.clone().set_num_format(&monetary_num_format);
+        XlsxFormats {
+            base,
+            header,
+            date,
+            datetime,
+            float,
+            monetary,
+            header_bold,
+            header_bold_float,
+            header_bold_monetary,
+        }
+    }
+
+    /// The format of one written cell.
+    fn format_of(&self, style: XlsxStyle, _monetary_num_format: &str) -> &rust_xlsxwriter::Format {
+        match style {
+            XlsxStyle::Base => &self.base,
+            XlsxStyle::Header => &self.header,
+            XlsxStyle::Date => &self.date,
+            XlsxStyle::Datetime => &self.datetime,
+            XlsxStyle::Float => &self.float,
+            XlsxStyle::Monetary => &self.monetary,
+            XlsxStyle::HeaderBold => &self.header_bold,
+            XlsxStyle::HeaderBoldFloat => &self.header_bold_float,
+            XlsxStyle::HeaderBoldMonetary => &self.header_bold_monetary,
+        }
+    }
+}
+
+/// `worksheet.write(row, column, cell_value, style)` for a converted value:
+/// `write_string` / `write_number` / `write_boolean` / `write_datetime`
+/// (chrono types through the `chrono` feature) / `write_blank` for `None`.
+fn write_xlsx_cell(
+    worksheet: &mut rust_xlsxwriter::Worksheet,
+    row: rust_xlsxwriter::RowNum,
+    column: rust_xlsxwriter::ColNum,
+    value: &Value,
+    format: &rust_xlsxwriter::Format,
+) -> OdooResult<()> {
+    let result = match value {
+        Value::Null => worksheet.write_blank(row, column, format),
+        Value::Bool(b) => worksheet.write_boolean_with_format(row, column, *b, format),
+        Value::Int(i) => worksheet.write_number_with_format(row, column, *i as f64, format),
+        Value::Float(f) => worksheet.write_number_with_format(row, column, *f, format),
+        Value::Date(date) => worksheet.write_datetime_with_format(row, column, *date, format),
+        Value::Datetime(dt) => worksheet.write_datetime_with_format(row, column, *dt, format),
+        // strings (and anything `write_cell` already converted to one)
+        other => worksheet.write_string_with_format(row, column, other.to_string(), format),
+    };
+    result.map_err(xlsx_error)?;
+    Ok(())
+}
+
 /// `ExportXlsxWriter(fields, columns_headers)`.
 ///
-/// The xlsxwriter workbook is not ported (the `xlsxwriter` crate is not a
-/// dependency): `write` records the converted cells into [`XlsxContent`] and
-/// [`ExportXlsxWriter::close`] â€” the actual serialization of the workbook â€” is
-/// a `todo!` (see the status file).
+/// `write` records the converted cells into [`XlsxContent`], and `close`
+/// serializes that content into the xlsx zip container with
+/// `rust_xlsxwriter` (the port of the Python `xlsxwriter` workbook; its
+/// `constant_memory` mode is not available, the cells are written in memory).
 pub struct ExportXlsxWriter {
     /// `self.fields`.
     pub fields: Vec<Object>,
@@ -675,11 +767,31 @@ impl ExportXlsxWriter {
 
     /// `close()`: serialize the workbook (`self.workbook.close()`).
     pub fn close(&mut self) -> OdooResult<()> {
-        // Python: `self.workbook.close(); self.value = self.output.getvalue()` â€”
-        // building the xlsx (zip) container needs an xlsx writer crate.
-        let _ = &self.content;
-        self.value = None;
-        todo!("TODO(port): export.py:222 needs an xlsx writer to serialize the workbook (xlsxwriter crate)")
+        // Python: `self.workbook.close(); self.value = self.output.getvalue()`
+        // — the workbook holds the nine formats of `__init__` and the cells
+        // the `write` calls recorded in `self.content`; `rust_xlsxwriter`
+        // serializes the zip container here.
+        let mut workbook = rust_xlsxwriter::Workbook::new();
+        let worksheet = workbook.add_worksheet();
+        let formats = XlsxFormats::new(self.decimal_places);
+        for (row_index, row) in self.content.cells.iter().enumerate() {
+            for (column_index, cell) in row.iter().enumerate() {
+                let Some(cell) = cell else { continue };
+                let format = formats.format_of(cell.style, &self.monetary_num_format());
+                write_xlsx_cell(worksheet, row_index as u32, column_index as u16, &cell.value, &format)?;
+            }
+        }
+        // `worksheet.set_column(0, max(0, len(self.columns_headers) - 1), 30)`
+        // (from `write_header`; the stored `column_width` is the width value)
+        if self.content.column_width > 0 {
+            for column in 0..self.columns_headers.len() {
+                worksheet
+                    .set_column_width(column as u16, self.content.column_width as f64)
+                    .map_err(xlsx_error)?;
+            }
+        }
+        self.value = Some(workbook.save_to_buffer().map_err(xlsx_error)?);
+        Ok(())
     }
 
     /// `write(row, column, cell_value, style=None)`.
@@ -1298,11 +1410,10 @@ impl ExportFormat {
 /// exception.
 fn handle_export_exception(exc: OdooError) -> OdooError {
     _logger().error(format!("Exception during request handling.: {exc}"));
-    // Python: `'data': serialize_exception(exc)` â€” the helper of
-    // `odoo/http/dispatcher.py` is ported by unit http-dispatch.
-    let data: Value =
-        todo!("TODO(port): export.py:546 uses dispatcher.serialize_exception (unit http-dispatch)");
-    // Python: `raise InternalServerError(payload) from exc` â€” the port has no
+    // Python: `'data': serialize_exception(exc)` — the helper of
+    // `odoo/http/dispatcher.py`.
+    let data = Value::Object(odoo_http::dispatcher::serialize_exception(&exc, None, None));
+    // Python: `raise InternalServerError(payload) from exc` — the port has no
     // generic HTTP exception; the payload becomes the internal error message.
     OdooError::internal(json_dumps(&Value::Object(vals!({
         "code": 0,
@@ -1998,6 +2109,27 @@ mod tests {
         assert_eq!(cells[1][1].as_ref().unwrap().value, Value::from("a b"));
         assert_eq!(cells[2][1].as_ref().unwrap().style, XlsxStyle::Base);
         assert_eq!(cells[2][1].as_ref().unwrap().value, Value::Str("cmF3".into()));
+    }
+
+    /// `close()`: the recorded cells serialize into the xlsx zip container
+    /// (`self.workbook.close(); self.value = self.output.getvalue()`).
+    #[test]
+    fn test_close_serializes_the_workbook() {
+        let mut writer = ExportXlsxWriter {
+            fields: vec![vals!({"name": "amount", "type": "monetary"})],
+            columns_headers: vec!["amount".into()],
+            decimal_places: 2,
+            content: XlsxContent::default(),
+            value: None,
+        };
+        writer.write_header().unwrap();
+        writer.write_cell(1, 0, Value::from(12.5)).unwrap();
+        writer.write(2, 0, Value::from("ACME"), XlsxStyle::Base).unwrap();
+        writer.write(3, 0, Value::Bool(true), XlsxStyle::HeaderBold).unwrap();
+        writer.close().unwrap();
+        let bytes = writer.value.expect("close() stores the serialized workbook");
+        // an xlsx file is a zip container (the PK magic of the local header)
+        assert_eq!(&bytes[..2], b"PK", "the workbook serializes as a zip container");
     }
 
     /// The CSV cell conversions (`from_data` of `CSVExport`).

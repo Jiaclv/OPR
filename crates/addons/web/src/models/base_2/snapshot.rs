@@ -13,8 +13,9 @@
 //!
 //! `diff()` reads the simple fields through `web_read()` (unit web-base-1):
 //! the call goes through a resolver parameter ([`WebReadFn`]) so the pure
-//! command/serialization logic stays unit-testable — `diff` is the
-//! production entry point and keeps the `todo!` until web-base-1 lands.
+//! command/serialization logic stays unit-testable — the production resolver
+//! is the dynamic `record.call("web_read", ...)`, the tests install a
+//! cache-reading stub through [`set_web_read_resolver`].
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -98,14 +99,31 @@ pub(crate) fn set_web_read_resolver(resolver: SharedWebRead) {
 pub(crate) fn web_read_resolver() -> SharedWebRead {
     WEB_READ_RESOLVER
         .get_or_init(|| {
-            Arc::new(|_record, _spec| {
-                Box::pin(async {
-                    // Python: `[result] = self.record.web_read(simple_fields_spec)`
-                    // — web_read is defined in the first part of the Python
-                    // file (unit web-base-1); once it lands, replace this
-                    // with a dynamic `record.call("web_read", ...)`.
-                    todo!("TODO(port): models.py:2584/2622 uses web_read (unit web-base-1)")
-                })
+            // Python: `[result] = self.record.web_read(simple_fields_spec)` —
+            // the production resolver calls `web_read` through the method chain
+            // (unit web-base-1) and takes the first row.
+            Arc::new(|record: &Records, spec: &Object| {
+                let record = record.clone();
+                let spec = spec.clone();
+                Box::pin(async move {
+                    let ret = record
+                        .call("web_read", &[Value::Object(spec)], &Object::new())
+                        .await?;
+                    let rows = match ret {
+                        Ret::Value(Value::Array(rows)) => rows,
+                        _ => {
+                            return Err(OdooError::internal(
+                                "web_read() did not return a list of dicts",
+                            ))
+                        }
+                    };
+                    let Some(row) = rows.into_iter().next() else {
+                        return Err(OdooError::internal("web_read() returned no row for the snapshot"));
+                    };
+                    row.as_object()
+                        .cloned()
+                        .ok_or_else(|| OdooError::internal("web_read() returned a non-dict row"))
+                }) as BoxedWebRead
             })
         })
         .clone()

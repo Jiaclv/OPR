@@ -1,12 +1,9 @@
 //! Port of `odoo/addons/web/controllers/webmanifest.py` (unit web-ctl-session).
 //!
 //! The `WebManifest` controller: the PWA manifest, the service worker, the
-//! offline page and the scoped-app pages/icons/manifests.
-//!
-//! `odoo.modules.Manifest.for_addon` (the addon manifest loader) lives in the
-//! modules port and `mimetypes.guess_type` needs a mimetype database the
-//! crate does not depend on (`mime_guess`); both are `todo!()` at their call
-//! site (see the status file).
+//! offline page and the scoped-app pages/icons/manifests. `Manifest.for_addon`
+//! is `odoo_modules::module::manifest_for_addon` and `mimetypes.guess_type`
+//! is the `mime_guess` crate (the closest database to the stdlib mimetypes).
 
 use std::io::Read as _;
 
@@ -24,13 +21,14 @@ use super::{
 use super::utils::unquote;
 
 /// `mimetypes.guess_type(filename)[0]`: the mimetype from the filename
-/// extension, `None` when unknown. The Rust port has no `mimetypes` module;
-/// the `mime_guess` crate (in `[workspace.dependencies]`) provides the
-/// closest database but is not a dependency of the `web` addon crate, so the
-/// lookup is a `todo!` (the callers apply the Python `or 'image/png'`
-/// fallback around it).
-fn guess_type(_filename: &str) -> String {
-    todo!("TODO(port): webmanifest.py:37 uses mimetypes.guess_type (needs the mime_guess crate; the integrator adds `mime_guess = {{ workspace = true }}` to crates/addons/web/Cargo.toml)")
+/// extension, `None` when unknown (`mime_guess::from_path(..).first_raw()` —
+/// the empty string is the port's `None`, the callers apply the Python
+/// `or 'image/png'` fallback around it).
+fn guess_type(filename: &str) -> String {
+    mime_guess::from_path(filename)
+        .first_raw()
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// `_get_shortcuts()`: the manifest shortcuts, one per installed module that
@@ -264,7 +262,6 @@ async fn scoped_app(req: &Request, args: RouteArgs) -> OdooResult<odoo_http::res
 async fn scoped_app_icon_png(req: &Request, args: RouteArgs) -> OdooResult<odoo_http::response::Response> {
     let params = &args.kwargs;
     let app_id = required_string(params, "app_id", "scoped_app_icon_png")?;
-    // `add_padding` is reassigned in the Python svg branch (below the `todo!`)
     let add_padding = params.get("add_padding").cloned().unwrap_or(Value::Bool(false)).is_truthy();
     // To begin, we take the first icon available for the app
     let app_icon = _get_scoped_app_icons(&app_id)?
@@ -279,8 +276,17 @@ async fn scoped_app_icon_png(req: &Request, args: RouteArgs) -> OdooResult<odoo_
         // add_padding = True
         // if manifest and manifest['icon']: icon_src = manifest['icon']
         // else: icon_src = f"/{self._icon_path()}"
-        let _ = add_padding;
-        todo!("TODO(port): webmanifest.py:143 uses modules.Manifest.for_addon (unit modules-graph)")
+        let manifest = odoo_modules::module::manifest_for_addon(&app_id, false)?;
+        let manifest_icon = match &manifest {
+            Some(manifest) => manifest.get("icon").ok().filter(|icon| icon.is_truthy()),
+            None => None,
+        };
+        icon_src = match manifest_icon {
+            Some(icon) => icon.to_string(),
+            None => format!("/{}", _icon_path()),
+        };
+        // Python: `add_padding = True` — the value is unused afterwards (the
+        // SVG branch always generates the PNG below); the binding is dropped.
     } else {
         icon_src = app_icon.get("src").and_then(Value::as_str).unwrap_or_default().to_string();
         if !add_padding {
@@ -341,8 +347,11 @@ async fn _get_scoped_app_name(app_id: &str) -> OdooResult<String> {
     // manifest = modules.Manifest.for_addon(app_id, display_warning=False)
     // if manifest: return manifest['name']
     // return app_id
-    let _ = app_id;
-    todo!("TODO(port): webmanifest.py:186 uses modules.Manifest.for_addon (unit modules-graph)")
+    let manifest = odoo_modules::module::manifest_for_addon(app_id, false)?;
+    match manifest {
+        Some(manifest) => Ok(manifest.get("name")?.to_string()),
+        None => Ok(app_id.to_string()),
+    }
 }
 
 /// `_get_scoped_app_icons(app_id)`: the icon entry of the scoped app — the

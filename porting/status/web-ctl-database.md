@@ -229,3 +229,18 @@
   `#[path = "database/json.rs"] pub mod json;` (an explicit path attribute
   is required because the unit scratch crate includes database.rs through a
   `#[path]`, which changes the child-module lookup).
+
+## Integration pass (2026-12-23)
+- The local duplicates delegate to the canonical ports: `verify_db_management_enabled`
+  / `verify_admin_password` / `list_dbs` → `odoo_modules::db`, `db_filter` →
+  `odoo_http::router::db_filter` (the local `db_list` composition stays —
+  the odoo-http `db_list` still lacks its `list_dbs` wire; the `re_escape` /
+  `current_host` copies are gone with their tests).
+- `create`/`duplicate`/`drop`/`rename`/`backup`/`restore` call
+  `odoo_modules::db::*` with the full Python bookkeeping (session login of
+  create, the unusable-cursor closes, the drop logout, the in-memory dump +
+  `odoo_tools::send_file` attachment, the named-temp-file restore).
+- `json.rs` `_get_action` reaches `session::utils::get_action_triples`.
+- `_render_template` keeps its `todo!`: the database-less qweb render is
+  still a `todo!` in the base crate (`ir_qweb_render/ir_qweb.rs`, the mock
+  engine needs the ir.qweb methods composed) — see `web-integration.md`.

@@ -10,10 +10,9 @@
 //! `get_action_triples`, ...) are re-exported here: other controller units of
 //! `web` call them (dataset.py, webclient.py, json.py do in Python).
 //!
-//! STATUS: partial — the QWeb renders (`web.webclient_bootstrap`, `web.login`,
-//! ...), `babel.messages.pofile.read_po`, `modules.Manifest.for_addon` and
-//! `mimetypes.guess_type` are `todo!()` at their call site and listed in
-//! `porting/status/web-ctl-session.md`.
+//! STATUS: partial — the remaining `todo!()` is the babel PO parser of
+//! `_local_web_translations` (no PO parser in the Rust dependencies); the
+//! QWeb renders, `Manifest.for_addon` and `mimetypes.guess_type` are wired.
 
 /// Wrap one async handler into the boxed [`odoo_http::routing_map::Handler`]
 /// shape of the routing map. (The `http_route!` macro belongs to unit
@@ -40,9 +39,6 @@ pub mod session;
 pub mod home;
 #[path = "session/webmanifest.rs"]
 pub mod webmanifest;
-
-use std::future::Future;
-use std::pin::Pin;
 
 use odoo::prelude::*;
 use odoo_http::requestlib::{json_dumps, Request};
@@ -73,16 +69,12 @@ pub fn defs() -> Vec<Route> {
 //
 
 //
-// The `Records` methods that live in the ORM files this unit's odoo-orm shim
-// does not include (`models_search.rs`, `models_recordset.rs`). The bodies
-// are the `todo!`, exactly like any other missing-dependency gap.
-//
-// NOTE(integrator): replace the bodies with the real methods once the ORM
-// search/read units are committed (`recs.search(...)`, `recs.exists()`,
-// `recs.filtered(...)`, `recs.mapped(...)`) and drop these seams.
+// The `Records` methods the unit called through seams while the ORM was not
+// landed; the real methods of odoo-orm (`models_search.rs`, 
+// `models_recordset.rs`) serve them now.
 //
 
-/// `Records.search(domain, offset=0, limit=None, order=None)` (unit orm-search).
+/// `Records.search(domain, offset=0, limit=None, order=None)` (orm-search).
 pub(crate) async fn records_search(
     recs: &Records,
     domain: Value,
@@ -90,30 +82,26 @@ pub(crate) async fn records_search(
     limit: Option<i64>,
     order: Option<&str>,
 ) -> OdooResult<Records> {
-    let _ = (recs, domain, offset, limit, order);
-    todo!("TODO(port): utils.py:187 uses Records.search (unit orm-search; the web-ctl-session shim has no models_search)")
+    recs.search(&domain, offset, limit, order).await
 }
 
-/// `Records.exists()` (unit orm-search).
+/// `Records.exists()` (orm-search).
 pub(crate) async fn records_exists(recs: &Records) -> OdooResult<Records> {
-    let _ = recs;
-    todo!("TODO(port): utils.py:177 uses Records.exists (unit orm-search; the web-ctl-session shim has no models_search)")
+    recs.exists().await
 }
 
-/// `Records.filtered(func)` (unit orm-read): an async `bool` per record, the
+/// `Records.filtered(func)` (orm-read): an async `bool` per record, the
 /// ids kept in recordset order.
 pub(crate) async fn records_filtered(
     recs: &Records,
-    func: impl for<'a> Fn(&'a Records) -> Pin<Box<dyn Future<Output = OdooResult<bool>> + Send + 'a>>,
+    func: impl for<'a> Fn(&'a Records) -> odoo_orm::models_recordset::BoxedPredicate<'a>,
 ) -> OdooResult<Records> {
-    let _ = (recs, func);
-    todo!("TODO(port): webmanifest.py:28 uses Records.filtered (unit orm-read; the web-ctl-session shim has no models_recordset)")
+    recs.filtered(func).await
 }
 
-/// `Records.mapped(func)` (unit orm-read).
+/// `Records.mapped(func)` (orm-read).
 pub(crate) async fn records_mapped(recs: &Records, func: &str) -> OdooResult<Vec<Value>> {
-    let _ = (recs, func);
-    todo!("TODO(port): webmanifest.py:32 uses Records.mapped (unit orm-read; the web-ctl-session shim has no models_recordset)")
+    recs.mapped(func).await
 }
 
 /// What a model call returned (`Ret` -> `Value`), for the dynamic calls: a
@@ -249,18 +237,29 @@ pub(crate) async fn make_json_response_with_headers(
     req.make_json_response(data, map, None, 200).await
 }
 
-/// `request.render(template, qcontext, lazy=True)`: the lazy QWeb render of
-/// the controllers that answer with a template page.
+/// `request.render(template, qcontext, lazy=True)`: the render of the
+/// controllers that answer with a template page.
 ///
-/// NOTE(integrator): this is a seam, not a re-implementation —
-/// `Request::render`'s future is not `Send` (http-core's `Response::render`
-/// holds `&Response` across its await while `ResponseBody` carries an axum
-/// body that is `!Sync`), so a `Handler` future cannot call it yet. Replace
-/// this body with `req.render(template, qcontext, true).await` once
-/// http-core's render is `Send` (and works, once ir.qweb exists).
+/// Python builds a lazy `Response(template=..., qcontext=...)` whose
+/// `flatten()` (base `_dispatch`, ir_http.py:484) renders through
+/// `request.env['ir.ui.view']._render_template(self.template, self.qcontext)`.
+/// The port renders eagerly here, because `Response::render`'s future is not
+/// `Send` (http-core's `Response::render` holds `&Response` across its await
+/// while `ResponseBody` carries an axum body that is `!Sync`), so a `Handler`
+/// future cannot call it; the rendered markup becomes the response body.
 pub(crate) async fn render_template(req: &Request, template: &str, qcontext: Option<Object>) -> OdooResult<Response> {
-    let _ = (req, template, qcontext);
-    todo!("TODO(port): request.render (http-core's Response::render future is not Send; waits for the ir.qweb engine)")
+    let env = req.env()?;
+    let values = Value::Object(qcontext.unwrap_or_default());
+    let rendered = match env
+        .model("ir.ui.view")
+        .call("_render_template", &[v!(template), values], &Object::new())
+        .await?
+    {
+        Ret::Value(value) => value.to_string(),
+        Ret::None => String::new(),
+        _ => return Err(OdooError::internal("_render_template did not return a string")),
+    };
+    Ok(Response::new(rendered))
 }
 
 #[cfg(test)]

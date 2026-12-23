@@ -13,7 +13,7 @@ use odoo_orm::identifiers::{Id, NewId};
 use odoo_orm::prelude::*;
 
 use super::{entries_get, RecordSnapshot, SharedWebRead, SnapshotValue};
-use crate::base_2::test_util;
+use crate::models::base_2::test_util;
 
 type BoxedWebRead = Pin<Box<dyn Future<Output = OdooResult<Object>> + Send + 'static>>;
 

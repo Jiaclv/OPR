@@ -48,3 +48,12 @@
 - The two formatter methods (`_web_read_group_groupby_formatter` / `_web_read_group_groupby_properties_formatter`) cannot return their Python closure result over `call`; either keep their `todo!` bodies (internal callers use the free functions) or define a serializable cross-unit contract for them.
 - (done 2026-12-22) `FieldDef.group_expand` and `ModelMeta.fold_name` exist: the `todo!` in `read_group::add_fold_information`/`expand_conditions` is gone.
 - The onchange driver relies on the ORM convention for warnings (`result["warnings"]` = array of `[title, message, type]` triples) and on `Records::apply_onchange_methods` / `Records::modified` / `registry.field_depends` / `registry.field_computed` — all committed ORM APIs.
+
+## Integration pass (2026-12-23)
+- `read_progress_bar` and `_search_panel_domain_image` call
+  `formatted_read_group` (web-base-1) through the method chain; the
+  production `web_read` resolver of `RecordSnapshot::diff` is the dynamic
+  `record.call("web_read", ..)` (the test stub seam still wins when
+  installed).
+- The two formatter registered bodies stay `todo!`s (Python closures, contract
+  §13 — see `web-integration.md`).

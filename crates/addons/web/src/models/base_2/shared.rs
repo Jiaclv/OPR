@@ -58,10 +58,11 @@ pub(crate) fn as_object(value: Value) -> Object {
     value.as_object().cloned().unwrap_or_default()
 }
 
-/// The result of `misc.get_lang(self.env)` (misc.py:1277), inlined because
-/// the odoo-tools port of `get_lang` is itself a `todo!()`: it needs
-/// `env['res.lang']` and `env.user`. Returns the `LangData`-shaped dict of
-/// the chosen language (the `res.lang._get_data(code=...)` result).
+/// The result of `misc.get_lang(self.env)` (misc.py:1277): the lang is
+/// resolved through dynamic `res.lang.get_installed` / `._get_data` calls and
+/// returned as the `LangData`-shaped dict (`res.lang._get_data(code=...)`),
+/// which carries the fields the formatters need (`week_start`, ...). The
+/// `LangInfo` of `odoo_orm::lang::get_lang` is the narrower formatting subset.
 pub(crate) async fn get_lang_data(recs: &Records) -> OdooResult<Object> {
     let lang_model = recs.model("res.lang");
     // langs = [code for code, _ in env['res.lang'].get_installed()]

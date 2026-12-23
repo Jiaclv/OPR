@@ -11,8 +11,8 @@ use odoo_orm::identifiers::Id;
 use odoo_orm::prelude::*;
 
 use super::translate_is_true;
-use crate::base_2::snapshot;
-use crate::base_2::test_util;
+use crate::models::base_2::snapshot;
+use crate::models::base_2::test_util;
 
 /// The cache-reading `web_read` stub of the snapshot tests (the first
 /// installation wins; a second call is a no-op).

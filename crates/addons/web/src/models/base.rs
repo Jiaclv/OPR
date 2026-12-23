@@ -10,12 +10,13 @@
 //!   helpers.
 //!
 //! The methods of the second part of the file (`models.py` L1300-2634) live in
-//! `models/base_2.rs` (unit web-base-2); calls to them are `todo!()` at their
-//! call site.
+//! `models/base_2.rs` (unit web-base-2); the calls reach them through the
+//! method chain (`recs.call("onchange" / "_web_read_group_format", ...)`).
 //!
-//! STATUS: partial — the gaps (`onchange`, `_web_read_group_format`, the
-//! `group_expand` machinery, the error context of `UnlinkBlockedError`) are
-//! `todo!()` at their call site and listed in `porting/status/web-base-1.md`.
+//! STATUS: partial — the remaining gap is the error `.context` of
+//! `UnlinkBlockedError` (web_unlink) and the tz-aware branch of
+//! `_web_read_group_fill_temporal`: both are `todo!()` at their call site and
+//! listed in `porting/status/web-base-1.md`.
 
 #[path = "base/read.rs"]
 pub mod read;

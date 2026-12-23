@@ -224,3 +224,14 @@
 - `Stream::from_path('web/static/img/logo.png')` etc. resolve addon resources
   through `file_path` — they need the addons path to contain the web addon
   data at runtime.
+
+## Integration pass (2026-12-23)
+- `ExportXlsxWriter::close` serializes the recorded `XlsxContent` with
+  `rust_xlsxwriter` (explicit-version dependency; the nine formats map to
+  `XlsxFormats`), and `handle_export_exception` uses
+  `odoo_http::dispatcher::serialize_exception`.
+- The `Stream`-returning model calls (`ir.binary._get_stream_from` /
+  `_get_image_stream_from`, `ir.qweb._get_asset_bundle`,
+  `ir.attachment._to_http_stream`), `httprequest.files.getlist` and the
+  `res_id IN subselect` domain leaf keep their `todo!`s — odoo-http /
+  odoo-orm / base-crate gaps, itemized in `web-integration.md`.

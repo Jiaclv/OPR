@@ -6,8 +6,9 @@
 //!
 //! The QWeb renders (`web.webclient_bootstrap`, `web.login`,
 //! `web.login_successful`, `web.check_identity`) go through the
-//! `render_template` seam of the aggregator: `todo!()` until the ir.qweb
-//! engine exists, while the routes, the parameter handling and the redirects
+//! `render_template` helper of the aggregator: the eager render of
+//! `ir.ui.view._render_template` (the pipeline Python's lazy response runs in
+//! `flatten()`), while the routes, the parameter handling and the redirects
 //! are ported in full.
 
 use odoo::init::SUPERUSER_ID;

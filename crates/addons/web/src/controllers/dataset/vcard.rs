@@ -79,11 +79,51 @@ async fn download_vcard(req: &Request, args: RouteArgs) -> OdooResult<Response> 
         let browsed = env.model("res.partner").browse(ids);
         partners_defined = true;
         if browsed.len() > 1 {
-            // Python: zip the vCards of all the partners into `Contacts.zip`
-            // with `zipfile.ZipFile` — the `web` addon does not carry a zip
-            // writer (the workspace has `zip`; the integrator adds it).
-            let _ = &browsed;
-            todo!("TODO(port): vcard.py:25 zips the vCards with zipfile.ZipFile (needs the zip dependency on the web addon)")
+            // Python: `with io.BytesIO() as buffer: with zipfile.ZipFile(buffer, 'w')
+            //     as zipf:` — one `Contacts.zip` carrying the vCard of every
+            // partner (the default compression of the Python ZipFile is
+            // ZIP_STORED).
+            let mut buffer = std::io::Cursor::new(Vec::new());
+            {
+                let mut zipf = zip::ZipWriter::new(&mut buffer);
+                let options = zip::write::SimpleFileOptions::default()
+                    .compression_method(zip::CompressionMethod::Stored);
+                for partner in browsed.iter() {
+                    // filename = f"{partner.name or partner.email}.vcf"
+                    let name = partner.get("name").await?;
+                    let email = partner.get("email").await?;
+                    let filename =
+                        format!("{}.vcf", if name.is_truthy() { name } else { email }.to_string());
+                    let content = ret_value(partner.call("_get_vcard_file", &[], &Object::new()).await?);
+                    let data: Vec<u8> = match &content {
+                        Value::Binary(bytes) => bytes.clone(),
+                        other => other.to_string().into_bytes(),
+                    };
+                    zipf
+                        .start_file(filename.as_str(), options)
+                        .map_err(|e| OdooError::internal(format!("zip error: {e}")))?;
+                    std::io::Write::write_all(&mut zipf, &data)
+                        .map_err(|e| OdooError::internal(format!("zip write error: {e}")))?;
+                }
+                zipf.finish()
+                    .map_err(|e| OdooError::internal(format!("zip error: {e}")))?;
+            }
+            // return request.make_response(buffer.getvalue(), [
+            //     ('Content-Type', 'application/zip'),
+            //     ('Content-Length', len(content)),  -- the last `content`, a
+            //         Python quirk; the port carries the archive length
+            //     ('Content-Disposition', content_disposition('Contacts.zip'))])
+            let body = buffer.into_inner();
+            let length = body.len().to_string();
+            let disposition = content_disposition("Contacts.zip", "attachment")?;
+            return response_with_headers(
+                body,
+                &[
+                    ("Content-Type", "application/zip"),
+                    ("Content-Length", length.as_str()),
+                    ("Content-Disposition", disposition.as_str()),
+                ],
+            );
         }
         partners = Some(browsed);
     }

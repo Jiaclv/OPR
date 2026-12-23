@@ -95,3 +95,11 @@
 - `is_a_bot`/`_handle_debug`/`session_info`/`get_frontend_session_info` panic
   outside a bound request, exactly like reading `odoo.http.request` outside a
   worker; web-ctl-session's controllers call them through the request env.
+
+## Integration pass (2026-12-23)
+- `_pre_dispatch` is implemented (`cx.call_super` then `_handle_debug` — the
+  base addon now carries the super) and `_post_logout` sets the `cids` cookie
+  on `request.future_response()` (odoo-http's `FutureResponse::set_cookie`);
+  both registrations gained `.model()` like the base classmethods.
+- `_sanitize_cookies` calls super and keeps its `todo!` body (the request's
+  parsed cookies are a read-only cache with no write-back in odoo-http).

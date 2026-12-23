@@ -267,12 +267,22 @@ pub(crate) async fn formatted_read_group_impl(
     } else {
         groups
     };
-    // consumed by `_web_read_group_format` once it is ported (see the todo below)
-    let _ = &groups;
 
     // Python: `return self._web_read_group_format(groupby, aggregates, groups)`
     // — the formatter is ported in the second part of the Python file.
-    todo!("TODO(port): models.py:1197 uses _web_read_group_format (unit web-base-2)")
+    let args = vec![
+        Value::from_vec(groupby.iter().map(|g| Value::from(g.as_str())).collect::<Vec<_>>()),
+        Value::from_vec(aggregates.iter().map(|a| Value::from(a.as_str())).collect::<Vec<_>>()),
+        Value::from_vec(groups),
+    ];
+    let ret = recs.call("_web_read_group_format", &args, &Object::new()).await?;
+    let Ret::Value(value) = ret else {
+        return Err(OdooError::internal("_web_read_group_format() did not return a value"));
+    };
+    value
+        .as_array()
+        .cloned()
+        .ok_or_else(|| OdooError::internal("_web_read_group_format() did not return a list of dicts"))
 }
 
 //
@@ -368,7 +378,24 @@ pub(crate) async fn formatted_read_grouping_sets_impl(
 
     // Python: `return [self._web_read_group_format(groupby, aggregates, groups) for ...]`
     // — the formatter is ported in the second part of the Python file.
-    todo!("TODO(port): models.py:1078 uses _web_read_group_format (unit web-base-2)")
+    let mut formatted = Vec::with_capacity(groups_list.len());
+    for (groupby, groups) in grouping_sets.iter().zip(groups_list) {
+        let args = vec![
+            Value::from_vec(groupby.iter().map(|g| Value::from(g.as_str())).collect::<Vec<_>>()),
+            Value::from_vec(aggregates.iter().map(|a| Value::from(a.as_str())).collect::<Vec<_>>()),
+            Value::from_vec(groups),
+        ];
+        let ret = recs.call("_web_read_group_format", &args, &Object::new()).await?;
+        let Ret::Value(value) = ret else {
+            return Err(OdooError::internal("_web_read_group_format() did not return a value"));
+        };
+        let groups = value
+            .as_array()
+            .cloned()
+            .ok_or_else(|| OdooError::internal("_web_read_group_format() did not return a list of dicts"))?;
+        formatted.push(groups);
+    }
+    Ok(formatted)
 }
 
 //
@@ -1310,14 +1337,15 @@ pub(crate) async fn web_read_group_fill_temporal_impl(
         .nth(1)
         .ok_or_else(|| OdooError::internal("IndexError: list index out of range"))?
         .to_string();
-    // Python: `days_offset = 0`, set for the week granularity (see the todo
-    // below — the port does not resolve res.lang yet)
-    let days_offset: i64 = 0;
+    // Python: `days_offset = 0`, set for the week granularity below
+    let mut days_offset: i64 = 0;
     if granularity == "week" {
         // Python: `first_week_day = int(get_lang(self.env).week_start) - 1`
         //         `days_offset = first_week_day and 7 - first_week_day`
-        // — the lang comes from res.lang, which the port does not resolve yet.
-        todo!("TODO(port): models.py:1350 uses get_lang(self.env).week_start (needs res.lang; odoo_tools::misc::get_lang is itself a todo)");
+        // `shared::lang_week_start` resolves the language through
+        // `res.lang.get_installed` / `._get_data` (the port of misc.get_lang).
+        let first_week_day = crate::models::base_2::shared::lang_week_start(recs).await? as i64;
+        days_offset = if first_week_day != 0 { 7 - first_week_day } else { 0 };
     }
     if field.ty == FieldType::Datetime {
         // Python: `if self.env.context.get('tz') in all_timezones: tz = ZoneInfo(self.env.context['tz'])`

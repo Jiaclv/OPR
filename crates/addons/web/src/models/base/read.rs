@@ -304,8 +304,26 @@ odoo_orm::method! {
         // second part of this Python file; without onchange fields the result is
         // empty and the merge below iterates nothing.
         let result: Object = if !onchange_fields.is_empty() {
-            let _ = (&vals_w_readonly, &onchange_spec);
-            todo!("TODO(port): models.py:279 uses onchange() (unit web-base-2)")
+            let ret = recs
+                .call(
+                    "onchange",
+                    &[
+                        Value::Object(vals_w_readonly.clone()),
+                        Value::from_vec(
+                            onchange_fields.iter().map(|name| Value::from(name.as_str())).collect::<Vec<_>>(),
+                        ),
+                        Value::Object(onchange_spec.clone()),
+                    ],
+                    &Object::new(),
+                )
+                .await?;
+            let Ret::Value(result) = ret else {
+                return Err(OdooError::internal("onchange() did not return a value"));
+            };
+            result
+                .as_object()
+                .cloned()
+                .ok_or_else(|| OdooError::internal("onchange() did not return a dict"))?
         } else {
             Object::new()
         };

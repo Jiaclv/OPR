@@ -808,11 +808,13 @@ async fn company_logo(req: &Request, args: RouteArgs) -> OdooResult<Response> {
                 None => {
                     // keeping a single query
                     // Python: `attachment.env.user._as_query(ordered=False)
-                    //     .subselect(SQL('company_id'))` — a model method
-                    // returning an `SQL` object, which the ORM calling
-                    // convention cannot carry.
+                    //     .subselect(SQL('company_id'))` — the pieces exist
+                    // (`Records::_as_query`, `Query::subselect`) but the
+                    // resulting SQL cannot travel as a domain-leaf `Value` in
+                    // `search_fetch` (the ORM's domain convention carries
+                    // queries as tokens, not SQL): the leaf needs an SQL token.
                     let _ = attachment_model.env().user();
-                    todo!("TODO(port): binary.py:274 uses res.users._as_query(...).subselect(SQL('company_id')) (model method returning SQL — integrator hook needed)")
+                    todo!("TODO(port): binary.py:274 builds res_id IN subselect(SQL('company_id')) — the domain leaf convention needs a token for an SQL right-hand value (odoo-orm)")
                 }
             };
             let attachment = ret_records(

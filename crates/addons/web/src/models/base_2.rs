@@ -14,17 +14,17 @@
 //! - [`res_company`]: the `res.company` extension.
 
 #[path = "base_2/onchange.rs"]
-mod onchange;
+pub mod onchange;
 #[path = "base_2/read_group.rs"]
-mod read_group;
+pub mod read_group;
 #[path = "base_2/res_company.rs"]
-mod res_company;
+pub mod res_company;
 #[path = "base_2/search_panel.rs"]
-mod search_panel;
+pub mod search_panel;
 #[path = "base_2/shared.rs"]
-mod shared;
+pub mod shared;
 #[path = "base_2/snapshot.rs"]
-mod snapshot;
+pub mod snapshot;
 
 use std::sync::Arc;
 

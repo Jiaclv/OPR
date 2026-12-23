@@ -11,7 +11,7 @@ use std::sync::Arc;
 use chrono::NaiveDate;
 
 use super::*;
-use crate::base_2::test_util;
+use crate::models::base_2::test_util;
 
 fn fixture() -> (odoo_orm::environments::Environment, Arc<ModelClass>) {
     let env = test_util::fixture_env();

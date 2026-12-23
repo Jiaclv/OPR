@@ -53,3 +53,14 @@
 - Runtime dependencies resolved dynamically (nothing to link, just must exist): `ir.qweb._post_processing_att`, `ir.qweb._render`, `ir.ui.view._render_template`, `ir.qweb.field.image._get_src_data_b64` (base chain), `ir.attachment.create_unique` (unit base-ir-attachment), `res.users._is_internal` (unit base-res-users), `Base.web_search_read` (unit web-base-1), `ir.ui.menu.load_menus` (unit base-ir-misc), `res.users.settings.embedded.action` comodel, `report.layout` comodel (unit base-ir-actions-report).
 - `auth_signup` controllers should import the captcha sentinel as `extensions::res_users::SKIP_CAPTCHA_LOGIN()` when ported.
 - `FieldDef` has no slot for `config_parameter` / `export_string_translation`; if the integrator wants them, add storage to `FieldDef` and re-declare on `web_app_name` and the 7 embedded-action fields.
+
+## Integration pass (2026-12-23)
+- `_default_company_details` uses the base crate's `nl2br_enclose`; the logo
+  histogram of `extract_image_primary_secondary_colors` is built with the
+  `image` crate (NEAREST resize to RGBA, deterministic histogram order) and
+  feeds the ported selection half.
+- `_get_css_for_preview` stays a `todo!`: the base crate's
+  `StylesheetAsset::new` is `pub(crate)` (needs a public constructor or a
+  free `compile_scss`).
+- The vobject-based `res_partner` methods stay `todo!` (third-party, no Rust
+  port; the vcard controller branch is wired on top of them).

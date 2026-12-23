@@ -178,3 +178,18 @@
   `crates/addons/web/Cargo.toml`, implement `guess_type` in
   session/webmanifest.rs as `mime_guess::from_path(filename)
   .first_raw().unwrap_or_default().to_string()`.
+
+## Integration pass (2026-12-23)
+- The `Records` seams (`records_search` / `records_exists` /
+  `records_filtered` / `records_mapped`) are the real odoo-orm methods now.
+- `render_template` renders eagerly through `ir.ui.view._render_template`
+  (the pipeline Python's lazy response runs in `flatten()`); the dataset
+  aggregator delegates to the same helper, and the json controller reaches
+  `get_action_triples` / `clean_action` from here.
+- `guess_type` is `mime_guess`; the scoped-app name/icon use
+  `odoo_modules::module::manifest_for_addon`.
+- The local `db_filter`/`list_dbs` stand-ins now delegate to
+  `odoo_http::router` / `odoo_modules::db` (the `db_list` composition
+  stays — the odoo-http one is still a `todo!` there).
+- Still `todo!`: `_local_web_translations`' PO parser (babel) — see
+  `web-integration.md`.

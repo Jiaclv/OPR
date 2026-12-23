@@ -196,3 +196,19 @@
   "workers never regenerate" rule (UNIT_WORKFLOW) landed after that; the
   scratch crate under `porting/tmp/` is not committed, and the real files of
   the unit were only ever the ones listed above.
+
+## Integration pass (2026-12-23)
+- `service_call_kw` → `odoo_service::model::call_kw`; the four
+  `utils.clean_action` sites call `session::utils::clean_action`; the vcard
+  zip branch uses the `zip` crate; `digest_term` is `sha2`; `profiling`'s
+  `url_root` is built from `httprequest().host()` (http scheme, root mount).
+- The pivot `export_xlsx` workbook is ported on `rust_xlsxwriter` (the carry
+  queue, measure headers, `set_column`, data rows, filename + headers); the
+  report `except` branch answers the 500 with the
+  `dispatcher.serialize_exception` payload.
+- `bootstrap_addon_translations` uses `odoo_modules::module::
+  manifest_for_addon` + `file_path` + `session::utils::
+  _local_web_translations` (whose body stays a `todo!` — PO parser).
+- Still `todo!`: the `digest=` callable of `_update_field_translations`, the
+  html/xml translate distinction, and the safe_eval recordset context —
+  calling-convention / lower-crate gaps (see `web-integration.md`).

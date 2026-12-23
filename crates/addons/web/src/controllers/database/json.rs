@@ -418,12 +418,13 @@ pub(crate) async fn check_json_route_active(req: &Request) -> OdooResult<()> {
 }
 
 /// `get_action_triples(request.env, subpath, start_pos=1)` of
-/// `controllers/utils.py` (unit web-ctl-session): the `(active_id, action,
-/// record_id)` triples of the /odoo subpath. The Python wraps the call in a
-/// generator converting `ValueError` into a `BadRequest`.
+/// `controllers/utils.py`: the `(active_id, action, record_id)` triples of
+/// the /odoo subpath. The Python wraps the call in a generator converting
+/// `ValueError` into a `BadRequest`; the port's `ValueError` family is
+/// `OdooError::Internal` (a 500 — see the status file, Deviations).
 async fn get_action_triples(req: &Request, subpath: &str) -> OdooResult<Vec<(Value, Records, Value)>> {
-    let _ = (req, subpath);
-    todo!("TODO(port): web/controllers/json.py:210 uses controllers.utils.get_action_triples (unit web-ctl-session)")
+    let env = req.env()?;
+    crate::controllers::session::get_action_triples(&env, subpath, 1).await
 }
 
 /// `WebJsonController._get_action` (json.py:207): resolve the action of the

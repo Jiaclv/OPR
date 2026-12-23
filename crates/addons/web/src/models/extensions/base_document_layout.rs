@@ -6,8 +6,8 @@
 //! `recs.model(..).call(..)`, and the records the templates receive (the
 //! wizard itself, the company list) travel as their `[model_name, id]`
 //! references — the convention [`record_arg_value`] documents. The scss
-//! compilation of the preview css is `ScssStylesheetAsset` (unit base-assets)
-//! and is a `todo!()` for now.
+//! compilation of the preview css stays a `todo!()`: the base crate's
+//! `StylesheetAsset` has no public constructor (`new` is `pub(crate)`).
 
 use std::sync::Arc;
 
@@ -238,7 +238,8 @@ odoo_orm::method! {
         let company = recs.env().company().await?;
         let contact_address = company.recs("partner_id").await?.get("contact_address").await?;
         // return nl2br_enclose(company.partner_id.contact_address, 'div')
-        todo!("TODO(port): base_document_layout.py:36 uses base.ir_qweb_fields.nl2br_enclose (unit base-ir-qweb-render); contact_address={contact_address}")
+        let details = odoo_addon_base::models::ir_qweb_render::ir_qweb_fields::nl2br_enclose(&contact_address, "div");
+        Ok(Ret::Value(Value::from(details)))
     }
 }
 
@@ -571,10 +572,8 @@ odoo_orm::method! {
 
 /// The body of `extract_image_primary_secondary_colors`, without the `self`
 /// (the Python method is `@api.model` and never uses it).
-#[allow(unreachable_code)] // the histogram (see the todo!) is not built yet
 fn extract_colors(logo: &Value, white_threshold: i64, mitigate: i64) -> OdooResult<(Value, Value)> {
     let no_colors = (v!(false), v!(false));
-    let _ = (white_threshold, mitigate); // used below, once the histogram exists
     // if not logo: return False, False
     if !logo.is_truthy() {
         return Ok(no_colors);
@@ -601,16 +600,30 @@ fn extract_colors(logo: &Value, white_threshold: i64, mitigate: i64) -> OdooResu
     if !image_process_has_image(&logo_bytes) {
         return Ok(no_colors);
     }
+    // The decoded image of `ImageProcess::new` (the field is private): the
+    // same decode + EXIF-orientation fix the constructor runs.
+    let image = odoo_tools::image::image_fix_orientation(
+        odoo_tools::image::binary_to_image(&logo_bytes)?,
+        &logo_bytes,
+    );
 
     // base_w, base_h = image.size
     // w = ceil(50 * base_w / base_h); h = 50
-    // image_converted = image.convert('RGBA')
+    let (base_w, base_h) = (image.width(), image.height());
+    let w = ((50.0 * base_w as f64 / base_h as f64).ceil()) as u32;
+    let h = 50;
+    // Converts to RGBA (if already RGBA, this is a noop)
+    let image_converted = image.to_rgba8();
     // image_resized = image_converted.resize((w, h), resample=Resampling.NEAREST)
-    // colors = [color for color in image_resized.getcolors(w * h)
-    //           if not (color[1][0] > white_threshold and ...) and color[1][3] > 0]
-    let histogram: Vec<(u64, [u8; 4])> = todo!(
-        "TODO(port): base_document_layout.py:204 reads the image pixels (RGBA resize NEAREST + getcolors): needs the `image` crate as a direct dependency of the addon crate"
-    );
+    let image_resized = image::imageops::resize(&image_converted, w, h, image::imageops::FilterType::Nearest);
+    // colors = [color for color in image_resized.getcolors(w * h) if ...] —
+    // the histogram of the resized image; the order is deterministic
+    // (sorted by the RGBA bytes; Pillow's getcolors order is unspecified).
+    let mut counts: std::collections::BTreeMap<[u8; 4], u64> = std::collections::BTreeMap::new();
+    for pixel in image_resized.pixels() {
+        *counts.entry(pixel.0).or_insert(0) += 1;
+    }
+    let histogram: Vec<(u64, [u8; 4])> = counts.into_iter().map(|(rgba, count)| (count, rgba)).collect();
     primary_secondary_from_colors(histogram, white_threshold, mitigate as u8)
 }
 

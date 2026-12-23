@@ -110,3 +110,13 @@
 - when `res.lang` is reachable (`get_lang`), restore the week `days_offset` of
   `_web_read_group_fill_temporal` (models.py:1347-1351) and the tz branch
   (models.py:1352-1354, 1363-1364, 1370-1371).
+
+## Integration pass (2026-12-23)
+- `web_save_offline` calls `onchange` and the two `formatted_read_group*`
+  bodies call `_web_read_group_format` through the method chain — the
+  web-base-2 seams are closed.
+- The week `days_offset` of `_web_read_group_fill_temporal` is computed from
+  `shared::lang_week_start` (the res.lang resolution); the tz branch stays a
+  `todo!` (the `Value` model has no tz-aware datetimes).
+- `web_unlink`'s raise-with-context stays a `todo!` (OdooError has no context
+  slot — see `web-integration.md`).

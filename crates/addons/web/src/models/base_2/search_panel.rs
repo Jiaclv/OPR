@@ -233,58 +233,65 @@ async fn domain_image_impl(
     };
 
     let domain = domain.clone().and_(Domain::condition(field_name, "!=", v!(false)));
-    let _ = (&set_count, &selection_labels, &domain);
-    let groups = {
-        // Python: `self.with_context(read_group_expand=True).formatted_read_group(
-        //     domain, [field_name], ['__count'], limit=limit)` —
-        // formatted_read_group is defined in the first part of the Python
-        // file (unit web-base-1); once it lands, replace this with a dynamic
-        // `recs.with_context(...).call("formatted_read_group", ...)`.
-        let _ = (recs, limit);
-        todo!("TODO(port): models.py:1771 uses formatted_read_group (unit web-base-1)")
+    // Python: `self.with_context(read_group_expand=True).formatted_read_group(
+    //     domain, [field_name], ['__count'], limit=limit)` —
+    // formatted_read_group is defined in the first part of the Python file
+    // (unit web-base-1) and reached through the method chain.
+    let ret = recs
+        .with_context(vals!({"read_group_expand": true}))
+        .call(
+            "formatted_read_group",
+            &[
+                crate::models::base::group::domain_to_value(&domain),
+                v!([field_name]),
+                v!(["__count"]),
+            ],
+            &vals!({"limit": limit.map(Value::Int).unwrap_or(Value::Null)}),
+        )
+        .await?;
+    let groups = match ret {
+        Ret::Value(value) => value,
+        _ => return Err(OdooError::internal("formatted_read_group() did not return a value")),
     };
-    #[allow(unreachable_code)]
-    {
-        let groups = value_to_objects(groups)?;
+    let groups = value_to_objects(groups)?;
 
-        let mut image: DomainImage = Vec::new();
-        for group in groups {
-            let Some(value) = group.get(field_name).cloned() else {
-                continue;
-            };
-            if !value.is_truthy() {
-                // value hidden by a record rule or archived
-                continue;
-            }
-            let (id, display_name) = if is_relational {
-                // group_id_name(value): the (id, display_name) pair, as-is
-                match value.as_slice() {
-                    Some(items) if items.len() == 2 => (items[0].clone(), items[1].clone()),
-                    _ => {
-                        return Err(OdooError::internal(format!(
-                            "the formatted group value of {field_name:?} is not an (id, display_name) pair"
-                        )))
-                    }
-                }
-            } else {
-                let value_str = value.as_str().unwrap_or_default().to_string();
-                let label = selection_labels
-                    .iter()
-                    .find(|(key, _)| *key == value_str)
-                    .map(|(_, label)| label.clone())
-                    .unwrap_or_default();
-                (value.clone(), Value::Str(label))
-            };
-            let mut values = Object::new();
-            values.insert("id".to_string(), id.clone());
-            values.insert("display_name".to_string(), display_name);
-            if set_count {
-                values.insert("__count".to_string(), group.get("__count").cloned().unwrap_or(Value::Int(0)));
-            }
-            image.push((id, values));
+    let mut image: DomainImage = Vec::new();
+    for group in groups {
+        let Some(value) = group.get(field_name).cloned() else {
+            continue;
+        };
+        if !value.is_truthy() {
+            // value hidden by a record rule or archived
+            continue;
         }
-        Ok(image)
+        let (id, display_name) = if is_relational {
+            // group_id_name(value): the (id, display_name) pair, as-is
+            match value.as_slice() {
+                Some(items) if items.len() == 2 => (items[0].clone(), items[1].clone()),
+                _ => {
+                    return Err(OdooError::internal(format!(
+                        "the formatted group value of {field_name:?} is not an (id, display_name) pair"
+                    )))
+                }
+            }
+        } else {
+            let value_str = value.as_str().unwrap_or_default().to_string();
+            let label = selection_labels
+                .iter()
+                .find(|(key, _)| *key == value_str)
+                .map(|(_, label)| label.clone())
+                .unwrap_or_default();
+            (value.clone(), Value::Str(label))
+        };
+        let mut values = Object::new();
+        values.insert("id".to_string(), id.clone());
+        values.insert("display_name".to_string(), display_name);
+        if set_count {
+            values.insert("__count".to_string(), group.get("__count").cloned().unwrap_or(Value::Int(0)));
+        }
+        image.push((id, values));
     }
+    Ok(image)
 }
 
 // ---------------------------------------------------------------------------

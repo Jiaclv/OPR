@@ -213,7 +213,7 @@ async fn speedscope(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let context = vals! {
         "profiles": profiles_value,
         "speedscope_base64": Value::from(base64_encode(&bytes_of(&speedscope_result))),
-        "url_root": url_root_value(),
+        "url_root": url_root_value(req),
         "cdn": Value::from(cdn),
     };
     // Python: `response = request.render('web.view_speedscope_index', context)`
@@ -227,10 +227,13 @@ async fn speedscope(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     Ok(response)
 }
 
-/// `request.httprequest.url_root` (`profiling.py:62`) — the port's request
-/// does not expose it (no scheme/netloc helpers on `HttpRequest` yet).
-fn url_root_value() -> Value {
-    todo!("TODO(port): profiling.py:62 uses httprequest.url_root (not exposed by http-core)")
+/// `request.httprequest.url_root` (`profiling.py:62`): werkzeug's root URL,
+/// `scheme://host/`. The port has no WSGI environ; the scheme is assumed
+/// `http` (the same convention as `odoo_http::session::authenticate`) and the
+/// application mounts at the server root.
+fn url_root_value(req: &Request) -> Value {
+    let host = req.httprequest().host().unwrap_or_default();
+    Value::from(format!("http://{host}/"))
 }
 
 /// `profile_config(profile=None, action=False, **kwargs)`: the profiling

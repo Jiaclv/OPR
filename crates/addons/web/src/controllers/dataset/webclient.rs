@@ -175,19 +175,46 @@ async fn bootstrap_translations(req: &Request, args: RouteArgs) -> OdooResult<Re
 }
 
 /// One iteration of the `bootstrap_translations` loop: `Manifest.for_addon`
-/// (odoo/modules, unit modules-graph) tells whether the addon boots the web
-/// client, then `file_path(f'{addon}/i18n/{lang}.po')` and
-/// `_local_web_translations(f_name)` (utils.py, unit web-ctl-session) fill the
-/// `translations_per_module` entry. Both are outside this unit: the whole
-/// iteration is the todo below.
+/// (odoo/modules) tells whether the addon boots the web client, then
+/// `file_path(f'{addon}/i18n/{lang}.po')` and `_local_web_translations(f_name)`
+/// (utils.py) fill the `translations_per_module` entry.
 async fn bootstrap_addon_translations(
-    env: &odoo_orm::environments::Environment,
+    _env: &odoo_orm::environments::Environment,
     addon_name: &str,
     lang: &str,
     translations_per_module: &mut Object,
 ) -> OdooResult<()> {
-    let _ = (env, addon_name, lang, translations_per_module);
-    todo!("TODO(port): webclient.py:40 uses modules.Manifest.for_addon (unit modules-graph) and utils._local_web_translations (unit web-ctl-session)")
+    // Python: `manifest = Manifest.for_addon(addon_name)`
+    let manifest = odoo_modules::module::manifest_for_addon(addon_name, true)?;
+    // Python: `if manifest and manifest['bootstrap']:`
+    let Some(manifest) = manifest else { return Ok(()) };
+    let Ok(bootstrap) = manifest.get("bootstrap") else { return Ok(()) };
+    if !bootstrap.is_truthy() {
+        return Ok(());
+    }
+    // Python: `f_name = file_path(f'{addon_name}/i18n/{lang}.po')`; `if not
+    // f_name: continue` — the port's `file_path` raises `FileNotFoundError`
+    // when the file is not under the addons paths.
+    let Ok(f_name) = odoo_tools::misc::file_path(
+        &format!("{addon_name}/i18n/{lang}.po"),
+        &[],
+        &[],
+        true,
+    ) else {
+        return Ok(());
+    };
+    // Python: `translations_per_module[addon_name] = {'messages':
+    //     _local_web_translations(f_name)}` — the messages stay `None` until a
+    // PO parser is ported (`_local_web_translations` body, utils.rs).
+    let messages = crate::controllers::session::utils::_local_web_translations(&f_name.to_string_lossy())?;
+    translations_per_module.insert(
+        addon_name.to_string(),
+        v!({"messages": match messages {
+            Some(messages) => Value::from_vec(messages.into_iter().map(Value::Object).collect::<Vec<_>>()),
+            None => null,
+        }}),
+    );
+    Ok(())
 }
 
 /// `odoo.tools.config['server_wide_modules']` — a comma-separated string or a
@@ -404,12 +431,12 @@ async fn bundle(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     jsonrpc_result(req, &Value::from(data))
 }
 
-/// `digest_term(term)`: the sha256 hexdigest of the term. The `sha2` crate is
-/// in the workspace dependencies but not in the `web` addon's list (the
-/// integrator adds it) — see the status file.
+/// `digest_term(term)`: the sha256 hexdigest of the term.
 fn digest_term(term: &str) -> String {
-    let _ = term;
-    todo!("TODO(port): webclient.py:128 needs the sha2 dependency (sha256(term.encode()).hexdigest())")
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(term.as_bytes());
+    format!("{:x}", hasher.finalize())
 }
 
 /// `_get_translation_mode(self, res_model, field_name)`: how the client should
@@ -715,14 +742,20 @@ mod tests {
         assert_eq!(mods, vec!["web", "base"]);
     }
 
-    /// `digest_term` is the sha256 hexdigest of the term — a todo until the
-    /// `sha2` dependency lands (the expected value is documented here):
+    /// `digest_term` is the sha256 hexdigest of the term:
     /// sha256("hello") =
     /// 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824.
     #[test]
-    fn test_digest_term_is_a_todo() {
-        let result = std::panic::catch_unwind(|| digest_term("hello"));
-        assert!(result.is_err(), "digest_term is a todo! until sha2 lands");
+    fn test_digest_term() {
+        assert_eq!(
+            digest_term("hello"),
+            "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        );
+        // the empty term
+        assert_eq!(
+            digest_term(""),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        );
     }
 
     /// `translation_mode_of_field`: the match of `_get_translation_mode`

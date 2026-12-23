@@ -17,6 +17,8 @@ odoo = { path = "../../core/odoo" }
 odoo-tools = { path = "../../core/odoo-tools" }
 odoo-orm = { path = "../../core/odoo-orm" }
 odoo-http = { path = "../../core/odoo-http" }
+odoo-modules = { path = "../../core/odoo-modules" }
+odoo-service = { path = "../../core/odoo-service" }
 serde_json = { workspace = true }
 chrono = { workspace = true }
 regex = { workspace = true }
@@ -28,6 +30,16 @@ odoo_addon_base = { path = "../base" }
 zip = { workspace = true }
 sha2 = { workspace = true }
 mime_guess = { workspace = true }
+# the logo histogram of base.document.layout (base_document_layout.py:204)
+image = { workspace = true }
+# the dump temp file of Database.restore (database.py:273)
+tempfile = { workspace = true }
+# the dynamic response header names of Database.backup's send_file result
+http = { workspace = true }
+# the xlsx workbooks of controllers/export.py and controllers/pivot.py
+# (Python: the third-party `xlsxwriter`; not in [workspace.dependencies],
+# added with an explicit version per the porting rules)
+rust_xlsxwriter = { version = "0.107", features = ["chrono"] }
 
 [dev-dependencies]
 # the async tests of the model and controller units (`#[tokio::test]`)

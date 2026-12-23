@@ -118,8 +118,12 @@ async fn load_impl(req: &Request, action_id: Value, context: Value) -> OdooResul
             return Ok(Value::Bool(false));
         }
         // Python: `return clean_action(result, env=request.env) if result else False`
-        let _ = (&req, &result);
-        todo!("TODO(port): action.py:47 uses utils.clean_action (unit web-ctl-session)")
+        let mut action_object = result
+            .as_object()
+            .cloned()
+            .ok_or_else(|| OdooError::internal("the act_window action dict is not a dict"))?;
+        let cleaned = crate::controllers::session::utils::clean_action(&mut action_object, &env).await?;
+        return Ok(Value::Object(cleaned));
     }
     let result = ret_value(
         env.model(&action_type)
@@ -132,9 +136,13 @@ async fn load_impl(req: &Request, action_id: Value, context: Value) -> OdooResul
         return Ok(Value::Bool(false));
     }
     // Python: `return clean_action(result[0], env=request.env) if result else False`
-    let first = result.idx(0).cloned().unwrap_or(null);
-    let _ = (&req, &first);
-    todo!("TODO(port): action.py:49 uses utils.clean_action (unit web-ctl-session)")
+    let mut action_object = result
+        .idx(0)
+        .and_then(Value::as_object)
+        .cloned()
+        .ok_or_else(|| OdooError::internal("the action read() did not return a dict"))?;
+    let cleaned = crate::controllers::session::utils::clean_action(&mut action_object, &env).await?;
+    Ok(Value::Object(cleaned))
 }
 
 /// `MissingActionError(_("The action “%s” does not exist[.]", action_id))`:
@@ -212,8 +220,9 @@ async fn run(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     let result = ret_value(action.call("run", &[], &Object::new()).await?);
     // Python: `clean_action(result, env=action.env) if isinstance(result, dict) and result else False`
     if result.as_object().is_some_and(|dict| !dict.is_empty()) {
-        let _ = &action;
-        todo!("TODO(port): action.py:57 uses utils.clean_action (unit web-ctl-session)")
+        let mut action_object = result.as_object().cloned().expect("checked above");
+        let cleaned = crate::controllers::session::utils::clean_action(&mut action_object, &action.env()).await?;
+        return jsonrpc_result(req, &Value::Object(cleaned));
     }
     jsonrpc_result(req, &Value::Bool(false))
 }

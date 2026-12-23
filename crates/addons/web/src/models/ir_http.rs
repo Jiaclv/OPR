@@ -5,17 +5,11 @@
 //! served to the web client (`session_info`, `get_frontend_session_info`).
 //!
 //! The Python methods read the global `request`; here they read
-//! `odoo_http::root::request()`. Three of them cannot run against the
-//! current odoo-http contract and keep a `todo!` body (see the status file):
-//! - `_sanitize_cookies`: the parsed cookies of the request are a read-only
-//!   cache with no write-back (`Request::cookies`, requestlib.rs — http-core
-//!   skips the hook); the `cids` normalization itself is [`sanitize_cids`];
-//! - `_pre_dispatch`: the dispatcher calls it with the matched `Route` and
-//!   the route `args`, a calling convention that does not flow through the
-//!   method convention yet (unit http-dispatch); it would call
-//!   `super()._pre_dispatch(rule, args)` (unit base-ir-http) then
-//!   [`debug_modes_string`];
-//! - `_post_logout`: `FutureResponse` has no cookie setter yet.
+//! `odoo_http::root::request()`. One of them cannot run against the
+//! current odoo-http contract and keeps a `todo!` body (see the status file):
+//! `_sanitize_cookies`: the parsed cookies of the request are a read-only
+//! cache with no write-back (`Request::cookies`, requestlib.rs — http-core
+//! skips the hook); the `cids` normalization itself is [`sanitize_cids`].
 //!
 //! The dict constructions of the two session info methods are factored into
 //! [`session_info_dict`] / [`frontend_session_info_dict`], driven by
@@ -82,11 +76,11 @@ impl ModelDef for IrHttp {
     fn methods(&self) -> Vec<Method> {
         vec![
             Method::new("is_a_bot", is_a_bot),
-            Method::new("_sanitize_cookies", _sanitize_cookies),
+            Method::new("_sanitize_cookies", _sanitize_cookies).model(),
             Method::new("_get_debug_modes", _get_debug_modes),
             Method::new("_handle_debug", _handle_debug),
-            Method::new("_pre_dispatch", _pre_dispatch),
-            Method::new("_post_logout", _post_logout),
+            Method::new("_pre_dispatch", _pre_dispatch).model(),
+            Method::new("_post_logout", _post_logout).model(),
             Method::new("webclient_rendering_context", webclient_rendering_context),
             Method::new("color_scheme", color_scheme),
             Method::new("lazy_session_info", lazy_session_info).model(),
@@ -120,14 +114,22 @@ odoo_orm::method! {
     /// `_sanitize_cookies(cls, cookies)`: clean the cookies before the
     /// request is dispatched; `web` normalizes the `cids` cookie, whose
     /// values were comma-separated for backward compatibility.
-    async fn _sanitize_cookies(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+    ///
+    /// The parsed cookies of the request are a read-only cache
+    /// (`Request::cookies`, no write-back; http-core skips the hook), so the
+    /// normalization cannot reach the request: the body keeps its `todo!`.
+    async fn _sanitize_cookies(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
+        let mut p = Params::new(args, kwargs);
+        let _cookies: Value = p.get("cookies", null)?;
+        p.done()?;
         // super()._sanitize_cookies(cookies)
+        cx.call_super(recs, args, kwargs).await?;
         // if cids := cookies.get('cids'):
         //     cookies['cids'] = '-'.join(cids.split(','))
         todo!(
-            "TODO(port): web/models/ir_http.py:29 needs odoo-http: the parsed cookies of the request \
+            "TODO(port): web/models/ir_http.py:31 needs odoo-http: the parsed cookies of the request \
              are a read-only cache (Request::cookies, no write-back; http-core skips this hook) — \
              the cids normalization is sanitize_cids() (integrator)"
         )
@@ -191,32 +193,44 @@ odoo_orm::method! {
 odoo_orm::method! {
     /// `_pre_dispatch(cls, rule, args)`: run before the endpoint of a
     /// request; `web` handles the debug modes after the generic pre-dispatch.
-    async fn _pre_dispatch(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+    async fn _pre_dispatch(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        // super()._pre_dispatch(rule, args)
-        // cls._handle_debug()
-        todo!(
-            "TODO(port): web/models/ir_http.py:63 needs the dispatch calling convention for \
-             rule/args (unit http-dispatch); it calls super()._pre_dispatch (unit base-ir-http) \
-             then _handle_debug"
-        )
+        // Python: `super()._pre_dispatch(rule, args)` — the rule routing dict
+        // and the path args pass through unchanged (the convention of
+        // router.rs::serve_ir_http, see the base implementation).
+        cx.call_super(recs, args, kwargs).await?;
+        // Python: `cls._handle_debug()`
+        recs.call("_handle_debug", &[], &Object::new()).await?;
+        Ok(Ret::None)
     }
 }
 
 odoo_orm::method! {
     /// `_post_logout(cls)`: clean the cookies after a logout; `web` drops
     /// the `cids` cookie.
-    async fn _post_logout(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+    async fn _post_logout(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        // super()._post_logout()
-        // request.future_response.set_cookie('cids', max_age=0)
-        todo!(
-            "TODO(port): web/models/ir_http.py:68 needs odoo-http: FutureResponse has no cookie \
-             setter yet (see dispatcher.rs) — request.future_response.set_cookie('cids', max_age=0) \
-             (integrator)"
-        )
+        // Python: `super()._post_logout()`
+        cx.call_super(recs, args, kwargs).await?;
+        // Python: `request.future_response.set_cookie('cids', max_age=0)`
+        root::request()
+            .future_response()
+            .set_cookie(
+                "cids",
+                "",
+                Some(0),
+                odoo_http::response::CookieExpiration::Session,
+                None,
+                None,
+                false,
+                false,
+                None,
+                "required",
+            )
+            .await?;
+        Ok(Ret::None)
     }
 }
 

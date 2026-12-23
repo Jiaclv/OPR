@@ -427,12 +427,20 @@ async fn report_download(req: &Request, args: RouteArgs) -> OdooResult<Response>
             // Python: `if report.print_report_name and not len(obj) > 1:`
             if print_report_name.is_truthy() && obj.len() <= 1 {
                 // Python: `report_name = safe_eval(report.print_report_name,
-                //     {'object': obj, 'time': time})` — the evaluation context
-                // carries a recordset, which `Value` cannot hold.
-                let _ = &obj;
-                todo!("TODO(port): report.py:146 evaluates report.print_report_name with safe_eval (the evaluation context needs a recordset, which Value cannot carry)")
+                //     {'object': obj, 'time': time})` — the recordset cannot
+                // travel in a `Value`, so the expression is evaluated against
+                // the snapshot of its record variables
+                // (`odoo_orm::record_snapshot::eval_with_records`).
+                let mut extra = Object::new();
+                extra.insert("time".to_string(), odoo_tools::safe_eval::time_module());
+                let report_name = odoo_orm::record_snapshot::eval_with_records(
+                    print_report_name.as_str().unwrap_or_default(),
+                    &[("object", obj)],
+                    extra,
+                )
+                .await?;
+                filename = format!("{}.{extension}", report_name.to_string());
             }
-            filename = format!("{}.{extension}", print_report_name.to_string());
         }
 
         // Python: `response.headers.add('Content-Disposition', content_disposition(filename))`
@@ -452,11 +460,16 @@ async fn report_download(req: &Request, args: RouteArgs) -> OdooResult<Response>
             // (`odoo::logging::Logger`) carries no backtrace either.
             let logger = odoo::logging::Logger::new(LOGGER);
             logger.warning(format!("Error while generating report {reportname}"));
-            // Python: `se = serialize_exception(e)` (dispatcher.py, unit
-            // http-dispatch), the `error` dict and
-            // `raise InternalServerError(response=res)`.
-            let _ = &exc;
-            todo!("TODO(port): report.py:152 uses dispatcher.serialize_exception and raises InternalServerError(response=res) (unit http-dispatch; OdooError cannot carry a response body yet)")
+            // Python: `se = serialize_exception(e)` (dispatcher.py), the
+            // `error` dict, `res = request.make_response(html_escape(json.dumps
+            // (error)))` and `raise InternalServerError(response=res)`. An
+            // `OdooError` cannot carry a response body, so the 500 response is
+            // returned directly (the dispatcher renders raised errors, the same
+            // deviation as the database manager's `_render_exception`).
+            let se = odoo_http::dispatcher::serialize_exception(&exc, None, None);
+            let error = v!({"code": 0, "message": "Odoo Server Error", "data": Value::Object(se)});
+            let body = odoo_tools::misc::html_escape(&Value::from(odoo_tools::misc::py_json_dumps(&error)?));
+            Ok(Response::with(body, 500, Default::default()))
         }
     }
 }

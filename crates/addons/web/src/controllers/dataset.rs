@@ -8,8 +8,10 @@
 //! profiling.py, pivot.py, report.py, webclient.py) and carries the helpers
 //! the submodules share.
 //!
-//! STATUS: partial — the gaps (`odoo.service.model.call_kw`, `utils.clean_action`,
-//! the xlsx/zip writers, ...) are `todo!()` at their call site and listed in
+//! STATUS: partial — the remaining `todo!()`s are the calling-convention gaps
+//! that stay (the `digest=` callable of `_update_field_translations`, the
+//! html/xml translate distinction, the safe_eval recordset context of
+//! `report_download`) — listed with their reasons in
 //! `porting/status/web-ctl-dataset.md`.
 
 /// Wrap one async handler into the boxed [`odoo_http::routing_map::Handler`]
@@ -78,18 +80,11 @@ pub fn defs() -> Vec<Route> {
 // The helpers the controller submodules share.
 //
 
-/// `request.render(template, qcontext, lazy=True)`: the lazy QWeb render of
-/// the controllers that answer with a template page.
-///
-/// NOTE(integrator): this is a seam, not a re-implementation —
-/// `Request::render`'s future is not `Send` (http-core's `Response::render`
-/// holds `&Response` across its await while `ResponseBody` carries an axum
-/// body that is `!Sync`), so a `Handler` future cannot call it yet. Replace
-/// this body with `req.render(template, qcontext, true).await` once
-/// http-core's render is `Send` (and works, once ir.qweb exists).
+/// `request.render(template, qcontext, lazy=True)`: the render of the
+/// controllers that answer with a template page (the eager render of
+/// `session::render_template`, the same seam as the session controllers).
 async fn render_template(req: &Request, template: &str, qcontext: Option<Object>) -> OdooResult<Response> {
-    let _ = (req, template, qcontext);
-    todo!("TODO(port): request.render (http-core's Response::render future is not Send; waits for the ir.qweb engine)")
+    crate::controllers::session::render_template(req, template, qcontext).await
 }
 
 #[cfg(test)]

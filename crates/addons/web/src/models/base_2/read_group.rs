@@ -8,9 +8,8 @@
 //! through a dynamic `call` (docs/ORM_DESIGN.md §13), so the two formatter
 //! methods are ported as free functions ([`groupby_formatter`] and
 //! [`groupby_properties_formatter`]) used by the internal callers, and their
-//! registered `method!` wrappers are `todo!`s. The same holds for
-//! `formatted_read_group` (unit web-base-1), which `read_progress_bar`
-//! calls: the call site is a `todo!` until that unit lands.
+//! registered `method!` wrappers are `todo!`s. `read_progress_bar` reaches
+//! `formatted_read_group` (unit web-base-1) through the method chain.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -666,65 +665,82 @@ async fn read_progress_bar_impl(
     let groups: Vec<Object> = {
         // Python: `self.formatted_read_group(domain, [group_by,
         // progress_bar['field']], ['__count'])` — formatted_read_group is
-        // defined in the first part of the Python file (unit web-base-1);
-        // once it lands, replace this with a dynamic
-        // `recs.call("formatted_read_group", ...)` and decode its list of
-        // dicts.
-        let _ = (recs, domain, group_by, progress_bar);
-        todo!("TODO(port): models.py:1676 uses formatted_read_group (unit web-base-1)")
-    };
-    #[allow(unreachable_code)]
-    {
-        let groups = groups;
-        let field_name = progress_bar
+        // defined in the first part of the Python file (unit web-base-1) and
+        // reached through the method chain.
+        let field = progress_bar
             .get("field")
             .and_then(Value::as_str)
-            .unwrap_or_default()
-            .to_string();
-        let colors: Vec<String> = progress_bar
-            .get("colors")
-            .and_then(Value::as_object)
-            .map(|colors| colors.keys().cloned().collect())
             .unwrap_or_default();
+        let ret = recs
+            .call(
+                "formatted_read_group",
+                &[
+                    domain.clone(),
+                    v!([group_by, field]),
+                    v!(["__count"]),
+                ],
+                &Object::new(),
+            )
+            .await?;
+        let Ret::Value(value) = ret else {
+            return Err(OdooError::internal("formatted_read_group() did not return a value"));
+        };
+        value
+            .as_array()
+            .cloned()
+            .unwrap_or_default()
+            .into_iter()
+            .map(|group| group.as_object().cloned().unwrap_or_default())
+            .collect()
+    };
+    let field_name = progress_bar
+        .get("field")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let colors: Vec<String> = progress_bar
+        .get("colors")
+        .and_then(Value::as_object)
+        .map(|colors| colors.keys().cloned().collect())
+        .unwrap_or_default();
 
-        // result = defaultdict(lambda: dict.fromkeys(progress_bar['colors'], 0)),
-        // insertion-ordered (Python defaultdict)
-        let mut result: Vec<(String, Object)> = Vec::new();
+    // result = defaultdict(lambda: dict.fromkeys(progress_bar['colors'], 0)),
+    // insertion-ordered (Python defaultdict)
+    let mut result: Vec<(String, Object)> = Vec::new();
 
-        // formatted_read_group produces the same group_by keys the kanban
-        // client uses to look up progress bar counts, so the two sides match
-        // for every field type (m2o, selection, date granularities, ...).
-        for group in &groups {
-            let Some(field_value) = group.get(&field_name) else {
-                continue;
-            };
-            let Some(field_value_key) = field_value.as_str() else {
-                continue;
-            };
-            if !colors.iter().any(|color| color == field_value_key) {
-                continue;
+    // formatted_read_group produces the same group_by keys the kanban
+    // client uses to look up progress bar counts, so the two sides match
+    // for every field type (m2o, selection, date granularities, ...).
+    for group in &groups {
+        let Some(field_value) = group.get(&field_name) else {
+            continue;
+        };
+        let Some(field_value_key) = field_value.as_str() else {
+            continue;
+        };
+        if !colors.iter().any(|color| color == field_value_key) {
+            continue;
+        }
+        let group_by_value = adapt(group.get(group_by).unwrap_or(&Value::Null)).to_string();
+        let entry = match result.iter_mut().find(|(key, _)| *key == group_by_value) {
+            Some((_, entry)) => entry,
+            None => {
+                let entry = colors.iter().map(|color| (color.clone(), Value::Int(0))).collect::<Object>();
+                result.push((group_by_value, entry));
+                let Some((_, entry)) = result.last_mut() else { unreachable!() };
+                entry
             }
-            let group_by_value = adapt(group.get(group_by).unwrap_or(&Value::Null)).to_string();
-            let entry = match result.iter_mut().find(|(key, _)| *key == group_by_value) {
-                Some((_, entry)) => entry,
-                None => {
-                    let entry = colors.iter().map(|color| (color.clone(), Value::Int(0))).collect::<Object>();
-                    result.push((group_by_value, entry));
-                    let Some((_, entry)) = result.last_mut() else { unreachable!() };
-                    entry
-                }
-            };
-            let count = entry.get(field_value_key).and_then(Value::as_i64).unwrap_or(0)
-                + group.get("__count").and_then(Value::as_i64).unwrap_or(0);
-            entry.insert(field_value_key.to_string(), Value::Int(count));
-        }
-
-        let mut result_object = Object::new();
-        for (group_by_value, counts) in result {
-            result_object.insert(group_by_value, Value::Object(counts));
-        }
-        Ok(result_object)
+        };
+        let count = entry.get(field_value_key).and_then(Value::as_i64).unwrap_or(0)
+            + group.get("__count").and_then(Value::as_i64).unwrap_or(0);
+        entry.insert(field_value_key.to_string(), Value::Int(count));
     }
+
+    let mut result_object = Object::new();
+    for (group_by_value, counts) in result {
+        result_object.insert(group_by_value, Value::Object(counts));
+    }
+    Ok(result_object)
 }
 
 /// `adapt(value)` (models.py:1666): the first element of a tuple value,

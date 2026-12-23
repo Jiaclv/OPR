@@ -1,9 +1,9 @@
 //! Port of `odoo/addons/web/controllers/dataset.py` (unit web-ctl-dataset).
 //!
 //! The `DataSet` controller: `/web/dataset/call_kw` and `/web/dataset/call_button`,
-//! the RPC entry points the web client uses. `odoo.service.model.call_kw` lives
-//! in the `odoo-service` crate (unit service-rpc), which the `web` addon does
-//! not depend on (yet): the call sites are `todo!()` — see the status file.
+//! the RPC entry points the web client uses. `odoo.service.model.call_kw` is
+//! `odoo_service::model::call_kw` (the canonical port); `utils.clean_action`
+//! comes from `crate::controllers::session::utils` (`controllers/utils.py`).
 
 use odoo::prelude::*;
 use odoo_http::requestlib::Request;
@@ -129,19 +129,20 @@ async fn call_button(req: &Request, args: RouteArgs) -> OdooResult<Response> {
     if is_action_dict {
         // Python: `clean_action(action, env=request.env)` — `utils.py` is the
         // web-ctl-session unit's file.
-        let _ = &env;
-        todo!("TODO(port): dataset.py:40 uses utils.clean_action (unit web-ctl-session)")
+        let mut action_object = action
+            .as_object()
+            .cloned()
+            .ok_or_else(|| OdooError::internal("the action of call_button is not a dict"))?;
+        let cleaned = crate::controllers::session::utils::clean_action(&mut action_object, &env).await?;
+        return jsonrpc_result(req, &Value::Object(cleaned));
     }
     jsonrpc_result(req, &Value::Bool(false))
 }
 
 /// `odoo.service.model.call_kw(model, name, args, kwargs)` (service/model.py):
 /// check that `name` is a public method, split the ids off `args` when the
-/// method is not `@api.model`, extract the `context` of the kwargs and call.
-///
-/// The `odoo-service` crate sits above `odoo-http` and the `web` addon crate
-/// does not depend on it (yet); the integrator adds the dependency and
-/// replaces this with `odoo_service::model::call_kw`.
+/// method is not `@api.model`, extract the `context` of the kwargs and call
+/// (`odoo_service::model::call_kw`, the canonical port).
 async fn service_call_kw(
     env: &odoo_orm::environments::Environment,
     model_name: &str,
@@ -149,6 +150,6 @@ async fn service_call_kw(
     args: Vec<Value>,
     kwargs: Object,
 ) -> OdooResult<Value> {
-    let _ = (env, model_name, name, args, kwargs);
-    todo!("TODO(port): dataset.py:32 uses odoo.service.model.call_kw (unit service-rpc; the web addon needs the odoo-service dependency)")
+    let model = env.model(model_name);
+    odoo_service::model::call_kw(&model, name, &args, &kwargs).await
 }
