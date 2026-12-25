@@ -1,0 +1,11 @@
+{
+ "addon": "account_edi_ubl_cii",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "account_edi_ubl_cii-hooks",
+   "file": "hooks",
+   "python": "account_edi_ubl_cii/__init__.py: def uninstall_hook@6 (uninstall_hook)"
+  }
+ ]
+}

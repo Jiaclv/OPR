@@ -1,0 +1,11 @@
+{
+ "addon": "ai",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "ai-hooks",
+   "file": "hooks",
+   "python": "ai/__init__.py: Assign@14; def pgvector_is_available@20 (helper); def _pre_init_ai@33 (pre_init_hook)"
+  }
+ ]
+}

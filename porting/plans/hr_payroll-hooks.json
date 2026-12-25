@@ -1,0 +1,11 @@
+{
+ "addon": "hr_payroll",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "hr_payroll-hooks",
+   "file": "hooks",
+   "python": "hr_payroll/__init__.py: def _init_company_payroll_config@9 (helper); def _post_init_hook@22 (post_init_hook); def uninstall_hook@26 (uninstall_hook)"
+  }
+ ]
+}

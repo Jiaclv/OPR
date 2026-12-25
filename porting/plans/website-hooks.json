@@ -1,0 +1,11 @@
+{
+ "addon": "website",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "website-hooks",
+   "file": "hooks",
+   "python": "website/__init__.py: def uninstall_hook@10 (uninstall_hook); def post_init_hook@26 (post_init_hook)"
+  }
+ ]
+}

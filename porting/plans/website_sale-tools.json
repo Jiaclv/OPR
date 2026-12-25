@@ -1,0 +1,16 @@
+{
+ "addon": "website_sale",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "website_sale-tls-const",
+   "file": "const",
+   "python": "website_sale/const.py"
+  },
+  {
+   "unit": "website_sale-tls-utils",
+   "file": "utils",
+   "python": "website_sale/utils.py"
+  }
+ ]
+}

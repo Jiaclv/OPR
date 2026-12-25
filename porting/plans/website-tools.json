@@ -1,0 +1,11 @@
+{
+ "addon": "website",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "website-tls-tools",
+   "file": "tools",
+   "python": "website/tools.py"
+  }
+ ]
+}

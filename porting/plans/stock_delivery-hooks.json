@@ -1,0 +1,11 @@
+{
+ "addon": "stock_delivery",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "stock_delivery-hooks",
+   "file": "hooks",
+   "python": "stock_delivery/__init__.py: def _auto_install_sale_app@7 (post_init_hook)"
+  }
+ ]
+}

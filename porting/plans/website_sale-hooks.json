@@ -1,0 +1,11 @@
+{
+ "addon": "website_sale",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "website_sale-hooks",
+   "file": "hooks",
+   "python": "website_sale/__init__.py: def _post_init_hook@7 (post_init_hook); def uninstall_hook@44 (uninstall_hook)"
+  }
+ ]
+}

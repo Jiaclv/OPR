@@ -1,0 +1,11 @@
+{
+ "addon": "hr_payroll_account",
+ "kind": "hooks",
+ "units": [
+  {
+   "unit": "hr_payroll_account-hooks",
+   "file": "hooks",
+   "python": "hr_payroll_account/__init__.py: def _salaries_account_journal_pre_init@9 (pre_init_hook)"
+  }
+ ]
+}

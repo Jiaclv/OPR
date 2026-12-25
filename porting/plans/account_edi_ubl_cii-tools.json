@@ -1,0 +1,51 @@
+{
+ "addon": "account_edi_ubl_cii",
+ "kind": "tools",
+ "units": [
+  {
+   "unit": "account_edi_ubl_cii-tls-cii_facturx_invoice",
+   "file": "tools/cii_facturx_invoice",
+   "python": "account_edi_ubl_cii/tools/cii_facturx_invoice.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-partner_identifiers",
+   "file": "tools/partner_identifiers",
+   "python": "account_edi_ubl_cii/tools/partner_identifiers.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_20_optional_fields",
+   "file": "tools/ubl_20_optional_fields",
+   "python": "account_edi_ubl_cii/tools/ubl_20_optional_fields.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_common",
+   "file": "tools/ubl_21_common",
+   "python": "account_edi_ubl_cii/tools/ubl_21_common.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_credit_note",
+   "file": "tools/ubl_21_credit_note",
+   "python": "account_edi_ubl_cii/tools/ubl_21_credit_note.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_debit_note",
+   "file": "tools/ubl_21_debit_note",
+   "python": "account_edi_ubl_cii/tools/ubl_21_debit_note.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_extensions",
+   "file": "tools/ubl_21_extensions",
+   "python": "account_edi_ubl_cii/tools/ubl_21_extensions.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_invoice",
+   "file": "tools/ubl_21_invoice",
+   "python": "account_edi_ubl_cii/tools/ubl_21_invoice.py"
+  },
+  {
+   "unit": "account_edi_ubl_cii-tls-ubl_21_order",
+   "file": "tools/ubl_21_order",
+   "python": "account_edi_ubl_cii/tools/ubl_21_order.py"
+  }
+ ]
+}
