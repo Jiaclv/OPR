@@ -264,3 +264,15 @@
 - The ignored tests should re-run green once the ORM search/write SQL paths
   work under the unit fixture or the real registry; their expectations are
   already written.
+
+## Integration pass (analytic-integration, 2026-12-25)
+- The crate compiled and tested as a whole on the first pass: this unit is
+  the crate's only module, `models.rs::all()` aggregates it in the Python
+  file order and the `#[path]` submodule declarations resolve identically
+  in the real tree. **No code change** was needed here.
+- `u.cmd analytic-integration check`: zero errors, zero warnings.
+  `u.cmd analytic-integration test`: 33 passed, 0 failed, 8 ignored (the
+  pre-existing `#[ignore]`ed fixtures of this unit — unchanged).
+- The two ORM seams (`Domain.custom` search result, Query comma-FROM join)
+  stay: they are odoo-orm gaps below this crate (see
+  analytic-integration.md "For the integrator").
