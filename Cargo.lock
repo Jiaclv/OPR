@@ -7041,6 +7041,7 @@ name = "odoo_addon_bus"
 version = "20.0.0"
 dependencies = [
  "chrono",
+ "hmac",
  "log",
  "odoo",
  "odoo-http",
@@ -7050,6 +7051,8 @@ dependencies = [
  "odoo_addon_web",
  "regex",
  "serde_json",
+ "sha2",
+ "tokio",
  "unicode-normalization",
 ]
 

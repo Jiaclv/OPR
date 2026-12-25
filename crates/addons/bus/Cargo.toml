@@ -27,3 +27,8 @@ odoo_addon_web = { path = "../web" }
 # ---- added while porting (keep this marker line) ----
 # the `http_route!` macro expands to `::log::` calls (bus/controllers/home.py)
 log = { workspace = true }
+# bus/bus_dispatcher.py: the HMAC-SHA256 of a session token, the dispatcher's
+# worker tasks and the stop_wait sleep
+sha2 = { workspace = true }
+hmac = { workspace = true }
+tokio = { workspace = true }
