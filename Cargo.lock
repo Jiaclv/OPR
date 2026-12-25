@@ -22579,6 +22579,7 @@ dependencies = [
  "odoo_addon_base",
  "odoo_addon_mail",
  "odoo_addon_uom",
+ "rand 0.9.5",
  "regex",
  "serde_json",
  "unicode-normalization",

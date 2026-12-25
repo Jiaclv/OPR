@@ -26,3 +26,5 @@ odoo_addon_mail = { path = "../mail" }
 odoo_addon_uom = { path = "../uom" }
 
 # ---- added while porting (keep this marker line) ----
+# product/models/product_attribute_value.py:17 `_get_default_color`: `random.randint(1, 11)`
+rand = { workspace = true }
