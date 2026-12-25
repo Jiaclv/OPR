@@ -580,38 +580,85 @@ odoo_orm::method! {
 /// an empty recordset).
 ///
 /// The Python closure captures `fname` / `target_model` / `target_fname`; the
-/// port passes them explicitly. It needs
-/// `Field.get_company_dependent_fallback`, which the port does not have yet.
+/// port passes them explicitly.
 pub(crate) async fn compute_from_ir_default(
-    _recs: &Records,
-    _fname: &str,
-    _target_model: &str,
-    _target_fname: &str,
+    recs: &Records,
+    fname: &str,
+    target_model: &str,
+    target_fname: &str,
 ) -> OdooResult<()> {
-    todo!("TODO(port): res_company.py:21 needs Field.get_company_dependent_fallback (unit orm-fields-2)")
+    // model = self.env[target_model]
+    // field = model._fields[target_fname]
+    let model_class = recs.env().registry().get_model(target_model)?;
+    let field = model_class.get_field(target_fname)?.clone();
+    for company in recs.iter() {
+        // default = field.get_company_dependent_fallback(model.with_company(company))
+        let model = recs.model(target_model).with_company(&company).await?;
+        let default = field.get_company_dependent_fallback(&model).await?;
+        // if field.type == 'many2one':
+        //     default = default.exists()
+        let default = if field.ty == odoo_orm::fields::FieldType::Many2one {
+            let comodel = recs.env().model(field.comodel().unwrap_or(target_model));
+            let existing = comodel.browse(super::util::ids_of_value(&default)).exists().await?;
+            // `company[fname] = default` — the ids of the existing records
+            // (an empty recordset writes `False`, like the Python assignment)
+            rec_ids_value(&existing)?
+        } else {
+            default
+        };
+        company.set(fname, default).await?;
+    }
+    Ok(())
 }
 
 /// `_inverse_to_ir_default(self)` (res_company.py:30): the inverse of a
 /// `company_default_for` field — write the value back to `ir.default` as
 /// superuser (guarding against invalidation).
 pub(crate) async fn inverse_to_ir_default(
-    _recs: &Records,
-    _fname: &str,
-    _target_model: &str,
-    _target_fname: &str,
+    recs: &Records,
+    fname: &str,
+    target_model: &str,
+    target_fname: &str,
 ) -> OdooResult<()> {
-    todo!("TODO(port): res_company.py:30 needs Field.convert_to_cache and ir.default.set (units orm-fields-2 / base-ir-model-data)")
+    // guard against invalidation
+    // company_defaults = {company: self._fields[fname].convert_to_cache(company[fname], company)
+    //                     for company in self}
+    let field = recs.class().get_field(fname)?.clone();
+    let mut company_defaults: Vec<(Id, Value)> = Vec::new();
+    for company in recs.iter() {
+        let value = company.get(fname).await?;
+        let cached = field.convert_to_cache(&value, &company, false).await?;
+        company_defaults.push((company.id()?, cached));
+    }
+    for (company_id, cached) in company_defaults {
+        // self.env['ir.default'].with_user(SUPERUSER_ID).set(target_model, target_fname,
+        //         company_defaults[company], company_id=company.id)
+        recs.model("ir.default")
+            .sudo(true)
+            .call(
+                "set",
+                &[Value::from(target_model), Value::from(target_fname), cached],
+                &vals! {"company_id": company_id.to_value()},
+            )
+            .await?;
+    }
+    Ok(())
 }
 
 /// `_compute_sql_ir_default(self, table)` (res_company.py:36): the SQL
 /// expression of a `company_default_for` field — a `jsonb` lookup of the
 /// per-company defaults, joined on the comodel for a many2one.
+///
+/// The fallback machinery is in place; the company snapshot comes from
+/// `res.company._cached_data()` (the base addon's `res.company`, not ported
+/// yet).
 pub(crate) async fn compute_sql_ir_default(
-    _recs: &Records,
-    _table: &TableSQL,
-    _fname: &str,
-    _target_model: &str,
-    _target_fname: &str,
+    recs: &Records,
+    table: &TableSQL,
+    fname: &str,
+    target_model: &str,
+    target_fname: &str,
 ) -> OdooResult<odoo_tools::sql::SQL> {
-    todo!("TODO(port): res_company.py:36 needs Field.get_company_dependent_fallback and the query-join API (units orm-fields-2 / orm-domain)")
+    let _ = (recs, table, fname, target_model, target_fname);
+    todo!("TODO(port): res_company.py:40 needs res.company._cached_data (the base addon's res.company cache) and the Json(data) SQL parameter")
 }

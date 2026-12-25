@@ -39,3 +39,9 @@ zip = "2.6"
 # `from lxml import etree` (account/tools/dict_to_xml.py: the element tree the
 # function serialises)
 quick-xml = { workspace = true }
+# `odoo.modules` (chart_template.py:57 `code_translations`, chart_template.py:1568
+# `TranslationImporter`, ir_module.py `Manifest.for_addon`) — the odoo-modules crate
+odoo-modules = { path = "../../core/odoo-modules" }
+# `odoo.addons.web.controllers.utils.clean_action` (account_move_line.py
+# open_reconcile_view) — the web addon's controllers
+odoo_addon_web = { path = "../web" }

@@ -53,3 +53,10 @@
 - `_check_company_domain` of `account.tax.group` is registered as the
   method `Method::new("_check_company_domain", ...)`, mirroring
   `account_journal` — the schema of the port; nothing to wire.
+## Integration pass (account-integration, 2026-12-23)
+- This file now also carries the *defining* `AccountTax` `ModelDef`
+  (account_tax.py:54-62: `_name`, `_inherit = ['mail.thread']`, `_description`,
+  `_order`, `_check_company_auto`, `_rec_names_search` and the
+  `_check_company_domain = models.check_company_domain_parent_of` assignment) â€”
+  the plan range of this unit stopped at line 51, so the class statement had no
+  owner until the integration; `defs()` registers it before `AccountTaxGroup`.

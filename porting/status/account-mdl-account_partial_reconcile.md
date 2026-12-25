@@ -114,3 +114,7 @@
   creation of `account.move.line`.
 - The unit crate's odoo-orm shim predates the domain-optimizer fix; no test in
   this unit hit it (no regeneration was needed).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire: every cross-unit call is dynamic with the documented
+  shapes (the `_reconcile_plan` plan travels as id lists; the port of the
+  callee now enters the moves' context managers itself).

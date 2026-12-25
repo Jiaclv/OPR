@@ -252,3 +252,9 @@
 - The `#[path]` submodule layout of `account_tax_4.rs` mirrors
   `account_move_6.rs` / `account_move_line_tax_details.rs` (explicit paths so
   the unit crate and the real crate resolve the same files).
+## Integration pass (account-integration, 2026-12-23)
+- `aggregate_values_per_grouping_key` is wired onto unit account-mdl-account_tax_3
+  (`AggregateGrouping::Total` â†’ `Grouping::Global`, `AggregateGrouping::TaxIdStr`
+  â†’ `Grouping::TaxIdStr`, then `_aggregate_base_lines_aggregated_values`).
+- The caller-supplied callable seams (exclude/grouping callables of the l10n
+  callers) stay `todo!` (contract Â§13).

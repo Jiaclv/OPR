@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_account.py`: the CRUD,
+﻿//! Port of `odoo/addons/account/models/account_account.py`: the CRUD,
 //! onchange and action methods of `AccountAccount` — `default_get` (780-801),
 //! the onchange family (910-939), `copy_data` (964-982), `name_create`
 //! (1031-1041), `create` (1043-1085), `write` (1087-1110), `load`
@@ -15,7 +15,7 @@ use odoo_orm::prelude::*;
 use odoo_orm::records::ContextReplace;
 
 use super::compute::search_new_account_code_impl;
-use crate::account_account::account_type_to_journal_type;
+use crate::models::account_account::account_type_to_journal_type;
 
 /// A command triple as a `Value` (`(code, id, values)`).
 fn command_triple(code: odoo::value::Command, middle: i64, value: Value) -> Value {

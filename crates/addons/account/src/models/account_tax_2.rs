@@ -61,16 +61,12 @@ use odoo_orm::records::Records;
 use model::AccountTax;
 
 // ---------------------------------------------------------------------------
-// Module constant of `account_tax.py` (lines 16-20). It belongs to unit
-// account-mdl-account_tax (lines 1-51), which units cannot reference, so this
-// unit keeps a local transcription (the `type_tax_use` field of this range
-// uses it).
-// INTEGRATION: point this back to `account_tax::TYPE_TAX_USE` once the units
-// are merged.
+// Module constant of `account_tax.py` (lines 16-20): the canonical definition
+// lives in [`crate::models::account_tax`] (the unit owning lines 1-51); this
+// file re-exports it for its submodules.
 // ---------------------------------------------------------------------------
 
-/// `TYPE_TAX_USE` (account_tax.py:16-20): the values of `type_tax_use`.
-pub(crate) const TYPE_TAX_USE: &[(&str, &str)] = &[("sale", "Sales"), ("purchase", "Purchases"), ("none", "None")];
+pub(crate) use crate::models::account_tax::TYPE_TAX_USE;
 
 /// `[(value, label), ...]` as the static selection of a field.
 pub(crate) fn static_selection(pairs: &[(&str, &str)]) -> SelectionSpec {

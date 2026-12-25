@@ -275,6 +275,14 @@ impl ModelDef for AccountMove4 {
             Method::new("_get_sequence_date_info", sequence::_get_sequence_date_info),
             Method::new("_get_starting_sequence", sequence::_get_starting_sequence),
             Method::new("_get_sequence_date_range", sequence::_get_sequence_date_range),
+            // the class attribute / `@property` overrides of sequence.mixin
+            // (account_move.py:89-111)
+            Method::new("_sequence_index", sequence::_sequence_index),
+            Method::new("_sequence_monthly_regex", sequence::_sequence_monthly_regex),
+            Method::new("_sequence_yearly_regex", sequence::_sequence_yearly_regex),
+            Method::new("_sequence_year_range_regex", sequence::_sequence_year_range_regex),
+            Method::new("_sequence_fixed_regex", sequence::_sequence_fixed_regex),
+            Method::new("_sequence_year_range_monthly_regex", sequence::_sequence_year_range_monthly_regex),
             // == PAYMENT REFERENCE ==
             Method::new("_get_invoice_reference_euro_invoice", reference::_get_invoice_reference_euro_invoice),
             Method::new("_get_invoice_reference_euro_partner", reference::_get_invoice_reference_euro_partner),
@@ -394,6 +402,14 @@ mod tests {
                 "_get_sequence_date_info",
                 "_get_starting_sequence",
                 "_get_sequence_date_range",
+                // the class attribute / `@property` overrides of sequence.mixin
+                // (account_move.py:89-111, added at the integration)
+                "_sequence_index",
+                "_sequence_monthly_regex",
+                "_sequence_yearly_regex",
+                "_sequence_year_range_regex",
+                "_sequence_fixed_regex",
+                "_sequence_year_range_monthly_regex",
                 "_get_invoice_reference_euro_invoice",
                 "_get_invoice_reference_euro_partner",
                 "_get_invoice_reference_number_invoice",

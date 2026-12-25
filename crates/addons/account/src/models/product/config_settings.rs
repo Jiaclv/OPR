@@ -482,7 +482,6 @@ odoo_orm::method! {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use super::super::PEPPOL_LIST;
 
     #[test]
     fn test_meta_is_a_transient_extension() {
@@ -625,7 +624,7 @@ mod tests {
                 .and_then(MethodSpec::as_name),
             Some("_compute_is_account_peppol_eligible")
         );
-        assert_eq!(PEPPOL_LIST.len(), 55);
+        assert_eq!(crate::models::product::peppol_list().len(), 55);
     }
 
     #[test]

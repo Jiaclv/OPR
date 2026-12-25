@@ -131,3 +131,6 @@ as the porting brief allows.
   `res.partner.bank.get_available_qr_methods_in_sequence` and
   `account.tax._add_accounting_data_in_base_lines_tax_details` / `_prepare_tax_lines`,
   `account.payment.term._compute_terms`.
+## Integration pass (account-integration, 2026-12-23)
+- `PAYMENT_STATE_SELECTION` / `REVIEW_STATE_SELECTION` re-exported from
+  `crate::models::account_move` (the local transcriptions are gone).

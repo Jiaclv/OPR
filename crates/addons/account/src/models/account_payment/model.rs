@@ -23,31 +23,9 @@ use super::{helpers, compute, crud, actions, selection};
 
 /// The `selection` of `account.account.account_type`
 /// (account_account.py:66-88): the port of the related field
-/// `outstanding_account_type` needs the values written out (the registry does
-/// not copy the selection of the target field yet) — the constant belongs to
-/// the account_account unit; transcribed here (see the status file).
-static ACCOUNT_TYPE_SELECTION: &[(&str, &str)] = &[
-    ("asset_receivable", "Receivable"),
-    ("asset_cash", "Bank and Cash"),
-    ("asset_current", "Current Assets"),
-    ("asset_non_current", "Non-current Assets"),
-    ("asset_prepayments", "Prepayments"),
-    ("asset_fixed", "Fixed Assets"),
-    ("liability_payable", "Payable"),
-    ("liability_credit_card", "Credit Card"),
-    ("liability_current", "Current Liabilities"),
-    ("liability_non_current", "Non-current Liabilities"),
-    ("equity", "Equity"),
-    ("equity_unaffected", "Current Year Earnings"),
-    ("equity_retained", "Retained Earnings"),
-    ("income", "Income"),
-    ("income_other", "Other Income"),
-    ("expense", "Expenses"),
-    ("expense_other", "Other Expenses"),
-    ("expense_depreciation", "Depreciation"),
-    ("expense_direct_cost", "Cost of Revenue"),
-    ("off_balance", "Off-Balance Sheet"),
-];
+/// `outstanding_account_type` reads the constant of the unit that owns
+/// `account.account` (`crate::models::account_account::ACCOUNT_TYPES`).
+use crate::models::account_account::ACCOUNT_TYPES as ACCOUNT_TYPE_SELECTION;
 
 /// `default=fields.Date.context_today` (account_payment.py:17): the default
 /// closure of the `date` field.

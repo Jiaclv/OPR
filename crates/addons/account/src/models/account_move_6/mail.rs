@@ -23,17 +23,61 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        todo!(
-            "TODO(port): account_move.py:7226 uses account.move._get_edi_creation() \
-             @contextmanager (unit account-mdl-account_move_4); the body inside the \
-             with-block: move_form.partner_id = move_form.invoice_date = \
-             move_form.invoice_payment_term_id = move_form.invoice_date_due = False; \
-             move_form.ref = False when is_purchase_document(include_receipts=True); \
-             move_form.name = False when is_sale_document(include_receipts=True) and \
-             quick_edit_mode; move_form.payment_reference = False; \
-             move_form.currency_id = move_form.company_currency_id; \
-             move_form.invoice_line_ids = [Command.clear()]"
-        );
+        // Python: `with self._get_edi_creation() as move_form:` — the
+        // closure-taking form of unit account-mdl-account_move_5.
+        crate::models::account_move_5::edi::edi_creation_impl(recs, |move_form| {
+            Box::pin(async move {
+                move_form.set("partner_id", Value::Bool(false)).await?;
+                move_form.set("invoice_date", Value::Bool(false)).await?;
+                move_form.set("invoice_payment_term_id", Value::Bool(false)).await?;
+                move_form.set("invoice_date_due", Value::Bool(false)).await?;
+
+                // if move_form.is_purchase_document(include_receipts=True):
+                //     move_form.ref = False
+                // elif move_form.is_sale_document(include_receipts=True) and move_form.quick_edit_mode:
+                //     move_form.name = False
+                let is_purchase = call_value(
+                    &move_form,
+                    "is_purchase_document",
+                    &[Value::Bool(true)],
+                    &Object::new(),
+                )
+                .await?
+                .is_truthy();
+                if is_purchase {
+                    move_form.set("ref", Value::Bool(false)).await?;
+                } else {
+                    let is_sale = call_value(
+                        &move_form,
+                        "is_sale_document",
+                        &[Value::Bool(true)],
+                        &Object::new(),
+                    )
+                    .await?
+                    .is_truthy();
+                    if is_sale && move_form.get("quick_edit_mode").await?.is_truthy() {
+                        move_form.set("name", Value::Bool(false)).await?;
+                    }
+                }
+
+                move_form.set("payment_reference", Value::Bool(false)).await?;
+                // move_form.currency_id = move_form.company_currency_id
+                let company_currency = move_form.recs("company_currency_id").await?;
+                move_form
+                    .set("currency_id", crate::models::account_move_3::helpers::ids_value(&company_currency))
+                    .await?;
+                // move_form.invoice_line_ids = [Command.clear()]
+                move_form
+                    .set(
+                        "invoice_line_ids",
+                        Value::from_vec([Value::from_vec([Value::Int(5), Value::Int(0), Value::Int(0)])]),
+                    )
+                    .await?;
+                Ok(())
+            })
+        })
+        .await?;
+        Ok(Ret::None)
     }
 }
 
@@ -204,20 +248,45 @@ method! {
             } else {
                 v!({})
             };
-            let _ = (&partner_ids, &button_access);
             // recipient_group = (
             //     'additional_intended_recipient',
             //     lambda pdata: pdata['id'] in partner_ids
             //         and pdata['id'] != self.partner_id.id and pdata['type'] != 'user',
             //     {'has_button_access': True, 'button_access': button_access},
             // )
-            // groups.insert(0, recipient_group)
-            todo!(
-                "TODO(port): account_move.py:7282 the recipient group carries a Python \
-                 callable predicate (lambda pdata: ...) which cannot travel through Ret \
-                 (contract §13); needs a predicate convention in mail.thread._notify \
-                 (unit mail-models) to insert the group at the front of `groups`"
+            // The port carries the group predicates as their Python source
+            // expressions (the convention of mail.thread._notify_get_recipients_groups,
+            // evaluated by the classifier with `pdata` bound); the closure's free
+            // variables are inlined:
+            // - `partner_ids`: the ids as a Python list literal;
+            // - `self.partner_id.id`: the id, `None` on an empty recordset.
+            let partner_ids_repr = Value::from_vec(partner_ids.clone()).py_repr();
+            let partner_id = recs.recs("partner_id").await?;
+            let partner_id_repr = if partner_id.is_empty() {
+                "None".to_string()
+            } else {
+                partner_id.id()?.to_value().py_repr()
+            };
+            let predicate_source = format!(
+                "pdata['id'] in {partner_ids_repr} and pdata['id'] != {partner_id_repr} and pdata['type'] != 'user'",
             );
+            let recipient_group =
+                v!(["additional_intended_recipient", predicate_source, v!({
+                    "has_button_access": true,
+                    "button_access": button_access,
+                })]);
+            // groups.insert(0, recipient_group)
+            let mut groups_list = match &groups {
+                Ret::Value(value) => value.as_slice().map(<[Value]>::to_vec).unwrap_or_default(),
+                Ret::None => Vec::new(),
+                _ => {
+                    return Err(OdooError::internal(
+                        "super()._notify_get_recipients_groups() must return a list",
+                    ))
+                }
+            };
+            groups_list.insert(0, recipient_group);
+            return Ok(Ret::Value(Value::from_vec(groups_list)));
         }
         Ok(groups)
     }

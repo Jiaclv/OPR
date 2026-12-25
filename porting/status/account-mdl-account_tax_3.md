@@ -161,3 +161,13 @@
 - The tax-line grouping keys carry `Command.set` triples as `Value::Tuple([6, 0, ids])`
   (account_partial_reconcile.rs's convention; `account_move_line_2` uses
   `Value::from_vec([6, 0, ids])` — pick one for the crate).
+## Integration pass (account-integration, 2026-12-23)
+- The `Grouping` enum gained `TaxDetails` (the `tax_details_grouping_function`
+  of account_move.py:5252 without a generator) and `TaxIdStr` (the
+  `grouping_function_tax` of account_tax.py:3624/:4465); the aggregation
+  helpers are `pub(crate)` and `pairs_to_value` produces the
+  `[base_line, {grouping_key_json: values}]` wire shape.
+- Consumers wired at the integration: `account_move_5::taxes` and
+  `account_tax_4::util::aggregate_values_per_grouping_key` /
+  `account_tax_5::aggregate_base_lines_tax_details`.
+- The two registered aggregators stay `todo!` (contract Â§13).

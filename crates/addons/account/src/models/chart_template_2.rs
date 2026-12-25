@@ -79,50 +79,15 @@ use translation::{
 };
 
 // ---------------------------------------------------------------------------
-// Module constants of chart_template.py used by this range. They live in the
-// Python file above the class (lines 22-54, unit account-mdl-chart_template);
-// they are transcribed here because the unit crates cannot see each other —
-// see "For the integrator" in the status file.
+// Module constants of chart_template.py used by this range: they live in the
+// Python file above the class (lines 22-54), whose port is
+// [`crate::models::chart_template`]; this file re-exports them for its
+// submodules and tests.
 // ---------------------------------------------------------------------------
 
-/// `TEMPLATE_MODELS` (chart_template.py:22): the models the chart templates
-/// fill, in the order `_get_chart_template_data` iterates them.
-pub(crate) const TEMPLATE_MODELS: &[&str] = &[
-    "account.account",
-    "account.fiscal.position",
-    "account.tax.group",
-    "account.tax",
-    "account.journal",
-    "account.reconcile.model",
-];
-
-/// `TEMPLATE_DATA_KEYS` (chart_template.py:31): the only keys a
-/// `template_data` section may carry (a `frozenset` in Python).
-pub(crate) const TEMPLATE_DATA_KEYS: &[&str] =
-    &["name", "country", "code_digits", "parent", "sequence", "visible"];
-
-/// `TAX_TAG_DELIMITER` (chart_template.py:33): the separator of the tag names
-/// a tax repartition line template carries.
-pub(crate) const TAX_TAG_DELIMITER: &str = "||";
-
-/// `CHART_TEMPLATE_COUNTRY_FALLBACK` (chart_template.py:41): territories
-/// that don't have their own fiscal localization and whose chart of accounts
-/// should default to their parent country's template. French DROM-COM
-/// territories all use the French PCG.
-pub(crate) const CHART_TEMPLATE_COUNTRY_FALLBACK: &[(&str, &str)] = &[
-    ("gp", "fr"),
-    ("mq", "fr"),
-    ("re", "fr"),
-    ("gf", "fr"),
-    ("yt", "fr"),
-    ("bl", "fr"),
-    ("mf", "fr"),
-    ("pm", "fr"),
-    ("pf", "fr"),
-    ("wf", "fr"),
-    ("tf", "fr"),
-    ("nc", "fr"),
-];
+pub(crate) use crate::models::chart_template::{
+    CHART_TEMPLATE_COUNTRY_FALLBACK, TAX_TAG_DELIMITER, TEMPLATE_DATA_KEYS, TEMPLATE_MODELS,
+};
 
 // ---------------------------------------------------------------------------
 // Helpers shared by the submodules: the dynamic-call plumbing (a recordset

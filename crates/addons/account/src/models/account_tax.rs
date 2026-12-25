@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_tax.py` lines 1-51 (unit
+﻿//! Port of `odoo/addons/account/models/account_tax.py` lines 1-51 (unit
 //! account-mdl-account_tax): the module-level content of the file — the
 //! `TYPE_TAX_USE` selection table — plus the complete `AccountTaxGroup` class
 //! (`account.tax.group`, lines 23-51).
@@ -34,6 +34,7 @@ pub const TYPE_TAX_USE: &[(&str, &str)] = &[
     ("none", "None"),
 ];
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `TYPE_TAX_USE` as a field's `selection=` parameter (the `type_tax_use`
 /// field of `account.tax`, account_tax.py:64).
 pub fn type_tax_use_selection() -> SelectionSpec {
@@ -161,10 +162,53 @@ method! {
     }
 }
 
+// ---------------------------------------------------------------------------
+// `AccountTax` (account_tax.py:54): the *defining* class statement of
+// `account.tax`. The plan range of this unit stops at line 51, so the fields
+// and the methods of the class live in the extending units
+// account-mdl-account_tax_2 (fields + lines 54-1549) .. account_tax_5; this
+// unit registers what the class statement itself declares (the meta, plus the
+// `_check_company_domain` class-attribute assignment).
+// ---------------------------------------------------------------------------
+
+/// `class AccountTax(models.Model)` (account_tax.py:54): `account.tax`, the
+/// definition of the model (`_name`), extended by the later units of the file.
+pub struct AccountTax;
+
+impl ModelDef for AccountTax {
+    fn module(&self) -> &'static str {
+        "account"
+    }
+
+    fn meta(&self) -> ModelMeta {
+        ModelMeta {
+            inherit: vec!["mail.thread".into()],
+            ..ModelMeta::new("account.tax")           // _name (account_tax.py:55)
+                .description("Tax")                    // _description (account_tax.py:57)
+                .order("sequence,id")                  // _order (account_tax.py:58)
+                // _check_company_auto = True (account_tax.py:59)
+                .check_company_auto(true)
+                // _rec_names_search = ('name', 'description', 'invoice_label')
+                // (account_tax.py:60)
+                .rec_names_search(&["name", "description", "invoice_label"])
+        }
+    }
+
+    fn methods(&self) -> Vec<Method> {
+        vec![
+            // `_check_company_domain = models.check_company_domain_parent_of`
+            // (account_tax.py:61): the class attribute assignment makes
+            // `check_company_domain_parent_of` the model's company domain.
+            Method::new("_check_company_domain", _check_company_domain),
+        ]
+    }
+}
+
 /// The model classes of this file, in the order of the Python file: the range
-/// this unit ports defines `account.tax.group` only.
+/// this unit ports defines `account.tax.group` and the class statement of
+/// `account.tax` (its fields and methods are the extending units').
 pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    vec![Arc::new(AccountTaxGroup)]
+    vec![Arc::new(AccountTax), Arc::new(AccountTaxGroup)]
 }
 
 // ---------------------------------------------------------------------------
@@ -495,12 +539,16 @@ mod tests {
         assert!(matches!(ret, Ret::Value(ref domain) if domain.py_eq(&expected)));
     }
 
-    /// `defs()` lists the classes of the range in the Python file order.
+    /// `defs()` lists the classes of the range in the Python file order: the
+    /// defining `AccountTax` class statement (account_tax.py:54, added at the
+    /// integration) followed by `AccountTaxGroup` (:23).
     #[test]
     fn test_defs_lists_the_tax_group() {
         let defs = defs();
-        assert_eq!(defs.len(), 1);
-        assert_eq!(defs[0].meta().name.as_deref(), Some("account.tax.group"));
+        assert_eq!(defs.len(), 2);
+        assert_eq!(defs[0].meta().name.as_deref(), Some("account.tax"));
+        assert_eq!(defs[1].meta().name.as_deref(), Some("account.tax.group"));
         assert_eq!(defs[0].module(), "account");
+        assert_eq!(defs[1].module(), "account");
     }
 }

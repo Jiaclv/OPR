@@ -246,3 +246,6 @@
   `_action_merge`, `env.ref`, the `_do_action_*` creates — are compile-checked
   and documented above; the Python test suites of these wizards are
   `TransactionCase`s needing a database).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to wire beyond the aggregator (already in place); the dynamic
+  cross-unit calls keep their documented shapes in the composed registry.

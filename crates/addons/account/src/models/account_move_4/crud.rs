@@ -16,11 +16,9 @@ use odoo_orm::records::Records;
 use super::ret_value;
 
 /// `_logger = logging.getLogger(__name__)` (account_move.py:46) — the logger
-/// name of the Python module, transcribed from unit
-/// account-mdl-account_move (`account_move.rs::LOGGER_NAME`), which is not
-/// visible from a unit crate.
-/// INTEGRATION: use `crate::models::account_move::LOGGER_NAME` instead.
-const LOGGER_NAME: &str = "odoo.addons.account.models.account_move";
+/// name of the Python module, the canonical constant of
+/// `crate::models::account_move`.
+use crate::models::account_move::LOGGER_NAME;
 
 odoo_orm::method! {
     /// `_get_default_read_fields()` — `@api.model` (account_move.py:3894):

@@ -129,3 +129,6 @@
 - Verification: `u.cmd account-mdl-account_document_import_mixin check`
   (zero errors, zero warnings) and `u.cmd
   account-mdl-account_document_import_mixin test` (23 passed, 0 failed).
+## Integration pass (account-integration, 2026-12-23)
+- The aggregator keeps the three `#[path]` submodules. `_can_commit` still needs
+  `modules.module.current_test` (the odoo-modules port has no `current_test` yet).

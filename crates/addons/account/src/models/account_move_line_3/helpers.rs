@@ -11,16 +11,14 @@ use odoo_orm::records::Records;
 
 // ---------------------------------------------------------------------------
 // Module constants of `account_move_line.py` (and its import of
-// `account_move.py`) used by this range. They belong to other units
-// (account-mdl-account_move owns `account_move.py:49`), which units cannot
-// reference: this unit keeps a local transcription.
-// INTEGRATION: point these back to the owners once the units are merged.
+// `account_move.py`): the canonical definitions live in their owner units
+// (`crate::models::account_move` owns `account_move.py:49`).
 // ---------------------------------------------------------------------------
 
 /// `MAX_HASH_VERSION = 4` (account_move.py:49, imported by
 /// account_move_line.py:15): the newest version of the inalterability hash
 /// algorithm, the default `hash_version` of `_get_integrity_hash_fields`.
-pub(crate) const MAX_HASH_VERSION: i64 = 4;
+pub(crate) use crate::models::account_move::MAX_HASH_VERSION;
 
 // ---------------------------------------------------------------------------
 // Dynamic-call shapes (a recordset cannot travel through `call`, contract §14).

@@ -46,3 +46,15 @@
 - `_get_raw_rates` needs `Domain.custom(to_sql=...)` (orm-domain) or an equivalent; until then `CTA` consolidation rate periods resolve through the `todo!` in `ResCurrency._get_raw_rates`.
 - `_get_sequence_format_param`/`_deduce_sequence_number_reset`/`_compute_split_sequence` `todo!` when the model's `_sequence_*_regex` is not a built-in — replace with fancy-regex (or the Python patterns' engine) when the override regexes (`sequence_override_regex`) must work.
 - `write` of `ResPartnerBank` calls the mail.thread machinery dynamically (`_track_get_fields`, `_track_record`, `_get_html_link`, `_message_log`) — resolved once the mail units are composed.
+## Integration pass (account-integration, 2026-12-23)
+- `_get_raw_rates` is implemented: the four `Domain.custom(to_sql=...)` leaves
+  per rate tier run through the typed `Records::_search` +
+  `Query::subselect(SQL('rate'))` (no serialization involved), and the named
+  parameters of the Python query are written positionally in order of
+  appearance.
+- `sequence.mixin._get_sequence_date_range` is extracted into
+  `sequence_date_range_mixin_impl` (the `account.move` override of unit
+  account-mdl-account_move_4 falls back on it), and `SEQUENCE_CACHE_KEY` is
+  `pub(crate)` for `account_move_6`'s `is_computed_with_mixin`.
+- The override-regex `todo!()`s stay (they need a lookaround-capable regex
+  engine).

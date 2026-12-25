@@ -53,3 +53,6 @@
 - Nothing to rewrite: `_compute_account_tax_fiscal_country` and
   `_create_batch_payment_sequence` are already ported on `res.company` (unit
   account-mdl-company_2) and reached through `recs.call`.
+## Integration pass (account-integration, 2026-12-23)
+- Wired by the lead: `lib.rs` declares `mod hooks;` and `addon().hooks` returns
+  `hooks::hooks()` (the `post_init_hook` of the manifest).

@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/controllers/download_docs.py` (unit
+﻿//! Port of `odoo/addons/account/controllers/download_docs.py` (unit
 //! account-ctl-download_docs).
 //!
 //! The unit carries the four controller files of the `account` addon: this
@@ -83,6 +83,7 @@ pub fn ret_value(ret: Ret) -> OdooResult<Value> {
     }
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The recordset carried by a model-call result (`Records::call` returns a
 /// `Ret`; the dynamic `Value` shape cannot hold a recordset).
 pub fn ret_records(ret: Ret) -> OdooResult<Records> {

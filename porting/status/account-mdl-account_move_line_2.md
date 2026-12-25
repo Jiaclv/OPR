@@ -215,3 +215,16 @@
   (`term_key`, `epd_key`, `epd_needed`, `discount_allocation_key`,
   `discount_allocation_needed`); `read`/`search_read` default to it when the
   caller passes no fields.
+## Integration pass (account-integration, 2026-12-23)
+- `create`/`write`/`unlink` wrap their bodies in the moves' context managers
+  through the in-crate closure-taking forms: `check_balanced_impl` around
+  `sync_dynamic_lines_impl` around the ported bodies (the Python `with`
+  nesting; the create keeps the ExitStack `protecting` window around the
+  `_sync_invoice` exit).
+- `_sync_invoice` is exposed as `crud_write::sync_invoice_impl` (closure form,
+  reading `container['records']` at enter and exit) for the move-side sync
+  stack; the registered form stays absent (contract Â§13).
+- The three inlined `_conditional_add_to_compute` copies of `inverses.rs` now
+  dispatch to `account_move_line_3::actions::conditional_add_to_compute_impl`
+  (the MRO override behaviour is restored).
+- `payment_date` carries its `compute_sql` (wired here earlier by the lead).

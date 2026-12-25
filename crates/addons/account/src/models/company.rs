@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/company.py` lines 1-70 (unit
+﻿//! Port of `odoo/addons/account/models/company.py` lines 1-70 (unit
 //! account-mdl-company): the module-level content of the file — the month
 //! selection of `fiscalyear_last_month`, the Peppol country tables, the storno
 //! country sets, the hash-integrity batch size and the lock-date field lists.
@@ -59,6 +59,7 @@ pub static PEPPOL_DEFAULT_COUNTRIES: &[&str] = &[
     "SE", "SI", "SK",
 ];
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `PEPPOL_MAILING_COUNTRIES` (company.py:44): the countries where the Peppol
 /// footnote will be added when sending by mail.
 pub static PEPPOL_MAILING_COUNTRIES: &[&str] = &["BE", "LU", "NL", "SE", "NO"];

@@ -92,3 +92,10 @@
   l10n units declare their functions as `fn(&Records) ->
   BoxedTemplateFuture` and apply `chart_template::template(func, code,
   model, demo, module)`.
+## Integration pass (account-integration, 2026-12-23)
+- `get_python_translation` is implemented via
+  `odoo_modules::translate_io::code_translations()` (the `odoo-modules`
+  dependency was added to the crate; the generic-locale fallback included).
+- `TEMPLATE_MODELS`/`TEMPLATE_DATA_KEYS`/`TAX_TAG_DELIMITER`/
+  `CHART_TEMPLATE_COUNTRY_FALLBACK` are the canonical constants â€”
+  `chart_template_2.rs` re-exports them now.

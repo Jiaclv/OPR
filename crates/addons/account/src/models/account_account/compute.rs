@@ -24,7 +24,7 @@ use odoo_orm::query::{Query, TableSQL};
 
 use super::ret_value;
 use super::search::get_most_frequent_accounts_for_partner_impl;
-use crate::account_account::ACCOUNT_CODE_NUMBER_REGEX;
+use crate::models::account_account::ACCOUNT_CODE_NUMBER_REGEX;
 
 // ---------------------------------------------------------------------------
 // `_compute_code` (account_account.py:314) and its inverse / SQL hook.

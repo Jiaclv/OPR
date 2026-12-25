@@ -1,16 +1,16 @@
-//! The create/write machinery of `account.move.line` ported by this unit
+﻿//! The create/write machinery of `account.move.line` ported by this unit
 //! (`odoo/addons/account/models/account_move_line.py` lines 2081-2339): the
 //! default values, the vals sanitization, the create-values preparation, the
 //! `_sync_invoice` context manager, and the `create`/`write` overrides.
 //!
 //! The `create`/`write` overrides wrap their body in the context managers
 //! `account.move._check_balanced` and `account.move._sync_dynamic_lines`
-//! (other units). A `@contextmanager` generator cannot travel through a
-//! dynamic call, so the guarded bodies of those two methods sit behind a
-//! `todo!()` for the integrator; the rest of each method — the prologue, the
-//! `env.protecting` guards, the `_sync_invoice` phases and the code after the
-//! `with` — is ported next to it (unreachable until the integrator restores
-//! the two context managers).
+//! (units account-mdl-account_move_3/4), entered through their in-crate
+//! closure-taking forms around the `_sync_invoice` phases.
+
+use std::future::Future;
+
+use std::sync::Arc;
 
 use odoo::prelude::*;
 use odoo_orm::fields::{FieldDef, field_key};
@@ -310,6 +310,28 @@ async fn sync_invoice_after<R>(
     Ok(result)
 }
 
+/// `_sync_invoice(container)` (account_move_line.py:2137): the whole context
+/// manager as a closure-taking function — the enter phase, the body, the exit
+/// phase reading ``container['records']`` like the Python generator does.
+/// The in-crate callers (`account.move._sync_dynamic_lines`, unit
+/// account-mdl-account_move_4) use it directly; the registered form is not
+/// possible (the body cannot travel through a dynamic call, contract §13).
+pub(crate) async fn sync_invoice_impl<T, F>(
+    recs: &Records,
+    container: &crate::models::account_move_4::SyncContainer,
+    body: F,
+) -> OdooResult<T>
+where
+    F: Future<Output = OdooResult<T>>,
+{
+    // before = existing() — over the container records at enter time
+    let before = sync_invoice_before(recs, &crate::models::account_move_4::container_records(container)).await?;
+    let result = body.await?;
+    // the exit phase reads `container['records']` — what the body left there
+    let after_records = crate::models::account_move_4::container_records(container);
+    sync_invoice_after(recs, before, &after_records, result).await
+}
+
 // ---------------------------------------------------------------------------
 // The registered methods.
 // ---------------------------------------------------------------------------
@@ -465,7 +487,6 @@ method! {
 method! {
     /// `create(self, vals_list)` (account_move_line.py:2184) —
     /// `@api.model_create_multi`.
-    #[allow(unreachable_code, unused_variables, unused_assignments)]
     pub async fn create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -486,9 +507,14 @@ method! {
             }
         }
         let moves = recs.model("account.move").browse(move_ids);
-        // container = {'records': self}
+        // container = {'records': self} — the `_sync_invoice` container; the
+        // body reassigns `container['records'] = lines` and the exit phase
+        // reads the lines through it (the sequential `container_records` of
+        // the guarded body below).
         // move_container = {'records': moves}
-        //
+        let move_container: crate::models::account_move_4::SyncContainer =
+            Arc::new(std::sync::Mutex::new(moves.clone()));
+
         // Python:
         //     with moves._check_balanced(move_container),\
         //          ExitStack() as exit_stack,\
@@ -496,68 +522,63 @@ method! {
         //          moves._sync_dynamic_lines(move_container),\
         //          self._sync_invoice(container):
         //
-        // The two account.move context managers cannot travel through a dynamic
-        // call; the body below is ported and wrapped in the expressible guards.
-        //
-        // INTEGRATOR: enter `moves._check_balanced(move_container)`
-        // (account_move.py:2969, unit account-mdl-account_move_3) and
-        // `moves._sync_dynamic_lines(move_container)` (account_move.py:3870,
-        // unit account-mdl-account_move_4) around the guarded body below,
-        // and run their exit phases right after the `_sync_invoice` exit
-        // (inside the ExitStack guard), like the Python `with` statement does.
-        todo!(
-            "TODO(port): account_move_line.py:2188 uses account.move._check_balanced \
-             (unit account-mdl-account_move_3) and account.move._sync_dynamic_lines \
-             (unit account-mdl-account_move_4) as context managers around the body"
-        );
-
-        // ---- ported `with` body (unreachable until the integrator restores
-        // the two context managers) ----
-        // `self._sync_invoice(container)` enter — before-phase
-        let before = sync_invoice_before(recs, recs).await?;
-        // `self.env.protecting(self.env['account.move']._get_protected_vals({}, moves))` —
-        // the guard of the `with` statement, around the super call
-        let initial_what = protected_vals(recs, &Object::new(), &moves).await?;
-        let ret = recs
-            .env()
-            .protecting(initial_what, || {
-                let vals_list = vals_list.clone();
-                async move {
-                    // lines = super().create([self._sanitize_vals(vals) for vals in vals_list])
-                    let mut sanitized: Vec<Value> = Vec::with_capacity(vals_list.len());
-                    for vals in &vals_list {
-                        sanitized.push(Value::Object(sanitize_vals_impl(recs, vals.clone()).await?));
+        // The nesting runs through the in-crate closure-taking forms:
+        // `check_balanced_impl` (unit account-mdl-account_move_3) around the
+        // `protecting` guard around `sync_dynamic_lines_impl` (unit
+        // account-mdl-account_move_4) around the `_sync_invoice` phases.
+        let lines = crate::models::account_move_3::checks::check_balanced_impl(
+            &moves,
+            &move_container,
+            recs.env()
+                .protecting(protected_vals(recs, &Object::new(), &moves).await?, || {
+                    let vals_list = vals_list.clone();
+                    let moves = moves.clone();
+                    let move_container = move_container.clone();
+                    async move {
+                        crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                            &moves,
+                            &move_container,
+                            async {
+                                // `self._sync_invoice(container)` enter — before-phase
+                                let before = sync_invoice_before(recs, recs).await?;
+                                // lines = super().create([self._sanitize_vals(vals) for vals in vals_list])
+                                let mut sanitized: Vec<Value> = Vec::with_capacity(vals_list.len());
+                                for vals in &vals_list {
+                                    sanitized.push(Value::Object(sanitize_vals_impl(recs, vals.clone()).await?));
+                                }
+                                let ret = cx.call_super(recs, &[Value::from_vec(sanitized)], &Object::new()).await?;
+                                let lines = ret_records(ret, "super().create")?;
+                                // exit_stack.enter_context(self.env.protecting([protected for vals, line in
+                                //     zip(vals_list, lines) for protected in
+                                //     self.env['account.move']._get_protected_vals(vals, line)]))
+                                // — the guard protects those fields through the exits below.
+                                let mut exit_what: Vec<(Vec<FieldDef>, Records)> = Vec::new();
+                                for (vals, line) in vals_list.iter().zip(lines.iter()) {
+                                    exit_what.extend(protected_vals(recs, vals, &line).await?);
+                                }
+                                // container['records'] = lines
+                                let container_records = lines.clone();
+                                // self._sync_invoice(container) exit — the after-phase,
+                                // inside the ExitStack guard like the Python `with`.
+                                let lines = recs
+                                    .env()
+                                    .protecting(exit_what, || {
+                                        let before = before.clone();
+                                        let container_records = container_records.clone();
+                                        let lines = lines.clone();
+                                        async move {
+                                            sync_invoice_after(recs, before, &container_records, lines).await
+                                        }
+                                    })
+                                    .await?;
+                                Ok(lines)
+                            },
+                        )
+                        .await
                     }
-                    cx.call_super(recs, &[Value::from_vec(sanitized)], &Object::new()).await
-                }
-            })
-            .await?;
-        let lines = ret_records(ret, "super().create")?;
-        // exit_stack.enter_context(self.env.protecting([protected for vals, line in
-        //     zip(vals_list, lines) for protected in self.env['account.move']._get_protected_vals(vals, line)]))
-        // — the guard protects those fields through the context-manager exits.
-        let mut exit_what: Vec<(Vec<FieldDef>, Records)> = Vec::new();
-        for (vals, line) in vals_list.iter().zip(lines.iter()) {
-            exit_what.extend(protected_vals(recs, vals, &line).await?);
-        }
-        // container['records'] = lines
-        let container_records = lines.clone();
-        // the context-manager exits, in the reverse order of the `with`:
-        //   _sync_invoice exit, _sync_dynamic_lines exit (todo'd above),
-        //   the ExitStack guard, then the `with` protecting — the port runs the
-        //   expressible ones under the ExitStack guard.
-        let lines = recs
-            .env()
-            .protecting(exit_what, || {
-                let before = before.clone();
-                let container_records = container_records.clone();
-                let lines = lines.clone();
-                async move {
-                    // self._sync_invoice(container) exit — the after-phase
-                    sync_invoice_after(recs, before, &container_records, lines).await
-                }
-            })
-            .await?;
+                }),
+        )
+        .await?;
 
         // if self.env.context.get('ignore_tax_lock_date') is not _ignore_tax_lock_date:
         //     lines._check_tax_lock_date()
@@ -665,7 +686,6 @@ async fn non_related_track_fields(recs: &Records) -> OdooResult<Vec<String>> {
 
 method! {
     /// `write(self, vals)` (account_move_line.py:2217).
-    #[allow(unreachable_code, unused_assignments)]
     pub async fn write(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -1011,65 +1031,60 @@ method! {
             .await?;
 
         // move_container = {'records': self.move_id}
-        //
+        let moves = recs.recs("move_id").await?;
+        let move_container: crate::models::account_move_4::SyncContainer =
+            Arc::new(std::sync::Mutex::new(moves.clone()));
+
         // Python:
         //     with self.move_id._check_balanced(move_container),\
         //          self.env.protecting(self.env['account.move']._get_protected_vals(vals, self)),\
         //          self.move_id._sync_dynamic_lines(move_container),\
         //          self._sync_invoice({'records': self}):
         //
-        // The two account.move context managers cannot travel through a
-        // dynamic call; the guarded body below is ported and wrapped in the
-        // expressible guards.
-        //
-        // INTEGRATOR: enter `self.move_id._check_balanced(move_container)`
-        // (account_move.py:2969, unit account-mdl-account_move_3) and
-        // `self.move_id._sync_dynamic_lines(move_container)` (account_move.py:3870,
-        // unit account-mdl-account_move_4) around the guarded body below,
-        // and run their exit phases right after the `_sync_invoice` exit, like
-        // the Python `with` statement does.
-        todo!(
-            "TODO(port): account_move_line.py:2313 uses account.move._check_balanced \
-             (unit account-mdl-account_move_3) and account.move._sync_dynamic_lines \
-             (unit account-mdl-account_move_4) as context managers around the body"
-        );
-
-        // ---- ported `with` body (unreachable until the integrator restores
-        // the two context managers) ----
-        // `self._sync_invoice({'records': self})` enter — before-phase over the
-        // original `self`
-        let before = sync_invoice_before(recs, recs).await?;
-        // `self.env.protecting(self.env['account.move']._get_protected_vals(vals, self))` —
-        // the guard of the `with` statement, around the body and the exits
-        let initial_what = protected_vals(recs, &vals, recs).await?;
-        let result = recs
-            .env()
-            .protecting(initial_what, || {
-                let before = before.clone();
-                let vals = vals.clone();
-                let tax_lock_check_ids = tax_lock_check_ids.clone();
-                let recs_body = recs.clone();
-                let recs_line_to_write = line_to_write.clone();
-                async move {
-                    // self = line_to_write
-                    // if not self:
-                    //     return True
-                    let recs = recs_line_to_write;
-                    let result = if recs.is_empty() {
-                        Ret::Value(v!(true))
-                    } else {
-                        write_body(cx, &recs, &vals, &tax_lock_check_ids).await?
-                    };
-                    // the `_sync_invoice` exit — the after-phase over the
-                    // original `self` (the body's writes are visible through it)
-                    let result =
-                        sync_invoice_after(&recs_body, before, &recs_body, result).await?;
-                    // the `_sync_dynamic_lines` and `_check_balanced` exit
-                    // phases — todo'd above
-                    Ok(result)
-                }
-            })
-            .await?;
+        // The nesting runs through the in-crate closure-taking forms:
+        // `check_balanced_impl` (unit account-mdl-account_move_3) around the
+        // `protecting` guard around `sync_dynamic_lines_impl` (unit
+        // account-mdl-account_move_4) around the `_sync_invoice` phases.
+        let result = crate::models::account_move_3::checks::check_balanced_impl(
+            &moves,
+            &move_container,
+            recs.env()
+                .protecting(protected_vals(recs, &vals, recs).await?, || {
+                    let vals = vals.clone();
+                    let tax_lock_check_ids = tax_lock_check_ids.clone();
+                    let recs_body = recs.clone();
+                    let recs_line_to_write = line_to_write.clone();
+                    let moves = moves.clone();
+                    let move_container = move_container.clone();
+                    async move {
+                        crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                            &moves,
+                            &move_container,
+                            async {
+                                // `self._sync_invoice({'records': self})` enter —
+                                // before-phase over the original `self`
+                                let before = sync_invoice_before(recs, recs).await?;
+                                // self = line_to_write
+                                // if not self:
+                                //     return True
+                                let recs = recs_line_to_write;
+                                let result = if recs.is_empty() {
+                                    Ret::Value(v!(true))
+                                } else {
+                                    write_body(cx, &recs, &vals, &tax_lock_check_ids).await?
+                                };
+                                // the `_sync_invoice` exit — the after-phase over the
+                                // original `self` (the body's writes are visible through it)
+                                let result =
+                                    sync_invoice_after(&recs_body, before, &recs_body, result).await?;
+                                Ok(result)
+                            },
+                        )
+                        .await
+                    }
+                }),
+        )
+        .await?;
         // return result
         Ok(result)
     }

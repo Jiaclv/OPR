@@ -131,3 +131,15 @@
   `grouping_key` in account_move_5.rs) must be reused by every unit that
   consumes or produces these shapes (`account.tax` aggregation results,
   `account.payment.register`, the bank reconciliation widgets).
+## Integration pass (account-integration, 2026-12-23)
+- `MAX_HASH_VERSION` / `LOGGER_NAME` / `type_reverse_map` re-exported from
+  `account_move.rs`.
+- `_get_edi_creation` / `_disable_discount_precision` gained the closure-taking
+  `edi_creation_impl` / `disable_discount_precision_impl` (the registered bodies
+  stay `todo!`); `_reset_fields_for_reload` (unit _6) runs through them.
+- `aggregate_base_lines_tax_details` is wired onto unit account-mdl-account_tax_3's
+  aggregation helpers: `Grouping::Global` for the total grouping
+  (account_move.py:5226) and the new `Grouping::TaxDetails` for
+  `tax_details_grouping_function` without a generator (account_move.py:5252).
+- The four callable parameters of `_prepare_invoice_aggregated_taxes` stay
+  `todo!` (contract Â§13 â€” the l10n callers pass lambdas).

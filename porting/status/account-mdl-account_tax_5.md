@@ -35,3 +35,9 @@
 - Callers of `_add_and_round_raw_gross_total_excluded_and_discount`, `_round_raw_gross_total_excluded_and_discount`, `_round_raw_tax_amounts` and `_import_retrieve_tax` must take the updated dicts/lists from the return value instead of relying on in-place mutation.
 - `py_round3` and the canonical-JSON helpers are duplicated across account_tax_3 / account_tax_5 (units cannot share); dedupe into odoo-tools or a shared module when merging.
 - `_check_company_domain` of `account.tax` is registered by unit account-mdl-account_tax_2; this unit calls it dynamically — nothing to change once the units are merged.
+## Integration pass (account-integration, 2026-12-23)
+- `aggregate_base_lines_tax_details` runs through unit account-mdl-account_tax_3
+  (`Grouping::Global`, the always-True grouping of this range) and returns the
+  `[base_line, {grouping_key_json: values}]` pairs the consumers parse.
+- The `_import_retrieve_tax` `search_method` closures of the l10n callers stay
+  `todo!` behind the `SEARCH_FIXED_TAX_FUZZY` convention.

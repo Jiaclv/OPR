@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/controllers/terms.py` (unit
+﻿//! Port of `odoo/addons/account/controllers/terms.py` (unit
 //! account-ctl-download_docs).
 
 #![allow(unreachable_code)]
@@ -13,6 +13,7 @@ use odoo_orm::environments::Environment;
 
 use super::{call_value, merged_params, render_template};
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `sitemap_terms(env, rule, qs)`: the sitemap entry of `/terms` — served
 /// only when the invoice terms are enabled and rendered as HTML. A Python
 /// generator yields at most one entry; the port collects it into a list.

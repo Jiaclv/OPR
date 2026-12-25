@@ -366,25 +366,31 @@ pub(crate) async fn currency_round(currency: &Records, amount: f64) -> OdooResul
 // dynamic calls, since the units are separate. `_aggregate_base_lines_tax_details`
 // takes a grouping *callable*, which cannot travel through a dynamic call
 // (contract §13) — the call sites of this range all use the no-filter
-// `lambda base_line, tax_data: True`.
-//
-// INTEGRATOR: `account.tax._aggregate_base_lines_tax_details` (unit
-// account-mdl-account_tax_3) needs a grouping-function convention; the result
-// shape this unit consumes is Python's: a list of
-// `[base_line, {grouping_key_json: values}]` pairs, the grouping keys carried
-// as their canonical JSON (see `dumps_sorted_ascii`).
+// `lambda base_line, tax_data: True`, which the port drives through unit
+// account-mdl-account_tax_3's aggregation helpers ([`Grouping::Global`]).
 // ---------------------------------------------------------------------------
 
 /// `self._aggregate_base_lines_tax_details(base_lines, grouping_function)`
 /// with the always-True grouping function of this range
-/// (account_tax.py:4468/4673/4771).
+/// (account_tax.py:4468/4673/4771): a list of
+/// `[base_line, {grouping_key_json: values}]` pairs, the grouping keys carried
+/// as their canonical JSON (see `dumps_sorted_ascii`).
 pub(crate) async fn aggregate_base_lines_tax_details(recs: &Records, base_lines: &Value) -> OdooResult<Value> {
-    let _ = (recs, base_lines);
-    todo!(
-        "TODO(port): account_tax.py:4673/4771 passes a grouping callable to \
-         account.tax._aggregate_base_lines_tax_details (needs a grouping-function \
-         convention, unit account-mdl-account_tax_3)"
+    let base_line_objects = base_lines
+        .as_slice()
+        .ok_or_else(|| {
+            OdooError::internal("_aggregate_base_lines_tax_details expects a list of base lines")
+        })?
+        .iter()
+        .map(Object::from_value)
+        .collect::<OdooResult<Vec<_>>>()?;
+    let pairs = crate::models::account_tax_3::aggregate::aggregate_base_lines_tax_details(
+        recs,
+        &base_line_objects,
+        crate::models::account_tax_3::aggregate::Grouping::Global,
     )
+    .await?;
+    Ok(crate::models::account_tax_3::aggregate::pairs_to_value(&pairs))
 }
 
 /// `self._aggregate_base_lines_aggregated_values(base_lines_aggregated_values)`

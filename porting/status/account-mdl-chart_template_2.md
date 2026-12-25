@@ -53,3 +53,9 @@
 - `_load` calls `_load_translations` (unit account-mdl-chart_template_3) through the dynamic dispatch `recs.call("_load_translations", ...)`, and `_install_demo` calls `_post_load_demo_data` (res.company extension of the company unit) — both resolve once every unit's methods are registered; no static change needed.
 - `_update_xmlids` is called with `'record': <ids>` (the ids of the matched journal/account) — verify the ir.model.data unit accepts ids in the `record` key (Python passes a recordset; a recordset cannot travel through a dynamic call, contract §14).
 - The compiled-but-unregistered `csv_data::_get_tag_mapper` can be dropped or re-shaped by the integrator; the mapping logic lives in `mapping_getter`.
+## Integration pass (account-integration, 2026-12-23)
+- The module constants are re-exports of `crate::models::chart_template`.
+- `_get_field_translation`'s code-translations branch is implemented via
+  `odoo_modules::translate_io::code_translations` (chart_template.py:1551).
+- The `button_immediate_install` branch of `_load` keeps its `todo!`
+  (base-ir-module / modules-loading, plus the fresh-registry rebind).

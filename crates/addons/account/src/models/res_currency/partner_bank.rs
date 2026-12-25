@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/res_partner_bank.py` (unit
+﻿//! Port of `odoo/addons/account/models/res_partner_bank.py` (unit
 //! account-mdl-res_currency): the `ResPartnerBank` redefinition of
 //! `res.partner.bank` (`_name` kept, `_inherit = ['res.partner.bank',
 //! 'mail.thread', 'mail.activity.mixin']`) — the journal relation, the
@@ -151,6 +151,7 @@ impl ModelDef for ResPartnerBank {
     }
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The model classes of this unit file, in the order of the Python files, for
 /// `models::all()` (the entry module lists the nine classes).
 pub fn defs() -> Vec<Arc<dyn ModelDef>> {

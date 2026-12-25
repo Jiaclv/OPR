@@ -166,3 +166,9 @@
   dynamically (mail.thread methods, another unit) with `{str(record_id):
   {...}}` payloads and a plain-text `body` where Python passes a `Markup`;
   the mail unit's port defines the exact payload conventions.
+## Integration pass (account-integration, 2026-12-23)
+- `TYPE_TAX_USE` re-exported from `account_tax.rs`.
+- The `hide_original_tax_ids` branch of `name_search` keeps its `todo!`: it
+  builds `Domain.custom(to_sql=...)` whose custom leaf cannot cross the
+  Value-based dynamic call to `super().name_search` (`iter_legacy` degrades a
+  custom domain to a placeholder â€” the ORM needs a Domain-Custom token).

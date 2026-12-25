@@ -53,3 +53,6 @@
 - `_can_commit` is called dynamically on `account.move` (account_move.py:8412); the
   account_move units must register it (it reads `modules.module.current_test`, which the
   odoo/modules port has to expose).
+## Integration pass (account-integration, 2026-12-23)
+- Superseded by `account-tls-after_commit.md`: the tools modules are aggregated
+  under `crate::tools` and this file is kept only as the older unit pointer.

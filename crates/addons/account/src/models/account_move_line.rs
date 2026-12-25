@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_move_line.py` lines 1-1462
+﻿//! Port of `odoo/addons/account/models/account_move_line.py` lines 1-1462
 //! (unit account-mdl-account_move_line): the module-level content plus the
 //! *defining* part of `AccountMoveLine` (`account.move.line`, the journal
 //! items) — its meta attributes, every field, the SQL constraints and the
@@ -53,11 +53,13 @@ use odoo::prelude::*;
 
 use odoo_orm::addon::ModelDef;
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `_logger = logging.getLogger(__name__)` (account_move_line.py:18). The
 /// Python logger has the module path as its name; the port's units of this
 /// file log through the `log` crate with this target.
 pub const LOGGER_NAME: &str = "odoo.addons.account.models.account_move_line";
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `_ignore_tax_lock_date = object()` (account_move_line.py:19): a private
 /// sentinel a caller puts in the context
 /// (`with_context(ignore_tax_lock_date=_ignore_tax_lock_date)`) to bypass the
@@ -71,15 +73,10 @@ pub fn IGNORE_TAX_LOCK_DATE() -> Value {
 }
 
 /// The class-level database indexes of `AccountMoveLine` (`models.Index` class
-/// attributes, account_move_line.py:569-575). The composed model class of the
-/// port only collects the SQL *constraints* (`ModelMeta::sql_constraints`,
-/// `model_classes.rs::collect_table_objects`); indexes declared as class
-/// attributes have no registration path yet. They are kept here as data, in
-/// the order of the Python file, for the integrator to wire into the schema
-/// machinery (the SQL index name is `{table}_{attribute name}`).
-///
-/// INTEGRATION: register these with the schema setup once `ModelMeta` (or
-/// `collect_table_objects`) carries index table objects.
+/// attributes, account_move_line.py:569-575), as data in the order of the
+/// Python file: `meta()` turns each entry into a `models.Index` table object
+/// of the model (`ModelMeta::index`), the names without their leading
+/// underscore.
 pub const CLASS_INDEXES: &[(&str, &str, bool)] = &[
     // (attribute name, definition, unique)
     // change index on partner_id to a multi-column index on (partner_id, ref),

@@ -54,12 +54,6 @@ pub mod account_payment_register;
 pub mod account_resequence;
 #[path = "report/account_hash_integrity_templates.rs"]
 pub mod account_hash_integrity_templates;
-#[path = "tools/after_commit.rs"]
-pub mod after_commit;
-#[path = "tools/dict_to_xml.rs"]
-pub mod dict_to_xml;
-#[path = "tools/structured_reference.rs"]
-pub mod structured_reference;
 
 /// Every model class of the addon (`ModelDef` implementations, one per
 /// Python class; `_inherit` extensions included).
@@ -77,7 +71,7 @@ pub fn all() -> Vec<Arc<dyn ModelDef>> {
     all.extend(account_move_2::defs());
     all.extend(account_move_3::defs());
     all.extend(account_move_4::defs());
-    all.extend(account_move_5::defs());
+    all.extend(account_move_5::model::defs());
     all.extend(account_move_6::defs());
     all.extend(account_move_7::defs());
     all.extend(account_move_line::defs());
@@ -90,7 +84,7 @@ pub fn all() -> Vec<Arc<dyn ModelDef>> {
     all.extend(account_report::defs());
     all.extend(account_tax::defs());
     all.extend(account_tax_2::defs());
-    all.extend(account_tax_3::defs());
+    all.extend(account_tax_3::model::defs());
     all.extend(account_tax_4::defs());
     all.extend(account_tax_5::defs());
     all.extend(chart_template::defs());
@@ -108,8 +102,5 @@ pub fn all() -> Vec<Arc<dyn ModelDef>> {
     all.extend(account_payment_register::defs());
     all.extend(account_resequence::defs());
     all.extend(account_hash_integrity_templates::defs());
-    all.extend(after_commit::defs());
-    all.extend(dict_to_xml::defs());
-    all.extend(structured_reference::defs());
     all
 }

@@ -143,8 +143,12 @@ method! {
         //     if tax_data:
         //         return not filter_tax_values_to_apply or filter_tax_values_to_apply(base_line, tax_data)
         // (no filter here: keep every grouping with a truthy tax_data)
-        let base_lines_aggregated_values =
-            aggregate_base_lines_tax_details(&account_tax, &base_lines).await?;
+        let base_lines_aggregated_values = aggregate_base_lines_tax_details(
+            &account_tax,
+            &base_lines,
+            crate::models::account_tax_3::aggregate::Grouping::Global,
+        )
+        .await?;
         // Report the total amounts.
         {
             let pairs = base_lines_aggregated_values
@@ -229,10 +233,15 @@ method! {
             }
         }
 
-        // Same with the custom grouping_key passed as parameter — covered by
-        // the callable-parameter todo! above.
-        let base_lines_aggregated_values =
-            aggregate_base_lines_tax_details(&account_tax, &base_lines).await?;
+        // Same with the custom grouping_key passed as parameter:
+        // `tax_details_grouping_function` without a `grouping_key_generator`
+        // keeps every entry of the total grouping under its `tax` key.
+        let base_lines_aggregated_values = aggregate_base_lines_tax_details(
+            &account_tax,
+            &base_lines,
+            crate::models::account_tax_3::aggregate::Grouping::TaxDetails,
+        )
+        .await?;
         {
             let pairs = base_lines_aggregated_values
                 .as_slice()
@@ -907,22 +916,37 @@ async fn round_currency(recs: &Records, currency_field: &str, amount: f64) -> Od
 /// `AccountTax._aggregate_base_lines_tax_details(base_lines,
 /// grouping_function)` (account_move.py:5226 and account_move.py:5252): the
 /// Python call passes a grouping *callable*, which cannot travel through a
-/// dynamic call (contract §13). Both call sites of this unit use the no-filter
-/// total grouping (`total_grouping_function` without
-/// `filter_tax_values_to_apply` and `tax_details_grouping_function` without
-/// `grouping_key_generator`).
-///
-/// INTEGRATOR: the ported `account.tax._aggregate_base_lines_tax_details`
-/// (unit account-mdl-account_tax_*) needs a grouping-function convention; the
-/// result shape this unit consumes is Python's: a list of
+/// dynamic call (contract §13); the port drives the aggregation helpers of
+/// unit account-mdl-account_tax_3 with the [`Grouping`] variant standing for
+/// it and returns Python's result shape: a list of
 /// `[base_line, {grouping_key_json: values}]` pairs.
-async fn aggregate_base_lines_tax_details(account_tax: &Records, base_lines: &Value) -> OdooResult<Value> {
-    let _ = (account_tax, base_lines);
-    todo!(
-        "TODO(port): account_move.py:5226/5252 passes a grouping callable to \
-         account.tax._aggregate_base_lines_tax_details (needs a grouping-function \
-         convention, unit account-mdl-account_tax_*)"
+///
+/// - account_move.py:5226 — `total_grouping_function` without
+///   `filter_tax_values_to_apply`: `True` for every truthy tax_data
+///   ([`Grouping::Global`]);
+/// - account_move.py:5252 — `tax_details_grouping_function` without a
+///   `grouping_key_generator`: the tax of the tax_data
+///   ([`Grouping::TaxDetails`]).
+async fn aggregate_base_lines_tax_details(
+    account_tax: &Records,
+    base_lines: &Value,
+    grouping: crate::models::account_tax_3::aggregate::Grouping,
+) -> OdooResult<Value> {
+    let base_line_objects = base_lines
+        .as_slice()
+        .ok_or_else(|| {
+            OdooError::internal("_aggregate_base_lines_tax_details expects a list of base lines")
+        })?
+        .iter()
+        .map(Object::from_value)
+        .collect::<OdooResult<Vec<_>>>()?;
+    let pairs = crate::models::account_tax_3::aggregate::aggregate_base_lines_tax_details(
+        account_tax,
+        &base_line_objects,
+        grouping,
     )
+    .await?;
+    Ok(crate::models::account_tax_3::aggregate::pairs_to_value(&pairs))
 }
 
 /// The Python grouping-key value of an aggregated-values entry, keyed in the

@@ -49,3 +49,6 @@
 - `MAX_HASH_VERSION` / `ACCOUNT_DOMAIN` stay in `account_move.rs` /
   `product.rs`; `_ref_vat` / `company_default_for` belong to the base addon's
   units.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to change here; `company_2.rs`, `account_lock_exception.rs` and
+  `product.rs` re-export this file's constants instead of their transcriptions.

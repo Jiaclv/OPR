@@ -8,21 +8,12 @@ use odoo_orm::prelude::*;
 use odoo_tools::misc::{CurrencyInfo, LangInfo, RoundingMethod};
 
 // ---------------------------------------------------------------------------
-// Module constants of `account_move.py` used by this range. They belong to
-// unit account-mdl-account_move (`account_move.rs`), which owns lines 1-78;
-// units cannot reference each other, so this unit keeps a local transcription.
-// INTEGRATION: point these back to `account_move::BYPASS_LOCK_CHECK` once the
-// units are merged.
+// Module constants of `account_move.py` used by this range: the canonical
+// definition lives in [`crate::models::account_move`] (the unit owning lines
+// 1-78 of the Python file).
 // ---------------------------------------------------------------------------
 
-/// `BYPASS_LOCK_CHECK = object()` (account_move.py:78): the sentinel the
-/// writers put in the context to skip the fiscal lock-date checks. Python
-/// compares it by identity; the port uses this marker value compared with
-/// Python equality (the convention of the committed `account_move.rs`).
-#[allow(non_snake_case)]
-pub fn BYPASS_LOCK_CHECK() -> Value {
-    v!("BYPASS_LOCK_CHECK")
-}
+pub use crate::models::account_move::BYPASS_LOCK_CHECK;
 
 // ---------------------------------------------------------------------------
 // Dynamic-call shapes (a recordset cannot travel through `call`, contract §14)

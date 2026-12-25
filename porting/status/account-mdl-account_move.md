@@ -24,3 +24,8 @@
 
 ## For the integrator
 - Nothing outside this file. Units account-mdl-account_move_2..7 (`account_move_2.rs` .. `account_move_7.rs`) and `account_move_line.rs` / `company.rs` / `partner.rs` should `use crate::models::account_move::{MAX_HASH_VERSION, BYPASS_LOCK_CHECK, payment_state_selection, ...}` once the crate compiles as a whole (in unit crates, cross-module imports are not available).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to change here; the sibling units now re-export this file's constants
+  (`PAYMENT_STATE_SELECTION`, `REVIEW_STATE_SELECTION`, `MAX_HASH_VERSION`,
+  `LOGGER_NAME`, `type_reverse_map`, `BYPASS_LOCK_CHECK`) instead of their local
+  transcriptions.

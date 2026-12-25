@@ -277,3 +277,8 @@
   generated at 20:42 with the addon manifest's dependency list (odoo,
   odoo-tools, odoo-orm, odoo-http, serde_json, chrono, regex,
   unicode-normalization, sha2); everything used here comes from that list.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing rewired here: the portal helper calls stay `todo!()` (the portal addon is
+  still a scaffold crate; the account crate already depends on it), and the
+  QWeb render stays `Response::render`'s todo. The route table is aggregated by
+  `controllers::defs()` unchanged.

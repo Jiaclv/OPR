@@ -96,3 +96,11 @@
   `account_code_mapping.py`; the task and the generated unit crate
   (`porting/tmp/units/account-mdl-account_bank_statement_line/src/lib.rs`) cover only
   `account_bank_statement_line.py`, so those two files are not ported here.
+## Integration pass (account-integration, 2026-12-23)
+- The three class-level `models.Index` attributes (account_bank_statement_line.py
+  :159-161) are registered on the meta (`ModelMeta::index`, names without the
+  leading underscore).
+- `sanitized_account_number` now carries `.compute_sql("_compute_sql_sanitized_account_number")`
+  (the registered method of this unit; account_bank_statement_line.py:325).
+- Still missing: a `FieldDef::inherited` slot (fields.py:283) for
+  `journal_id`/`company_id` (ORM gap, unchanged).

@@ -3,6 +3,9 @@
 //! import-source attachment bookkeeping, the attachment extension hook and
 //! the small EDI helpers.
 
+use std::future::Future;
+use std::sync::Arc;
+
 use odoo::prelude::*;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
@@ -232,18 +235,71 @@ method! {
     /// edit the current move or create a new one, computing the dynamic lines
     /// only at the end.
     ///
-    /// A `@contextmanager` method runs the caller's body between its `yield`
-    /// and its exit; the calling convention (contract §5) carries `Value`
-    /// arguments only and has no continuation to run, so the port cannot
-    /// express the with-block yet.
+    /// The caller's body cannot travel through a dynamic call (contract §13);
+    /// the logic is [`edi_creation_impl`], which takes the body as a closure
+    /// receiving the `move` the Python `yield` produces.
     pub async fn _get_edi_creation(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         todo!(
-            "TODO(port): account_move.py:5122 @contextmanager methods need a continuation-passing \
-             convention to run the caller's with-body between the yield and the exit"
+            "TODO(port): account_move.py:5122 the @contextmanager body cannot travel \
+             through a dynamic call (contract §13); use edi_creation_impl(recs, body)"
         )
     }
+}
+
+/// The body of `_get_edi_creation` (account_move.py:5123): run ``body(move)``
+/// inside `_check_balanced(container)`, `_disable_discount_precision()` and
+/// `_sync_dynamic_lines(container)`, where
+/// `move = self or self.create({})` and `container['records'] = move` after
+/// the body, before the exits.
+pub(crate) async fn edi_creation_impl<T, F, Fut>(recs: &Records, body: F) -> OdooResult<T>
+where
+    F: FnOnce(Records) -> Fut,
+    Fut: Future<Output = OdooResult<T>>,
+{
+    // container = {'records': self}
+    let container: crate::models::account_move_4::SyncContainer =
+        Arc::new(std::sync::Mutex::new(recs.clone()));
+    // `with self._check_balanced(container):` — the outermost manager
+    crate::models::account_move_3::checks::check_balanced_impl(
+        recs,
+        &container,
+        // `with self._disable_discount_precision():`
+        disable_discount_precision_impl(recs, || async {
+            // `with self._sync_dynamic_lines(container):`
+            //     move = self or self.create({})
+            //     yield move
+            //     container['records'] = move
+            crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                recs,
+                &container,
+                async {
+                    let move_recs = if recs.is_empty() {
+                        // `self.create({})` — the single-dict form of
+                        // `create()` (a `@api.model_create_multi` method)
+                        let ret = recs.call("create", &[Value::Object(Object::new())], &Object::new()).await?;
+                        match ret {
+                            Ret::Records(records) => records,
+                            _ => {
+                                return Err(OdooError::internal(
+                                    "account.move.create did not return a recordset",
+                                ))
+                            }
+                        }
+                    } else {
+                        recs.clone()
+                    };
+                    let result = body(move_recs.clone()).await?;
+                    // container['records'] = move
+                    crate::models::account_move_4::set_container_records(&container, move_recs);
+                    Ok(result)
+                },
+            )
+            .await
+        }),
+    )
+    .await
 }
 
 method! {
@@ -252,15 +308,36 @@ method! {
     /// discounts, useful for importing documents coming from other softwares
     /// and providers.
     ///
-    /// Same `@contextmanager` gap as `_get_edi_creation`.
+    /// The caller's body cannot travel through a dynamic call (contract §13);
+    /// the logic is [`disable_discount_precision_impl`].
     pub async fn _disable_discount_precision(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         todo!(
-            "TODO(port): account_move.py:5138 @contextmanager methods need a continuation-passing \
-             convention to run the caller's with-body between the yield and the exit"
+            "TODO(port): account_move.py:5138 the @contextmanager body cannot travel \
+             through a dynamic call (contract §13); use disable_discount_precision_impl(recs, body)"
         )
     }
+}
+
+/// The body of `_disable_discount_precision` (account_move.py:5139): run
+/// ``body`` inside the `_disable_recursion({'records': self},
+/// 'ignore_discount_precision')` guard (the defaults apply: the context key
+/// `ignore_discount_precision` is truthy inside the guard).
+pub(crate) async fn disable_discount_precision_impl<T, F, Fut>(recs: &Records, body: F) -> OdooResult<T>
+where
+    F: FnOnce() -> Fut,
+    Fut: Future<Output = OdooResult<T>>,
+{
+    crate::models::account_move_7::tooling::disable_recursion(
+        recs,
+        &Value::Null,
+        "ignore_discount_precision",
+        Value::Null,
+        Value::Bool(true),
+        |_disabled| body(),
+    )
+    .await
 }
 
 method! {

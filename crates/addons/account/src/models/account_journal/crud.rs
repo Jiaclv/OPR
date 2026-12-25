@@ -938,12 +938,28 @@ async fn fill_missing_values_impl(recs: &Records, vals: &mut Object, protected_c
         }
     } else if journal_type == v!("purchase") {
         // if account := ProductCategory._fields['property_account_expense_categ_id']
-        //     .get_company_dependent_fallback(ProductCategory): ...
-        todo!("TODO(port): account/models/account_journal.py:1016 uses fields' get_company_dependent_fallback (unit orm-fields-1/2)")
+        //     .get_company_dependent_fallback(ProductCategory):
+        //     vals.setdefault('default_account_id', account.id)
+        let class = recs.env().registry().get_model("product.category")?;
+        let field = class.get_field("property_account_expense_categ_id")?;
+        let account = field
+            .get_company_dependent_fallback(&recs.model("product.category"))
+            .await?;
+        if account.is_truthy() {
+            vals.entry("default_account_id".to_string()).or_insert(account);
+        }
     } else if journal_type == v!("sale") {
         // if account := ProductCategory._fields['property_account_income_categ_id']
-        //     .get_company_dependent_fallback(ProductCategory): ...
-        todo!("TODO(port): account/models/account_journal.py:1019 uses fields' get_company_dependent_fallback (unit orm-fields-1/2)")
+        //     .get_company_dependent_fallback(ProductCategory):
+        //     vals.setdefault('default_account_id', account.id)
+        let class = recs.env().registry().get_model("product.category")?;
+        let field = class.get_field("property_account_income_categ_id")?;
+        let account = field
+            .get_company_dependent_fallback(&recs.model("product.category"))
+            .await?;
+        if account.is_truthy() {
+            vals.entry("default_account_id".to_string()).or_insert(account);
+        }
     }
 
     if journal_type == v!("credit") {

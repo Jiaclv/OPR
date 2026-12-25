@@ -56,20 +56,13 @@ pub const ACCOUNT_DOMAIN: &str = "[('account_type', 'not in', \
     ('asset_receivable','liability_payable','asset_cash','liability_credit_card','off_balance'))]";
 
 /// `PEPPOL_LIST` (company.py:49 of the account addon, imported by
-/// res_config_settings.py:5): the countries where Peppol is accessible. The
-/// constant belongs to the `ResCompany` extension of the account addon (unit
-/// account-mdl-company); transcribed here because units cannot reference each
-/// other — see the status file.
-pub const PEPPOL_LIST: &[&str] = &[
-    // PEPPOL_DEFAULT_COUNTRIES (company.py:37)
-    "AT", "BE", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI",
-    "FR", "IE", "IS", "LT", "LU", "LV", "MT", "NL", "NO", "SE",
-    "SI", "SK",
-    // + the rest of PEPPOL_LIST (company.py:50-52)
-    "AD", "AL", "AX", "BA", "BG", "BL", "GB", "GF", "GP", "GR", "HR", "HU", "IT", "LI",
-    "MC", "ME", "MF", "MK", "MQ", "NC", "PF", "PL", "PM", "PT", "RE", "RO", "RS", "SM",
-    "TF", "TR", "VA", "WF", "YT",
-];
+/// res_config_settings.py:5): the countries where Peppol is accessible — the
+/// `ResCompany` extension of the account addon owns the constant
+/// (`crate::models::company::peppol_list()`); the port keeps it as the joined
+/// slice the Python list is.
+pub(crate) fn peppol_list() -> Vec<&'static str> {
+    crate::models::company::peppol_list()
+}
 
 // ---------------------------------------------------------------------------
 // Shared helpers (the conventions of the dynamic calls between models; a
@@ -487,17 +480,18 @@ mod tests {
     #[test]
     fn test_peppol_list_matches_the_company_py_constant() {
         // company.py:37-53: the 22 default countries then the 33 others
-        assert_eq!(PEPPOL_LIST.len(), 22 + 33);
+        let peppol_list = peppol_list();
+        assert_eq!(peppol_list.len(), 22 + 33);
         for code in ["AT", "BE", "CH", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "IE",
             "IS", "LT", "LU", "LV", "MT", "NL", "NO", "SE", "SI", "SK"]
         {
-            assert!(PEPPOL_LIST.contains(&code), "{code} is a PEPPOL default country");
+            assert!(peppol_list.contains(&code), "{code} is a PEPPOL default country");
         }
         for code in ["GB", "PL", "RO", "TR", "VA"] {
-            assert!(PEPPOL_LIST.contains(&code), "{code} is in PEPPOL_LIST");
+            assert!(peppol_list.contains(&code), "{code} is in PEPPOL_LIST");
         }
-        assert!(!PEPPOL_LIST.contains(&"US"));
-        assert!(!PEPPOL_LIST.contains(&"CN"));
+        assert!(!peppol_list.contains(&"US"));
+        assert!(!peppol_list.contains(&"CN"));
     }
 
     #[test]

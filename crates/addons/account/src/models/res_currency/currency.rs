@@ -18,7 +18,7 @@ use odoo_orm::identifiers::Id;
 use odoo_orm::model_class::ModelMeta;
 use odoo_orm::records::Records;
 
-use super::shared::{cr_cache_pop, db_id, rec_ids_value, ret_value, to_date};
+        use super::shared::{cr_cache_pop, db_id, ids_of_value, rec_ids_value, ret_value, to_date};
 
 /// The key of the parsed/raw rate caches in `cr.cache`
 /// (`res_currency.py:103` and `res_currency.py:146`).
@@ -191,14 +191,120 @@ method! {
     /// one row per company per day, the rate converting that company's amounts
     /// into the current company's currency, taken from `res.currency.rate`
     /// with the company-specific-then-generic fallback.
-    pub async fn _get_raw_rates(_recs: &Records, _args: &[Value], _kwargs: &Object, _cx: &mut MethodCtx)
+    pub async fn _get_raw_rates(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        // Python builds the fallback subselects with
-        // `Domain.custom(to_sql=lambda table: SQL(...))` leaves (four per
-        // rate), then `CurrencyRate._search(...).subselect(SQL('rate'))` -
-        // the port's `Domain` has no custom-SQL-leaf construct yet.
-        todo!("TODO(port): res_currency.py:46 Domain.custom(to_sql=...) has no port equivalent (orm-domain)")
+        use std::sync::Arc as StdArc;
+
+        use odoo_orm::domains::{CustomSql, Domain};
+        use odoo_orm::query::TableSQL;
+        use odoo_tools::sql::{SqlArg, SQL};
+
+        let mut p = Params::new(args, kwargs);
+        let companies_value: Value = p.get("companies", Value::Bool(false))?;
+        let date_from: Value = p.get("date_from", Value::Bool(false))?;
+        let date_to: Value = p.get("date_to", Value::Bool(false))?;
+        p.done()?;
+
+        // before = Domain.custom(to_sql=lambda table: SQL("%s <= date.date", table.name))
+        let before: CustomSql = StdArc::new(|table: &TableSQL| {
+            Box::pin(async move { SQL::format("%s <= date.date", [SqlArg::Sql(table.get("name")?)]) })
+        });
+        // company_match = Domain.custom(to_sql=lambda table: SQL("%s = target_root_company.id", table.company_id))
+        let company_match: CustomSql = StdArc::new(|table: &TableSQL| {
+            Box::pin(async move {
+                SQL::format("%s = target_root_company.id", [SqlArg::Sql(table.get("company_id")?)])
+            })
+        });
+        // company_null = Domain.custom(to_sql=lambda table: SQL("%s IS NULL", table.company_id))
+        let company_null: CustomSql = StdArc::new(|table: &TableSQL| {
+            Box::pin(async move { SQL::format("%s IS NULL", [SqlArg::Sql(table.get("company_id")?)]) })
+        });
+        // target_currency = Domain.custom(to_sql=lambda table: SQL("%s = target_company.currency_id", table.currency_id))
+        let target_currency: CustomSql = StdArc::new(|table: &TableSQL| {
+            Box::pin(async move {
+                SQL::format("%s = target_company.currency_id", [SqlArg::Sql(table.get("currency_id")?)])
+            })
+        });
+        // source_currency = Domain.custom(to_sql=lambda table: SQL("%s = source_company.currency_id", table.currency_id))
+        let source_currency: CustomSql = StdArc::new(|table: &TableSQL| {
+            Box::pin(async move {
+                SQL::format("%s = source_company.currency_id", [SqlArg::Sql(table.get("currency_id")?)])
+            })
+        });
+        // CurrencyRate = self.env['res.currency.rate'].sudo()
+        let currency_rate = recs.model("res.currency.rate").sudo(true);
+        // one `_search(...).subselect(SQL('rate'))` per fallback tier
+        let sub_rate = |domain: Domain| {
+            let currency_rate = currency_rate.clone();
+            async move {
+                let query = currency_rate._search(&domain, 0, Some(1), Some("name DESC"), true, false).await?;
+                query.subselect(&[SQL::new("rate")?])
+            }
+        };
+        // the five `Domain.custom(to_sql=...)` leaves, wrapped for the `&`
+        let before_d = Domain::custom(Some(before.clone()), None, None)?;
+        let company_match_d = Domain::custom(Some(company_match.clone()), None, None)?;
+        let company_null_d = Domain::custom(Some(company_null.clone()), None, None)?;
+        let target_currency_d = Domain::custom(Some(target_currency.clone()), None, None)?;
+        let source_currency_d = Domain::custom(Some(source_currency.clone()), None, None)?;
+        // target_rate = SQL("COALESCE(%s, %s, %s, %s, 1)", <the four target tiers>)
+        let target_rate = SQL::format(
+            "COALESCE(%s, %s, %s, %s, 1)",
+            [
+                SqlArg::Sql(sub_rate(before_d.clone().and_(company_match_d.clone()).and_(target_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(before_d.clone().and_(company_null_d.clone()).and_(target_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(company_match_d.clone().and_(target_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(company_null_d.clone().and_(target_currency_d.clone())).await?),
+            ],
+        )?;
+        // source_rate = SQL("COALESCE(%s, %s, %s, %s, 1)", <the four source tiers>)
+        let source_rate = SQL::format(
+            "COALESCE(%s, %s, %s, %s, 1)",
+            [
+                SqlArg::Sql(sub_rate(before_d.clone().and_(company_match_d.clone()).and_(source_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(before_d.clone().and_(company_null_d.clone()).and_(source_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(company_match_d.clone().and_(source_currency_d.clone())).await?),
+                SqlArg::Sql(sub_rate(company_null_d.clone().and_(source_currency_d.clone())).await?),
+            ],
+        )?;
+
+        // main_company=self.env.company.id, other_companies=companies.ids
+        let main_company = recs.env().company().await?;
+        let main_company_id = main_company.ids().first().map(Id::to_value).unwrap_or(Value::Bool(false));
+        let companies = recs.model("res.company").browse(ids_of_value(&companies_value));
+        let other_companies = Value::from_vec(
+            companies.ids().iter().map(Id::to_value).collect::<Vec<_>>(),
+        );
+        // The Python query names its parameters; the port writes them
+        // positionally in the order of appearance (target_rate, source_rate,
+        // date_from, date_to, main_company, other_companies), which is the
+        // code `named_to_positional_printf` produces.
+        let query = SQL::format(
+            r#"
+                SELECT source_company.id,
+                       date.date,
+                       %s / %s AS rate
+                  FROM (SELECT generate_series(%s::timestamp, %s::timestamp, '1 day')::date AS date) AS date,
+                       res_company source_company,
+                       res_company target_company
+                  JOIN res_company target_root_company ON target_root_company.id = SPLIT_PART(target_company.parent_path, '/', 1)::int
+                 WHERE target_company.id = %s
+                   AND source_company.id = ANY(%s)
+            "#,
+            [
+                SqlArg::Sql(target_rate),
+                SqlArg::Sql(source_rate),
+                SqlArg::Value(date_from),
+                SqlArg::Value(date_to),
+                SqlArg::Value(main_company_id),
+                SqlArg::Value(other_companies),
+            ],
+        )?;
+        let rows = recs.env().execute_query(&query).await?;
+        Ok(Ret::Value(Value::from_vec(
+            rows.into_iter().map(|row| Value::Tuple(row)).collect::<Vec<_>>(),
+        )))
     }
 }
 

@@ -155,3 +155,8 @@
   dependency on another unit's module. `_can_edit_country` /
   `_get_frontend_writable_fields` call `cx.call_super` — the base/portal overrides
   must exist in the merged chain exactly as in the Python MRO.
+## Integration pass (account-integration, 2026-12-23)
+- `BYPASS_LOCK_CHECK` is a re-export of `account_move.rs` (partner.py:14 imports
+  it from account_move.py). `_ref_vat` stays local until the base-res-partner_2
+  unit lands the table. The credit-limit computes were already wired to
+  `get_company_dependent_fallback`.

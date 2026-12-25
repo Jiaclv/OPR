@@ -52,3 +52,14 @@
 - The report value shapes (`collected_streams` pairs, dict-by-stringified-res_id) match `crates/addons/base/src/models/ir_actions_report/ir_actions_report.rs`; `odoo_tools::pdf::draw_banner_overlay` is still a `todo!` (add_banner panics instead of returning an error) — completing it makes the banner path of `_render_qweb_pdf_prepare_streams` live.
 - Everything cross-model goes through dynamic `recs.model(..).call(..)` / `recs.call(..)` (`account.move`, `account.move.line`, `account.chart.template`, `account.account`, `res.company`, `res.country`, `res.lang` via `odoo_orm::lang`, `ir.config_parameter`, `ir.attachment`, `ir.model.data` via `get_external_id`, `onboarding.*`, `digest.*`, `kpi.provider`, `mail.*`, `res.users`, `account.journal`); no static dependency on another unit's module.
 - Tests that need PostgreSQL are not ported (`_read_group`-backed KPI compute, the raw KPI SQL against a database); the ported tests use `Registry::init` + `Environment::null_cursor` fixtures.
+## Integration pass (account-integration, 2026-12-23)
+- `get_module_template` is implemented: it filters the process-wide template
+  register (`chart_template_2::template_register`, the port of the Python
+  `getmembers` walk) by `model == 'template_data'` and `func.module == name`,
+  gates on `(category_id == the account-charts category or name == 'account')`
+  and `odoo_modules::module::manifest_for_addon(name).installable` (the
+  odoo-modules dependency was added), renders with the unit's `templ()` and
+  caches sorted by sequence.
+- The deferred `_auto_install_template` / `_delayed_account_translator` registry
+  attributes still have no `Registry` slot â€” `write`/`_load_module_terms` keep
+  their `todo!`s at exactly those statements (lead-level: the Registry slot).

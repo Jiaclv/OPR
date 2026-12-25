@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_payment_method.py`
+﻿//! Port of `odoo/addons/account/models/account_payment_method.py`
 //! (whole file, unit account-mdl-account_payment): `AccountPaymentMethod`
 //! (`account.payment.method`) and `AccountPaymentMethodLine`
 //! (`account.payment.method.line`).
@@ -137,6 +137,7 @@ impl ModelDef for AccountPaymentMethodLine {
     }
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The classes of this submodule, in the order of the Python file.
 pub fn defs() -> Vec<Arc<dyn ModelDef>> {
     vec![Arc::new(AccountPaymentMethod), Arc::new(AccountPaymentMethodLine)]

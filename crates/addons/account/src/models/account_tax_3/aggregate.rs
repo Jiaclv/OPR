@@ -1,4 +1,4 @@
-//! The aggregator of tax details of `account.tax`
+﻿//! The aggregator of tax details of `account.tax`
 //! (`odoo/addons/account/models/account_tax.py` lines 2559-2758):
 //! `_aggregate_base_line_tax_details`, `_aggregate_base_lines_tax_details`
 //! and `_aggregate_base_lines_aggregated_values`.
@@ -26,10 +26,11 @@ use super::{dumps_sorted_ascii, ids_of_value, ids_value, req_f64, req_object, re
 // The grouping functions of the range (the Python local closures)
 // ---------------------------------------------------------------------------
 
-/// The grouping functions of this range: each variant stands for one local
-/// `grouping_function` closure of the Python methods.
+/// The grouping functions of the account-tax ranges (and the ones the sibling
+/// units pass): each variant stands for one local `grouping_function` closure
+/// of the Python methods.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Grouping {
+pub(crate) enum Grouping {
     /// The one of `_round_tax_details_tax_amounts` (account_tax.py:1960).
     TaxAmounts,
     /// The one of `_round_tax_details_base_lines` (account_tax.py:2071).
@@ -38,11 +39,21 @@ pub(super) enum Grouping {
     /// (account_tax.py:2174).
     TaxAmountsFromTaxLines,
     /// `global_grouping_function` of `_get_tax_totals_summary`
-    /// (account_tax.py:2841).
+    /// (account_tax.py:2841) — also the `total_grouping_function` /
+    /// `grouping_function_total` of the sibling units (account_move.py:5221,
+    /// account_tax.py:3609): `True` for every entry with a truthy tax_data.
     Global,
     /// `tax_group_grouping_function` of `_get_tax_totals_summary`
     /// (account_tax.py:2864).
     TaxGroup,
+    /// `tax_details_grouping_function` of `account.move
+    /// ._prepare_invoice_aggregated_taxes` without a `grouping_key_generator`
+    /// (account_move.py:5243): `None` when the total grouping excludes the
+    /// entry, the `tax` of the tax_data otherwise.
+    TaxDetails,
+    /// `grouping_function_tax` of the target-amount helpers (account_tax.py:3624,
+    /// :4465): `str(tax_data['tax'].id)` for a truthy tax_data, `None` otherwise.
+    TaxIdStr,
 }
 
 /// Run the grouping function: `grouping_function(base_line, tax_data)`,
@@ -87,6 +98,14 @@ pub(super) async fn grouping_key_of(
                 Ok(Some(ids_value(&group)))
             }
         },
+        Grouping::TaxDetails => match tax_data {
+            None => Ok(None),
+            Some(td) => Ok(Some(req_value(td, "tax")?.clone())),
+        },
+        Grouping::TaxIdStr => match tax_data {
+            None => Ok(None),
+            Some(td) => Ok(Some(Value::from(tax_id_str(req_value(td, "tax")?)))),
+        },
     }
 }
 
@@ -119,7 +138,7 @@ fn ids_items(value: &Value) -> Vec<Value> {
 /// `base_line['tax_details']['taxes_data']` (the port's stand-in for Python's
 /// dict aliasing, needed to write the distributed amounts back).
 #[derive(Debug)]
-pub(super) struct LineAggEntry {
+pub(crate) struct LineAggEntry {
     /// The grouping key value; `None` is Python's `None` key.
     pub key: Option<Value>,
     /// The values dict (Python's `values`).
@@ -131,7 +150,7 @@ pub(super) struct LineAggEntry {
 
 /// `<canonical JSON of the grouping key, entry>`, insertion-ordered like the
 /// Python dict.
-pub(super) type LineAggMap = OrderedMap<LineAggEntry>;
+pub(crate) type LineAggMap = OrderedMap<LineAggEntry>;
 
 /// One entry of the document-level aggregation
 /// (`_aggregate_base_lines_aggregated_values`): the values dict
@@ -139,7 +158,7 @@ pub(super) type LineAggMap = OrderedMap<LineAggEntry>;
 /// the base line in the aggregated list and the indexes of the tax_data
 /// entries inside `base_line['tax_details']['taxes_data']`.
 #[derive(Debug)]
-pub(super) struct DocAggEntry {
+pub(crate) struct DocAggEntry {
     pub key: Option<Value>,
     pub values: Object,
     pub tax_paths: Vec<(usize, Vec<usize>)>,
@@ -147,7 +166,7 @@ pub(super) struct DocAggEntry {
 
 /// `<canonical JSON of the grouping key, entry>`, insertion-ordered like the
 /// Python dict.
-pub(super) type DocAggMap = OrderedMap<DocAggEntry>;
+pub(crate) type DocAggMap = OrderedMap<DocAggEntry>;
 
 /// The 18 float fields the document-level aggregation initializes to `0.0`
 /// (Python's `default_float_fields` set; the port keeps a deterministic
@@ -170,7 +189,7 @@ pub(super) fn default_float_fields() -> Vec<String> {
 
 /// The body of `_aggregate_base_line_tax_details`: aggregate the tax details
 /// for a single line according the grouping function passed as parameter.
-pub(super) async fn aggregate_base_line_tax_details(
+pub(crate) async fn aggregate_base_line_tax_details(
     recs: &Records,
     base_line: &Object,
     grouping: Grouping,
@@ -388,7 +407,7 @@ method! {
 /// The body of `_aggregate_base_lines_tax_details`: call
 /// `_aggregate_base_line_tax_details` on multiple base lines at once, keeping
 /// the base line of each result (Python's list of tuples).
-pub(super) async fn aggregate_base_lines_tax_details(
+pub(crate) async fn aggregate_base_lines_tax_details(
     recs: &Records,
     base_lines: &[Object],
     grouping: Grouping,
@@ -399,6 +418,22 @@ pub(super) async fn aggregate_base_lines_tax_details(
         pairs.push((Value::Object(base_line.clone()), aggregated));
     }
     Ok(pairs)
+}
+
+/// The wire shape the dynamic-call consumers of
+/// `_aggregate_base_lines_tax_details` parse: a list of
+/// `[base_line, {grouping_key_json: values}]` pairs, the values dict without
+/// the internal bookkeeping (Python returns the plain `values` dicts).
+pub(crate) fn pairs_to_value(pairs: &[(Value, LineAggMap)]) -> Value {
+    let mut items = Vec::with_capacity(pairs.len());
+    for (base_line, aggregated) in pairs {
+        let mut values_map = Object::new();
+        for (json_key, entry) in aggregated.iter() {
+            values_map.insert(json_key.clone(), Value::Object(entry.values.clone()));
+        }
+        items.push(Value::Tuple(vec![base_line.clone(), Value::Object(values_map)]));
+    }
+    Value::from_vec(items)
 }
 
 method! {
@@ -432,7 +467,7 @@ method! {
 /// The body of `_aggregate_base_lines_aggregated_values`: aggregate the
 /// values returned by `_aggregate_base_lines_tax_details` for the whole
 /// document.
-pub(super) fn aggregate_base_lines_aggregated_values(pairs: &[(Value, LineAggMap)]) -> OdooResult<DocAggMap> {
+pub(crate) fn aggregate_base_lines_aggregated_values(pairs: &[(Value, LineAggMap)]) -> OdooResult<DocAggMap> {
     let default_float_fields = default_float_fields();
     let mut values_per_grouping_key = DocAggMap::new();
     for (base_line_index, (base_line, aggregated_values)) in pairs.iter().enumerate() {

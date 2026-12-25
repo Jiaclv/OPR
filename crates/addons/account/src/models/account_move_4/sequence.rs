@@ -13,54 +13,116 @@ use odoo_tools::sql::{SqlArg, SQL};
 
 use odoo_orm::fields_temporal::date_context_today;
 use odoo_orm::identifiers::Id;
-use odoo_orm::method::{Params, Ret};
+use odoo_orm::method::{MethodCtx, Params, Ret};
 use odoo_orm::records::Records;
 
 use super::{m2o_id_of, origin_id_of, ret_value};
 
+/// `self._sequence_monthly_regex` (account_move.py:94) through the dispatch
+/// (the registered override of this unit, falling back on the mixin).
+async fn sequence_monthly_regex(recs: &Records) -> OdooResult<String> {
+    let regex = ret_value(
+        recs.call("_sequence_monthly_regex", &[], &Object::new()).await?,
+        "account.move._sequence_monthly_regex",
+    )?;
+    Ok(regex.to_string())
+}
+
+/// `self._sequence_yearly_regex` (account_move.py:98) through the dispatch.
+async fn sequence_yearly_regex(recs: &Records) -> OdooResult<String> {
+    let regex = ret_value(
+        recs.call("_sequence_yearly_regex", &[], &Object::new()).await?,
+        "account.move._sequence_yearly_regex",
+    )?;
+    Ok(regex.to_string())
+}
+
 // ---------------------------------------------------------------------------
 // The `_sequence_*_regex` properties (account_move.py:93-111) and the
-// `sequence.mixin` defaults they fall back on (sequence_mixin.py:44-45). The
-// properties and the mixin class attributes belong to units
-// account-mdl-account_move_2 and account-mdl-res_currency; unit crates cannot
-// reference each other, so this unit keeps local transcriptions of the two it
-// uses (`_get_last_sequence_domain`).
-// INTEGRATION: point these back to the shared definitions of
-// `account_move_2` (the journal override logic) and the res_currency unit
-// (the mixin defaults) once the units are merged.
+// `_sequence_index` class attribute (account_move.py:89) — OVERRIDES
+// sequence.mixin. The mixin's defaults (sequence_mixin.py:44-45) are
+// registered by the `sequence.mixin` port (`crate::models::res_currency`);
+// `cx.call_super` reaches them.
 // ---------------------------------------------------------------------------
 
-/// The `sequence.mixin._sequence_monthly_regex` default (sequence_mixin.py:44).
-/// Only reachable once the integrator wires `_get_last_sequence_domain`.
-#[allow(dead_code)]
-const SEQUENCE_MIXIN_MONTHLY_REGEX: &str = r"^(?P<prefix1>.*?)(?P<year>((?<=\D)|(?<=^))((19|20|21)\d{2}|(\d{2}(?=\D))))(?P<prefix2>\D*?)(?P<month>(0[1-9]|1[0-2]))(?P<prefix3>\D+?)(?P<seq>\d*)(?P<suffix>\D*?)$";
-
-/// The `sequence.mixin._sequence_yearly_regex` default (sequence_mixin.py:45).
-/// Only reachable once the integrator wires `_get_last_sequence_domain`.
-#[allow(dead_code)]
-const SEQUENCE_MIXIN_YEARLY_REGEX: &str = r"^(?P<prefix1>.*?)(?P<year>((?<=\D)|(?<=^))((19|20|21)?\d{2}))(?P<prefix2>\D+?)(?P<seq>\d*)(?P<suffix>\D*?)$";
-
-/// `self._sequence_monthly_regex` (account_move.py:94): the journal's
-/// `sequence_override_regex` or the mixin default.
-#[allow(dead_code)]
-async fn sequence_monthly_regex(recs: &Records) -> OdooResult<String> {
-    let override_regex = recs.recs("journal_id").await?.get("sequence_override_regex").await?;
-    if override_regex.is_truthy() {
-        Ok(override_regex.to_string())
-    } else {
-        Ok(SEQUENCE_MIXIN_MONTHLY_REGEX.to_string())
+odoo_orm::method! {
+    /// `_sequence_index` (account_move.py:89): OVERRIDES sequence.mixin —
+    /// `journal_id`.
+    pub(crate) async fn _sequence_index(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        let _ = recs;
+        Params::new(args, kwargs).done()?;
+        Ok(Ret::Value(v!("journal_id")))
     }
 }
 
-/// `self._sequence_yearly_regex` (account_move.py:98): the journal's
-/// `sequence_override_regex` or the mixin default.
-#[allow(dead_code)]
-async fn sequence_yearly_regex(recs: &Records) -> OdooResult<String> {
+/// `journal_id.sequence_override_regex or super()._sequence_<name>_regex` —
+/// the shared body of the five `@property _sequence_*_regex` overrides
+/// (account_move.py:93-111).
+async fn sequence_override_regex_or_super(
+    recs: &Records,
+    args: &[Value],
+    kwargs: &Object,
+    cx: &mut MethodCtx,
+) -> OdooResult<Ret> {
+    Params::new(args, kwargs).done()?;
     let override_regex = recs.recs("journal_id").await?.get("sequence_override_regex").await?;
     if override_regex.is_truthy() {
-        Ok(override_regex.to_string())
+        Ok(Ret::Value(override_regex))
     } else {
-        Ok(SEQUENCE_MIXIN_YEARLY_REGEX.to_string())
+        // Python: `or super()._sequence_<name>_regex()`
+        cx.call_super(recs, args, kwargs).await
+    }
+}
+
+odoo_orm::method! {
+    /// `_sequence_monthly_regex(self)` — `@property` (account_move.py:94),
+    /// OVERRIDES sequence.mixin.
+    pub(crate) async fn _sequence_monthly_regex(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        sequence_override_regex_or_super(recs, args, kwargs, cx).await
+    }
+}
+
+odoo_orm::method! {
+    /// `_sequence_yearly_regex(self)` — `@property` (account_move.py:98),
+    /// OVERRIDES sequence.mixin.
+    pub(crate) async fn _sequence_yearly_regex(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        sequence_override_regex_or_super(recs, args, kwargs, cx).await
+    }
+}
+
+odoo_orm::method! {
+    /// `_sequence_year_range_regex(self)` — `@property` (account_move.py:102),
+    /// OVERRIDES sequence.mixin.
+    pub(crate) async fn _sequence_year_range_regex(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        sequence_override_regex_or_super(recs, args, kwargs, cx).await
+    }
+}
+
+odoo_orm::method! {
+    /// `_sequence_fixed_regex(self)` — `@property` (account_move.py:106),
+    /// OVERRIDES sequence.mixin.
+    pub(crate) async fn _sequence_fixed_regex(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        sequence_override_regex_or_super(recs, args, kwargs, cx).await
+    }
+}
+
+odoo_orm::method! {
+    /// `_sequence_year_range_monthly_regex(self)` — `@property`
+    /// (account_move.py:110), OVERRIDES sequence.mixin.
+    pub(crate) async fn _sequence_year_range_monthly_regex(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
+        -> OdooResult<Ret>
+    {
+        sequence_override_regex_or_super(recs, args, kwargs, cx).await
     }
 }
 
@@ -94,27 +156,24 @@ odoo_orm::method! {
     /// candidates for the next sequence number.
     ///
     /// Deviation: the Python method returns a `SQL` object, which cannot
-    /// travel in a `Ret` (contract §13); the ported logic is
-    /// [`get_last_sequence_domain_impl`] and the registered method is a
-    /// `todo!` (the in-unit callers use the impl).
+    /// travel in a `Ret` (contract §13); the registered form returns the
+    /// `[sql, params]` tuple (`SQL::sql_tuple()`), the wire convention the
+    /// `sequence.mixin._get_last_sequence` reader (unit account-mdl-res_currency)
+    /// parses back.
     pub(crate) async fn _get_last_sequence_domain(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
-        let _ = recs;
         let mut p = Params::new(args, kwargs);
-        let _relaxed: bool = p.get("relaxed", false)?;
+        let relaxed: bool = p.get("relaxed", false)?;
         p.done()?;
-        todo!(
-            "TODO(port): account_move.py:4359 _get_last_sequence_domain returns a SQL object, which cannot travel in a Ret; \
-             the ported logic is sequence::get_last_sequence_domain_impl"
-        )
+        let sql = get_last_sequence_domain_impl(recs, relaxed).await?;
+        let (code, params) = sql.sql_tuple();
+        Ok(Ret::Value(v!([code, v!(params)])))
     }
 }
 
 /// `_get_last_sequence_domain(relaxed=False)` (account_move.py:4359): the
 /// ported logic of the registered method — returns the SQL condition.
-/// Only reachable once the integrator wires the registered method.
-#[allow(dead_code)]
 pub(crate) async fn get_last_sequence_domain_impl(recs: &Records, relaxed: bool) -> OdooResult<SQL> {
     recs.ensure_one()?;
     let journal = recs.recs("journal_id").await?;
@@ -456,17 +515,17 @@ odoo_orm::method! {
 
 /// `_get_sequence_date_range(reset)` (account_move.py:4471): the ported
 /// logic. The resets the account module does not override fall through to
-/// `sequence.mixin` (unit account-mdl-res_currency) — a `todo!` until the
-/// units are merged.
+/// `sequence.mixin` (unit account-mdl-res_currency, ported in this crate).
 pub(crate) async fn get_sequence_date_range_impl(
     recs: &Records,
     reset: &str,
 ) -> OdooResult<(NaiveDate, NaiveDate, Option<i64>, Option<i64>)> {
     if reset != "year_range" && reset != "year_range_month" {
-        // Python: `return super()._get_sequence_date_range(reset)`
-        todo!(
-            "TODO(port): account_move.py:4473 uses sequence.mixin._get_sequence_date_range (unit account-mdl-res_currency)"
-        );
+        // Python: `return super()._get_sequence_date_range(reset)` — the
+        // `sequence.mixin` implementation (no forced years).
+        let (start, end) =
+            crate::models::res_currency::sequence_methods::sequence_date_range_mixin_impl(recs, reset).await?;
+        return Ok((start, end, None, None));
     }
     // Python: `fiscalyear_dates = self.env.company.compute_fiscalyear_dates(self.date)`
     let date = recs.get("date").await?;

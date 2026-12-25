@@ -154,3 +154,7 @@
   `ir.config_parameter` is not used by this file.
 - `search_fetch` was not needed (no use in this file); `search`/`search_count` calls
   follow the committed shim signatures.
+## Integration pass (account-integration, 2026-12-23)
+- `ACCOUNT_TYPE_SELECTION` is a re-export of
+  `crate::models::account_account::ACCOUNT_TYPES` (the local transcription is
+  gone). The indexes and `_explanation` were already on the meta.

@@ -72,3 +72,11 @@
   `env.ref("account.view_message_tree_audit_log")` — all behave as Python once the
   mail/base models are registered at runtime; they are not unit-testable in the
   unit crate (verified by inspection, no test written for those branches).
+## Integration pass (account-integration, 2026-12-23)
+- `_company_id_end_datetime_idx` is registered on the meta (`ModelMeta::index`,
+  account_lock_exception.py:98).
+- The local `SOFT_LOCK_DATE_FIELDS` is replaced by a re-export of
+  `crate::models::company::SOFT_LOCK_DATE_FIELDS` (unit account-mdl-company); the
+  local `date_max()` stays (it is a `datetime.date.max` helper, not a constant).
+- The registry still has no slot for the deferred hook attributes the Python
+  code sets; unchanged.

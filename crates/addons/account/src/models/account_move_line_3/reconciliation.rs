@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::cmp::Ordering;
 use std::future::Future;
 use std::pin::Pin;
+use std::sync::{Arc, Mutex};
 
 use odoo::prelude::*;
 use odoo_orm::identifiers::Id;
@@ -755,7 +756,6 @@ method! {
     /// `_reconcile_plan(reconciliation_plan)` — `@api.model`
     /// (account_move_line.py:3179): reconcile the amls following the
     /// reconciliation plan. The plan items travel as ids ([`plan_items_of`]).
-    #[allow(unreachable_code)]
     pub async fn _reconcile_plan(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -767,30 +767,28 @@ method! {
         let plan_items = plan_items_of(recs, &reconciliation_plan)?;
         let (plan_list, all_amls) = optimize_reconciliation_plan_impl(recs, &plan_items, None).await?;
         let all_moves = all_amls.recs("move_id").await?;
-        let move_container = Value::Object(vals! {"records": ids_value(&all_moves)});
-        let _ = &plan_list;
         // Python: `with all_amls.move_id._check_balanced(move_container),
         // all_amls.move_id._sync_dynamic_lines(move_container):` — the two
-        // context managers cannot be entered through the dynamic-call boundary.
-        let _ = &move_container;
-        todo!(
-            "TODO(port): account_move_line.py:3199 uses account.move._check_balanced (contextmanager, \
-             account_move.py:2969, unit account-mdl-account_move_3) and account.move._sync_dynamic_lines \
-             (contextmanager, account_move.py:3870, unit account-mdl-account_move_4); the guarded body \
-             below runs `_reconcile_plan_with_sync` once they can be entered"
-        );
-        #[allow(unreachable_code)]
-        {
-            let plan_list_value =
-                Value::from_vec(plan_list.iter().map(plan_node_to_value).collect::<Vec<_>>());
-            recs
-                .call(
+        // context managers run through their in-crate closure-taking forms
+        // (units account-mdl-account_move_3 / account-mdl-account_move_4).
+        let move_container: crate::models::account_move_4::SyncContainer =
+            Arc::new(Mutex::new(all_moves.clone()));
+        let plan_list_value =
+            Value::from_vec(plan_list.iter().map(plan_node_to_value).collect::<Vec<_>>());
+        crate::models::account_move_3::checks::check_balanced_impl(
+            &all_moves,
+            &move_container,
+            crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                &all_moves,
+                &move_container,
+                recs.call(
                     "_reconcile_plan_with_sync",
                     &[plan_list_value, ids_value(&all_amls)],
                     &Object::new(),
-                )
-                .await?;
-        }
+                ),
+            ),
+        )
+        .await?;
         Ok(Ret::None)
     }
 }

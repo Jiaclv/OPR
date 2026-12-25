@@ -67,3 +67,5 @@
 - `u.cmd account-tls-dict_to_xml test` — 20 passed, 0 failed (the verbatim
   test_dict_to_xml.py vectors, plus the ValueError paths, the template `_tag`,
   control-character removal and the escaping).
+## Integration pass (account-integration, 2026-12-23)
+- The module is aggregated by `crate::tools` (`lib.rs` `pub mod tools;`).

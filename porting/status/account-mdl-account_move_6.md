@@ -216,3 +216,15 @@
   `format_date` call sites), the same way an unported registry would fail in
   Python. The `en_US` built-in fallback only kicks in when `_get_data` returns
   no usable record.
+## Integration pass (account-integration, 2026-12-23)
+- `action_update_fpos_values`' tail runs inside `check_balanced_impl` +
+  `sync_dynamic_lines_impl` (the Python `with` of account_move.py:6752).
+- `_reset_fields_for_reload` runs through
+  `account_move_5::edi::edi_creation_impl`.
+- `_notify_get_recipients_groups` inserts its recipient group with the port's
+  Python-source predicate convention (the closure free variables are inlined
+  into the predicate string).
+- `is_computed_with_mixin` reads the `sequence.mixin` transaction cache
+  (`res_currency::sequence_regex::format_sequence` +
+  `res_currency::sequence_methods::SEQUENCE_CACHE_KEY`, the same cache-key
+  encoding `_locked_increment` writes).

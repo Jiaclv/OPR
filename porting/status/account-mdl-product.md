@@ -41,3 +41,7 @@
 - `FieldDef` has no `implied_group`/`config_parameter` slots; wire those four settings fields when the slots exist (see Dropped).
 - Everything cross-model goes through dynamic `recs.model(..).call(..)` / `recs.call(..)` (`res.company`, `res.currency`, `res.lang`, `res.partner`, `account.tax`, `account.journal`, `account.account`, `account.fiscal.position`, `account.chart.template`, `ir.module.module`, `ir.config_parameter`, `uom.uom`, `product.template`, `website`, `res.users`, plus the catalog helpers `_get_section_lines`/`_show_prices`/`_get_quantity_field`/`_has_sections` of the product addon); no static dependency on another unit's module.
 - `_get_product_accounts` relies on `Cursor.cache` (`odoo::sql_db`); the null-cursor fixtures share it fine.
+## Integration pass (account-integration, 2026-12-23)
+- `PEPPOL_LIST` is dropped in favour of `crate::models::company::peppol_list()`
+  (the joined Python constant; the callers and tests use the function).
+  `ACCOUNT_DOMAIN` stays canonical here; `company_2.rs` re-exports it.

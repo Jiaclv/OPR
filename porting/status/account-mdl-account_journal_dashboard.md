@@ -113,3 +113,7 @@
   and `onboarding.onboarding` (`_prepare_rendering_values`, `route_name`,
   `current_onboarding_state`, `panel_step_open_action_name`).
 - `res.lang._get_data` (unit base-res-currency) is called dynamically by `helpers::get_lang`.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire: every cross-model call is dynamic and resolves in the
+  composed registry (the onboarding/digest calls hit the scaffold crates at
+  runtime, as designed).

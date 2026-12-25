@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/report/account_hash_integrity_templates.py`
+﻿//! Port of `odoo/addons/account/report/account_hash_integrity_templates.py`
 //! (22 lines), `report/account_invoice_report.py` (190 lines) and
 //! `report/account_stock_valuation_report.py` (193 lines) (unit
 //! account-rep-account_hash_integrity_templates): the abstract `report.*`
@@ -46,18 +46,9 @@ pub(crate) static MOVE_TYPE_SELECTION: &[(&str, &str)] = &[
 ];
 
 /// `PAYMENT_STATE_SELECTION` (account_move.py:51), which
-/// account_invoice_report.py:5 imports for the `payment_state` field. The
-/// constant is owned by the unit of `models/account_move.rs`; until the
-/// units are integrated this file keeps a copy (see the status file).
-pub(crate) static PAYMENT_STATE_SELECTION: &[(&str, &str)] = &[
-    ("not_paid", "Not Paid"),
-    ("in_payment", "In Payment"),
-    ("paid", "Paid"),
-    ("partial", "Partially Paid"),
-    ("reversed", "Reversed"),
-    ("blocked", "Blocked"),
-    ("invoicing_legacy", "Invoicing App Legacy"),
-];
+/// account_invoice_report.py:5 imports for the `payment_state` field — the
+/// canonical constant of `crate::models::account_move`.
+pub(crate) use crate::models::account_move::PAYMENT_STATE_SELECTION;
 
 /// A `(value, label)` table as the `selection=` parameter of a field.
 pub(crate) fn selection_static(pairs: &[(&str, &str)]) -> SelectionSpec {
@@ -69,6 +60,7 @@ pub(crate) fn selection_static(pairs: &[(&str, &str)]) -> SelectionSpec {
     )
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The `move_type` selection values (`self._fields['move_type']
 /// .get_values(self.env)`), in declaration order.
 pub(crate) fn move_type_values() -> Vec<Value> {

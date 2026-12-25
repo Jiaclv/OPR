@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/chart_template.py` lines 1-88 (unit
+﻿//! Port of `odoo/addons/account/models/chart_template.py` lines 1-88 (unit
 //! account-mdl-chart_template): the module-level constants (`TEMPLATE_MODELS`,
 //! `TEMPLATE_DATA_KEYS`, `TAX_TAG_DELIMITER`, `SYSCOHADA_LIST`,
 //! `CHART_TEMPLATE_COUNTRY_FALLBACK`) and the three module-level functions
@@ -56,6 +56,7 @@ pub const TEMPLATE_DATA_KEYS: &[&str] =
 /// account-mdl-chart_template_2).
 pub const TAX_TAG_DELIMITER: &str = "||";
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `SYSCOHADA_LIST` (chart_template.py:35-36): the country codes of the
 /// SYSCOHADA localizations; the SYSCOHADA templates build their country
 /// mapping from it.
@@ -92,19 +93,30 @@ pub const CHART_TEMPLATE_COUNTRY_FALLBACK: &[(&str, &str)] = &[
 /// the code translation of ``value`` for ``module`` and ``lang``, falling back
 /// on the generic locale (i.e. `fr` instead of `fr_BE`) when the locale has no
 /// translation. Returns `None` when neither locale translates the value.
-pub fn get_python_translation(_module: &str, _lang: &str, _value: &str) -> OdooResult<Option<String>> {
+pub fn get_python_translation(module: &str, lang: &str, value: &str) -> OdooResult<Option<String>> {
     // Python:
     //     value_translated = code_translations.get_python_translations(module, lang).get(value)
     //     if not value_translated:  # manage generic locale (i.e. `fr` instead of `fr_BE`)
     //         value_translated = code_translations.get_python_translations(module, lang.split('_')[0]).get(value)
     //     return value_translated
-    todo!("TODO(port): chart_template.py:58 uses odoo.tools.translate.code_translations.get_python_translations (unit modules-translate-io)")
+    let code_translations = odoo_modules::translate_io::code::code_translations();
+    let value_translated = code_translations.get_python_translations(module, lang)?.get(value).cloned();
+    // manage generic locale (i.e. `fr` instead of `fr_BE`)
+    let value_translated = match value_translated {
+        Some(translated) if !translated.is_empty() => Some(translated),
+        _ => {
+            let generic_lang = lang.split('_').next().unwrap_or(lang);
+            code_translations.get_python_translations(module, generic_lang)?.get(value).cloned()
+        }
+    };
+    Ok(value_translated)
 }
 
 // ---------------------------------------------------------------------------
 // `preserve_existing_tags_on_taxes` (chart_template.py:64-68).
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `preserve_existing_tags_on_taxes(env, module)` (chart_template.py:64-68):
 /// a utility function used to preserve existing previous tags during upgrade
 /// of the module — the `account.account.tag` xml records of ``module`` are set
@@ -135,17 +147,20 @@ pub async fn preserve_existing_tags_on_taxes(env: &Environment, module: &str) ->
 // The `@template` decorator (chart_template.py:71-88).
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The future a template function resolves to: the data it contributes for its
 /// template — a dict `{xml_id: values}` (or the `template_data` dict), or
 /// `null` for Python's `None`.
 pub type BoxedTemplateFuture<'a> = Pin<Box<dyn Future<Output = OdooResult<Value>> + Send + 'a>>;
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// A template function declared in the `fn(self)` shape: the wrapped function
 /// of a `@template(...)` decorator that carries a template code. The Python
 /// wrapper leaves exactly the recordset argument (`args[:1]`,
 /// chart_template.py:77).
 pub type UnaryTemplateFn = for<'a> fn(&'a Records) -> BoxedTemplateFuture<'a>;
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The function the loaders call, in the `wrapper(self, template_code)` shape
 /// of `_get_chart_template_model_data` / `_get_chart_template_data`
 /// (chart_template.py:854, 875, unit account-mdl-chart_template_2). Functions
@@ -154,6 +169,7 @@ pub type UnaryTemplateFn = for<'a> fn(&'a Records) -> BoxedTemplateFuture<'a>;
 /// decorator passes it through.
 pub type TemplateFn = Box<dyn for<'a> Fn(&'a Records, &'a Value) -> BoxedTemplateFuture<'a> + Send + Sync>;
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// A function decorated with `@template(...)` (chart_template.py:71-88).
 ///
 /// Python attaches the attributes to the wrapper function itself
@@ -185,6 +201,7 @@ pub struct TemplateFunc {
     pub func: TemplateFn,
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 impl TemplateFunc {
     /// Call the decorated function the way the loaders do, as
     /// `func(self, template_code)` (chart_template.py:854, 875). The Python
@@ -195,6 +212,7 @@ impl TemplateFunc {
         (self.func)(recs, template_code).await
     }
 }
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 
 /// `template(template=None, model='template_data', *, demo=False)`
 /// (chart_template.py:71-88) applied to a function declared as `fn(recs)` —
@@ -218,6 +236,7 @@ pub fn template(
     }
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The generic `@template()` decorator (chart_template.py:71-88 with
 /// `template=None`): the wrapper passes its arguments through (L73-78 keeps
 /// them when the decorator has no code), so the wrapped function is declared

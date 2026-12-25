@@ -1,6 +1,8 @@
 //! The balanced-entry check and the constraint methods of `AccountMove`
 //! (`odoo/addons/account/models/account_move.py` lines 2968-3076).
 
+use std::future::Future;
+
 use odoo::prelude::*;
 use odoo_orm::method;
 use odoo_orm::prelude::*;
@@ -9,6 +11,7 @@ use odoo_tools::sql::{SQL, SqlArg};
 use super::helpers::{
     BYPASS_LOCK_CHECK, call_value, ids_of_value, is_invoice, is_purchase_document, is_sale_document,
 };
+use crate::models::account_move_4::{SyncContainer, container_records};
 
 method! {
     /// `_check_balanced(self, container)` (account_move.py:2969): a
@@ -16,10 +19,10 @@ method! {
     /// around the body (`create`/`write`, unit account-mdl-account_move_2).
     /// An error is raised if it's not the case.
     ///
-    /// The guarded body cannot cross the dynamic-call boundary, and the
-    /// `_disable_recursion` guard (account_move.py:2973, unit
-    /// account-mdl-account_move_7) is itself a contextmanager: the registered
-    /// method is a stub; the balance check itself is `_get_unbalanced_moves`.
+    /// The guarded body cannot cross the dynamic-call boundary (contract
+    /// §13); the logic is [`check_balanced_impl`], which takes the body as a
+    /// future — the in-crate callers (`create`/`write`, unit
+    /// account-mdl-account_move_4) call it directly.
     pub async fn _check_balanced(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -27,13 +30,67 @@ method! {
         let _container = p.get("container", Value::Null)?;
         p.done()?;
         todo!(
-            "TODO(port): account_move.py:2969 @contextmanager — the guarded body and the \
-             `_disable_recursion(container, 'check_move_validity', default=True, target=False)` \
-             guard (unit account-mdl-account_move_7) cannot cross the dynamic-call boundary; \
-             callers (create/write, unit account-mdl-account_move_2) wrap their body and then \
-             raise on `self._get_unbalanced_moves(container)`"
+            "TODO(port): account_move.py:2969 the @contextmanager body cannot travel \
+             through a dynamic call (contract §13); use check_balanced_impl(.., body)"
         );
     }
+}
+
+/// The body of `_check_balanced` (account_move.py:2969): run ``body`` inside
+/// the `_disable_recursion(container, 'check_move_validity', default=True,
+/// target=False)` guard, then raise on the unbalanced moves — unless the
+/// recursion was disabled, in which case the check is skipped (`if disabled:
+/// return`).
+pub(crate) async fn check_balanced_impl<T, F>(
+    recs: &Records,
+    container: &SyncContainer,
+    body: F,
+) -> OdooResult<T>
+where
+    F: Future<Output = OdooResult<T>>,
+{
+    // `with self._disable_recursion(container, 'check_move_validity', default=True,
+    //                               target=False) as disabled:`
+    // The `container` argument of `_disable_recursion` is deprecated and
+    // unused; the port passes a null value.
+    let (result, disabled): (T, bool) =
+        crate::models::account_move_7::tooling::disable_recursion(
+            recs,
+            &Value::Null,
+            "check_move_validity",
+            v!(true),
+            v!(false),
+            |disabled| async move {
+                let result = body.await?;
+                Ok((result, disabled))
+            },
+        )
+        .await?;
+    // `if disabled: return`
+    if disabled {
+        return Ok(result);
+    }
+    // `if unbalanced_moves := self._get_unbalanced_moves(container):`
+    let unbalanced_moves = get_unbalanced_moves_of(recs, &container_records(container)).await?;
+    if unbalanced_moves.is_truthy() {
+        let rows = unbalanced_moves.as_slice().ok_or_else(|| {
+            OdooError::internal("_get_unbalanced_moves must return a list of rows")
+        })?;
+        if rows.len() == 1 {
+            return Err(OdooError::user("The entry is not balanced."));
+        }
+        let mut error_msg = String::from("The following entries are unbalanced:\n\n");
+        for row in rows {
+            // `error_msg += f"  - {self.browse(move[0]).name}\n"`
+            let move_id = row
+                .idx(0)
+                .ok_or_else(|| OdooError::internal("an unbalanced-moves row must carry the move id"))?;
+            let name = recs.browse(ids_of_value(move_id)).get("name").await?;
+            error_msg.push_str(&format!("  - {name}\n"));
+        }
+        return Err(OdooError::user(error_msg));
+    }
+    Ok(result)
 }
 
 method! {
@@ -59,39 +116,47 @@ method! {
             .cloned()
             .ok_or_else(|| OdooError::internal("KeyError: container['records']"))?;
         let all_records = recs.model(recs.model_name()).browse(ids_of_value(&records_value));
-        let moves = all_records
-            .filtered(|mv| Box::pin(async move { Ok(!mv.recs("line_ids").await?.is_empty()) }))
-            .await?;
-        if moves.is_empty() {
-            return Ok(Ret::Value(Value::Array(Vec::new())));
-        }
-
-        recs.model("account.move.line").flush_model(Some(&["debit", "credit", "balance", "currency_id", "move_id"])).await?;
-        // `tuple(moves.ids)` — the stored ids (a record under construction
-        // contributes its origin id, like Python's `OriginIds`)
-        let ids = Value::Tuple(
-            moves.origin_ids().iter().filter_map(Id::as_i64).map(Value::Int).collect(),
-        );
-        let query = SQL::format(
-            r#"
-            SELECT line.move_id,
-                   ROUND(SUM(line.debit), currency.decimal_places) debit,
-                   ROUND(SUM(line.credit), currency.decimal_places) credit
-              FROM account_move_line line
-              JOIN account_move move ON move.id = line.move_id
-              JOIN res_company company ON company.id = move.company_id
-              JOIN res_currency currency ON currency.id = company.currency_id
-             WHERE line.move_id IN %s
-          GROUP BY line.move_id, currency.decimal_places
-            HAVING ROUND(SUM(line.balance), currency.decimal_places) != 0
-            "#,
-            [SqlArg::Value(ids)],
-        )?;
-        let rows = recs.env().execute_query(&query).await?;
-        Ok(Ret::Value(Value::from_vec(
-            rows.into_iter().map(|row| Value::Tuple(row)).collect::<Vec<_>>(),
-        )))
+        Ok(Ret::Value(get_unbalanced_moves_of(recs, &all_records).await?))
     }
+}
+
+/// The query of `_get_unbalanced_moves` (account_move.py:2988) over the given
+/// records — the shared body of the registered method and of
+/// [`check_balanced_impl`]. An empty result is the falsy empty list where
+/// Python returns `None`.
+async fn get_unbalanced_moves_of(recs: &Records, all_records: &Records) -> OdooResult<Value> {
+    let moves = all_records
+        .filtered(|mv| Box::pin(async move { Ok(!mv.recs("line_ids").await?.is_empty()) }))
+        .await?;
+    if moves.is_empty() {
+        return Ok(Value::Array(Vec::new()));
+    }
+
+    recs.model("account.move.line").flush_model(Some(&["debit", "credit", "balance", "currency_id", "move_id"])).await?;
+    // `tuple(moves.ids)` — the stored ids (a record under construction
+    // contributes its origin id, like Python's `OriginIds`)
+    let ids = Value::Tuple(
+        moves.origin_ids().iter().filter_map(Id::as_i64).map(Value::Int).collect(),
+    );
+    let query = SQL::format(
+        r#"
+        SELECT line.move_id,
+               ROUND(SUM(line.debit), currency.decimal_places) debit,
+               ROUND(SUM(line.credit), currency.decimal_places) credit
+          FROM account_move_line line
+          JOIN account_move move ON move.id = line.move_id
+          JOIN res_company company ON company.id = move.company_id
+          JOIN res_currency currency ON currency.id = company.currency_id
+         WHERE line.move_id IN %s
+      GROUP BY line.move_id, currency.decimal_places
+        HAVING ROUND(SUM(line.balance), currency.decimal_places) != 0
+        "#,
+        [SqlArg::Value(ids)],
+    )?;
+    let rows = recs.env().execute_query(&query).await?;
+    Ok(Value::from_vec(
+        rows.into_iter().map(|row| Value::Tuple(row)).collect::<Vec<_>>(),
+    ))
 }
 
 method! {

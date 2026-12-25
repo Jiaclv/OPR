@@ -28,7 +28,7 @@ use super::shared::{
 };
 
 /// The `sequence.mixin` cache key of `cr.cache` (sequence_mixin.py:113).
-const SEQUENCE_CACHE_KEY: &str = "sequence.mixin";
+pub(crate) const SEQUENCE_CACHE_KEY: &str = "sequence.mixin";
 
 /// The value of a class attribute read through the dispatch (the port's
 /// stand-in for `self._sequence_field` and friends).
@@ -363,27 +363,7 @@ method! {
         let mut p = Params::new(args, kwargs);
         let reset: String = p.get("reset", String::new())?;
         p.done()?;
-        let date_field = attr_string(recs, "_sequence_date_field").await?;
-        let Some(ref_date) = to_date(&recs.get(&date_field).await?) else {
-            return Err(OdooError::internal(format!(
-                "_get_sequence_date_range: the {date_field} of the record is not a date"
-            )));
-        };
-        let (start, end) = match reset.as_str() {
-            "year" | "year_range" | "year_range_month" => (
-                NaiveDate::from_ymd_opt(ref_date.year(), 1, 1).expect("January 1st is a date"),
-                NaiveDate::from_ymd_opt(ref_date.year(), 12, 31).expect("December 31st is a date"),
-            ),
-            "month" => odoo_tools::date_utils::get_month(ref_date)?,
-            "never" => (
-                NaiveDate::from_ymd_opt(1, 1, 1).expect("year 1 is a valid date"),
-                NaiveDate::from_ymd_opt(9999, 12, 31).expect("year 9999 is a valid date"),
-            ),
-            other => {
-                // Python: `raise NotImplementedError(reset)`
-                return Err(OdooError::internal(format!("NotImplementedError: {other}")));
-            }
-        };
+        let (start, end) = sequence_date_range_mixin_impl(recs, &reset).await?;
         Ok(Ret::Value(Value::Tuple(vec![
             Value::from(start),
             Value::from(end),
@@ -391,6 +371,36 @@ method! {
             Value::Null,
         ])))
     }
+}
+
+/// The body of `sequence.mixin._get_sequence_date_range(reset)`
+/// (sequence_mixin.py:120) — shared with the overrides that fall back on the
+/// mixin (`super()._get_sequence_date_range(reset)`).
+pub(crate) async fn sequence_date_range_mixin_impl(
+    recs: &Records,
+    reset: &str,
+) -> OdooResult<(NaiveDate, NaiveDate)> {
+    let date_field = attr_string(recs, "_sequence_date_field").await?;
+    let Some(ref_date) = to_date(&recs.get(&date_field).await?) else {
+        return Err(OdooError::internal(format!(
+            "_get_sequence_date_range: the {date_field} of the record is not a date"
+        )));
+    };
+    Ok(match reset {
+        "year" | "year_range" | "year_range_month" => (
+            NaiveDate::from_ymd_opt(ref_date.year(), 1, 1).expect("January 1st is a date"),
+            NaiveDate::from_ymd_opt(ref_date.year(), 12, 31).expect("December 31st is a date"),
+        ),
+        "month" => odoo_tools::date_utils::get_month(ref_date)?,
+        "never" => (
+            NaiveDate::from_ymd_opt(1, 1, 1).expect("year 1 is a valid date"),
+            NaiveDate::from_ymd_opt(9999, 12, 31).expect("December 31st is a date"),
+        ),
+        other => {
+            // Python: `raise NotImplementedError(reset)`
+            return Err(OdooError::internal(format!("NotImplementedError: {other}")));
+        }
+    })
 }
 
 method! {

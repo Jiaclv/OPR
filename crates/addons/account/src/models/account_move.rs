@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_move.py` lines 1-78
+﻿//! Port of `odoo/addons/account/models/account_move.py` lines 1-78
 //! (unit account-mdl-account_move): the module-level content of the file —
 //! the logger, the hash version, the payment/review selection tables, the
 //! move-type reversal map and the two sentinels. The file has no class here:
@@ -69,6 +69,7 @@ pub fn type_reverse_map(move_type: &str) -> OdooResult<&'static str> {
         })
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// A `(value, label)` selection table as the `selection=` parameter of a
 /// field (`fields.Selection(selection=[...])`). The fields of this file's
 /// classes (`payment_state` at `account_move.py:620`, `review_state` at
@@ -82,11 +83,13 @@ pub fn selection_static(pairs: &[(&str, &str)]) -> SelectionSpec {
     )
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `PAYMENT_STATE_SELECTION` as a field's `selection=` (`account_move.py:620`).
 pub fn payment_state_selection() -> SelectionSpec {
     selection_static(PAYMENT_STATE_SELECTION)
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `REVIEW_STATE_SELECTION` as a field's `selection=` (a fragment of the
 /// `review_state` field, `account_move.py:320` — the field prepends
 /// `('no_review', "No Review")` to it).
@@ -94,6 +97,7 @@ pub fn review_state_selection() -> SelectionSpec {
     selection_static(REVIEW_STATE_SELECTION)
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `EMPTY = object()` (account_move.py:77): a private sentinel a caller puts
 /// in a place where any value, including `None` and `False`, is meaningful.
 /// Python compares it by identity (`x is EMPTY`); the port uses this marker

@@ -51,3 +51,6 @@
 - `Element::tostring()` exists for callers that the Python code sends to
   `etree.tostring`; a `tostring(pretty_print=True)` equivalent is not
   provided (not needed by the account sources).
+## Integration pass (account-integration, 2026-12-23)
+- Superseded by `account-tls-dict_to_xml.md` (the tools modules live under
+  `crate::tools`).

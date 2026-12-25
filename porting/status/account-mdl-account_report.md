@@ -149,3 +149,11 @@
 - The `_select_chart_template` method of `account.report` (port-only, standing
   for the field's selection lambda) expects `account.chart.template` to
   provide `_select_chart_template` (its own unit).
+## Integration pass (account-integration, 2026-12-23)
+- The defining `ModelMeta::new("account.tax")` (account_tax.py:54-62) is now
+  registered in `account_tax.rs` (the plan range of unit account-mdl-account_tax
+  stopped at line 51), with `_check_company_domain`
+  (`check_company_domain_parent_of`) â€” `account.tax` is a defined model of the
+  composed registry.
+- The four string-id `todo!()`s of `account_report/root.rs` stay (they need a
+  string-id `Id` variant in the ORM).

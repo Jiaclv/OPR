@@ -280,9 +280,24 @@ method! {
             return Ok(Ret::Value(translation.unwrap_or(Value::Null)));
         }
         // `code_translations.get_python_translations(module, lang).get(record[fname])`
-        // — the code translations belong to the modules-translate unit
-        let _ = translation_module;
-        todo!("TODO(port): account/models/chart_template.py:1551 uses code_translations.get_python_translations (unit modules-translate-io)")
+        // (with the generic-locale fallback) — the odoo.modules port of
+        // `odoo.tools.translate`.
+        let source = record.get(&fname).cloned().unwrap_or(Value::Bool(false));
+        let source_str = source.to_string();
+        let code_translations = odoo_modules::translate_io::code::code_translations();
+        let translated = code_translations
+            .get_python_translations(&translation_module, &lang)?
+            .get(&source_str)
+            .cloned()
+            .or_else(|| {
+                code_translations
+                    .get_python_translations(&translation_module, &generic_lang)
+                    .ok()
+                    .and_then(|translations| translations.get(&source_str).cloned())
+            })
+            .map(Value::from)
+            .unwrap_or(Value::Null);
+        Ok(Ret::Value(translated))
     }
 }
 

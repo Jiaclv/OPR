@@ -14,6 +14,8 @@
 //! `_get_moves_requiring_confirmation` and
 //! `action_validate_moves_with_confirmation`.
 
+use std::sync::Arc;
+
 use odoo::prelude::*;
 use odoo_orm::fields_temporal::date_context_today;
 use odoo_orm::method;
@@ -190,12 +192,37 @@ method! {
         //     self.env.add_to_compute(lines_to_recompute._fields['price_unit'], lines_to_recompute)
         //     self.env.add_to_compute(self.invoice_line_ids._fields['tax_ids'], self.invoice_line_ids)
         //     self.env.add_to_compute(self.line_ids._fields['account_id'], self.line_ids)
-        todo!(
-            "TODO(port): account_move.py:6752 uses the account.move _check_balanced / \
-             _sync_dynamic_lines @contextmanager methods (units account-mdl-account_move_3/_5); \
-             inside the with-block: env.add_to_compute of price_unit on lines_to_recompute, \
-             tax_ids on invoice_line_ids and account_id on line_ids"
-        );
+        //
+        // The two context managers run through their in-crate closure-taking
+        // forms (units account-mdl-account_move_3 / account-mdl-account_move_4).
+        let container: crate::models::account_move_4::SyncContainer =
+            Arc::new(std::sync::Mutex::new(recs.clone()));
+        crate::models::account_move_3::checks::check_balanced_impl(
+            recs,
+            &container,
+            crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                recs,
+                &container,
+                async {
+                    let env = recs.env();
+                    env.add_to_compute(
+                        &odoo_orm::fields::field_key("account.move.line", "price_unit"),
+                        &lines_to_recompute,
+                    )?;
+                    env.add_to_compute(
+                        &odoo_orm::fields::field_key("account.move.line", "tax_ids"),
+                        &recs.recs("invoice_line_ids").await?,
+                    )?;
+                    env.add_to_compute(
+                        &odoo_orm::fields::field_key("account.move.line", "account_id"),
+                        &recs.recs("line_ids").await?,
+                    )?;
+                    Ok(())
+                },
+            ),
+        )
+        .await?;
+        Ok(Ret::None)
     }
 }
 

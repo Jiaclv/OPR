@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_move.py` lines 3306-3386 and
+﻿//! Port of `odoo/addons/account/models/account_move.py` lines 3306-3386 and
 //! 3825-3887 (unit account-mdl-account_move_4): the pieces of the dynamic
 //! lines synchronization that own the containers and the sync stack.
 //!
@@ -438,83 +438,100 @@ odoo_orm::method! {
 
 /// `_sync_dynamic_lines(container)` (account_move.py:3870): the context
 /// manager running the whole sync stack around the body. The two context
-/// managers it enters (`_disable_recursion` of unit
-/// account-mdl-account_move_7 and `account.move.line._sync_invoice` of unit
-/// account-mdl-account_move_line_2) cannot be entered through the dynamic
-/// call boundary: the whole block stays unreachable until the integrator
-/// wires them (the `if disabled: yield; return` early exit of the Python
-/// code depends on the first one).
+/// managers it enters — `_disable_recursion` (account_move.py:8006, the
+/// closure-taking [`crate::models::account_move_7::tooling::disable_recursion`])
+/// and `account.move.line._sync_invoice` (account_move_line.py:2137, the
+/// [`crate::models::account_move_line_2::crud_write::sync_invoice_impl`] of
+/// unit account-mdl-account_move_line_2) — are called in their in-crate
+/// closure-taking forms.
 ///
 /// The `ExitStack` of the Python code nests the eight entered context
 /// managers around the body; the port nests the same eight calls explicitly
 /// (the first entered, the lowest sequence, is the outermost wrapper).
-#[allow(unreachable_code, unused_variables)]
 pub(crate) async fn sync_dynamic_lines_impl<T, F>(recs: &Records, container: &SyncContainer, body: F) -> OdooResult<T>
 where
     F: Future<Output = OdooResult<T>>,
 {
-    todo!(
-        "TODO(port): account_move.py:3871 uses account.move._disable_recursion (contextmanager, unit account-mdl-account_move_7)"
-    );
+    // Python: `with self._disable_recursion(container, 'skip_invoice_sync') as disabled:`
+    // (the defaults: `default=None, target=True`)
+    crate::models::account_move_7::tooling::disable_recursion(
+        recs,
+        &Value::Null,
+        "skip_invoice_sync",
+        Value::Null,
+        Value::Bool(true),
+        |disabled| async move {
+            if disabled {
+                // Python: `if disabled: yield; return` — the body runs, the
+                // stack is not entered.
+                return body.await;
+            }
 
-    let (mut stack_list, containers) = get_sync_stack_impl(recs, container).await?;
-    update_containers(recs, container, &containers).await?;
-    // Python: `stack_list.sort()` — the pairs sort by sequence number
-    stack_list.sort_by_key(|(seq, _step)| *seq);
-    // The stack this unit builds is always the same eight steps, in this
-    // order; destructuring them keeps the explicit nesting below faithful to
-    // `stack.enter_context` (and an unexpected stack is the internal error
-    // Python would raise by unpacking).
-    let [
-        (10, SyncStep::DynamicLine(term_keys)),
-        (20, SyncStep::UnbalancedLines),
-        (30, SyncStep::RoundingLines),
-        (40, SyncStep::DynamicLine(discount_keys)),
-        (50, SyncStep::TaxLines),
-        (60, SyncStep::NonDeductibleBaseLines),
-        (70, SyncStep::DynamicLine(epd_keys)),
-        (80, SyncStep::Invoice),
-    ] = stack_list.as_slice()
-    else {
-        return Err(OdooError::internal(
-            "_get_sync_stack returned an unexpected stack of sync steps",
-        ));
-    };
+            let (mut stack_list, containers) = get_sync_stack_impl(recs, container).await?;
+            update_containers(recs, container, &containers).await?;
+            // Python: `stack_list.sort()` — the pairs sort by sequence number
+            stack_list.sort_by_key(|(seq, _step)| *seq);
+            // The stack this unit builds is always the same eight steps, in this
+            // order; destructuring them keeps the explicit nesting below faithful to
+            // `stack.enter_context` (and an unexpected stack is the internal error
+            // Python would raise by unpacking).
+            let [
+                (10, SyncStep::DynamicLine(term_keys)),
+                (20, SyncStep::UnbalancedLines),
+                (30, SyncStep::RoundingLines),
+                (40, SyncStep::DynamicLine(discount_keys)),
+                (50, SyncStep::TaxLines),
+                (60, SyncStep::NonDeductibleBaseLines),
+                (70, SyncStep::DynamicLine(epd_keys)),
+                (80, SyncStep::Invoice),
+            ] = stack_list.as_slice()
+            else {
+                return Err(OdooError::internal(
+                    "_get_sync_stack returned an unexpected stack of sync steps",
+                ));
+            };
 
-    // Python: `line_container = {'records': self.line_ids}` and
-    // `with self.line_ids._sync_invoice(line_container):` — a context manager
-    // of `account.move.line` (account_move_line.py:2137, unit
-    // account-mdl-account_move_line_2); the same protocol gap.
-    let line_container: SyncContainer = Arc::new(std::sync::Mutex::new(recs.recs("line_ids").await?));
-    let result = super::sync_dynamic_line::dynamic_line_impl(recs, *term_keys, &containers.invoice, async {
-        unbalanced_lines_impl(recs, &containers.misc, async {
-            rounding_lines_impl(recs, &containers.invoice, async {
-                super::sync_dynamic_line::dynamic_line_impl(recs, *discount_keys, &containers.invoice, async {
-                    super::sync_tax::tax_lines_impl(recs, &containers.tax, async {
-                        super::sync_tax::non_deductible_base_lines_impl(recs, &containers.invoice, async {
-                            super::sync_dynamic_line::dynamic_line_impl(recs, *epd_keys, &containers.invoice, async {
-                                super::sync_dynamic_line::invoice_sync_impl(recs, &containers.invoice, async {
-                                    // Python: `with self.line_ids._sync_invoice(line_container):`
-                                    let inner_result = todo!(
-                                        "TODO(port): account_move.py:3884 uses account.move.line._sync_invoice (contextmanager, unit account-mdl-account_move_line_2)"
-                                    );
-                                    // Python: `line_container['records'] = self.line_ids`
-                                    set_container_records(&line_container, recs.recs("line_ids").await?);
-                                    let result = inner_result;
-                                    // Python: `update_containers()` — after the
-                                    // inner block, before the stack managers exit.
-                                    update_containers(recs, container, &containers).await?;
-                                    Ok(result)
-                                }).await?
-                            }).await?
-                        }).await?
-                    }).await?
-                }).await?
-            }).await?
-        }).await?
-    })
-    .await?;
-    Ok(result)
+            // Python: `line_container = {'records': self.line_ids}` and
+            // `with self.line_ids._sync_invoice(line_container):`
+            let line_container: SyncContainer = Arc::new(std::sync::Mutex::new(recs.recs("line_ids").await?));
+            let result = super::sync_dynamic_line::dynamic_line_impl(recs, *term_keys, &containers.invoice, async {
+                unbalanced_lines_impl(recs, &containers.misc, async {
+                    rounding_lines_impl(recs, &containers.invoice, async {
+                        super::sync_dynamic_line::dynamic_line_impl(recs, *discount_keys, &containers.invoice, async {
+                            super::sync_tax::tax_lines_impl(recs, &containers.tax, async {
+                                super::sync_tax::non_deductible_base_lines_impl(recs, &containers.invoice, async {
+                                    super::sync_dynamic_line::dynamic_line_impl(recs, *epd_keys, &containers.invoice, async {
+                                        super::sync_dynamic_line::invoice_sync_impl(recs, &containers.invoice, async {
+                                            // Python: `with self.line_ids._sync_invoice(line_container):`
+                                            let inner_result =
+                                                crate::models::account_move_line_2::crud_write::sync_invoice_impl(
+                                                    recs,
+                                                    &line_container,
+                                                    async {
+                                                        let inner_result = body.await?;
+                                                        // Python: `line_container['records'] = self.line_ids`
+                                                        set_container_records(&line_container, recs.recs("line_ids").await?);
+                                                        Ok(inner_result)
+                                                    },
+                                                )
+                                                .await?;
+                                            // Python: `update_containers()` — after the
+                                            // inner block, before the stack managers exit.
+                                            update_containers(recs, container, &containers).await?;
+                                            Ok(inner_result)
+                                        }).await
+                                    }).await
+                                }).await
+                            }).await
+                        }).await
+                    }).await
+                }).await
+            })
+            .await?;
+            Ok(result)
+        },
+    )
+    .await
 }
 
 odoo_orm::method! {

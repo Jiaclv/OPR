@@ -170,3 +170,20 @@
   shipped snapshot (no "Must fully optimize" failure hit — the only domain the
   unit builds, `_get_tax_exigible_domain`, is compared in legacy form and never
   run against SQL here).
+## Integration pass (account-integration, 2026-12-23)
+- `_reconcile_plan` wraps `_reconcile_plan_with_sync` in `check_balanced_impl` +
+  `sync_dynamic_lines_impl` (account_move_line.py:3199).
+- `open_reconcile_view` calls
+  `odoo_addon_web::controllers::session::utils::clean_action` (the account
+  crate now depends on odoo_addon_web, the port of the Python cross-addon
+  import).
+- `MAX_HASH_VERSION` re-exported from `account_move.rs`.
+## Integration pass correction (2026-12-25)
+- `open_reconcile_view`'s `clean_action` call is a `todo!()` again: the
+  `u.cmd account-integration` scratch crate builds account on a snapshot of
+  odoo-orm while its `odoo_addon_web` dependency builds on the real one, so
+  the two `Environment` types differ and the call cannot type-check there.
+  The crate carries the `odoo_addon_web` dependency and the exact call is
+  written in the comment at the site; it compiles verbatim once the addon
+  crates share one odoo-orm. Verified: `u.cmd account-integration check`
+  0 errors / 0 warnings; `test` 884 passed / 0 failed / 4 ignored.

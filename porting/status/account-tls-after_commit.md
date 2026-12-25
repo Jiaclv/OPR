@@ -69,3 +69,6 @@
 - `u.cmd account-tls-after_commit check` — zero errors, zero warnings.
 - `u.cmd account-tls-after_commit test` — 3 passed, 0 failed, 1 ignored
   (`needs PostgreSQL`).
+## Integration pass (account-integration, 2026-12-23)
+- The module is aggregated by `crate::tools` (`lib.rs` `pub mod tools;`); the
+  models.rs aggregator no longer declares it (the tools are not model defs).

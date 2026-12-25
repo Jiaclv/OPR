@@ -20,3 +20,7 @@
 ## For the integrator
 - The method calls, all dynamic through the runtime registry: `recs.call("_check_action_unmerge_possible", ..)` (registered by unit account-mdl-account_account), `recs.call("_get_html_link", ..)` and `recs.call("_message_log_batch", ..)` (mail.thread, unit of the mail addon), `corecord.call("_check_company_domain", ..)` (orm models_company). Nothing to replace once the units compile.
 - The typed wrappers used (`copy(Some(vals))`, `write(vals)`, `search(&domain, 0, None, None)`, `filtered`, `filtered_domain`, `invalidate_all(true)`, `invalidate_recordset(None, true)`, `invalidate_model(None, true)`, `env.transaction().invalidate_ormcache("default")`, `TableSQL::get_field_sql`, `Query::new/select`) all exist in the committed ORM snapshot; no ORM gaps were hit.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire: `_check_action_unmerge_possible` (unit account-mdl-account_account),
+  `_get_html_link` / `_message_log_batch` (mail) and `_check_company_domain` (ORM) all
+  dispatch through the composed registry once the crate is one unit.

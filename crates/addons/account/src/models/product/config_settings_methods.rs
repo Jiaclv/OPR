@@ -9,7 +9,7 @@ use odoo::prelude::*;
 use odoo_orm::method::{Params, Ret};
 use odoo_orm::records::Records;
 
-use super::{call_bool, call_value, id_value, into_recs, rec_ids_value, value_eq, PEPPOL_LIST};
+use super::{call_bool, call_value, id_value, into_recs, rec_ids_value, value_eq};
 
 odoo_orm::method! {
     /// `_compute_is_account_peppol_eligible(self)` (res_config_settings.py:245):
@@ -22,7 +22,7 @@ odoo_orm::method! {
         for config in recs.iter() {
             let country_code = config.get("country_code").await?;
             let eligible = match country_code.as_str() {
-                Some(code) => PEPPOL_LIST.contains(&code),
+                Some(code) => super::peppol_list().contains(&code),
                 // Python: `False in PEPPOL_LIST` is False
                 None => false,
             };

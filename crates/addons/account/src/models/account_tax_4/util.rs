@@ -367,18 +367,36 @@ pub(crate) type GroupedAggregatedValues = Vec<(Value, Object)>;
 /// aggregated values of the whole set of base lines.
 ///
 /// The Python passes a local callable grouping function, which cannot travel
-/// through the dynamic-call convention; until the integrator wires the
-/// grouping-function convention with unit account_tax_3, this step is a `todo!`.
+/// through the dynamic-call convention; the port drives unit account_tax_3's
+/// aggregation helpers with the [`Grouping`] variant standing for it.
 pub(crate) async fn aggregate_values_per_grouping_key(
-    _recs: &Records,
-    _base_lines: &[Value],
+    recs: &Records,
+    base_lines: &[Value],
     grouping: AggregateGrouping,
 ) -> OdooResult<GroupedAggregatedValues> {
-    todo!(
-        "TODO(port): account_tax.py:2697 uses _aggregate_base_lines_tax_details with a local \
-         Python callable grouping_function ({grouping:?}) — needs the grouping-function \
-         convention with unit account_tax_3"
+    let grouping = match grouping {
+        // `grouping_function_total(base_line, tax_data): return True`
+        AggregateGrouping::Total => crate::models::account_tax_3::aggregate::Grouping::Global,
+        // `grouping_function_tax(base_line, tax_data): return str(tax_data['tax'].id) if tax_data else None`
+        AggregateGrouping::TaxIdStr => crate::models::account_tax_3::aggregate::Grouping::TaxIdStr,
+    };
+    let base_line_objects = base_lines
+        .iter()
+        .map(Object::from_value)
+        .collect::<OdooResult<Vec<_>>>()?;
+    let pairs = crate::models::account_tax_3::aggregate::aggregate_base_lines_tax_details(
+        recs,
+        &base_line_objects,
+        grouping,
     )
+    .await?;
+    let values_per_grouping_key =
+        crate::models::account_tax_3::aggregate::aggregate_base_lines_aggregated_values(&pairs)?;
+    // `(grouping_key, values)` pairs, in the dict's order
+    Ok(values_per_grouping_key
+        .iter()
+        .map(|(_json_key, entry)| (entry.key.clone().unwrap_or(Value::Null), entry.values.clone()))
+        .collect())
 }
 
 // ---------------------------------------------------------------------------

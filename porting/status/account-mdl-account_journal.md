@@ -116,3 +116,8 @@
   `cx.call_super` in `_alias_get_creation_values` picks it up automatically (it errors with
   "no super implementation" while the mixin is absent — expected outside full integration).
 - `ModelMeta` gains `rec_names_search` if the integrator ports the attribute (see Dropped).
+## Integration pass (account-integration, 2026-12-23)
+- The two `todo!()`s of `_fill_missing_values` (account_journal.py:1016/1019) are
+  now real calls: `Field.get_company_dependent_fallback` landed in odoo-orm, the
+  port reads `product.category`'s `property_account_expense_categ_id` /
+  `property_account_income_categ_id` fallback and `setdefault`s it.

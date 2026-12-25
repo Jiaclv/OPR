@@ -3,23 +3,14 @@
 //! the meta attributes, every field (Python lines 41-564) and the registration
 //! of the methods whose `def` lies in lines 577-1462. The method bodies live
 //! in the sibling submodules.
-//!
-//! Python class attributes with no `ModelMeta` equivalent yet (kept here for
-//! the integrator): `_explanation` ("An individual line item within an
-//! account.move. Used to detail specific debits, credits, taxes, and products
-//! on invoices and journal entries.") and `_rec_names_search = ('name',
-//! 'move_id', 'product_id')`. The `tracking=True` parameter of the fields has
-//! no `FieldDef` equivalent either (it belongs to the mail.track.mixin
-//! machinery); see the status file.
 
 use odoo::prelude::*;
 
 use odoo_orm::fields::{FieldDef, IndexSpec, SelectionSpec};
 use odoo_orm::prelude::*;
+use odoo_orm::table_objects::TableObject;
 
-use super::{
-    computes, computes_invoice, computes_residual, sql_computes, views,
-};
+use super::{computes, computes_invoice, computes_residual, sql_computes, views, CLASS_INDEXES};
 
 /// `[(value, label), ...]` as the static selection of a field.
 fn selection(pairs: &[(&str, &str)]) -> SelectionSpec {
@@ -45,7 +36,7 @@ impl ModelDef for AccountMoveLine {
     fn meta(&self) -> ModelMeta {
         // `_name = 'account.move.line'`, `_inherit = [...]` — the `_name` is
         // kept (the redefinition case of contract §4).
-        ModelMeta {
+        let meta = ModelMeta {
             inherit: vec![
                 "analytic.mixin".into(),
                 "mail.track.mixin".into(),
@@ -54,7 +45,14 @@ impl ModelDef for AccountMoveLine {
             ],
             ..ModelMeta::new("account.move.line")
                 .description("Journal Item")                          // _description
+                // `_explanation` (account_move_line.py:27)
+                .explanation(
+                    "An individual line item within an account.move. Used to detail specific debits, credits, taxes, and products on invoices and journal entries.",
+                )
                 .order("date desc, move_name desc, id")               // _order
+                // `_rec_names_search = ('name', 'move_id', 'product_id')`
+                // (account_move_line.py:30)
+                .rec_names_search(&["name", "move_id", "product_id"])
                 // `_check_company_auto = True` (account_move_line.py:33)
                 .check_company_auto(true)
                 // `models.Constraint` (account_move_line.py:549-564)
@@ -78,7 +76,15 @@ impl ModelDef for AccountMoveLine {
                     "CHECK(display_type NOT IN ('line_section', 'line_subsection', 'line_note') OR (amount_currency = 0 AND debit = 0 AND credit = 0 AND account_id IS NULL))",
                     "Forbidden balance or account on non-accountable line",
                 ))
-        }
+        };
+        // the class-level `models.Index` attributes (account_move_line.py:569-575),
+        // in file order; the name of the SQL object is the class attribute
+        // without its leading underscore (`TableObject.__set_name__`)
+        CLASS_INDEXES.iter().fold(meta, |meta, (name, definition, unique)| {
+            let name = name.trim_start_matches('_');
+            debug_assert!(!*unique, "no unique index in the Python class");
+            meta.index(TableObject::index(name, *definition))
+        })
     }
 
     fn fields(&self) -> Vec<FieldDef> {

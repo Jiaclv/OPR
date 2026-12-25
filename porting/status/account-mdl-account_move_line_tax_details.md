@@ -202,3 +202,6 @@
 - The `@after_commit` scheduling registers on `cr.postcommit`; if the
   integration wants the same decorator for other account tools, it lives in
   `generate.rs` (`run_after_commit`), not in `account/tools`.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to change outside this unit: the send-wizard and the cron caller use
+  the registered methods dynamically with the documented shapes.

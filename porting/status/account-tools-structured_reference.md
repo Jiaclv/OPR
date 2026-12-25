@@ -41,3 +41,6 @@
   is_valid_structured_reference_for_country, format_structured_reference_iso, ...}`.
 - If a `python-stdnum` equivalent crate is ever adopted, replace the local `stdnum` module and
   drop this note.
+## Integration pass (account-integration, 2026-12-23)
+- Superseded by `account-tls-structured_reference.md`; the account_move_4 euro
+  reference todos are closed against `crate::tools::structured_reference`.

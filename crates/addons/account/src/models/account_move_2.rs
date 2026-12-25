@@ -51,33 +51,13 @@ use std::sync::Arc;
 use odoo_orm::addon::ModelDef;
 
 // ---------------------------------------------------------------------------
-// Module constants of `account_move.py` (lines 51-65). They belong to unit
-// account-mdl-account_move (`account_move.rs`), which owns lines 1-78; units
-// cannot reference each other, so this unit keeps a local transcription.
-// INTEGRATION: point these back to `account_move::PAYMENT_STATE_SELECTION` /
-// `account_move::REVIEW_STATE_SELECTION` once the units are merged.
+// Module constants of `account_move.py` (lines 51-65): the canonical
+// definitions live in [`crate::models::account_move`] (the unit owning lines
+// 1-78 of the Python file); this file re-exports them for its submodules and
+// tests.
 // ---------------------------------------------------------------------------
 
-/// `PAYMENT_STATE_SELECTION` (account_move.py:51): the selection of the
-/// `payment_state` and `status_in_payment` fields.
-pub const PAYMENT_STATE_SELECTION: [(&str, &str); 7] = [
-    ("not_paid", "Not Paid"),
-    ("in_payment", "In Payment"),
-    ("paid", "Paid"),
-    ("partial", "Partially Paid"),
-    ("reversed", "Reversed"),
-    ("blocked", "Blocked"),
-    ("invoicing_legacy", "Invoicing App Legacy"),
-];
-
-/// `REVIEW_STATE_SELECTION` (account_move.py:60): the selection shared by the
-/// `review_state` field of `account.move`.
-pub const REVIEW_STATE_SELECTION: [(&str, &str); 4] = [
-    ("todo", "To Review"),
-    ("reviewed", "Reviewed"),
-    ("supervised", "Supervised"),
-    ("anomaly", "Anomaly"),
-];
+pub use crate::models::account_move::{PAYMENT_STATE_SELECTION, REVIEW_STATE_SELECTION};
 
 /// The class-level database indexes of `AccountMove` (`models.Index` /
 /// `models.UniqueIndex` class attributes, account_move.py:824-836). The

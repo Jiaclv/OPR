@@ -34,3 +34,8 @@
 - The formatting helpers in account_payment_term.rs (`get_lang`, `currency_info`, `format_lang_with_currency`, `format_date_value`, `lang_info_of_data`) are a per-unit copy of the same helpers in account_move_6/util.rs and account_move_3/helpers.rs; consider deduplicating into a shared module.
 - Everything cross-model goes through dynamic `recs.model(..).call(..)` (`res.company`, `res.currency`, `res.lang`, `res.partner`, `account.move`, `account.account`, `account.tax`, `account.cash.rounding`, `decimal.precision`, `ir.actions.actions`, `mail.activity.type`); no static dependency on another unit's module.
 - `action_reconcile_stat` runs the SQL of account_reconcile_model.py:219-223 verbatim through `env.cr().execute` + `fetchone`; with no matching row the port raises an internal error where Python would raise `TypeError`/`IndexError` on `fetchone()[0]`.
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire. The per-unit formatting-helper copies
+  (`get_lang`/`currency_info`/`format_lang_with_currency`) are left as they are
+  (behaviour-identical transcriptions; the shared `odoo_orm::lang` port exists
+  for new callers).

@@ -228,3 +228,23 @@
     (account.move.line units) are called dynamically and need their registrations.
 - `AccountMove4` (`models/account_move_4.rs` + `account_move_4/` submodules) is already
   wired into `models.rs` (`pub mod account_move_4;` + `defs()`).
+## Integration pass (account-integration, 2026-12-23)
+- `create`/`write` now wrap their sync bodies in
+  `account_move_3::checks::check_balanced_impl` around
+  `sync_stack::sync_dynamic_lines_impl`, in the Python `with` nesting.
+- `sync_dynamic_lines_impl` is implemented: the `_disable_recursion('skip_invoice_sync')`
+  guard (account_move_7 tooling) wraps the eight-step stack, and the innermost
+  `account.move.line._sync_invoice` runs through
+  `account_move_line_2::crud_write::sync_invoice_impl` (closure form), with the
+  `line_container['records']` reassignment of the Python body.
+- The five `@property _sequence_*_regex` overrides and `_sequence_index` are
+  registered on `account.move` (account_move.py:89-111); the regexes fall back
+  on `super()` (the sequence.mixin port) after the journal override check.
+- `_get_last_sequence_domain` returns the `[sql, params]` wire form
+  (`SQL::sql_tuple()`), the convention the mixin's `_get_last_sequence` reader
+  parses; `_get_sequence_date_range` falls back on
+  `res_currency::sequence_methods::sequence_date_range_mixin_impl`.
+- `crud.rs::LOGGER_NAME` re-exported from `account_move.rs`.
+- Still `todo!`: `_set_links_to_new_tab` (lxml.html), the registered
+  contextmanager bodies (contract Â§13), `_get_edi_creation` callers in this
+  unit are none.

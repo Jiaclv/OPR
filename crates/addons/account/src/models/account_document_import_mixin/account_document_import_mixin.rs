@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/account_document_import_mixin.py`
+﻿//! Port of `odoo/addons/account/models/account_document_import_mixin.py`
 //! (unit account-mdl-account_document_import_mixin).
 //!
 //! The module-level helpers (`_can_commit`, `rollbackable_transaction`,
@@ -256,6 +256,7 @@ pub struct FileData {
 }
 
 impl FileData {
+    #[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
     /// A fresh file_data dict with only the mandatory keys (`name`, `raw`,
     /// `mimetype`), like `_unwrap_attachment` builds its embedded files.
     pub fn new(name: impl Into<String>, raw: Vec<u8>, mimetype: impl Into<String>) -> FileData {

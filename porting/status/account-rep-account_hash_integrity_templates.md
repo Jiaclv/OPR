@@ -143,3 +143,8 @@
   another unit.
 - The tests need no PostgreSQL (null-cursor fixture); nothing is
   `#[ignore]`.
+## Integration pass (account-integration, 2026-12-23)
+- `PAYMENT_STATE_SELECTION` is a re-export of `crate::models::account_move
+  ::PAYMENT_STATE_SELECTION`.
+- The dynamic `_table_sql` hook of `account.invoice.report` and the
+  `sql_company_id` context branch keep their gaps (ORM-level).

@@ -102,3 +102,31 @@
   `get_python_translation` plus the `TEMPLATE_MODELS` constant — point
   them at `chart_template::get_python_translation` /
   `chart_template::TEMPLATE_MODELS` instead of transcribing.
+## Integration pass (account-integration, 2026-12-23)
+- `_load_translations` is completed: the `TranslationImporter` of
+  `odoo_modules::translate_io`, the two gathering loops
+  (chart_template.py:1570-1612 â€” the template-data records through
+  `_get_field_translation`/`company_xmlid`, the untranslated
+  `TEMPLATE_MODELS` records through `get_python_translation` with the
+  `<div>`-wrapped retry) and `translation_importer.save(overwrite=False)`.
+- The two tests that observed the old `todo!()` now observe the reachable
+  seams (the absent fixture methods of the gathering loops).
+## Integration pass (2026-12-25)
+- `_load_translations` is completed here: the
+  `odoo_modules::translate_io::importer::TranslationImporter` (note the
+  module path: not re-exported at `translate_io`'s root), the two gathering
+  loops of chart_template.py:1570-1612 (template-data records through
+  `_get_field_translation`/`company_xmlid`; untranslated `TEMPLATE_MODELS`
+  records through `chart_template::get_python_translation` with the
+  `<div>`-wrapped retry) and `translation_importer.save(overwrite=False)`.
+- Two of the tests that observed the old `todo!()` are rewritten for the
+  completed body and are `#[ignore]`d: both reach
+  `TranslationImporter::new`, whose `Registry::get_or_new(cr.dbname())`
+  resolves the fixture's "test_db" registry through the live PostgreSQL pool
+  and times out on a no-DB machine. The lead-side fix (a public
+  `Registry::register`, or a detached-registry constructor on
+  `TranslationImporter`) lets them run unchanged; listed in
+  account-integration.md.
+- The `langs=None` and `companies=None` fixture-miss tests keep their
+  should_panic observables (registry lookup panics come before the
+  importer).

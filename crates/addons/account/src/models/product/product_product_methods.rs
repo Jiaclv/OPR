@@ -1,4 +1,4 @@
-//! Port of the `ProductProduct` methods of
+﻿//! Port of the `ProductProduct` methods of
 //! `odoo/addons/account/models/product.py` lines 343-715 (unit
 //! account-mdl-product): the catalog-section search, the unit-price helpers,
 //! the tax string and the product-retrieval machinery of the EDI imports.
@@ -36,6 +36,7 @@ fn float_of(value: &Value, what: &str) -> OdooResult<f64> {
 // difflib.SequenceMatcher (Python stdlib), as used on product.py:555
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `SequenceMatcher(None, a, b).ratio()`: twice the total size of the
 /// matching blocks divided by the sum of the sequence lengths (1.0 when both
 /// are empty). The autojunk purge of `__chain_b` (popular elements of ``b``

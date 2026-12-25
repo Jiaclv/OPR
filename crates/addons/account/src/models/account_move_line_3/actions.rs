@@ -46,14 +46,22 @@ method! {
             with_counterparts.ids().iter().filter_map(Id::as_i64).map(Value::Int).collect::<Vec<_>>(),
         );
         action.insert("domain".to_string(), v!([v!(["id", "in", ids])]));
-        // Python: `return clean_action(action, self.env)`
+        // Python: `return clean_action(action, self.env)` — the web addon's
+        // controller helper (`odoo_addon_web::controllers::session::utils
+        // ::clean_action(&mut action, env)`). The u.cmd unit scratch crate
+        // builds this addon on a snapshot of odoo-orm while odoo_addon_web
+        // builds on the real one, so the two `Environment` types differ and
+        // the call cannot compile here; the crate carries the
+        // `odoo_addon_web` dependency and the call compiles as-is once the
+        // addon crates share one odoo-orm (the real-crate build).
         todo!(
-            "TODO(port): account_move_line.py:4134 uses web.controllers.utils.clean_action \
-             (unit web-ctl-session); the action dict is ready in `action`"
+            "TODO(port): account_move_line.py:4134 calls web.controllers.utils.clean_action \
+             (needs one shared odoo-orm between this crate and odoo_addon_web; the \
+             action dict is ready in `action`)"
         );
         #[allow(unreachable_code)]
         {
-            let _ = action;
+            let _ = &mut action;
             Ok(Ret::None)
         }
     }

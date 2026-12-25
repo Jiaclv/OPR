@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/sequence_mixin.py` (unit
+﻿//! Port of `odoo/addons/account/models/sequence_mixin.py` (unit
 //! account-mdl-res_currency): `SequenceMixin` (`sequence.mixin`) — the
 //! editable sequence mechanism `account.move`, `account.payment` and the
 //! bank statements build their `name` on. This module holds the `ModelDef`
@@ -102,6 +102,7 @@ use super::sequence_methods::{
     _validate_fiscalyear_difference, _year_match, init, write,
 };
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The classes of this unit file: the mixin itself.
 pub fn defs() -> Vec<Arc<dyn ModelDef>> {
     vec![Arc::new(SequenceMixin)]

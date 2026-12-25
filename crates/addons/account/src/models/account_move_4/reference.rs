@@ -3,10 +3,9 @@
 //! `AccountMove` (RF creditor references, the Odoo and Number formats).
 //!
 //! The two ISO methods call
-//! `odoo.addons.account.tools.structured_reference.format_structured_reference_iso`,
-//! whose module has no porting unit and depends on the third-party
-//! `python-stdnum` (ISO 11649 mod-97-10 check digits): those call sites stay
-//! `todo!()`.
+//! `odoo.addons.account.tools.structured_reference.format_structured_reference_iso`
+//! — ported in this crate (`crate::tools::structured_reference`, the local
+//! `stdnum` module of the port replacing the Python third-party dependency).
 
 use odoo::prelude::*;
 
@@ -61,11 +60,8 @@ odoo_orm::method! {
         let journal_identifier = journal_identifier(recs).await?;
         // Python: `format_structured_reference_iso(f'{journal_identifier}{str(self.id).zfill(6)}')`
         let number = format!("{journal_identifier}{}", zfill(&recs.id()?.to_value().to_string(), 6));
-        todo!(
-            "TODO(port): account_move.py:4513 uses account.tools.structured_reference.format_structured_reference_iso \
-             (python-stdnum ISO 11649 mod-97-10 check digits; the tools module has no porting unit and the dependency is not in the workspace); \
-             the number to format is {number:?}"
-        )
+        let reference = crate::tools::structured_reference::format_structured_reference_iso(&number);
+        Ok(Ret::Value(Value::from(reference)))
     }
 }
 
@@ -103,11 +99,8 @@ odoo_orm::method! {
         };
         // Python: `partner_ref_nr = f'{journal_identifier}{partner_ref_nr}'[-21:]`
         let partner_ref_nr = tail(&format!("{journal_identifier}{partner_ref_nr}"), 21);
-        todo!(
-            "TODO(port): account_move.py:4531 uses account.tools.structured_reference.format_structured_reference_iso \
-             (python-stdnum ISO 11649 mod-97-10 check digits; the tools module has no porting unit and the dependency is not in the workspace); \
-             the number to format is {partner_ref_nr:?}"
-        )
+        let reference = crate::tools::structured_reference::format_structured_reference_iso(&partner_ref_nr);
+        Ok(Ret::Value(Value::from(reference)))
     }
 }
 

@@ -3,8 +3,6 @@
 //! partner/product/account changes that requeue computes, the
 //! amount-currency/debit/credit sync and the analytic-lines re-creation.
 
-use std::sync::Arc;
-
 use odoo::prelude::*;
 use odoo_orm::fields::field_key;
 use odoo_orm::method;
@@ -14,51 +12,18 @@ use odoo_tools::sql::SQL;
 
 use super::helpers::{currency_round, ids_list_value_of, is_invoice, origin_db_id, ret_value};
 
-/// `_conditional_add_to_compute(fname, condition)` (account_move_line.py:4180,
-/// unit account-mdl-account_move_line_3) inlined at the call sites: the
-/// condition is a Python lambda, which cannot travel through a dynamic call.
-/// The body is the one of the Python method:
-/// ```python
-/// field = self._fields[fname]
-/// to_reset = self.filtered(lambda line: condition(line)
-///                          and not self.env.is_protected(field, line))
-/// to_reset.invalidate_recordset([fname])
-/// self.env.add_to_compute(field, to_reset)
-/// ```
-///
-/// Deviation: the inlined form skips any later override of
-/// `_conditional_add_to_compute` in the MRO (see the status file).
-///
-/// The condition travels as an `Arc` (the `filtered` predicate calls it once
-/// per record).
-type ConditionFn = Arc<dyn for<'a> Fn(&'a Records) -> std::pin::Pin<Box<dyn std::future::Future<Output = OdooResult<bool>> + Send + 'a>> + Send + Sync>;
-
+/// `_conditional_add_to_compute(fname, condition)` (account_move_line.py:4180):
+/// the condition is a Python lambda, which cannot travel through a dynamic
+/// call, so the callers hold it as a Rust closure and call the ported body
+/// directly — [`crate::models::account_move_line_3::actions
+/// ::conditional_add_to_compute_impl`], the impl of the unit owning the
+/// Python method.
 async fn conditional_add_to_compute(
     recs: &Records,
     fname: &str,
-    condition: ConditionFn,
+    condition: impl for<'a> Fn(&'a Records) -> odoo_orm::models_recordset::BoxedPredicate<'a> + Send + Sync,
 ) -> OdooResult<()> {
-    let field = recs.class().get_field(fname)?.clone();
-    let key = field_key(&field.model_name, &field.name);
-    let to_reset = recs
-        .filtered(|line| {
-            let key = key.clone();
-            let condition = Arc::clone(&condition);
-            Box::pin(async move {
-                Ok(condition(line).await? && !line.env().is_protected(&key, line)?)
-            })
-        })
-        .await?;
-    // to_reset.invalidate_recordset([fname])
-    to_reset
-        .call(
-            "invalidate_recordset",
-            &[Value::from_vec([Value::from(fname)])],
-            &Object::new(),
-        )
-        .await?;
-    recs.env().add_to_compute(&key, &to_reset)?;
-    Ok(())
+    crate::models::account_move_line_3::actions::conditional_add_to_compute_impl(recs, fname, condition).await
 }
 
 method! {
@@ -69,13 +34,13 @@ method! {
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        let condition: ConditionFn = Arc::new(|line| {
+        conditional_add_to_compute(recs, "account_id", |line| {
             Box::pin(async move {
                 // line.display_type == 'payment_term'  # recompute based on settings
                 Ok(line.get("display_type").await? == v!("payment_term"))
             })
-        });
-        conditional_add_to_compute(recs, "account_id", condition).await?;
+        })
+        .await?;
         Ok(Ret::None)
     }
 }
@@ -90,14 +55,14 @@ method! {
         p.done()?;
         // if self.product_id or not self.account_id:
         if !recs.recs("product_id").await?.is_empty() || recs.recs("account_id").await?.is_empty() {
-            let condition: ConditionFn = Arc::new(|line| {
+            conditional_add_to_compute(recs, "account_id", |line| {
                 Box::pin(async move {
                     // line.display_type == 'product' and line.move_id.is_invoice(True)
                     Ok(line.get("display_type").await? == v!("product")
                         && is_invoice(&line.recs("move_id").await?, true).await?)
                 })
-            });
-            conditional_add_to_compute(recs, "account_id", condition).await?;
+            })
+            .await?;
         }
         Ok(Ret::None)
     }
@@ -286,7 +251,7 @@ method! {
         // self._inverse_analytic_distribution() — the chain call keeps any
         // later override of the method in the MRO.
         recs.call("_inverse_analytic_distribution", &[], &Object::new()).await?;
-        let condition: ConditionFn = Arc::new(|line| {
+        conditional_add_to_compute(recs, "tax_ids", |line| {
             Box::pin(async move {
                 // line.account_id.sudo().tax_ids.filtered(
                 //     lambda tax: tax.company_id == line.company_id)
@@ -317,8 +282,8 @@ method! {
                     .await?;
                 Ok(!account_taxes.is_empty() && product_taxes.is_empty())
             })
-        });
-        conditional_add_to_compute(recs, "tax_ids", condition).await?;
+        })
+        .await?;
         Ok(Ret::None)
     }
 }

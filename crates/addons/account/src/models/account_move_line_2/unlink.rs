@@ -3,8 +3,10 @@
 //!
 //! `unlink` wraps its `super().unlink()` call in the context managers
 //! `account.move._check_balanced` and `account.move._sync_dynamic_lines`
-//! (other units); as in `crud_write.rs`, the guarded body sits behind a
-//! `todo!()` for the integrator and the prologue is ported next to it.
+//! (units account-mdl-account_move_3/4), entered through their in-crate
+//! closure-taking forms.
+
+use std::sync::Arc;
 
 use odoo::prelude::*;
 use odoo_orm::method;
@@ -118,7 +120,6 @@ method! {
 
 method! {
     /// `unlink(self)` (account_move_line.py:2389).
-    #[allow(unreachable_code, unused_assignments)]
     pub async fn unlink(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -233,27 +234,28 @@ method! {
         }
 
         // move_container = {'records': self.move_id}
-        //
+        let moves = recs.recs("move_id").await?;
+        let move_container: crate::models::account_move_4::SyncContainer =
+            Arc::new(std::sync::Mutex::new(moves.clone()));
+
         // Python:
         //     with self.move_id._check_balanced(move_container),\
         //          self.move_id._sync_dynamic_lines(move_container):
         //         res = super().unlink()
         //
-        // INTEGRATOR: enter `self.move_id._check_balanced(move_container)`
-        // (account_move.py:2969, unit account-mdl-account_move_3) and
-        // `self.move_id._sync_dynamic_lines(move_container)` (account_move.py:3870,
-        // unit account-mdl-account_move_4) around the super call below,
-        // like the Python `with` statement does.
-        todo!(
-            "TODO(port): account_move_line.py:2419 uses account.move._check_balanced \
-             (unit account-mdl-account_move_3) and account.move._sync_dynamic_lines \
-             (unit account-mdl-account_move_4) as context managers around the body"
-        );
-
-        // ---- ported `with` body (unreachable until the integrator restores
-        // the two context managers) ----
-        // res = super().unlink()
-        let res = cx.call_super(recs, args, kwargs).await?;
+        // The two context managers run through the in-crate closure-taking
+        // forms: `check_balanced_impl` (unit account-mdl-account_move_3)
+        // around `sync_dynamic_lines_impl` (unit account-mdl-account_move_4).
+        let res = crate::models::account_move_3::checks::check_balanced_impl(
+            &moves,
+            &move_container,
+            crate::models::account_move_4::sync_stack::sync_dynamic_lines_impl(
+                &moves,
+                &move_container,
+                cx.call_super(recs, args, kwargs),
+            ),
+        )
+        .await?;
         // return res
         Ok(match res {
             Ret::None => Ret::Value(v!(true)),

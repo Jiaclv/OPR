@@ -130,11 +130,32 @@ impl ModelDef for AccountBankStatementLine {
     }
 
     fn meta(&self) -> ModelMeta {
-        ModelMeta::new("account.bank.statement.line")         // _name
-            .description("Bank Transaction")                   // _description
-            .order("internal_index desc")                      // _order
-            .inherits(&[("account.move", "move_id")])          // _inherits
-            .check_company_auto(true)                          // _check_company_auto
+        // the class-level `models.Index` attributes (account_bank_statement_line.py
+        // :159-161), in file order; the name of the SQL object is the class
+        // attribute without its leading underscore
+        const CLASS_INDEXES: &[(&str, &str)] = &[
+            (
+                "_unreconciled_idx",
+                "(journal_id, company_id, internal_index) WHERE is_reconciled IS NOT TRUE",
+            ),
+            ("_orphan_idx", "(journal_id, company_id, internal_index) WHERE statement_id IS NULL"),
+            ("_main_idx", "(journal_id, company_id, internal_index)"),
+        ];
+        CLASS_INDEXES
+            .iter()
+            .fold(
+                ModelMeta::new("account.bank.statement.line")     // _name
+                    .description("Bank Transaction")               // _description
+                    .order("internal_index desc")                  // _order
+                    .inherits(&[("account.move", "move_id")])      // _inherits
+                    .check_company_auto(true),                     // _check_company_auto
+                |meta, (name, definition)| {
+                    meta.index(odoo_orm::table_objects::TableObject::index(
+                        name.trim_start_matches('_'),
+                        *definition,
+                    ))
+                },
+            )
     }
 
     fn fields(&self) -> Vec<FieldDef> {
@@ -174,7 +195,10 @@ impl ModelDef for AccountBankStatementLine {
             FieldDef::char("account_number").string("Bank Account Number")
                 .search("_search_account_number"),
             FieldDef::char("sanitized_account_number").string("Sanitized Bank Account Number")
-                .compute("_compute_sanitized_account_number").compute_sudo(false),
+                .compute("_compute_sanitized_account_number").compute_sudo(false)
+                // `compute_sql='_compute_sql_sanitized_account_number'`
+                // (account_bank_statement_line.py:325)
+                .compute_sql("_compute_sql_sanitized_account_number"),
             // This field is used to record the third party name when importing
             // bank statement in electronic format, when the partner doesn't
             // exist yet in the database (or cannot be found).

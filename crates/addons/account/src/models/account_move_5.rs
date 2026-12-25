@@ -54,44 +54,12 @@ use odoo_orm::method::Ret;
 use odoo_orm::records::Records;
 
 // ---------------------------------------------------------------------------
-// Module constants of `account_move.py` (lines 49 and 67). They belong to unit
-// account-mdl-account_move (`account_move.rs`), which owns lines 1-78; units
-// cannot reference each other, so this unit keeps a local transcription.
-// INTEGRATION: point these back to `account_move::MAX_HASH_VERSION` /
-// `account_move::type_reverse_map()` once the units are merged.
+// Module constants of `account_move.py` (lines 46, 49 and 67): the canonical
+// definitions live in [`crate::models::account_move`] (the unit owning lines
+// 1-78 of the Python file); this file re-exports them for its submodules.
 // ---------------------------------------------------------------------------
 
-/// `_logger = logging.getLogger(__name__)` (account_move.py:46). The Python
-/// logger has the module path as its name; the port's units of this file log
-/// through the `log` crate with this target.
-/// INTEGRATION: point this back to `account_move::LOGGER_NAME` once the units
-/// are merged.
-pub(crate) const LOGGER_NAME: &str = "odoo.addons.account.models.account_move";
-
-/// `MAX_HASH_VERSION = 4` (account_move.py:49): the default `hash_version` of
-/// the context when computing the integrity hashes (`account_move.py:4753`,
-/// `account_move.py:4939`).
-pub(crate) const MAX_HASH_VERSION: i64 = 4;
-
-/// `TYPE_REVERSE_MAP[move_type]` (`account_move.py:5966`): the move type the
-/// reversal of `move_type` gets (`_reverse_moves`). Python raises `KeyError`
-/// on an unknown type; the port an internal error.
-pub(crate) fn type_reverse_map(move_type: &str) -> OdooResult<&'static str> {
-    const TYPE_REVERSE_MAP: &[(&str, &str)] = &[
-        ("entry", "entry"),
-        ("out_invoice", "out_refund"),
-        ("out_refund", "out_invoice"),
-        ("in_invoice", "in_refund"),
-        ("in_refund", "in_invoice"),
-        ("out_receipt", "out_refund"),
-        ("in_receipt", "in_refund"),
-    ];
-    TYPE_REVERSE_MAP
-        .iter()
-        .find(|(from, _)| *from == move_type)
-        .map(|(_, to)| *to)
-        .ok_or_else(|| OdooError::internal(format!("KeyError: '{move_type}' is not in TYPE_REVERSE_MAP")))
-}
+pub(crate) use crate::models::account_move::{type_reverse_map, LOGGER_NAME, MAX_HASH_VERSION};
 
 // ---------------------------------------------------------------------------
 // Shared helpers of this unit. The `call_*` and id helpers mirror the ones of

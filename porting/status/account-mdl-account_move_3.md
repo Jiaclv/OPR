@@ -149,3 +149,18 @@
     `_compute_duplicated_ref_ids` (this unit) is its only in-file consumer.
 - The registered `_get_duplicate_ref_sql_conditions` stub should keep its name for
   `_inherit` parity; its callers keep using the local helper.
+## Integration pass (account-integration, 2026-12-23)
+- `_check_balanced` gained the closure-taking `check_balanced_impl` (checks.rs):
+  it runs the body inside `disable_recursion('check_move_validity')` and raises
+  on `_get_unbalanced_moves` unless disabled; `_get_unbalanced_moves` shares the
+  `get_unbalanced_moves_of` query with it.
+- The registered `_check_balanced` body stays a `todo!` (contract Â§13); the
+  in-crate callers (units _4/_6, account_move_line_2/_3) use the impl.
+- `_disable_recursion` / `_sync_dynamic_line` / the six
+  `_conditional_add_to_compute` seams of `inverses.rs` are wired: the impls of
+  units account-mdl-account_move_7 (`tooling::disable_recursion`,
+  `tooling::conditional_add_to_compute`) and account-mdl-account_move_4
+  (`sync_dynamic_line::dynamic_line_impl`) are called directly, with the Python
+  predicates written out as Rust closures.
+- `helpers::BYPASS_LOCK_CHECK` is a re-export of `account_move::BYPASS_LOCK_CHECK`.
+- `_inverse_name` still calls `_update_sequence_made_gap` dynamically (unit _6).

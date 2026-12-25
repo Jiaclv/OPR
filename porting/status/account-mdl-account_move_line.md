@@ -131,3 +131,7 @@
   `_compute_sql_sanitize_payment_reference` passes a rendered SQL term through
   `SQL::format_named`, which quotes it as a string literal; the same pitfall was avoided here
   by rewriting `_join_partial_summary_query` positionally with `SqlArg::Sql`.
+## Integration pass (account-integration, 2026-12-23)
+- The five `CLASS_INDEXES` are registered on the meta (`ModelMeta::index`);
+  `_explanation` and `_rec_names_search` are on the meta too
+  (account_move_line.py:27/:30).

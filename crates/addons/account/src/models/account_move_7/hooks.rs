@@ -1,4 +1,4 @@
-//! The HOOKS block of `AccountMove`
+﻿//! The HOOKS block of `AccountMove`
 //! (`odoo/addons/account/models/account_move.py` lines 8274-8501): the
 //! ready-to-send hooks, the reversal entry, the print/export helpers and the
 //! misc tooling of this range.
@@ -76,6 +76,7 @@ method! {
     }
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The body of `_send_only_when_ready` (account_move.py:8298): run ``body``
 /// and, when a move that was not ready became ready inside it, run
 /// `_action_invoice_ready_to_be_sent` on those.

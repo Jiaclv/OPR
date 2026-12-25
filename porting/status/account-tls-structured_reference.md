@@ -54,3 +54,8 @@
   country, the docstring examples of `sanitize`/`format`, and the stdnum
   algorithm tests: Luhn classic number, Mod 97-10 check digits, the ISO 11649
   round trip and formatting).
+## Integration pass (account-integration, 2026-12-23)
+- The module is aggregated by `crate::tools` (`lib.rs` `pub mod tools;`), and
+  the euro reference methods of `account_move_4/reference.rs` now call
+  `crate::tools::structured_reference::format_structured_reference_iso` (the
+  two `python-stdnum` todos there are closed).

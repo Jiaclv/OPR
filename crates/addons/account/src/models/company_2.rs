@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/models/company.py` lines 73-1541
+﻿//! Port of `odoo/addons/account/models/company.py` lines 73-1541
 //! (unit account-mdl-company_2).
 //!
 //! The range is the body of the `ResCompany` class (`_name = _inherit =
@@ -55,60 +55,23 @@ use odoo_orm::model_class::ModelMeta;
 use odoo_orm::prelude::*;
 
 // ---------------------------------------------------------------------------
-// Module constants of company.py the range uses (lines 1-70; the ported home
-// is unit account-mdl-company — transcribed here, see the status file).
+// Module constants of company.py the range uses (lines 1-70): the canonical
+// definitions live in [`crate::models::company`] (the unit owning those
+// lines); this file re-exports them for its submodules and tests.
 // ---------------------------------------------------------------------------
 
-/// `MONTH_SELECTION` (company.py:20).
-pub static MONTH_SELECTION: &[(&str, &str)] = &[
-    ("1", "January"),
-    ("2", "February"),
-    ("3", "March"),
-    ("4", "April"),
-    ("5", "May"),
-    ("6", "June"),
-    ("7", "July"),
-    ("8", "August"),
-    ("9", "September"),
-    ("10", "October"),
-    ("11", "November"),
-    ("12", "December"),
-];
-
-/// `STORNO_MANDATORY_COUNTRIES` (company.py:55).
-pub static STORNO_MANDATORY_COUNTRIES: &[&str] =
-    &["BA", "CN", "CZ", "HR", "ME", "PL", "RO", "RS", "RU", "SI", "SK", "UA"];
-
-/// `STORNO_OPTIONAL_COUNTRIES` (company.py:56).
-pub static STORNO_OPTIONAL_COUNTRIES: &[&str] = &["AT", "CH", "DE", "IT", "MK"];
-
-/// `INTEGRITY_HASH_BATCH_SIZE` (company.py:58).
-pub const INTEGRITY_HASH_BATCH_SIZE: i64 = 1000;
-
-/// `SOFT_LOCK_DATE_FIELDS` (company.py:60).
-pub static SOFT_LOCK_DATE_FIELDS: &[&str] = &[
-    "fiscalyear_lock_date",
-    "tax_lock_date",
-    "sale_lock_date",
-    "purchase_lock_date",
-];
-
-/// `LOCK_DATE_FIELDS` (company.py:67).
-pub static LOCK_DATE_FIELDS: &[&str] = &[
-    "fiscalyear_lock_date",
-    "tax_lock_date",
-    "sale_lock_date",
-    "purchase_lock_date",
-    "hard_lock_date",
-];
+pub use crate::models::company::{
+    INTEGRITY_HASH_BATCH_SIZE, LOCK_DATE_FIELDS, MONTH_SELECTION, SOFT_LOCK_DATE_FIELDS,
+    STORNO_MANDATORY_COUNTRIES, STORNO_OPTIONAL_COUNTRIES,
+};
 
 /// `MAX_HASH_VERSION` (`account/models/account_move.py:49`, imported at
-/// company.py:13).
-pub const MAX_HASH_VERSION: i64 = 4;
+/// company.py:13) — the canonical constant of `crate::models::account_move`.
+pub use crate::models::account_move::MAX_HASH_VERSION;
 
-/// `ACCOUNT_DOMAIN` (`account/models/product.py:10`, imported at company.py:14).
-pub const ACCOUNT_DOMAIN: &str =
-    "[('account_type', 'not in', ('asset_receivable','liability_payable','asset_cash','liability_credit_card','off_balance'))]";
+/// `ACCOUNT_DOMAIN` (`account/models/product.py:10`, imported at company.py:14)
+/// — the canonical constant of `crate::models::product`.
+pub use crate::models::product::ACCOUNT_DOMAIN;
 
 // ---------------------------------------------------------------------------
 // `company_default_for` (base/models/res_company.py:19-57): the attributes of
@@ -117,6 +80,7 @@ pub const ACCOUNT_DOMAIN: &str =
 // the three closures wire the (still `todo!()`) sync functions in.
 // ---------------------------------------------------------------------------
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// The `(fname, target_model, target_fname)` of the `company_default_for`
 /// fields of this class, in field order.
 pub static COMPANY_DEFAULT_FOR: &[(&str, &str, &str)] = &[

@@ -153,3 +153,13 @@
   `Environment::null_cursor`) with only the fields the exercised methods read;
   the real base fields (`country_code`, `currency_id`, `parent_ids`, ...) come
   from the base-res-company unit at integration time.
+## Integration pass (account-integration, 2026-12-23)
+- The transcribed constants are re-exports now: `MONTH_SELECTION`,
+  `STORNO_*`, `INTEGRITY_HASH_BATCH_SIZE`, `SOFT_LOCK_DATE_FIELDS`,
+  `LOCK_DATE_FIELDS` from `company.rs`; `MAX_HASH_VERSION` from
+  `account_move.rs`; `ACCOUNT_DOMAIN` from `product.rs`. `_ref_vat` stays local
+  until the base-res-partner unit lands it.
+- `_compute_from_ir_default` / `_inverse_to_ir_default` are implemented (the
+  ORM's `get_company_dependent_fallback` and `ir.default.set` are reachable);
+  `_compute_sql_ir_default` keeps its `todo!` (it needs
+  `res.company._cached_data`, absent from the base crate).

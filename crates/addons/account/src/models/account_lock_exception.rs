@@ -30,15 +30,9 @@ use odoo_tools::misc::{format_datetime, LangInfo};
 // ---------------------------------------------------------------------------
 
 /// `SOFT_LOCK_DATE_FIELDS` (`account/models/company.py:60`): the company lock
-/// date fields an exception can change. The `company.py` port does not export
-/// the constant yet, so it is written as its result here (see the status file,
-/// "For the integrator").
-pub static SOFT_LOCK_DATE_FIELDS: &[&str] = &[
-    "fiscalyear_lock_date",
-    "tax_lock_date",
-    "sale_lock_date",
-    "purchase_lock_date",
-];
+/// date fields an exception can change — the canonical constant of
+/// `crate::models::company`.
+pub use crate::models::company::SOFT_LOCK_DATE_FIELDS;
 
 /// Python `date.max` (`datetime.date`): the sentinel of the computed lock-date
 /// fields for the fields the exception does not change ("the maximal date").
@@ -115,6 +109,13 @@ impl ModelDef for AccountLockException {
     fn meta(&self) -> ModelMeta {
         ModelMeta::new("account.lock_exception")             // _name
             .description("Account Lock Exception")            // _description
+            // `_company_id_end_datetime_idx = models.Index(...)`
+            // (account_lock_exception.py:98); the SQL object name is the
+            // attribute without its leading underscore (`TableObject.__set_name__`)
+            .index(odoo_orm::table_objects::TableObject::index(
+                "company_id_end_datetime_idx",
+                "(company_id, user_id, end_datetime) WHERE active IS TRUE",
+            ))
     }
 
     fn fields(&self) -> Vec<FieldDef> {

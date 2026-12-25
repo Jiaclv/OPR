@@ -211,3 +211,6 @@
   `sorted_by` is a stable sort with `py_cmp` tuple keys, and a multi-recordset
   field read (`mapped`) returns one value per record (the truthiness of
   `resequence`'s `restrict_mode_hash_table` list).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to wire beyond the aggregator; the `_get_chain_info`/`_hash_moves`/
+  `_post` contracts are honoured by the move units as documented.

@@ -160,21 +160,12 @@ pub(crate) async fn call_object(
 // Module constants (partner.py:14-30)
 // ---------------------------------------------------------------------------
 
-// Module constants of other units used by this file. They belong to
-// `account_move.rs` (unit account-mdl-account_move) and to the base
-// `res_partner_2` unit; units cannot reference each other, so this unit keeps
-// local transcriptions.
-// INTEGRATION: point these back to `account_move::BYPASS_LOCK_CHECK` and the
-// base `_ref_vat` once the units are merged.
+// Module constants of other units used by this file: `account_move.rs` owns
+// `BYPASS_LOCK_CHECK` (account_move.py:78, imported at partner.py:14); the
+// base `res_partner_2` unit owns `_ref_vat` (base res_partner.py:62), whose
+// port the local transcription below keeps until that unit lands.
 
-/// `BYPASS_LOCK_CHECK = object()` (account_move.py:78): the sentinel the
-/// writers put in the context to skip the fiscal lock-date checks. Python
-/// compares it by identity; the port uses this marker value compared with
-/// Python equality (the convention of the committed `account_move.rs`).
-#[allow(non_snake_case)]
-pub fn BYPASS_LOCK_CHECK() -> Value {
-    v!("BYPASS_LOCK_CHECK")
-}
+pub(crate) use crate::models::account_move::BYPASS_LOCK_CHECK;
 
 /// `_ref_vat` (base res_partner.py:62): one example VAT number per country
 /// code, used by `_compute_partner_vat_placeholder`. The `_lt` lazy

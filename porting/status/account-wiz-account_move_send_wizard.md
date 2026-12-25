@@ -110,3 +110,6 @@
     account units (account_move_3/6/7, account_journal_dashboard) this file
     carries a local `get_lang(recs)` resolving the context lang → `en_US` →
     the built-in `en_US` data via `res.lang._get_data`.
+## Integration pass (account-integration, 2026-12-23)
+- The two `_reopen` todos stay (the mail composer wizard is another crate, in
+  flight); the account.move.send conventions are unchanged.

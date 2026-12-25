@@ -1,4 +1,4 @@
-//! Port of `odoo/addons/account/report/account_invoice_report.py`
+﻿//! Port of `odoo/addons/account/report/account_invoice_report.py`
 //! (unit account-rep-account_hash_integrity_templates): the invoices
 //! statistics SQL view (`account.invoice.report`) and the two abstract
 //! models of the invoice PDF reports (`report.account.report_invoice` and
@@ -280,6 +280,7 @@ pub async fn _select_list(table: &odoo_orm::query::TableSQL) -> OdooResult<Vec<S
     ])
 }
 
+#[allow(dead_code)] // kept for the real-crate API / not-yet-integrated units
 /// `table._with_model(table._model.with_context(sql_company_id=table.company_id))`
 /// (account_invoice_report.py:98): rebind the table on the model with the
 /// SQL of the company column in the context. A `Value` cannot carry an `SQL`

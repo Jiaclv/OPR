@@ -912,16 +912,58 @@ async fn check_around(previous: &Records, current: &Records, next_move: &Records
 /// mixin we are guaranteed to not have gaps, need to bypass to avoid
 /// concurrency issues.
 ///
-/// The check needs the `sequence.mixin` cache object
+/// The check reads the `sequence.mixin` transaction cache
 /// (`self._get_sequence_cache()`, `sequence_mixin.py` is ported by unit
-/// account-mdl-res_currency) and Python's
-/// `format_string.format(**format_values, seq=0)`; neither is available yet.
-fn is_computed_with_mixin(_move_: &Records) -> OdooResult<bool> {
-    todo!(
-        "TODO(port): account_move.py:6547 is_computed_with_mixin needs the sequence.mixin \
-         cache (`_get_sequence_cache`, unit account-mdl-res_currency) and \
-         format_string.format(**format_values, seq=0)"
+/// account-mdl-res_currency): `cache_key = (format_string.format(**format_values,
+/// seq=0), self._sequence_index and self[self._sequence_index])` is present in
+/// the cache. The cache key encoding is the one `_locked_increment` writes.
+async fn is_computed_with_mixin(recs: &Records, move_: &Records) -> OdooResult<bool> {
+    // if not move.name or move.name == '/':
+    let name = move_.get("name").await?;
+    if !name.is_truthy() || name.as_str() == Some("/") {
+        return Ok(false);
+    }
+    // format_string, format_values = move._get_sequence_format_param(move.name)
+    let format_param = super::util::call_value(
+        move_,
+        "_get_sequence_format_param",
+        &[name],
+        &Object::new(),
     )
+    .await?;
+    let Some(parts) = format_param.as_slice() else {
+        return Err(OdooError::internal("_get_sequence_format_param did not return a pair"));
+    };
+    let format_string = parts[0].to_string();
+    let mut format_values = parts[1].as_object().cloned().unwrap_or_default();
+    // format_values.pop('seq')
+    format_values.shift_remove("seq");
+    // cache_key = (format_string.format(**format_values, seq=0),
+    //               self._sequence_index and self[self._sequence_index])
+    let key_head =
+        crate::models::res_currency::sequence_regex::format_sequence(&format_string, &format_values, v!(0))?;
+    // `self._sequence_index` — the class attribute read through the dispatch
+    let sequence_index = match recs.call("_sequence_index", &[], &Object::new()).await? {
+        Ret::Value(value) => value,
+        Ret::None => Value::Bool(false),
+        Ret::Records(_) => {
+            return Err(OdooError::internal("_sequence_index did not return a value"))
+        }
+    };
+    let index_repr = if sequence_index.is_truthy() {
+        recs.get(&sequence_index.to_string()).await?.py_repr()
+    } else {
+        Value::Bool(false).py_repr()
+    };
+    let cache_key = format!("{key_head}\u{1}{index_repr}");
+    // return sequence_mixin_cache.get(cache_key) is not None
+    let cache = recs.env().cr().cache.lock().unwrap_or_else(|p| p.into_inner());
+    let in_cache = cache
+        .get(crate::models::res_currency::sequence_methods::SEQUENCE_CACHE_KEY)
+        .and_then(Value::as_object)
+        .map(|object| object.contains_key(&cache_key))
+        .unwrap_or(false);
+    Ok(in_cache)
 }
 
 method! {
@@ -1067,7 +1109,7 @@ method! {
             // Since the value is stored, we prevent unnecessary writes to
             // made_sequence_gap by only assigning the value if it differs from
             // the checks
-            let current_made_gap = ((!is_computed_with_mixin(&current_move)?
+            let current_made_gap = ((!is_computed_with_mixin(recs, &current_move).await?
                 || current_move.get("state").await?.as_str() != Some("posted"))
                 && check_around(&move_p1, &current_move, &move_n1).await?) as bool;
             if current_move.get("made_sequence_gap").await?.is_truthy() != current_made_gap {
@@ -1088,7 +1130,7 @@ method! {
             }
 
             if !move_p1.is_empty()
-                && (!is_computed_with_mixin(&current_move)?
+                && (!is_computed_with_mixin(recs, &current_move).await?
                     || current_move.get("state").await?.as_str() != Some("posted")
                     || move_p1.get("state").await?.as_str() != Some("posted"))
             {

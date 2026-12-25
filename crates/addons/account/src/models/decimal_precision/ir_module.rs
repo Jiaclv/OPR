@@ -187,17 +187,80 @@ odoo_orm::method! {
                 return Ok(Ret::Value(cached.clone()));
             }
         }
-        // The Python body walks `odoo.addons.<name>.models` with
-        // `getmembers` and collects the functions carrying the
-        // `_l10n_template` marker with `model == 'template_data'` (a Python
-        // introspection with no Rust equivalent); the port reads them from
-        // the process-wide template register instead (the `TemplateFunc`
-        // table of unit account-mdl-chart_template_2), and checks the addon's
-        // installability with `modules.Manifest.for_addon` (unit modules-graph).
-        todo!(
-            "TODO(port): ir_module.py:44-69 collects the @template('...', 'template_data') functions of the addon \
-             (needs the template register of unit account-mdl-chart_template_2 and Manifest::for_addon of unit modules-graph)"
-        );
+        // `chart_category = self.env.ref('base.module_category_accounting_localizations_account_charts')`
+        let chart_category = recs
+            .env()
+            .ref_("base.module_category_accounting_localizations_account_charts", true)
+            .await?
+            .ok_or_else(|| OdooError::internal("No record found for unique ID base.module_category_accounting_localizations_account_charts"))?;
+        // `if (self.category_id == chart_category or self.name == 'account')
+        //     and (modules.Manifest.for_addon(self.name) or {}).get('installable'):`
+        let category_id = recs.recs("category_id").await?;
+        let category_matches = !category_id.is_empty() && category_id == chart_category;
+        let installable = odoo_modules::module::manifest_for_addon(&name, false)?
+            .map(|addon| addon.manifest.installable)
+            .unwrap_or(false);
+        let mut templates: Vec<(String, Object)> = Vec::new();
+        if (category_matches || name == "account") && installable {
+            // The Python body walks `odoo.addons.<name>.models` with
+            // `getmembers` and collects the functions carrying the
+            // `_l10n_template` marker with `model == 'template_data'`; the
+            // port reads them from the process-wide template register (the
+            // `TemplateFunc` table of unit account-mdl-chart_template_2).
+            for func in crate::models::chart_template_2::template_register::template_register() {
+                // `template_function`: the marker's model is 'template_data',
+                // and the function originates from this module
+                // (`fct._module`, ir_module.py:55-56).
+                if func.model != "template_data" || func.module != name {
+                    continue;
+                }
+                // `if (template_values := fct(self.env['account.chart.template'])) is not None:`
+                let chart_template = recs.model("account.chart.template");
+                let code = func.template.unwrap_or("");
+                let Some(template_values) = func.call(&chart_template, code).await? else {
+                    continue;
+                };
+                // `country = template_values.get('country', '')`
+                let country = template_values.get("country").cloned().unwrap_or(Value::Bool(false));
+                // `country_code = country or code.split('_')[0] if country is not None else None`
+                let country_code = if country.is_null() {
+                    Value::Null
+                } else {
+                    match country.as_str().filter(|country| !country.is_empty()) {
+                        Some(country) => Value::from(country.to_string()),
+                        None => Value::from(code.split('_').next().unwrap_or("").to_string()),
+                    }
+                };
+                let mut entry = Object::new();
+                entry.insert("name".to_string(), template_values.get("name").cloned().unwrap_or(Value::Bool(false)));
+                entry.insert("parent".to_string(), template_values.get("parent").cloned().unwrap_or(Value::Bool(false)));
+                entry.insert(
+                    "sequence".to_string(),
+                    template_values.get("sequence").cloned().unwrap_or(v!(1)),
+                );
+                entry.insert("country".to_string(), country);
+                entry.insert("country_code".to_string(), country_code);
+                entry.insert(
+                    "visible".to_string(),
+                    template_values.get("visible").cloned().unwrap_or(Value::Bool(true)),
+                );
+                entry.insert("module".to_string(), Value::from(name.as_str()));
+                templates.push((code.to_string(), entry));
+            }
+        }
+        // `TEMPLATE_REGISTER[self.name] = frozendict(sorted(templates.items(),
+        // key=lambda kv: kv[1]['sequence']))` — the port sorts by the sequence
+        // value and keeps the order in the `Object`.
+        templates.sort_by_key(|(_code, entry)| entry.get("sequence").and_then(Value::as_i64).unwrap_or(1));
+        let mut sorted = Object::new();
+        for (code, entry) in templates {
+            sorted.insert(code, Value::Object(entry));
+        }
+        let sorted = Value::Object(sorted);
+        if let Ok(mut register) = TEMPLATE_REGISTER.lock() {
+            register.insert(name, sorted.clone());
+        }
+        Ok(Ret::Value(sorted))
     }
 }
 

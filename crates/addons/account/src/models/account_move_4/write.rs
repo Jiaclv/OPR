@@ -416,13 +416,13 @@ odoo_orm::method! {
 odoo_orm::method! {
     /// `create(vals_list)` — `@api.model_create_multi` (account_move.py:4019).
     ///
-    /// The with-blocks of the Python body (`with self._check_balanced(container):`
-    /// — a context manager of unit account-mdl-account_move_3 — and the sync
-    /// stack) cannot be entered through the dynamic call boundary yet: the
-    /// `todo!` below stands at the `_check_balanced` entry point and the rest
-    /// of the body is unreachable until the integrator wires the context
-    /// managers.
-    #[allow(unreachable_code, unused_variables, unused_mut, unused_assignments)]
+    /// The two nested with-blocks of the Python body —
+    /// `with self._check_balanced(container):` (a `@contextmanager` of unit
+    /// account-mdl-account_move_3) wrapping
+    /// `with ExitStack() as exit_stack, self._sync_dynamic_lines(container):` —
+    /// are entered through the in-crate `*_impl` functions: the balance check
+    /// wraps the sync stack, exactly like the Python nesting.
+    #[allow(unused_mut, unused_assignments)]
     pub(crate) async fn create(recs: &Records, args: &[Value], kwargs: &Object, cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
@@ -461,18 +461,16 @@ odoo_orm::method! {
         // Python: `container = {'records': self}`
         let container: SyncContainer = Arc::new(Mutex::new(recs.clone()));
 
-        // Python: `with self._check_balanced(container):` — a `@contextmanager`
-        // of account_move.py:2969 (unit account-mdl-account_move_3); a context
-        // manager cannot be entered through the dynamic call boundary yet.
-        todo!(
-            "TODO(port): account_move.py:4024 uses account.move._check_balanced (contextmanager, unit account-mdl-account_move_3)"
-        );
-
-        // Python: `with ExitStack() as exit_stack, self._sync_dynamic_lines(container):`
-        let moves = super::sync_stack::sync_dynamic_lines_impl(
+        // Python: `with self._check_balanced(container):` /
+        //         `with ExitStack() as exit_stack, self._sync_dynamic_lines(container):`
+        let moves = crate::models::account_move_3::checks::check_balanced_impl(
             recs,
             &container,
-            create_sync_body(recs, &container, &mut vals_list, kwargs, cx),
+            super::sync_stack::sync_dynamic_lines_impl(
+                recs,
+                &container,
+                create_sync_body(recs, &container, &mut vals_list, kwargs, cx),
+            ),
         )
         .await?;
 
@@ -844,11 +842,11 @@ odoo_orm::method! {
 
 /// The body of the `with self.env.protecting(...), self._check_balanced(container):`
 /// block of `write` (account_move.py:4126-4161), as a standalone async
-/// function taking the context manager state explicitly. The
-/// `_check_balanced` entry point is a `todo!` (a context manager of unit
-/// account-mdl-account_move_3), so the whole body stays unreachable until the
-/// integrator wires the context managers.
-#[allow(unreachable_code, unused_variables)]
+/// function taking the context manager state explicitly. The `_check_balanced`
+/// entry runs through the in-crate [`crate::models::account_move_3\
+/// ::checks::check_balanced_impl`] (the `@contextmanager` form of unit
+/// account-mdl-account_move_3), wrapping the sync stack like the Python
+/// nesting.
 async fn write_protected_body(
     recs: &Records,
     container: &SyncContainer,
@@ -859,17 +857,16 @@ async fn write_protected_body(
     kwargs: &Object,
     cx: &mut MethodCtx,
 ) -> OdooResult<Ret> {
-    // Python: `with self._check_balanced(container):` — a `@contextmanager`
-    // of account_move.py:2969 (unit account-mdl-account_move_3).
-    todo!(
-        "TODO(port): account_move.py:4126 uses account.move._check_balanced (contextmanager, unit account-mdl-account_move_3)"
-    );
-
-    // Python: `with self._sync_dynamic_lines(container):`
-    let res = super::sync_stack::sync_dynamic_lines_impl(
+    // Python: `with self._check_balanced(container):` /
+    //         `with self._sync_dynamic_lines(container):`
+    let res = crate::models::account_move_3::checks::check_balanced_impl(
         recs,
         container,
-        write_sync_body(recs, vals, review_done, review_todo, vals_state_posted, kwargs, cx),
+        super::sync_stack::sync_dynamic_lines_impl(
+            recs,
+            container,
+            write_sync_body(recs, vals, review_done, review_todo, vals_state_posted, kwargs, cx),
+        ),
     )
     .await?;
 

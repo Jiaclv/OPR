@@ -49,3 +49,8 @@
 ## Verification
 - `u.cmd account-mdl-account_account check` — 0 errors, 0 warnings.
 - `u.cmd account-mdl-account_account test` — 9 passed / 0 failed (meta + field order + constants, `_split_code_name` regex split, `ACCOUNT_CODE_NUMBER_REGEX` groups, `ACCOUNT_CODE_REGEX` shapes, `_get_internal_group` / `_get_name_search_account_types`, `_search_display_name` domain shapes, `test_compute_sql_hooks_through_the_orm`: the nine fields declare their hook and the registered `_compute_sql_code` / `_compute_sql_root_id` produce the expected SQL through a token, `test_search_placeholder_code`: the `in` / `=ilike` filters on the placeholder code SQL of a token query, the other operators give `None`).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire: the cross-model calls are dynamic by design and the
+  `compute_sql` hooks were wired by the lead earlier. The `super()` fallback of
+  `_search_panel_domain_image` (web's `Base._search_panel_domain_image`) is still
+  absent from the web crate, so that fallback stays unreachable here.

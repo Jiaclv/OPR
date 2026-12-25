@@ -73,3 +73,6 @@
   (company_2, company.py:1271), `get_inventory_accounting_value` (company_2),
   `_get_company_today` (`resource`), `res.currency.is_zero` (base),
   `account.move.line._read_group` and `account.move.search_fetch` (ORM).
+## Integration pass (account-integration, 2026-12-23)
+- Nothing to rewire: the extension composes into the `res.company` chain and
+  the cross-unit calls stay dynamic.

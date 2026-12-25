@@ -303,15 +303,11 @@ method! {
 
 /// The body of `_conditional_add_to_compute` (account_move.py:8264): mark
 /// ``fname`` to be computed on the records matching ``condition``.
-pub async fn conditional_add_to_compute<F, Fut>(
+pub async fn conditional_add_to_compute(
     recs: &Records,
     fname: &str,
-    condition: F,
-) -> OdooResult<()>
-where
-    F: Fn(&Records) -> Fut,
-    Fut: Future<Output = OdooResult<bool>>,
-{
+    condition: impl for<'a> Fn(&'a Records) -> odoo_orm::models_recordset::BoxedPredicate<'a> + Send + Sync,
+) -> OdooResult<()> {
     // field = self._fields[fname] — a KeyError on an unknown field, like Python
     recs.class().get_field(fname)?;
     let key = field_key(recs.model_name(), fname);
