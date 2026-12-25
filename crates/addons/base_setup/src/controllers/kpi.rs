@@ -71,11 +71,16 @@ fn current_test() -> bool {
 ///
 /// The canonical port is
 /// `odoo_addon_base::models::res_users_2::res_users::check_apikey_credentials`
-/// (unit base-res-users-2); the base addon is not a dependency of this unit
-/// crate, so the call site keeps a `todo!()`.
-fn _check_apikey_credentials(cr: &sql_db::Cursor, api_key: &str) -> OdooResult<Option<i64>> {
-    let _ = (cr, api_key);
-    todo!("TODO(port): controllers/kpi.py:102 uses res_users._check_apikey_credentials (unit base-res-users-2)")
+/// (unit base-res-users-2); the Python helper pins `scope='rpc'` and the
+/// default table.
+async fn _check_apikey_credentials(cr: &sql_db::Cursor, api_key: &str) -> OdooResult<Option<i64>> {
+    odoo_addon_base::models::res_users_2::res_users::check_apikey_credentials(
+        cr,
+        "rpc",
+        api_key,
+        "res_users_apikeys",
+    )
+    .await
 }
 
 /// `_db_kpi_summary(database, api_key)` (kpi.py:74): retrieve the KPI summary
@@ -131,7 +136,7 @@ pub async fn _db_kpi_summary(database: &str, api_key: &str) -> OdooResult<Option
             }
 
             // uid = _check_apikey_credentials(cr, scope='rpc', key=api_key)
-            let uid = _check_apikey_credentials(&cr, api_key)?;
+            let uid = _check_apikey_credentials(&cr, api_key).await?;
             // if not uid:
             if uid.is_none() {
                 _logger().error(format!("invalid api key for database {database:?}"));

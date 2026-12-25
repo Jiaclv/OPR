@@ -86,3 +86,17 @@
 - Replace the `_get_kpi_providers` todo with the manifest scan (unit
   modules-loading) plus a static provider registry; wire `current_test` to
   the modules crate's test flag.
+
+## Integration pass (base_setup-integration, 2026-12-25)
+- `_check_apikey_credentials` is no longer a `todo!()`: it calls
+  `odoo_addon_base::models::res_users_2::res_users::check_apikey_credentials`
+  (`&cr, "rpc", api_key, "res_users_apikeys"` — async: the wrapper gained
+  `async` and the caller inside `Cursor::autoclose` awaits it), exactly as
+  the note above spelled out.
+- The crate compiled and tested as a whole: `u.cmd base_setup-integration
+  check` zero errors / zero warnings; `u.cmd base_setup-integration test`
+  9 passed, 0 failed, 1 ignored (the pre-existing needs-PostgreSQL probe).
+- `_get_kpi_providers` and `current_test` stay `todo!()`: they need
+  odoo-modules (not a dependency of the crate — the lead adds the line) and,
+  for the provider loading, a static registration convention; see
+  base_setup-integration.md "For the integrator".

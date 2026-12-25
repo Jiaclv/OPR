@@ -60,6 +60,15 @@
 ## Dependencies added
 - none.
 
+## Integration pass (base_setup-integration, 2026-12-25)
+- The crate compiled and tested as a whole: this unit is the crate's only
+  model module and `models.rs::all()` already aggregates it in the Python
+  import order. **No code change** was needed in this file (the
+  integration-pass edit of this crate was in controllers/kpi.rs — see
+  base_setup-ctl-kpi.md).
+- `u.cmd base_setup-integration check`: zero errors, zero warnings.
+  `u.cmd base_setup-integration test`: 9 passed, 0 failed, 1 ignored.
+
 ## For the integrator
 - Nothing outside this file. `session_info` calls `super()`, which resolves
   at runtime through the composed `ir.http` chain (base/web).
