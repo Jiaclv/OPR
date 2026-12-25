@@ -215,7 +215,7 @@ if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
 # dependency crate to compile as a whole, which is only true later).
 # The addon crates that compile and pass as whole crates today (c.cmd test, or
 # their `<addon>-integration` unit: u.cmd test) - extend as crate units pass.
-$integratedAddons = @('base', 'web', 'uom', 'utm', 'analytic', 'digest', 'base_setup', 'web_tour')
+$integratedAddons = @('account', 'analytic', 'base', 'base_setup', 'digest', 'utm', 'uom', 'web', 'web_tour')
 foreach ($name in @($Only.Split(' ,') | Where-Object { $_ })) {
     if ($name -notmatch '^(.+)-integration$') { continue }
     $addon = $Matches[1]
