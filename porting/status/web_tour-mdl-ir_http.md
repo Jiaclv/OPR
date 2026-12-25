@@ -70,3 +70,13 @@
   `ir.attachment.create` — all through `recs.call(...)`, nothing to rewrite.
 - `modules.module.current_test` needs the modules-unit flag; until then the
   `tour_enabled` compute keeps its todo!().
+
+## Integration pass (web_tour-integration, 2026-12-25)
+- The crate compiled and tested as a whole on the first pass: this unit is
+  the crate's only module and `models.rs::all()` already aggregates it. **No
+  code change** was needed here.
+- `u.cmd web_tour-integration check`: zero errors, zero warnings.
+  `u.cmd web_tour-integration test`: 14 passed, 0 failed.
+- The `modules.module.current_test` todo stays (odoo-modules has no such
+  symbol yet — a lower-crate gap, also pending in odoo/src/netsvc.rs,
+  digest and base_setup).
