@@ -26,3 +26,10 @@ odoo_addon_bus = { path = "../bus" }
 odoo_addon_web = { path = "../web" }
 
 # ---- added while porting (keep this marker line) ----
+# html_editor/controllers/main.py: the requests transport of the link preview and
+# the fetches, `base64.b64decode` of the attachments, `uuid` of the attachment tokens
+reqwest = { workspace = true }
+base64 = { workspace = true }
+uuid = { workspace = true }
+# controllers/main.py `iap_jsonrpc`: odoo.addons.iap.tools.iap_tools
+odoo_addon_iap = { path = "../iap" }

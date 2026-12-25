@@ -9867,6 +9867,7 @@ dependencies = [
 name = "odoo_addon_html_editor"
 version = "20.0.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "odoo",
  "odoo-http",
@@ -9874,10 +9875,13 @@ dependencies = [
  "odoo-tools",
  "odoo_addon_base",
  "odoo_addon_bus",
+ "odoo_addon_iap",
  "odoo_addon_web",
  "regex",
+ "reqwest",
  "serde_json",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
