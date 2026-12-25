@@ -25,3 +25,6 @@ odoo_addon_base = { path = "../base" }
 odoo_addon_mail = { path = "../mail" }
 
 # ---- added while porting (keep this marker line) ----
+# calendar_event.py:716 `_calendar_event_ensure_token` and :758 `get_discuss_videocall_location`:
+# `uuid.uuid4()`
+uuid = { workspace = true }

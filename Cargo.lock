@@ -7067,6 +7067,7 @@ dependencies = [
  "regex",
  "serde_json",
  "unicode-normalization",
+ "uuid",
 ]
 
 [[package]]
