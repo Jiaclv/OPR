@@ -231,6 +231,21 @@
    "unit": "account-tools-structured_reference",
    "file": "tools/structured_reference",
    "python": "account/tools/structured_reference.py"
+  },
+  {
+   "unit": "account-mdl-account_bank_statement",
+   "file": "models/account_bank_statement",
+   "python": "account/models: account_bank_statement.py (488)"
+  },
+  {
+   "unit": "account-mdl-account_cash_rounding",
+   "file": "models/account_cash_rounding",
+   "python": "account/models: account_cash_rounding.py (129), account_code_mapping.py (90)"
+  },
+  {
+   "unit": "account-mdl-account_analytic",
+   "file": "models/account_analytic",
+   "python": "account/models: account_analytic_account.py (78), account_analytic_distribution_model.py (70), account_analytic_line.py (185), account_analytic_plan.py (80)"
   }
  ]
 }
