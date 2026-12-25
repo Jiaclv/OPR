@@ -3,39 +3,40 @@
  "kind": "tools",
  "units": [
   {
-   "unit": "bus-tls-websocket",
-   "file": "tools/misc",
-   "python": "bus/tools/misc.py (imported by websocket.py: ported and verified in the unit of that file)"
-  },
-  {
-   "unit": "bus-tls-websocket",
-   "file": "tools/notifications",
-   "python": "bus/tools/notifications.py (imported by websocket.py: ported and verified in the unit of that file)"
-  },
-  {
-   "unit": "bus-tls-websocket",
+   "unit": "bus-tls-bus_dispatcher",
    "file": "tools/orjson",
-   "python": "bus/tools/orjson.py (imported by websocket.py: ported and verified in the unit of that file)"
+   "python": "bus/tools/orjson.py (15), imported by bus_dispatcher.py and websocket.py"
   },
   {
-   "unit": "bus-tls-websocket",
-   "file": "bus_dispatcher",
-   "python": "bus/bus_dispatcher.py (imported by websocket.py: ported and verified in the unit of that file)"
+   "unit": "bus-tls-bus_dispatcher",
+   "file": "tools/misc",
+   "python": "bus/tools/misc.py (44), imported by notifications.py, bus_dispatcher.py and websocket.py"
   },
   {
-   "unit": "bus-tls-websocket",
+   "unit": "bus-tls-bus_dispatcher",
+   "file": "tools/notifications",
+   "python": "bus/tools/notifications.py (139), imported by bus_dispatcher.py"
+  },
+  {
+   "unit": "bus-tls-bus_dispatcher",
+   "file": "websocket_protocol",
+   "python": "bus/websocket_protocol.py (84): the frame / opcode / close code definitions, imported by bus_dispatcher.py and websocket.py"
+  },
+  {
+   "unit": "bus-tls-bus_dispatcher",
    "file": "session_helpers",
-   "python": "bus/session_helpers.py (imported by websocket.py: ported and verified in the unit of that file)"
+   "python": "bus/session_helpers.py (109), imported by bus_dispatcher.py and websocket.py"
+  },
+  {
+   "unit": "bus-tls-bus_dispatcher",
+   "file": "bus_dispatcher",
+   "python": "bus/bus_dispatcher.py (583)"
   },
   {
    "unit": "bus-tls-websocket",
    "file": "websocket",
-   "python": "bus/websocket.py"
-  },
-  {
-   "unit": "bus-tls-websocket",
-   "file": "websocket_protocol",
-   "python": "bus/websocket_protocol.py (imported by websocket.py: ported and verified in the unit of that file)"
+   "built_on": ["websocket_protocol", "bus_dispatcher", "session_helpers", "tools/orjson", "tools/misc", "tools/notifications"],
+   "python": "bus/websocket.py (1022)"
   }
  ]
 }

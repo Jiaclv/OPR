@@ -1,6 +1,7 @@
 {
  "addon": "mail",
  "kind": "controllers",
+ "built_on": ["tools/discuss"],
  "units": [
   {
    "unit": "mail-ctl-attachment",

@@ -22,6 +22,12 @@
 #                                     a shim to a newer state.
 #   Without   crates (dir names) not to depend on (must be covered by shims or
 #             not needed)
+#   Siblings  (addon units, from a "built_on" list in the plan) files of the
+#             unit's own crate the unit is built on, compiled read-only from a
+#             snapshot ($SnapshotRef) under deps/local/ of the unit crate: like
+#             the shims, commit the sibling unit and regenerate to move on.
+#             'tools/<name>' is declared inside an inline `tools` module, so
+#             `crate::tools::<name>` paths hold here and in the real crate.
 #
 # Idempotent: re-run after adding a unit. Cargo.toml, Cargo.lock, src/lib.rs and
 # deps/ are rewritten; target/ directories are left alone.
@@ -56,8 +62,10 @@ $httpContracts = @('dispatcher', 'session', 'routing_map')
 # geoip is not a contract file, but session/mod.rs (unit http-session) uses it,
 # so every shim that carries `session` must carry it too. router likewise:
 # since 7109f3c2 stream.rs serves an addon static file through
-# crate::router::root().get_static_file(..).
-$httpShim = @($httpCore + $httpContracts + @('geoip', 'router') | ForEach-Object { "odoo-http/$_" })
+# crate::router::root().get_static_file(..). ws (the websocket upgrade of the
+# bus addon, 2026-12-25) only uses root and response, but the bus units call
+# odoo_http::ws::upgrade_response.
+$httpShim = @($httpCore + $httpContracts + @('geoip', 'router', 'ws') | ForEach-Object { "odoo-http/$_" })
 # The crates above odoo-http / odoo-modules are not ready as a whole: the
 # units of odoo-service and odoo-tests go without them (and say so with todo!()).
 $above = @('odoo-orm', 'odoo-http', 'odoo-modules')
@@ -179,11 +187,19 @@ if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
         }
         $kind = ''
         if ($plan.PSObject.Properties.Name -contains 'kind') { $kind = [string]$plan.kind }
+        # "built_on" (on the plan, or on one unit): sibling files of the same
+        # crate the units are built on, e.g. mail-controllers.json lists
+        # "tools/discuss" for the Store
+        $planBuiltOn = @()
+        if ($plan.PSObject.Properties.Name -contains 'built_on') { $planBuiltOn = @($plan.built_on) }
         foreach ($group in ($plan.units | Group-Object unit)) {
+            $builtOn = $planBuiltOn
+            if ($group.Group[0].PSObject.Properties.Name -contains 'built_on') { $builtOn = @($group.Group[0].built_on) }
             $Units[$group.Name] = @{
                 Crate = "crates/addons/$addon"
                 Modules = @($group.Group | ForEach-Object { $_.file })
                 Includes = $addonShim
+                Siblings = @($builtOn | Where-Object { $_ })
                 Without = $addonWithout
                 Kind = $kind
             }
@@ -266,32 +282,73 @@ function Module-Lines([string]$crateRel, [string]$mod, [int]$levels) {
     return @(("#[path = `"$('../' * $levels)$rel`"]"), ('pub mod ' + $name + ';'))
 }
 
-function Unit-Module-Lines([string]$crateRel, $mods, [int]$levels, [string]$kind) {
+function Unit-Module-Lines([string]$crateRel, $mods, [int]$levels, [string]$kind, $siblings = @(), [string]$siblingRoot = '') {
     # the lib.rs lines declaring the files of one addon unit. A tools unit
     # mirrors the real crate: its `tools/<name>` files are declared inside an
     # inline `tools` module, so the files of a multi-file unit reference each
     # other with the paths that also hold once the crate is integrated
     # (`crate::tools::<name>` for a file of tools/, `crate::<name>` for a file
-    # of the root of the addon).
+    # of the root of the addon). The sibling files the unit is built on
+    # ($siblings, snapshots under $siblingRoot) are declared the same way, in
+    # the same `tools` block when they are files of tools/.
     $lines = @()
     $inTools = @($mods | Where-Object { $_.StartsWith('tools/') })
     $rest = @($mods | Where-Object { -not $_.StartsWith('tools/') })
     foreach ($mod in $rest) { $lines += (Module-Lines $crateRel $mod $levels) }
-    if ($inTools.Count -gt 0) {
-        if ($kind -eq 'tools') {
-            $lines += 'pub mod tools {'
-            foreach ($mod in $inTools) {
-                # inside the inline module a `#[path]` is resolved relative to
-                # src/tools/: one directory more
-                foreach ($line in (Module-Lines $crateRel $mod ($levels + 1))) { $lines += ('    ' + $line) }
-            }
-            $lines += '}'
-        }
-        else {
-            foreach ($mod in $inTools) { $lines += (Module-Lines $crateRel $mod $levels) }
-        }
+    if ($kind -ne 'tools') {
+        foreach ($mod in $inTools) { $lines += (Module-Lines $crateRel $mod $levels) }
+        $inTools = @()
+    }
+    $blocks = [ordered]@{}
+    foreach ($mod in $inTools) {
+        # inside the inline module a `#[path]` is resolved relative to
+        # src/tools/: one directory more
+        $blocks['tools'] = @(@($blocks['tools'] | Where-Object { $_ }) + @(Module-Lines $crateRel $mod ($levels + 1)))
+    }
+    foreach ($mod in $siblings) {
+        if (-not $mod.Contains('/')) { $lines += (Sibling-Lines $crateRel $mod $siblingRoot 1); continue }
+        $dir = $mod.Split('/')[0]
+        $blocks[$dir] = @(@($blocks[$dir] | Where-Object { $_ }) + @(Sibling-Lines $crateRel $mod $siblingRoot 2))
+    }
+    foreach ($dir in $blocks.Keys) {
+        $name = $dir.Replace('-', '_')
+        if ($RustKeywords -contains $name) { $name = 'r#' + $name }
+        $lines += ('pub mod ' + $name + ' {')
+        foreach ($line in $blocks[$dir]) { $lines += ('    ' + $line) }
+        $lines += '}'
     }
     return $lines
+}
+
+function Save-Sibling-Snapshot([string]$crateRel, $mods, [string]$snapRoot) {
+    # a snapshot ($SnapshotRef) of the sibling files of a unit (each file and
+    # its module directory) under deps/local/ of the unit crate
+    New-Item -ItemType Directory -Force -Path $snapRoot | Out-Null
+    foreach ($mod in $mods) {
+        $paths = @(& git -C $Root ls-tree -r --name-only $SnapshotRef -- "$crateRel/src/$mod.rs" "$crateRel/src/$mod")
+        if ($paths.Count -eq 0) { throw "sibling $mod of $crateRel is not committed at $SnapshotRef" }
+        $snapTar = Join-Path $snapRoot 'snapshot.tar'
+        & git -C $Root archive --format=tar -o $snapTar $SnapshotRef @paths
+        if ($LASTEXITCODE -ne 0) { throw "git archive $SnapshotRef failed for $mod" }
+        & tar -xf $snapTar -C $snapRoot
+        if ($LASTEXITCODE -ne 0) { throw "extracting the snapshot of $mod failed" }
+        Remove-Item -LiteralPath $snapTar
+    }
+}
+
+function Sibling-Lines([string]$crateRel, [string]$mod, [string]$snapRoot, [int]$depth) {
+    # the #[path] attribute + declaration of a sibling file of the unit's
+    # crate, compiled from its snapshot under deps/local/ of the unit crate;
+    # $depth = how many directories above deps/ the #[path] is resolved from
+    # (1: the root of the unit crate, 2: inside an inline module)
+    $rel = "$crateRel/src/$mod.rs"
+    if (-not (Test-Path -LiteralPath (Join-Path $snapRoot $rel))) {
+        $rel = "$crateRel/src/$mod/mod.rs"
+        if (-not (Test-Path -LiteralPath (Join-Path $snapRoot $rel))) { throw "sibling $mod of $crateRel is not in its snapshot" }
+    }
+    $name = $mod.Split('/')[-1].Replace('-', '_')
+    if ($RustKeywords -contains $name) { $name = 'r#' + $name }
+    return @(("#[path = `"$(('../' * $depth))deps/local/$rel`"]"), ('pub mod ' + $name + ';'))
 }
 
 $WorkspaceDeps = Read-WorkspaceDependencies (Join-Path $Root 'Cargo.toml')
@@ -323,6 +380,15 @@ foreach ($unit in $UnitNames) {
             $shims[$other] += $mod.Split('/')[1]
         }
         else { $localIncludes += $mod }
+    }
+    # sibling files of the unit's own crate it is built on (addon "built_on"):
+    # a snapshot of them under deps/local/, like the shims
+    $siblings = @()
+    if ($info.ContainsKey('Siblings')) { $siblings = @($info.Siblings | Where-Object { $_ }) }
+    $siblingRoot = Join-Path $unitDir 'deps/local'
+    if ($siblings.Count -gt 0) {
+        if (Test-Path -LiteralPath $siblingRoot) { Remove-Item -Recurse -Force -LiteralPath $siblingRoot }
+        Save-Sibling-Snapshot $crateRel $siblings $siblingRoot
     }
 
     # ---- the shim packages ----------------------------------------------------
@@ -450,10 +516,13 @@ foreach ($unit in $UnitNames) {
         "// Scratch crate of porting unit `"$unit`".",
         ''
     )
+    if ($siblings.Count -gt 0) {
+        $lib += '// Built on (other units of this crate, a snapshot of the committed files; read-only here): ' + ($siblings -join ', ')
+    }
     $lib += '// Owned by this unit:'
     $kind = ''
     if ($info.ContainsKey('Kind')) { $kind = [string]$info.Kind }
-    $lib += (Unit-Module-Lines $crateRel @($info.Modules) 5 $kind)
+    $lib += (Unit-Module-Lines $crateRel @($info.Modules) 5 $kind $siblings $siblingRoot)
     if ($localIncludes.Count -gt 0) {
         $lib += ''
         $lib += '// Built on (other units of this crate; read-only here):'
