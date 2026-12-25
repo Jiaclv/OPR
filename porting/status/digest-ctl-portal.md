@@ -76,3 +76,13 @@
   `action_unsubscribe` / `action_set_periodicity` (unit digest-mdl-digest),
   `res.users.has_group` / the `share` field (the base addon's res.users with
   the digest extension).
+
+## Integration pass (digest-integration, 2026-12-25)
+- The crate compiled and tested as a whole: `u.cmd digest-integration test`
+  19 passed (this unit's 6 included), 0 failed; the check is warning-free.
+- **No code change in this file**: the `req.render(..)` switch-back the
+  INTEGRATION note asked for is still blocked — the snapshot's
+  `Request::render` future is still not `Send` (`ResponseBody::Stream(
+  axum::body::Body)` makes `Response` `!Sync`, and the non-lazy branch
+  holds the `Response` across an await). The inlined lazy-render form
+  stays.

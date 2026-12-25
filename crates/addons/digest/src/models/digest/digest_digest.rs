@@ -114,17 +114,6 @@ pub fn id_or_false(recs: &Records) -> OdooResult<Value> {
     }
 }
 
-/// The `Value` of a `Ret` known to carry one (`Ret::None` reads as the falsy
-/// `False`; a recordset result reads as its ids — a `Records` cannot be stored
-/// in a `Value`, contract §14).
-pub fn into_value(ret: Ret) -> Value {
-    match ret {
-        Ret::Value(value) => value,
-        Ret::None => Value::Bool(false),
-        Ret::Records(recs) => rec_ids_value(&recs).unwrap_or(Value::Bool(false)),
-    }
-}
-
 /// The `Value` a dynamic call returned, when it must carry one.
 pub fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
     match ret {

@@ -1,8 +1,6 @@
 //! Port of `odoo/addons/digest/models/res_users.py` (unit digest-mdl-digest):
 //! `class ResUsers` (`_inherit = "res.users"`).
 
-use std::sync::Arc;
-
 use odoo::prelude::*;
 use odoo_orm::addon::ModelDef;
 use odoo_orm::domains::Domain;
@@ -82,9 +80,4 @@ method! {
         }
         Ok(users.into())
     }
-}
-
-/// The classes of this unit file, for `models::all()`.
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    vec![Arc::new(ResUsers)]
 }

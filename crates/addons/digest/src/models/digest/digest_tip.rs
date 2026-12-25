@@ -1,8 +1,6 @@
 //! Port of `odoo/addons/digest/models/digest_tip.py` (unit digest-mdl-digest):
 //! `class DigestTip` (`_name = 'digest.tip'`).
 
-use std::sync::Arc;
-
 use odoo::prelude::*;
 use odoo_orm::addon::ModelDef;
 use odoo_orm::fields::FieldDef;
@@ -70,9 +68,4 @@ method! {
             .ok_or_else(|| OdooError::missing("base.group_user"))?;
         Ok(Ret::Value(super::digest_digest::id_or_false(&group)?))
     }
-}
-
-/// The classes of this unit file, for `models::all()`.
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    vec![Arc::new(DigestTip)]
 }

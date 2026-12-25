@@ -149,3 +149,21 @@
   `digest.digest.company_id` navigation.
 - The `TranslateSpec::Callable` slot of `tip_description` should carry
   `html_translate` once the i18n unit ports it (currently `true`).
+
+## Integration pass (digest-integration, 2026-12-25)
+- The crate compiled and tested as a whole: `u.cmd digest-integration check`
+  then `u.cmd digest-integration test` (19 passed, 0 failed). This unit's
+  files carry the module tree and `defs()` in the Python file order as the
+  real crate expects.
+- Two integration-pass cleanups touched this unit's files (the flat unit
+  layout's leftovers, all four `dead_code` warnings of the first integrated
+  build): the never-called per-file aggregators
+  `digest_tip::defs()` / `res_config_settings::defs()` / `res_users::defs()`
+  were deleted (the entry `models/digest.rs::defs()` constructs the
+  recordset inline; the tests read the entry), and the never-used helper
+  `digest_digest::into_value` was removed (its siblings
+  `ret_value`/`ret_records`/`rec_ids_value`/… stay and are the shared
+  owners). The now-unused `use std::sync::Arc;` went with them.
+- `kpi_icon_for_module` (kpi.rs) stays `todo!()`: `get_module_icon` exists
+  in odoo-modules, but `odoo-modules` is not a dependency of the digest
+  crate — the lead adds the line (see digest-integration.md).

@@ -2,8 +2,6 @@
 //! digest-mdl-digest): `class ResConfigSettings` (`_inherit =
 //! 'res.config.settings'`).
 
-use std::sync::Arc;
-
 // no `use odoo::prelude::*;` here: the file declares fields only, and the
 // unused import would warn
 use odoo_orm::addon::ModelDef;
@@ -36,9 +34,4 @@ impl ModelDef for ResConfigSettings {
             FieldDef::many2one("digest_id", "digest.digest").string("Digest Email"),
         ]
     }
-}
-
-/// The classes of this unit file, for `models::all()`.
-pub fn defs() -> Vec<Arc<dyn ModelDef>> {
-    vec![Arc::new(ResConfigSettings)]
 }
