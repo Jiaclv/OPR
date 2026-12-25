@@ -74,3 +74,17 @@
   `raise_user_error` wrapping over an unreachable loopback URL, the error
   classification, the mail-domain search vectors, the endpoint resolution
   through a `get_str` stub on a null cursor).
+
+## Integration pass (iap-integration, 2026-12-25)
+- **No code change in this file**: the integrated crate compiles it as
+  `src/tools/iap_tools.rs` under the real `lib.rs` (`pub mod tools;`), so
+  the generator `#[path]` hand-fix described above applies only to the
+  scratch unit crates.
+- The model unit's seams now call into this module through
+  `crate::tools::iap_tools::*` (`iap_get_endpoint`, `iap_jsonrpc` with
+  `From<IapError> for OdooError`, and `current_test()` for
+  `modules.module.current_test`) — the consumers this file's "For the
+  integrator" note anticipated.
+- `u.cmd iap-integration check`: zero errors, zero warnings.
+  `u.cmd iap-integration test`: 15 passed, 0 failed (the 7 of the model
+  unit plus the 8 of this file).

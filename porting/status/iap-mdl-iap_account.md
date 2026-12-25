@@ -122,3 +122,26 @@
   `crates/addons/iap/Cargo.toml` — regenerate the unit crates (or add the
   three deps) before filling the seams; `sha1` must be added to the addon
   crate first.
+
+## Integration pass (iap-integration, 2026-12-25)
+- **All six seams of this file are filled** exactly as the note above
+  spelled out (`reqwest`/`uuid`/`sha1` were meanwhile added to
+  `crates/addons/iap/Cargo.toml` below the marker, and the integration
+  scratch crate carries the same four deps):
+  `iap_get_endpoint` / `iap_jsonrpc` call
+  `crate::tools::iap_tools::*` (same crate now; the `IapError` →
+  `OdooError` mapping through the tools unit's `From` impl, Python defaults
+  `method='call'`, `timeout=15`, `raise_user_error=False`),
+  `requests_post_json` is reqwest POST-json + `error_for_status()` +
+  `.json()`, `sha1_hexdigest` is the `sha1` crate, the `account_token`
+  default is `uuid::Uuid::new_v4().simple()`, and `module_current_test`
+  reads `crate::tools::iap_tools::current_test()` (the tools unit's
+  stand-in for `modules.module.current_test`).
+- The unused module-local `DEFAULT_ENDPOINT` (iap_account.py:22) is NOT
+  mirrored anymore: Python never uses this copy in iap_account.py (the
+  resolution reads `iap_tools.DEFAULT_ENDPOINT`) — the port keeps only the
+  owner in `tools::iap_tools`, with a comment at the old site (this was the
+  one dead-code warning of the first integrated build).
+- The crate compiled and tested as a whole: `u.cmd iap-integration check`
+  zero errors / zero warnings; `u.cmd iap-integration test` 15 passed,
+  0 failed. No `todo!()` remains in this file.

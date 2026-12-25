@@ -7,8 +7,10 @@
 //! extension.
 //!
 //! Calls into `iap/tools/iap_tools.py` (`iap_get_endpoint`, `iap_jsonrpc`,
-//! unit iap-tls-iap_tools) and the `requests` HTTP calls stay `todo!()` seams
-//! (see the status file); `module.current_test` (`odoo.modules`) too.
+//! the same crate since the integration pass) and the `requests` HTTP calls
+//! run through `reqwest`; `module.current_test` reads the
+//! `tools::iap_tools` flag (the port's stand-in for
+//! `odoo.modules.module.current_test`).
 
 use std::sync::Arc;
 
@@ -34,8 +36,11 @@ fn ret_value(ret: Ret, what: &str) -> OdooResult<Value> {
     }
 }
 
-/// `DEFAULT_ENDPOINT = 'https://iap.odoo.com'` (iap_account.py:22).
-pub const DEFAULT_ENDPOINT: &str = "https://iap.odoo.com";
+// `DEFAULT_ENDPOINT = 'https://iap.odoo.com'` (iap_account.py:22) is NOT
+// mirrored here: Python never uses this module-local copy (the endpoint
+// resolution reads `iap_tools.DEFAULT_ENDPOINT`, iap_tools.py:14/91, and
+// nothing imports the iap_account one) — the port keeps only the owner,
+// `crate::tools::iap_tools::DEFAULT_ENDPOINT`.
 
 /// `_logger = logging.getLogger(__name__)`
 /// (`odoo.addons.iap.models.iap_account`).
@@ -44,46 +49,76 @@ fn logger() -> Logger {
 }
 
 /// `iap_tools.iap_get_endpoint(self.env)` — the endpoint of the IAP server
-/// (iap_tools.py, unit iap-tls-iap_tools).
-async fn iap_get_endpoint(_recs: &Records) -> OdooResult<String> {
-    todo!("TODO(port): iap_account.py:96 uses iap.tools.iap_tools.iap_get_endpoint (unit iap-tls-iap_tools)")
+/// (iap_tools.py:90, unit iap-tls-iap_tools; the same crate since the
+/// integration).
+async fn iap_get_endpoint(recs: &Records) -> OdooResult<String> {
+    crate::tools::iap_tools::iap_get_endpoint(recs.env()).await
 }
 
 /// `iap_tools.iap_jsonrpc(url=..., params=..., timeout=...)` — the JSON-RPC
-/// call to the IAP server (iap_tools.py, unit iap-tls-iap_tools). The Python
-/// raises `RequestException` on transport errors; the port returns an
-/// `OdooError` for any error (the callers only distinguish success/failure).
-async fn iap_jsonrpc(_url: &str, _params: &Value, _timeout: Option<i64>) -> OdooResult<Value> {
-    todo!("TODO(port): iap_account.py:155 uses iap.tools.iap_tools.iap_jsonrpc (unit iap-tls-iap_tools)")
+/// call to the IAP server (iap_tools.py:104, unit iap-tls-iap_tools; the
+/// same crate since the integration). The Python raises
+/// `RequestException`/`InsufficientCreditError` on errors; the port returns
+/// an `OdooError` for any error (the callers only distinguish
+/// success/failure — the exception types are documented in the status file).
+/// The Python defaults are `method='call'`, `timeout=15`,
+/// `raise_user_error=False`.
+async fn iap_jsonrpc(url: &str, params: &Value, timeout: Option<i64>) -> OdooResult<Value> {
+    crate::tools::iap_tools::iap_jsonrpc(
+        url,
+        "call",
+        Some(params.clone()),
+        timeout.unwrap_or(15).max(0) as u64,
+        false,
+    )
+    .await
+    .map_err(OdooError::from)
 }
 
 /// `requests.post(url, json=..., timeout=...)` followed by
 /// `resp.raise_for_status()` and `resp.json()` — the three lines the Python
-/// always runs together. The `reqwest` crate is missing from this unit crate's
-/// Cargo.toml (it is already in `crates/addons/iap/Cargo.toml`).
-async fn requests_post_json(_url: &str, _json: &Value, _timeout: i64) -> OdooResult<Value> {
-    todo!("TODO(port): iap_account.py:100 uses requests.post/raise_for_status/resp.json — reqwest is missing from the unit Cargo.toml")
+/// always runs together (`reqwest`, the port's `requests`).
+async fn requests_post_json(url: &str, json: &Value, timeout: i64) -> OdooResult<Value> {
+    let client = reqwest::Client::builder().build().map_err(|error| OdooError::internal(error.to_string()))?;
+    let response = client
+        .post(url)
+        .json(&json.to_json())
+        .timeout(std::time::Duration::from_secs(timeout.max(0) as u64))
+        .send()
+        .await
+        .map_err(|error| OdooError::internal(error.to_string()))?
+        // `resp.raise_for_status()`
+        .error_for_status()
+        .map_err(|error| OdooError::internal(error.to_string()))?;
+    let payload = response
+        .json::<serde_json::Value>()
+        .await
+        .map_err(|error| OdooError::internal(error.to_string()))?;
+    Ok(Value::from_json(payload))
 }
 
-/// `module.current_test` (`odoo.modules.module`, unit modules-loading).
+/// `module.current_test` (`odoo.modules.module`): the flag the test framework
+/// flips while tests run. The port keeps it in `tools::iap_tools` (the same
+/// crate) until the module machinery grows the real flag — see the status
+/// file.
 async fn module_current_test() -> OdooResult<bool> {
-    todo!("TODO(port): iap_account.py:116 uses odoo.modules.module.current_test (unit modules-loading)")
+    Ok(crate::tools::iap_tools::current_test())
 }
 
-/// `hashlib.sha1(data).hexdigest()` — the `sha1` crate is missing from this
-/// unit crate's Cargo.toml.
-fn sha1_hexdigest(_data: &[u8]) -> OdooResult<String> {
-    todo!("TODO(port): iap_account.py:314 uses hashlib.sha1(...).hexdigest() — sha1 is missing from the unit Cargo.toml")
+/// `hashlib.sha1(data).hexdigest()` (iap_account.py:314).
+fn sha1_hexdigest(data: &[u8]) -> OdooResult<String> {
+    use sha1::Digest;
+    let mut hasher = sha1::Sha1::new();
+    hasher.update(data);
+    Ok(hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// `default=lambda s: uuid.uuid4().hex` (iap_account.py:36) — the `uuid`
-/// crate is missing from this unit crate's Cargo.toml.
+/// `default=lambda s: uuid.uuid4().hex` (iap_account.py:36): the 32
+/// hexadecimal characters of a uuid4.
 fn default_account_token() -> DefaultFn {
     Arc::new(|_recs: &Records| {
         Box::pin(async {
-            todo!(
-                "TODO(port): iap_account.py:36 default=lambda s: uuid.uuid4().hex — uuid is missing from the unit Cargo.toml"
-            )
+            Ok(Value::from(uuid::Uuid::new_v4().simple().to_string()))
         })
     })
 }
