@@ -112,6 +112,11 @@ tools 单元是**纯 Python 模块**（没有模型类，也没有路由）：�
 - 真实的 `odoo`（`odoo::prelude::*`、`odoo::config`、`odoo::sql_db`、`odoo::release`…）和
   `odoo-tools` crate（`odoo_tools::…`：safe_eval、sql、misc、date_utils、mail、image、xml_utils、i18n…）。
 - base 的模型之间互相调用一律动态（`recs.model("ir.model.data").call(..)`），不需要静态依赖。
+- 任务说明你的单元**建立在（built on）**同 crate 的兄弟文件上时（计划里的 `built_on`，例如 mail
+  的控制器单元建立在 `tools/discuss` 上），这些文件已经按真实路径编进了你的单元工程
+  （`porting/tmp/units/<unit>/deps/local/`：lead 生成工程时已提交文件的快照，只读）：直接
+  `use crate::tools::discuss::Store;` 这样用，不要为它们写 `todo!()`，也不要改它们。
+  集成后路径不变。快照停留在生成时的状态：需要更新的状态就在汇报里告诉 lead。
 
 ## 6. 测试
 
