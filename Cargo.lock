@@ -19285,6 +19285,7 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+ "zip 2.6.1",
 ]
 
 [[package]]

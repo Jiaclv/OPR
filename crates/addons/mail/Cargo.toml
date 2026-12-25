@@ -57,3 +57,5 @@ scraper = { workspace = true }
 chardetng = { workspace = true }
 encoding_rs = { workspace = true }
 url = { workspace = true }
+# mail/controllers/attachment.py `_make_zip`: the zip archive of the attachments
+zip = { workspace = true }
