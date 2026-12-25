@@ -26,3 +26,5 @@ odoo_addon_portal = { path = "../portal" }
 odoo_addon_resource = { path = "../resource" }
 
 # ---- added while porting (keep this marker line) ----
+# digest/models/digest.py `kpi_icon_for_module`: `odoo.modules.module.get_module_icon`
+odoo-modules = { path = "../../core/odoo-modules" }
