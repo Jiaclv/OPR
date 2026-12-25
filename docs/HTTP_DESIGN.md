@@ -16,6 +16,7 @@ every addon agree. As with `docs/ORM_DESIGN.md`: change this file first, then co
 | `requestlib` | `http/requestlib.py` | `Request`, `borrow_request`, `fragment_to_query_string`, `is_cors_preflight` |
 | `response` | `http/response.py` | `Response`, `FutureResponse` |
 | `stream` | `http/stream.py` | `Stream`, `content_disposition` |
+| `ws` | — (no Python file: the upgrade plumbing of `http/server.py` + hyper) | websocket protocol upgrades: `UpgradedStream`, `OnUpgrade`, `upgrade_response` (the `/websocket` handshake of the bus addon, §8.1) |
 | `facade` | `http/_facade.py` | the helpers that survive without werkzeug proxies (`abort`, `get_response`) |
 | `routing_map` | `http/routing_map.py` | `Controller` / `Route` definitions, rule generation, path converters |
 | `router` | `http/router.py` | `Application` (the WSGI app → a tower `Service`), `db_list`, `db_filter`, `dispatch_rpc` |
@@ -179,15 +180,71 @@ the Python methods `load` (from status / data / headers / cookies tuples),
 axum. `Stream` serves files with `Range` support and `content_disposition`
 (`tokio::fs` + `tokio_util::io::ReaderStream`).
 
+### 8.1 Websocket upgrades (`ws`)
+
+The `/websocket` handshake of the bus addon
+(`addons/bus/websocket.py`, `WebsocketConnectionHandler.open_connection`,
+834-876) returns a 101 `Response` whose `call_on_close` callback serves the
+websocket session on the raw connection (`environ['socket']`,
+http/server.py:165, bus websocket.py:853). The port carries that on
+`odoo_http::ws`, with hyper's upgrade mechanism doing the protocol switch:
+
+- `ws::upgrade_response(headers, on_upgrade) -> OdooResult<Response>` — the
+  handler computes the handshake headers (`Upgrade: websocket`,
+  `Connection: Upgrade`, `Sec-WebSocket-Accept` — RFC 6455 4.2.2:
+  `base64(sha1(sec-websocket-key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))`,
+  exactly what `_get_handshake_response` at bus websocket.py:879-899 does)
+  and gets back the 101 `Response` plus the callback. The error stands for
+  the Python `KeyError` on `environ['socket']`, re-raised as `RuntimeError`
+  (bus websocket.py:869-871): the request carries no pending upgrade.
+- `ws::OnUpgrade = Arc<dyn Fn(UpgradedStream) -> BoxFuture<'static, ()> +
+  Send + Sync>` — the `response.call_on_close(lambda:
+  cls._serve_forever(...))` of the Python code; the port runs it in its own
+  task once the 101 head was written (the `wsgi_response.close()` of the
+  `h11.SWITCHED_PROTOCOL` branch, server.py:275-276). A failed upgrade ends
+  the task with a warning.
+- `ws::UpgradedStream` — the upgraded connection (hyper's
+  `hyper::upgrade::Upgraded` wrapped): the byte pipe the websocket frames of
+  the `Websocket` class go through (bus websocket.py:194), as a
+  `tokio::io::AsyncRead + AsyncWrite`, with `peer()` for the client address
+  (`getpeername()`). The bytes hyper read ahead of the handshake (the
+  `prelude` of the Python `Websocket`, server.py:166) are replayed first, so
+  the callback takes no prelude argument.
+
+The handshake validation itself (`_assert_handshake_validity`, bus
+websocket.py:922-954) and the session save (websocket.py:866-867) stay with
+the caller, as in Python. A bus handler shape:
+
+```ignore
+let mut headers = HeaderMap::new();
+headers.insert(header::UPGRADE, HeaderValue::from_static("websocket"));
+headers.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
+headers.insert(header::SEC_WEBSOCKET_ACCEPT, accept.try_into()?); // RFC 6455 4.2.2
+let response = odoo_http::ws::upgrade_response(headers, Arc::new(move |stream| {
+    Box::pin(async move { Websocket::new(stream, db, version).serve_forever().await })
+}))?;
+// session_store().save(request.session) like websocket.py:866-867, then return
+```
+
 ## 9. Server
 
 `server.py` is a gevent base server (`HTTPSocket`); the Rust port listens with
-`tokio::net::TcpListener` on `http_port` (and on `gevent_port` for websockets,
-later) and serves the `Application` through `axum::serve`, behind
-`tower_http` layers (compression, trace). The per-request steps of
-`HTTPSocket.process_request` (logging via `server_log::http_log`, limits, the
-`HTTPBodyReader` size limits) are ported where they apply; gevent-specific code
-(coroutine pools, `gevent.spawn`) is Dropped and listed.
+`tokio::net::TcpListener` on `http_port` and serves the `Application` through
+`axum::serve`, behind `tower_http` layers (compression, trace). The
+per-request steps of `HTTPSocket.process_request` (logging via
+`server_log::http_log`, limits, the `HTTPBodyReader` size limits) are ported
+where they apply; gevent-specific code (coroutine pools, `gevent.spawn`) is
+Dropped and listed.
+
+The connections are served with HTTP upgrades enabled (`with_upgrades()` on
+the hyper http1 connections of `HTTPSocket::process_request`;
+`axum::serve` uses `serve_connection_with_upgrades` on its own): after a 101
+response hyper hands the raw connection over and the upgrade callback of
+§8.1 runs in its own task — the port of the `h11.SWITCHED_PROTOCOL` branch of
+`HTTPSocket.process_request` (server.py:263-278). Like the Python threaded
+server (which puts `environ['socket']` in the environ of the
+non-preforked mode, server.py:163-166), the websockets live on the ordinary
+`http_port` connections; there is no `gevent_port` listener of its own.
 
 ## 10. Units
 

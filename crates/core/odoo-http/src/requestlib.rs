@@ -148,6 +148,14 @@ impl HttpRequest {
         self.header("host")
     }
 
+    /// The request extensions: the server keeps the connection pieces there
+    /// that the Python environ carried (`environ['socket']` of a websocket
+    /// handshake, the `ConnectInfo` peer address of `REMOTE_ADDR`, ...). See
+    /// `crate::ws` for the consumer.
+    pub fn extensions(&self) -> &http::Extensions {
+        self.http.extensions()
+    }
+
     /// `get_data()`: the buffered body.
     pub fn body(&self) -> &Bytes {
         self.http.body()

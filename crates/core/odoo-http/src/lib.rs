@@ -15,6 +15,7 @@ pub mod server;
 pub mod server_log;
 pub mod session;
 pub mod stream;
+pub mod ws;
 
 /// Everything a port of code in this layer usually imports.
 pub mod prelude {

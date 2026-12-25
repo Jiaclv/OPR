@@ -15,9 +15,12 @@
 //!
 //! - `HTTPSocket.__init__` / `process_request`: [`HTTPSocket`] keeps the
 //!   accepted socket, the client address and the `prelude` bytes; the
-//!   connection is served by hyper (`serve_connection`, with
-//!   [`SocketIo`] as the stand-in of hyper-util's `TokioIo`), whose
-//!   per-request callbacks are [`HTTPService`].
+//!   connection is served by hyper (`serve_connection` with `with_upgrades()`,
+//!   with [`SocketIo`] as the stand-in of hyper-util's `TokioIo`), whose
+//!   per-request callbacks are [`HTTPService`]. The
+//!   `h11.SWITCHED_PROTOCOL` branch of the Python method (the websocket
+//!   handshake answering 101, server.py:263-278) is hyper's upgrade
+//!   mechanism — [`crate::ws`] carries the application side of it.
 //! - `start_response(status, response_headers)`: [`start_response`] — the
 //!   status and the header list are the fields of the application's response
 //!   already; the mandatory `Connection` / `Server` / `Date` headers are
@@ -247,7 +250,11 @@ impl HTTPSocket {
         let mut builder = http1::Builder::new();
         // The `max_incomplete_event_size` of the h11 connection.
         builder.max_header_size(MAX_INCOMPLETE_EVENT_SIZE as usize);
-        if let Err(error) = builder.serve_connection(io, service).await {
+        // `with_upgrades()`: keep serving after a 101 response and hand the
+        // raw connection over (`hyper::upgrade::on`), the hyper stand-in of
+        // the `h11.SWITCHED_PROTOCOL` branch of the Python method
+        // (server.py:263-278 — the websocket handshake; see `crate::ws`).
+        if let Err(error) = builder.serve_connection(io, service).with_upgrades().await {
             if error.is_parse() || error.is_user() || error.is_timeout() {
                 // `except h11.RemoteProtocolError` — hyper answered with a
                 // 4xx and closed the socket; log the line the Python error
@@ -269,10 +276,19 @@ impl HTTPSocket {
 /// The `TokioIo` adapter of hyper-util (hyper-util is not a dependency of
 /// this crate): a tokio stream over hyper's `rt::Read` / `rt::Write`. The
 /// `prelude` bytes of `HTTPSocket.__init__` are handed over before the
-/// socket reads.
-struct SocketIo<T> {
+/// socket reads. The `ws` tests reuse it to serve a hyper connection over a
+/// raw socket without the whole application.
+pub(crate) struct SocketIo<T> {
     io: T,
     prelude: Bytes,
+}
+
+impl<T> SocketIo<T> {
+    /// A connection with no prelude (the test serving path).
+    #[cfg(test)]
+    pub(crate) fn plain(io: T) -> SocketIo<T> {
+        SocketIo { io, prelude: Bytes::new() }
+    }
 }
 
 impl<T: tokio::io::AsyncRead + Unpin> hyper::rt::Read for SocketIo<T> {
@@ -519,8 +535,9 @@ fn _log(
 /// and the headers are its fields already, and hyper serializes them (the
 /// `self.h11response = h11response_cls(...)` dance is hyper's). The headers
 /// are lowercased by the `http` crate, like the Python `start_response`
-/// lowercases them for h11.
-fn start_response(
+/// lowercases them for h11. The `ws` tests reuse it on the handshake
+/// response, like `HTTPService::process_request` does.
+pub(crate) fn start_response(
     response: http::Response<Body>,
     ip: Option<&str>,
     req: &http::request::Parts,
@@ -704,8 +721,10 @@ impl Drop for CountingStream {
 /// going through [`HTTPService::process_request`] (the per-request steps of
 /// `HTTPSocket.process_request`). The service servers of odoo-service bind
 /// `http_interface:http_port` and hand the listener over — the Python binds
-/// in odoo/service/server.py, not in http/server.py. The `gevent_port`
-/// listener (the websockets of the evented server) is not ported yet.
+/// in odoo/service/server.py, not in http/server.py. `axum::serve` serves
+/// its connections with upgrades enabled (`serve_connection_with_upgrades`),
+/// like [`HTTPSocket::process_request`] does on its own connections, so the
+/// websockets of `crate::ws` work on both serving paths.
 pub async fn serve(listener: TcpListener) -> io::Result<()> {
     let app = axum::Router::new().fallback_service(HTTPService::new(None));
     // The ConnectInfo extension carries the client address to the
