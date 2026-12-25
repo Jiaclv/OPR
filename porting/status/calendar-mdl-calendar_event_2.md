@@ -126,7 +126,7 @@
   `action_mass_archive` (the `_get_archive_values` writes, the `_stop_at`
   future branch and the self_only base-event re-selection),
   `_skip_send_mail_status_update`.
-- Tests (33, all passing): the registration metadata (75 names in Python
+- Tests (35, all passing): the registration metadata (75 names in Python
   order + decorators); the shared pure helpers (py_round half-to-even, the
   TIME_REGEX scanner incl. the bare-hour lookahead filter, babel parse_time
   shapes, url_encode sorting/quoting, the ParsedUrl roundtrip,
@@ -150,7 +150,11 @@
   `_skip_send_mail_status_update` + the frontend stubs,
   `action_open_composer`, `action_join_meeting` + `action_join_video_call`,
   `action_mass_deletion` self_only unlink, `_onchange_allday`,
-  `_onchange_name_extract_time` (the quick-create gate).
+  `_onchange_name_extract_time` (the quick-create gate),
+  `_calendar_event_ensure_token` (a uuid4 written through the sudo write and
+  read back; an existing token returned without a write) and
+  `get_discuss_videocall_location` (the
+  `{base}/calendar/join_videocall/{uuid4-hex}` shape).
 
 ## Not ported (todo!() in code)
 - `_fetch_query` — the port's ORM invokes the inherent
@@ -161,12 +165,6 @@
   (`_check_private_event_conditions` → 'Busy' replacement of `name`,
   `description`, ...) needs an ORM hook for addon-side masking of fetched
   records.
-- `_calendar_event_ensure_token` — the token-creation branch
-  (`self.sudo().write({'access_token': str(uuid.uuid4())})`,
-  calendar_event.py:716) needs the `uuid` crate, which is not a dependency of
-  the calendar addon crate; the existing-token path is ported.
-- `get_discuss_videocall_location` — `uuid.uuid4().hex`
-  (calendar_event.py:758); same missing `uuid` dependency.
 
 ## Dropped (no Rust equivalent needed)
 - `if typing.TYPE_CHECKING`-style imports and the `vobject` import guard of
@@ -214,12 +212,11 @@
   class attribute — see For the integrator.
 
 ## Dependencies added
-- none. The unit compiles with the crate's existing dependencies (`odoo`,
-  `odoo-tools`, `odoo-orm`, `chrono`, `regex`, `serde_json`).
-- **Missing dependency (blocked, needs the integrator):** `uuid = { workspace = true }`
-  in `crates/addons/calendar/Cargo.toml` for the two `uuid.uuid4()` seams
-  above (the workspace already carries `uuid = { version = "1", features = ["v4", "v1"] }`).
-  `chrono-tz` is also *not* a direct dependency of the addon crate — the port
+- `uuid` (`uuid::Uuid::new_v4()` of `_calendar_event_ensure_token` and
+  `get_discuss_videocall_location`) — added to
+  `crates/addons/calendar/Cargo.toml` by the integrator from the workspace
+  entry.
+- `chrono-tz` is *not* a direct dependency of the addon crate — the port
   works around it by resolving timezone names through the public
   `odoo_tools::_monkeypatches::zoneinfo::resolve_timezone` and never naming
   the `chrono_tz::Tz` type; if the integrator prefers, adding
@@ -227,11 +224,6 @@
   written directly.
 
 ## For the integrator
-- Fill the two `uuid.uuid4()` todos in `schedule.rs`
-  (`_calendar_event_ensure_token`, `get_discuss_videocall_location`) once
-  `uuid` is a dependency of the addon crate; the surrounding code (the
-  sudo write of `access_token`, the `{base}/{DISCUSS_ROUTE}/{token}` shapes)
-  is already in place.
 - `_fetch_query` (calendar_event.py:982) needs an ORM-side hook: the
   recompute/fetch engines call the inherent `Records::_fetch_query` /
   `Records::_compute_field_value` and bypass addon overrides registered in

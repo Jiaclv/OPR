@@ -75,7 +75,8 @@ fn chain(methods: Vec<Method>) -> Arc<MethodChain> {
     Arc::new(MethodChain::from_methods(methods))
 }
 
-/// The base `write` behind the override: records the vals, writes nothing.
+/// The base `write` behind the override: records the vals and puts them in the
+/// cache (the fixture stand-in for the SQL update).
 fn fake_base_write<'a>(recs: &'a Records, args: &'a [Value], kwargs: &'a Object, _cx: &'a mut MethodCtx)
     -> odoo_orm::method::BoxedMethod<'a>
 {
@@ -83,7 +84,10 @@ fn fake_base_write<'a>(recs: &'a Records, args: &'a [Value], kwargs: &'a Object,
         let mut p = Params::new(args, kwargs);
         let vals: Object = p.get("vals", Object::new())?;
         p.done()?;
-        record(recs.env().cr().dbname(), |observed| observed.writes.push(vals));
+        record(recs.env().cr().dbname(), |observed| observed.writes.push(vals.clone()));
+        for (field, value) in &vals {
+            recs.set(field, value.clone()).await?;
+        }
         Ok(Ret::Value(v!(true)))
     })
 }
@@ -497,6 +501,7 @@ fn event_class() -> ModelClass {
             FieldDef::many2one("recurrence_id", "calendar.recurrence"),
             FieldDef::many2one("current_attendee", "calendar.attendee"),
             FieldDef::boolean("recurrency"),
+            FieldDef::boolean("follow_recurrence"),
             FieldDef::selection(
                 "rrule_type_ui",
                 selection(&[("daily", "Daily"), ("weekly", "Weekly"), ("monthly", "Monthly"), ("yearly", "Yearly"), ("custom", "Custom")]),
@@ -1512,6 +1517,42 @@ async fn test_action_mass_deletion_self_only_unlinks() {
     let (model, domain, _) = &observed.searches[0];
     assert_eq!(model, "calendar.recurrence");
     assert_eq!(domain.as_slice().unwrap(), &[v!(["base_event_id", "in", v!([1])])]);
+}
+
+#[tokio::test]
+async fn test_calendar_event_ensure_token_creates_one() {
+    let recs = fixture("ce2_token", Vec::new());
+    let event = recs.browse(1i64);
+
+    // no token yet: a uuid4 is written through sudo and read back
+    let token = call_value(&event, "_calendar_event_ensure_token").await.unwrap();
+    let token = token.as_str().expect("a token string");
+    assert_eq!(token.len(), 36, "{token}");
+    assert_eq!(token.chars().filter(|c| *c == '-').count(), 4, "{token}");
+    let observed = observed_of("ce2_token");
+    assert_eq!(observed.writes.len(), 1);
+    let written = observed.writes[0].get("access_token").and_then(Value::as_str).expect("written token");
+    assert_eq!(written, token, "the write carries the new token");
+
+    // an existing token is returned as-is, without a write
+    let event2 = recs.browse(2i64);
+    event2.set("access_token", Value::Str("known-token".into())).await.unwrap();
+    let token2 = call_value(&event2, "_calendar_event_ensure_token").await.unwrap();
+    assert_eq!(token2, v!("known-token"));
+    let observed = observed_of("ce2_token");
+    assert_eq!(observed.writes.len(), 1);
+}
+
+#[tokio::test]
+async fn test_get_discuss_videocall_location() {
+    let recs = fixture("ce2_discuss_location", Vec::new());
+    let location = call_value(&recs, "get_discuss_videocall_location").await.unwrap();
+    let location = location.as_str().expect("a location string");
+    // Python: f"{self.get_base_url()}/{self.DISCUSS_ROUTE}/{uuid.uuid4().hex}"
+    assert!(location.starts_with("http://localhost:8069/calendar/join_videocall/"), "{location}");
+    let token = location.rsplit('/').next().expect("a token");
+    assert_eq!(token.len(), 32, "{location}");
+    assert!(token.chars().all(|c| c.is_ascii_hexdigit()), "{location}");
 }
 
 #[tokio::test]

@@ -526,16 +526,14 @@ method! {
         p.done()?;
         recs.ensure_one()?;
         let token = recs.get("access_token").await?;
-        if token.is_truthy() {
-            return Ok(Ret::Value(token));
+        if !token.is_truthy() {
+            // we use a `write` to force the cache clearing otherwise `return
+            // self.access_token` will return False
+            let new_token = uuid::Uuid::new_v4().to_string();
+            recs.sudo(true).call("write", &[vals! {"access_token": new_token}.into()], &Object::new()).await?;
+            return Ok(Ret::Value(recs.get("access_token").await?));
         }
-        // Python: `self.sudo().write({'access_token': str(uuid.uuid4())})` — we
-        // use a `write` to force the cache clearing otherwise `return
-        // self.access_token` will return False. The whole branch stays a todo
-        // until the uuid dependency lands.
-        todo!(
-            "TODO(port): calendar_event.py:716 uses uuid.uuid4() (the uuid crate is not a dependency of the calendar addon)"
-        )
+        Ok(Ret::Value(token))
     }
 }
 
@@ -662,19 +660,21 @@ method! {
 
 method! {
     /// `get_discuss_videocall_location(self)` (calendar_event.py:757).
-    ///
-    /// Python: `access_token = uuid.uuid4().hex; return
-    /// f"{self.get_base_url()}/{self.DISCUSS_ROUTE}/{access_token}"`. The
-    /// whole body stays a todo until the uuid dependency lands.
     pub async fn get_discuss_videocall_location(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         let p = Params::new(args, kwargs);
         p.done()?;
-        let _ = recs;
-        todo!(
-            "TODO(port): calendar_event.py:758 uses uuid.uuid4().hex (the uuid crate is not a dependency of the calendar addon)"
-        )
+        // Python: `access_token = uuid.uuid4().hex` — the 32 hex digits of the
+        // uuid without the dashes are `Uuid::simple()`
+        let access_token = uuid::Uuid::new_v4().simple().to_string();
+        let base_url = ret_value(recs.call("get_base_url", &[], &Object::new()).await?, "get_base_url")?;
+        Ok(Ret::Value(Value::from(format!(
+            "{}/{}/{}",
+            base_url.to_string(),
+            DISCUSS_ROUTE,
+            access_token
+        ))))
     }
 }
 
