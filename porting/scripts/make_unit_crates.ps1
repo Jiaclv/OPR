@@ -213,8 +213,9 @@ if (Test-Path -LiteralPath (Join-Path $Root 'porting/plans')) {
 # `u.cmd <addon>-integration test` while the other addons are still being
 # ported in unit crates (`c.cmd check -p odoo_addon_<addon>` needs every
 # dependency crate to compile as a whole, which is only true later).
-# The addon crates that compile and pass as whole crates today (c.cmd test).
-$integratedAddons = @('base', 'web')
+# The addon crates that compile and pass as whole crates today (c.cmd test, or
+# their `<addon>-integration` unit: u.cmd test) - extend as crate units pass.
+$integratedAddons = @('base', 'web', 'uom', 'utm')
 foreach ($name in @($Only.Split(' ,') | Where-Object { $_ })) {
     if ($name -notmatch '^(.+)-integration$') { continue }
     $addon = $Matches[1]

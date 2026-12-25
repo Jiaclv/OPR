@@ -1,15 +1,16 @@
 //! Port of `odoo/addons/utm/models/utm_tag.py` (27 lines): the `utm.tag`
 //! model — the categories of utm campaigns, i.e. marketing, newsletter, ...
 
-// The unit convention: every file starts with the prelude import. This file
-// only describes metadata and a stubbed default, so nothing of it is used yet.
+// The unit convention: every file starts with the prelude import.
 #[allow(unused_imports)]
 use odoo::prelude::*;
 
 use odoo_orm::addon::ModelDef;
 use odoo_orm::fields::FieldDef;
-use odoo_orm::method::{Method, Params};
+use odoo_orm::method::{Method, Params, Ret};
 use odoo_orm::model_class::{ModelMeta, SqlConstraint};
+
+use rand::Rng;
 
 /// `utm.tag` (utm_tag.py:9).
 pub struct UtmTag;
@@ -50,8 +51,8 @@ odoo_orm::method! {
         let p = Params::new(args, kwargs);
         p.done()?;
         let _ = recs;
-        // Python: `randint(1, 11)` -- the rand crate is not a dependency of
-        // this crate (see the unit status file).
-        todo!("TODO(port): utm_tag.py:17 uses random.randint -- the rand crate is not a dependency of this crate")
+        // Python: `randint(1, 11)` — inclusive on both ends.
+        let color: i64 = rand::rng().random_range(1..=11);
+        Ok(Ret::Value(color.into()))
     }
 }

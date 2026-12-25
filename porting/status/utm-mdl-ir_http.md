@@ -97,9 +97,9 @@
   referenced before assignment").
 
 ## Dependencies added
-- none in this unit. **Missing dependency to add (integrator): `rand`** (or
-  any RNG crate) for `utm_tag._default_color` — Python uses
-  `random.randint(1, 11)`; the crate has no RNG today, hence the todo!().
+- none in this unit. `rand = { workspace = true }` (the
+  `utm_tag._default_color` dependency) is now in the crate's Cargo.toml below
+  the marker and the seam is filled (see the Integration pass).
 
 ## For the integrator
 - Dynamic-call targets this unit relies on at runtime (all through
@@ -115,3 +115,16 @@
 - `Environment::get_http_params()` / `Environment::cookies()` /
   `request.httprequest.host` are the http-core todos `_set_utm` waits for;
   fill the todo!()s in ir_http.rs once they exist.
+
+## Integration pass (utm-integration, 2026-12-25)
+- `_default_color` (utm_tag.rs) is no longer a `todo!()`: it runs
+  `rand::rng().random_range(1..=11)` (the `rand` crate is in the crate's
+  Cargo.toml). The "Missing dependency to add" note above is resolved.
+- The crate compiled and tested as a whole: `u.cmd utm-integration check`
+  zero errors / zero warnings; `u.cmd utm-integration test` 19 passed,
+  0 failed. The module tree needed no change (single unit; `defs()` in
+  Python file order).
+- The http todos (request/response) stay: they are blocked below this crate
+  (`Environment::get_http_params()`/`cookies()` are themselves http-core
+  todos in the odoo-orm snapshot; `odoo-http` is not a dependency of the
+  crate) — see utm-integration.md "For the integrator".
