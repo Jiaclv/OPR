@@ -92,14 +92,15 @@ impl ModelDef for ProductAttributeValue {
 
 method! {
     /// `_get_default_color(self)` (product_attribute_value.py:16): the
-    /// `default` of the `color` field, `randint(1, 11)`.
+    /// `default` of the `color` field, `randint(1, 11)` — inclusive on both
+    /// ends, like `rand::rng().random_range(1..=11)`.
     pub async fn _get_default_color(recs: &Records, args: &[Value], kwargs: &Object, _cx: &mut MethodCtx)
         -> OdooResult<Ret>
     {
         Params::new(args, kwargs).done()?;
-        // Python: `return randint(1, 11)` — needs the `rand` crate, which is
-        // not in the crate's dependency list yet
-        todo!("TODO(port): product_attribute_value.py:17 needs the rand crate (randint(1, 11); add rand = {{ workspace = true }} to odoo_addon_product)")
+        use rand::Rng;
+        let _ = recs;
+        Ok(Ret::Value(v!(rand::rng().random_range(1..=11))))
     }
 }
 
@@ -740,5 +741,22 @@ mod tests {
         // unlink (the null cursor deletes nothing)
         let recs = pav(&env, 1, vals! {}).await;
         recs.call("unlink", &[], &Object::new()).await.unwrap();
+    }
+
+    /// `_get_default_color` returns an int in `randint(1, 11)`'s inclusive
+    /// range (product_attribute_value.py:16).
+    #[tokio::test]
+    async fn test_get_default_color_is_in_range() {
+        let env = test_env();
+        let recs = pav(&env, 1, vals! {}).await;
+        for _ in 0..50 {
+            let color = super::super::ret_value(
+                fn_of("_get_default_color")(&recs, &[], &Object::new(), &mut no_ctx()).await.unwrap(),
+                "_get_default_color",
+            )
+            .unwrap();
+            let color = color.as_i64().expect("an integer color index");
+            assert!((1..=11).contains(&color), "color index out of range: {color}");
+        }
     }
 }

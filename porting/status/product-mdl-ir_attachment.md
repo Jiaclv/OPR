@@ -6,9 +6,8 @@
   product_catalog_mixin.py (252), product_category.py (130), product_combo.py (84),
   product_combo_item.py (34), product_document.py (75)
 - Status: complete — every class and method of the 11 Python files is registered
-  with a ported body; one `todo!()` (`_get_default_color`, needs the `rand`
-  crate) and two documented ORM/registry gaps (`_access_domain_heavy`, the
-  class-attribute override slots)
+  with a ported body (no `todo!()` left); two documented ORM/registry gaps
+  (`_access_domain_heavy`, the class-attribute override slots)
 
 ## Ported
 - ir_attachment.rs (entry): the `defs()` of the 11 classes in Python file order
@@ -38,7 +37,8 @@
   (`product.attribute.value`) — the 13 fields (the `image` with
   max_width/max_height 70, the `color` default `_get_default_color`, the
   related selection `display_type`) and the 11 methods: `_get_default_color`
-  (todo, below), `_compute_display_name` (show_attribute context guard),
+  (`randint(1, 11)` as `rand::rng().random_range(1..=11)`),
+  `_compute_display_name` (show_attribute context guard),
   `_compute_is_used_on_products`, `_compute_default_extra_price_changed`
   (the `_check_company_domain` `any` domain, the sudo `search_fetch`, the
   `grouped('product_attribute_value_id')` lookup, the `_origin` comparison),
@@ -105,28 +105,23 @@
   `copy_data` (the ir.attachment-field filter of the defaults, the copy of the
   attachment with the no_document flags), `unlink` (`res and
   attachments.unlink()`).
-- Tests (64, all passing): per-class meta/fields/methods tables against the
+- Tests (65, all passing): per-class meta/fields/methods tables against the
   Python definitions; the computes (`number_related_products` defaults,
   `complete_name` joins, `display_name` prefix/hierarchical guards, the custom
   value name), the write guards and the resequencing branch, the catalog mixins
   end-to-end over a null-cursor fixture (domain shape, extra-context values,
   order-data entries, order-line-info merge, record-lines grouping,
   new-line-vals sequence, update-order-line-info), the constraint messages, the
-  action dicts, the `sql_format_named` placeholder ordering and the
-  `parent_record` round trip.
+  action dicts, the `sql_format_named` placeholder ordering, the
+  `parent_record` round trip and the `_get_default_color` range.
 
 ## Not ported (todo!() in code)
-- `ProductAttributeValue._get_default_color` (product_attribute_value.py:17) —
-  `randint(1, 11)` needs the `rand` crate, which is not in
-  `crates/addons/product/Cargo.toml` (nor in the unit crate's). The `color`
-  field keeps `.default("_get_default_color")` and the method is registered
-  (`@api.model`); add `rand = { workspace = true }` to the crate and replace the
-  body with `Value::Int(rng.random_range(1..=11))` (Python `randint` is
-  inclusive on both ends).
+- none.
 
 ## Dropped (no Rust equivalent needed)
-- `from random import randint` (the import of the todo above) and
-  `typing.TYPE_CHECKING`-style imports — no runtime effect.
+- `from random import randint` — the port uses the `rand` crate
+  (`rand::rng().random_range(1..=11)`).
+- `typing.TYPE_CHECKING`-style imports — no runtime effect.
 - The `-> float` return annotations of the catalog-line helpers
   (`_update_catalog_quantity` returns `None` in Python; the port keeps
   `Ret::None`) — Python annotations only.
@@ -164,13 +159,10 @@
   arguments — this is the `LiteralSQL.__init__` behaviour for that shape).
 
 ## Dependencies added
-- none (see the `rand` note above: the *port* needs it for
-  `_get_default_color`, but per instructions no Cargo.toml was touched).
+- `rand` — `random.randint` of `_get_default_color` (added to
+  `crates/addons/product/Cargo.toml` by the integrator, below the marker).
 
 ## For the integrator
-- Add `rand = { workspace = true }` to `crates/addons/product/Cargo.toml` and
-  fill `ProductAttributeValue::_get_default_color`
-  (ir_attachment/product_attribute_value.rs).
 - `_access_domain_heavy = True` of `product.document` has no `ModelMeta` slot
   yet (the ORM reads the class attribute with a `False` default —
   models_fields_access.rs notes the same gap): products' document access
