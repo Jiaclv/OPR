@@ -25,3 +25,5 @@ odoo_addon_base = { path = "../base" }
 odoo_addon_web = { path = "../web" }
 
 # ---- added while porting (keep this marker line) ----
+# the `http_route!` macro expands to `::log::` calls (bus/controllers/home.py)
+log = { workspace = true }

@@ -24,3 +24,5 @@ odoo_addon_base = { path = "../base" }
 odoo_addon_web = { path = "../web" }
 
 # ---- added while porting (keep this marker line) ----
+# utm/models/utm_tag.py:17 `_default_color`: `random.randint(1, 11)`
+rand = { workspace = true }
