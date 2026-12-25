@@ -72,3 +72,12 @@
 - Dynamic-call targets at runtime (all through `recs.call(...)`, nothing to
   rewrite): `decimal.precision.precision_get` (unit base-ir-model-data) and
   `ir.model.data.search` (unit base-ir-model).
+
+## Integration pass (uom-integration, 2026-12-25)
+- The crate compiled and tested as a whole on the first pass: this unit is the
+  crate's only module, and `models.rs::all()` already aggregates it in the
+  Python file order. **No code change** was needed here.
+- `u.cmd uom-integration check`: zero errors, zero warnings.
+  `u.cmd uom-integration test`: 19 passed, 0 failed.
+- The `_parent_name` gap stays: it needs a `ModelMeta` slot in odoo-orm (a
+  lower-crate change), not an edit in this file (see uom-integration.md).
